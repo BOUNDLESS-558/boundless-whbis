@@ -76,6 +76,9 @@ function ensureTable(sql) {
       // 营运方向：0 = 上行，1 = 下行（最后一次采到的方向）
       await sql`ALTER TABLE vehicle_ops ADD COLUMN IF NOT EXISTS dir INTEGER`
       await sql`ALTER TABLE vehicle_ops_daily ADD COLUMN IF NOT EXISTS dir INTEGER`
+      // 计划发车时间（来自 /detailPlanTime 的 planTime，每次采集覆盖为最近一次查到的当日班次）
+      await sql`ALTER TABLE vehicle_ops ADD COLUMN IF NOT EXISTS plan_time TEXT`
+      await sql`ALTER TABLE vehicle_ops_daily ADD COLUMN IF NOT EXISTS plan_time TEXT`
 
       // 采集触发台账：由 CF Worker / Vercel Cron 上报每次触发，供 health 接口对账
       // （触发时间 vs 最近一次写入时间），是"采集是否真写库"的唯一可观测依据。
@@ -288,6 +291,7 @@ async function getVehicleHistory(sql, res, q) {
     orgId,
     company: c ? c.company : (rows[0] ? rows[0].company : ''),
     lineNo: (c && c.line_no) || (rows[0] && rows[0].line_no) || '',
+    planTime: (c && c.plan_time) || (rows[0] && rows[0].plan_time) || '',
     // 累计表的 transfers 是完整历史（含配属变更检测），按日表可能只有采样轮的记录
     transfers: Array.isArray(c && c.transfers) ? c.transfers : [],
     transferCount: Array.isArray(c && c.transfers) ? c.transfers.length
@@ -507,7 +511,7 @@ export default async function handler(req, res) {
       if (q.view === 'vehicles') {
         // 车辆选择列表：累计表全量（轻量字段），前端用 buspedia 映射补全完整编号/车型
         const rows = await sql`SELECT org_id, line_no, company, max_speed, speed_count,
-          departures, updated_at,
+          departures, updated_at, plan_time,
           jsonb_array_length(COALESCE(transfers, '[]'::jsonb)) AS transfer_count
           FROM vehicle_ops ORDER BY speed_count DESC, max_speed DESC`
         return res.status(200).json({
@@ -517,6 +521,7 @@ export default async function handler(req, res) {
             maxSpeed: Number(r.max_speed) || 0, speedCount: Number(r.speed_count) || 0,
             departures: Number(r.departures) || 0,
             transferCount: Number(r.transfer_count) || 0,
+            planTime: r.plan_time || '',
           })),
         })
       }
@@ -576,16 +581,18 @@ export default async function handler(req, res) {
       if (affs.length) {
         const rows = affs.filter((a) => a && a.orgId).map((a) => ({
           org_id: String(a.orgId), line_no: String(a.lineNo || ''), company: String(a.company || ''),
+          plan_time: String(a.planTime || ''),
         }))
         if (rows.length) {
           // 配属登记也做调配检测：同一辆车前后两轮配属线路不同即记一条 transfer。
           // 低速/待发车辆从不进按日表，这里是其调配历史的唯一来源。
-          await sql.query(`INSERT INTO vehicle_ops (org_id, line_no, company, online_at, offline_at, updated_at)
-            SELECT b.org_id, b.line_no, b.company, $2, $2, now()
-            FROM jsonb_to_recordset($1::jsonb) AS b(org_id TEXT, line_no TEXT, company TEXT)
+          await sql.query(`INSERT INTO vehicle_ops (org_id, line_no, company, plan_time, online_at, offline_at, updated_at)
+            SELECT b.org_id, b.line_no, b.company, NULLIF(b.plan_time, ''), $2, $2, now()
+            FROM jsonb_to_recordset($1::jsonb) AS b(org_id TEXT, line_no TEXT, company TEXT, plan_time TEXT)
             ON CONFLICT (org_id) DO UPDATE SET
               line_no = COALESCE(NULLIF(EXCLUDED.line_no, ''), vehicle_ops.line_no),
               company = COALESCE(NULLIF(EXCLUDED.company, ''), vehicle_ops.company),
+              plan_time = COALESCE(EXCLUDED.plan_time, vehicle_ops.plan_time),
               transfers = CASE
                 WHEN COALESCE(vehicle_ops.line_no, '') <> ''
                  AND COALESCE(EXCLUDED.line_no, '') <> ''
