@@ -1,9 +1,11 @@
 name: 车辆营运信息采集（5 分钟）
 
 on:
-  # schedule 已停用：GitHub Actions 定时高峰可延迟数小时且丢任务。
-  # 改由 Cloudflare Worker Cron 每 5 分钟通过 API 即时触发 workflow_dispatch；
-  # Vercel Cron 每 12 小时兜底触发一次。见 deploy/CLOUDFLARE-CRON.md。
+  # 主链路：Cloudflare Worker Cron 每 5 分钟通过 API 即时触发 workflow_dispatch。
+  # 兜底：GitHub schedule 每 12 小时一次（高峰可能延迟数小时，仅作最后防线）。
+  # Vercel Cron Jobs 在本项目会导致部署失败，已移除。见 deploy/CLOUDFLARE-CRON.md。
+  schedule:
+    - cron: '0 */12 * * *'
   workflow_dispatch:
     inputs:
       reset_dir_missing:
@@ -63,16 +65,16 @@ jobs:
         # 不再 git commit/push 静态 JSON：高频采集会把 main 历史与 Vercel 构建撑爆。
         # 数据经 /api/vehicle-ops 直写 Neon，前端数据面板实时读库；静态 JSON 仅本机留存。
 
-      - name: 写库后健康自检
+      - name: 写库后健康自检（仅诊断，不阻塞）
         env:
           VEHICLE_OPS_API: ${{ secrets.VEHICLE_OPS_API }}
         run: |
           node -e "
           const base = process.env.VEHICLE_OPS_API || ''
           if (!base) { console.log('未配 VEHICLE_OPS_API，跳过健康自检'); process.exit(0) }
-          const url = (base.endsWith('/') ? base.slice(0, -1) : base) + '/health'
+          const url = (base.endsWith('/') ? base.slice(0, -1) : base) + '?view=health'
           fetch(url).then(r => r.json()).then(j => {
             console.log('health:', JSON.stringify(j))
-            if (!j.ok) process.exit(1)
-          }).catch(e => { console.error(e.message); process.exit(1) })
+            if (!j.ok) console.warn('health 未通过（仅提示，采集是否成功以脚本退出码为准）')
+          }).catch(e => console.warn('健康自检跳过：' + e.message))
           "

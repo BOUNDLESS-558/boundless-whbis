@@ -179,7 +179,8 @@ async function recordTrigger(sql, res, body, extra = {}) {
   const source = String((body && body.source) || 'cf')
   const note = String((body && body.note) || '')
   const noteFull = Object.keys(extra).length ? `${note} ${JSON.stringify(extra)}` : note
-  const { rows } = await sql`
+  // neon 的 tagged template 直接返回行数组（只有 sql.query() 才返回 { rows }）
+  const rows = await sql`
     INSERT INTO vehicle_ops_cron (trigger_at, source, status, note)
     VALUES (now(), ${source}, 'triggered', ${noteFull})
     RETURNING trigger_at
@@ -433,36 +434,29 @@ export default async function handler(req, res) {
   if (req.method === 'OPTIONS') return res.status(204).end()
 
   const sql = neon(process.env.DATABASE_URL)
-  // 子路径：/trigger（CF Worker / Vercel Cron 上报触发）、/health（健康检查）
-  const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`)
-  const subPath = url.pathname.replace(/\/api\/vehicle-ops\/?/, '')
+  const q = req.query || {}
+  const secret = process.env.CRON_SECRET
+  const auth = String(req.headers.authorization || '')
+  const isCron = !!secret && auth === `Bearer ${secret}`
   try {
     await ensureTable(sql)
-    // 触发上报：CF Worker 用 POST 记台账（幂等、无敏感字段，不鉴权）；
-    // Vercel Cron 只发 GET，且自动带 Authorization: Bearer $CRON_SECRET，
-    // 校验通过则额外调一次 GitHub dispatch（CF 完全挂掉时的最后防线，见 vercel.json）。
-    if (subPath === 'trigger' && (req.method === 'POST' || req.method === 'GET')) {
-      const body = req.method === 'POST'
-        ? (typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {}))
-        : (req.query || {})
-      let extra = {}
-      const secret = process.env.CRON_SECRET
-      const auth = String(req.headers.authorization || '')
-      if (secret && auth === `Bearer ${secret}`) {
-        extra = await dispatchGitHub()
-        body.source = 'vercel-cron'
-      } else if ((body && body.source) === 'vercel-cron') {
-        return res.status(401).json({ error: 'invalid cron secret' })
-      }
-      return await recordTrigger(sql, res, body, extra)
+    // Vercel Cron 兜底：只发 GET 且自动带 CRON_SECRET，走触发逻辑 + GitHub dispatch。
+    // 全部走主路径 /api/vehicle-ops + query，避开 Vercel 文件系统路由对子路径的 404。
+    if (req.method === 'GET' && isCron) {
+      const extra = await dispatchGitHub()
+      return await recordTrigger(sql, res, { source: 'vercel-cron' }, extra)
     }
-    // 健康检查：只读，不鉴权（供 CF Worker 每轮对账，判断上一轮采集是否真写库）
-    if (subPath === 'health' && req.method === 'GET') {
+    // CF Worker 触发上报：POST ?view=trigger（幂等台账，不鉴权）
+    if (req.method === 'POST' && q.view === 'trigger') {
+      const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {})
+      return await recordTrigger(sql, res, body)
+    }
+    // 健康检查：GET ?view=health（只读，不鉴权）
+    if (req.method === 'GET' && q.view === 'health') {
       return await getHealth(sql, res)
     }
 
     if (req.method === 'GET') {
-      const q = req.query || {}
       if (q.view === 'daily') return await getDaily(sql, res, q)
       if (q.view === 'vehicle') return await getVehicleHistory(sql, res, q)
       if (q.view === 'vehicles') {
