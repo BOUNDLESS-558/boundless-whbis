@@ -438,7 +438,8 @@ export default async function handler(req, res) {
   // 原始 URL 在 x-vercel-original-path 头里（本地 dev 则直接读 req.url）。
   const rawPath = String(req.headers['x-vercel-original-path'] || req.url || '')
   const subMatch = rawPath.match(/\/api\/vehicle-ops\/([^?]+)/)
-  const subPath = subMatch ? subMatch[1] : ''
+  const queryPath = Array.isArray(req.query?.path) ? req.query.path.join('/') : String(req.query?.path || '')
+  const subPath = subMatch ? subMatch[1] : queryPath
   try {
     await ensureTable(sql)
     // 触发上报：CF Worker 用 POST 记台账（幂等、无敏感字段，不鉴权）；
