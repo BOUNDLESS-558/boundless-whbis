@@ -973,7 +973,7 @@ export default {
 .db-pop.st-ended::before { background: linear-gradient(90deg, rgba(251, 191, 36, 0.1), rgba(251, 191, 36, 0.9) 30%, rgba(251, 191, 36, 0.9) 70%, rgba(251, 191, 36, 0.1)); box-shadow: 0 0 12rpx rgba(251, 191, 36, 0.4); }
 .db-pop.st-off::before { background: linear-gradient(90deg, rgba(148, 163, 184, 0.1), rgba(148, 163, 184, 0.8) 30%, rgba(148, 163, 184, 0.8) 70%, rgba(148, 163, 184, 0.1)); box-shadow: none; }
 .db-pop-head { padding: 24rpx 0 18rpx; border-bottom: 1rpx solid rgba(255, 255, 255, 0.06); }
-.db-pop-close { width: 56rpx; height: 56rpx; line-height: 56rpx; padding: 0; text-align: center; border-radius: 50%; font-size: 26rpx; color: rgba(255, 255, 255, 0.66); background: rgba(255, 255, 255, 0.08); }
+.db-pop-close { width: 72rpx; height: 72rpx; line-height: 72rpx; padding: 0; text-align: center; border-radius: 50%; font-size: 28rpx; color: rgba(255, 255, 255, 0.66); background: rgba(255, 255, 255, 0.08); }
 .db-pop-close:hover { color: #fff; background: rgba(255, 255, 255, 0.16); }
 .db-pop-close:active { transform: scale(0.92); }
 .db-pop-route { margin-top: 0; padding: 16rpx 0 14rpx; flex-wrap: nowrap; gap: 10rpx; min-width: 0; font-size: 26rpx; border-bottom: 1rpx solid rgba(255, 255, 255, 0.06); }

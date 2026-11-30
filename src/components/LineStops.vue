@@ -1485,7 +1485,7 @@ export default {
 }
 .b-meta {
   display: block;
-  font-size: 19rpx;
+  font-size: 22rpx;
   color: rgba(255, 255, 255, 0.78);
   margin-top: 4rpx;
   font-variant-numeric: tabular-nums;
@@ -1807,7 +1807,7 @@ export default {
   align-items: center;
 }
 .min-bus-chip {
-  font-size: 20rpx;
+  font-size: 22rpx;
   color: #67e8f9;
   background: rgba(103, 232, 249, 0.12);
   padding: 2rpx 10rpx;

@@ -684,7 +684,7 @@ export default {
 .sug-route {
   flex: 1;
   min-width: 0;
-  font-size: 20rpx;
+  font-size: 23rpx;
   color: rgba(255, 255, 255, 0.58);
   white-space: nowrap;
   overflow: hidden;

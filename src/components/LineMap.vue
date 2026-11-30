@@ -5478,12 +5478,12 @@ export default {
   color: rgba(255, 255, 255, 0.45);
 }
 .collapse-btn {
-  width: 56rpx;
-  height: 56rpx;
-  line-height: 56rpx;
+  width: 72rpx;
+  height: 72rpx;
+  line-height: 72rpx;
   text-align: center;
   border-radius: 50%;
-  font-size: 30rpx;
+  font-size: 32rpx;
   color: #fff;
   background: rgba(255, 255, 255, 0.1);
   border: 2rpx solid rgba(255, 255, 255, 0.18);
@@ -5721,7 +5721,7 @@ export default {
 }
 /* 车辆型号：紧跟自编号下方的小字，过长省略不撑破卡片 */
 .bus-model {
-  font-size: 19rpx;
+  font-size: 22rpx;
   color: rgba(var(--ac-rgb), 0.85);
   margin-top: 2rpx;
   overflow: hidden;
@@ -5932,12 +5932,12 @@ export default {
 }
 .sheet-pin,
 .sheet-close {
-  width: 56rpx;
-  height: 56rpx;
-  line-height: 56rpx;
+  width: 72rpx;
+  height: 72rpx;
+  line-height: 72rpx;
   text-align: center;
   border-radius: 50%;
-  font-size: 26rpx;
+  font-size: 28rpx;
   color: rgba(255, 255, 255, 0.66);
   background: rgba(255, 255, 255, 0.08);
   border: 2rpx solid transparent;
@@ -6777,8 +6777,8 @@ export default {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-width: 68rpx;
-  height: 62rpx;
+  min-width: 76rpx;
+  height: 68rpx;
   padding: 4rpx 10rpx;
   border-radius: 18rpx;
   cursor: pointer;
@@ -6789,7 +6789,7 @@ export default {
 .bb-item.on { background: rgba(var(--ac-rgb), 0.28); }
 .bb-item.on .bb-label { color: var(--ac-text); }
 .bb-ico {
-  font-size: 32rpx;
+  font-size: 36rpx;
   line-height: 1;
   margin-bottom: 2rpx;
   color: rgba(255, 255, 255, 0.72);
@@ -6799,7 +6799,7 @@ export default {
 .bb-ico.all  { color: #A78BFA; }
 .bb-ico.spin { animation: rp-spin 0.9s linear infinite; }
 .bb-label {
-  font-size: 18rpx;
+  font-size: 21rpx;
   color: rgba(255, 255, 255, 0.55);
   white-space: nowrap;
   letter-spacing: 0.03em;
@@ -6822,7 +6822,7 @@ export default {
   background: rgba(var(--ac-rgb), 0.16);
   border: 2rpx solid rgba(var(--ac-rgb), 0.4);
 }
-.bb-stops .bb-label { font-size: 16rpx; letter-spacing: 0; }
+.bb-stops .bb-label { font-size: 19rpx; letter-spacing: 0; }
 .bb-stops.on { background: var(--ac); border-color: var(--ac); }
 .bb-stops.on .bb-ico, .bb-stops.on .bb-label { color: #fff; }
 /* 实时车辆 + 发车时刻开合键：与「实时线路」同一视觉语言，默认同样突出（两个面板都默认收起，靠此唤出） */
@@ -6832,7 +6832,7 @@ export default {
   background: rgba(var(--ac-rgb), 0.16);
   border: 2rpx solid rgba(var(--ac-rgb), 0.4);
 }
-.bb-bus .bb-label { font-size: 16rpx; letter-spacing: 0; }
+.bb-bus .bb-label { font-size: 19rpx; letter-spacing: 0; }
 .bb-bus.on { background: var(--ac); border-color: var(--ac); }
 .bb-bus.on .bb-ico, .bb-bus.on .bb-label { color: #fff; }
 .bb-sep {
@@ -7072,10 +7072,10 @@ export default {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-size: 19rpx;
+  font-size: 22rpx;
   color: rgba(255, 255, 255, 0.62);
 }
-.osr-speed { flex: 0 0 auto; font-size: 19rpx; color: rgba(255, 255, 255, 0.5); font-variant-numeric: tabular-nums; }
+.osr-speed { flex: 0 0 auto; font-size: 22rpx; color: rgba(255, 255, 255, 0.5); font-variant-numeric: tabular-nums; }
 .osr-foot {
   display: flex;
   align-items: center;
@@ -7253,7 +7253,7 @@ export default {
 .org-search::before { content: ''; position: absolute; top: 0; left: 24rpx; right: 24rpx; height: 4rpx; border-radius: 0 0 6rpx 6rpx; pointer-events: none; z-index: 1; background: linear-gradient(90deg, rgba(var(--ac-rgb), 0.1), rgba(var(--ac-rgb), 0.9) 30%, rgba(var(--ac-rgb), 0.9) 70%, rgba(var(--ac-rgb), 0.1)); box-shadow: 0 0 12rpx rgba(var(--ac-rgb), 0.4); }
 .os-head { border-bottom-width: 1rpx; border-bottom-color: rgba(255, 255, 255, 0.06); }
 .os-title { font-size: 34rpx; letter-spacing: 0.5rpx; text-shadow: 0 2rpx 6rpx rgba(0, 0, 0, 0.3); }
-.os-close { width: 56rpx; min-width: 56rpx; height: 56rpx; padding: 0; border-radius: 50%; font-size: 26rpx; border: 2rpx solid transparent; }
+.os-close { width: 72rpx; min-width: 72rpx; height: 72rpx; padding: 0; border-radius: 50%; font-size: 28rpx; border: 2rpx solid transparent; }
 .os-input { border-radius: 999rpx; padding: 0 28rpx; transition: border-color 0.18s, box-shadow 0.18s; }
 .os-input:focus { border-color: rgba(var(--ac-rgb), 0.6); box-shadow: 0 0 0 4rpx rgba(var(--ac-rgb), 0.16); background: rgba(255, 255, 255, 0.09); }
 .os-go { border-radius: 999rpx; }

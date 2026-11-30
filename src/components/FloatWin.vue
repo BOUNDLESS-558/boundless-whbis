@@ -369,12 +369,12 @@ export default {
 }
 .fw-pin,
 .fw-close {
-  height: 56rpx;
-  line-height: 56rpx;
+  height: 72rpx;
+  line-height: 72rpx;
   padding: 0 18rpx;
   text-align: center;
   border-radius: 999rpx;
-  font-size: 22rpx;
+  font-size: 24rpx;
   white-space: nowrap;
   color: rgba(255, 255, 255, 0.66);
   background: rgba(255, 255, 255, 0.08);
@@ -423,5 +423,5 @@ export default {
 }
 .fw-title { font-size: 34rpx; text-shadow: 0 2rpx 6rpx rgba(0, 0, 0, 0.3); }
 .fw-pin,
-.fw-close { width: 56rpx; padding: 0; border-radius: 50%; font-size: 26rpx; }
+.fw-close { width: 72rpx; height: 72rpx; padding: 0; border-radius: 50%; font-size: 28rpx; }
 </style>

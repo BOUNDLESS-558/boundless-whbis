@@ -601,7 +601,7 @@ export default {
 }
 /* 车辆型号：自编号下方小字，过长省略 */
 .plan-model {
-  font-size: 19rpx;
+  font-size: 22rpx;
   color: rgba(var(--ac-rgb), 0.85);
   margin-top: 2rpx;
   overflow: hidden;

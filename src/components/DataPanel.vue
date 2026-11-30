@@ -1037,10 +1037,10 @@ export default {
 .dv-pick:hover { background: rgba(120,160,220,0.06); }
 .dv-pick-left { flex: 0 0 auto; display: flex; flex-direction: column; }
 .dv-pick-no { font-size: 24rpx; font-weight: 700; color: var(--ac-hi); }
-.dv-pick-model { font-size: 17rpx; color: #9aa6bd; }
+.dv-pick-model { font-size: 20rpx; color: #9aa6bd; }
 .dv-pick-right { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: flex-end; }
 .dv-pick-line { font-size: 20rpx; color: rgba(255,255,255,0.8); }
-.dv-pick-company { font-size: 17rpx; color: #9aa6bd; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.dv-pick-company { font-size: 20rpx; color: #9aa6bd; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 .dv-pick-arrow { flex: 0 0 auto; font-size: 26rpx; color: #9aa6bd; }
 .dv-head { padding: 20rpx 0 16rpx; border-bottom: 2rpx solid rgba(120,160,220,0.14); }
 .dv-back { display: inline-flex; align-items: center; gap: 8rpx; padding: 8rpx 14rpx; margin-bottom: 12rpx; border-radius: 999rpx; background: rgba(120,160,220,0.1); border: 1rpx solid rgba(120,160,220,0.24); color: #c4cddd; font-size: 19rpx; cursor: pointer; transition: background .15s, border-color .15s; }
