@@ -179,7 +179,8 @@ async function recordTrigger(sql, res, body, extra = {}) {
   const source = String((body && body.source) || 'cf')
   const note = String((body && body.note) || '')
   const noteFull = Object.keys(extra).length ? `${note} ${JSON.stringify(extra)}` : note
-  const { rows } = await sql`
+  // neon 的 tagged template 直接返回行数组（只有 sql.query() 才返回 { rows }）
+  const rows = await sql`
     INSERT INTO vehicle_ops_cron (trigger_at, source, status, note)
     VALUES (now(), ${source}, 'triggered', ${noteFull})
     RETURNING trigger_at
