@@ -76,6 +76,19 @@ function ensureTable(sql) {
       // 营运方向：0 = 上行，1 = 下行（最后一次采到的方向）
       await sql`ALTER TABLE vehicle_ops ADD COLUMN IF NOT EXISTS dir INTEGER`
       await sql`ALTER TABLE vehicle_ops_daily ADD COLUMN IF NOT EXISTS dir INTEGER`
+
+      // 采集触发台账：由 CF Worker / Vercel Cron 上报每次触发，供 health 接口对账
+      // （触发时间 vs 最近一次写入时间），是"采集是否真写库"的唯一可观测依据。
+      await sql`CREATE TABLE IF NOT EXISTS vehicle_ops_cron (
+        id SERIAL PRIMARY KEY,
+        trigger_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        source TEXT NOT NULL,
+        action_run_id TEXT,
+        status TEXT NOT NULL,
+        note TEXT,
+        consecutive_failures INTEGER DEFAULT 0
+      )`
+      await sql`CREATE INDEX IF NOT EXISTS idx_voc_trigger ON vehicle_ops_cron (trigger_at DESC)`
     })().catch((e) => { _ensureTable = null; throw e })
   }
   return _ensureTable
@@ -130,6 +143,92 @@ function toRow(r, daily = false) {
     out.recordedAt = String(r.recorded_at || '')
   }
   return out
+}
+
+/**
+ * Vercel Cron 兜底：直接调 GitHub Actions dispatch（CF 完全挂掉时的最后防线）。
+ * 仅当 source=vercel-cron 且 Vercel 配了 GITHUB_TOKEN + CRON_SECRET 时启用。
+ */
+async function dispatchGitHub() {
+  const token = process.env.GITHUB_TOKEN
+  if (!token) return { github: { ok: false, error: 'Vercel 未配 GITHUB_TOKEN' } }
+  try {
+    const res = await fetch('https://api.github.com/repos/BOUNDLESS-558/boundless-whbis/actions/workflows/vehicle-ops.yml/dispatches', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: 'application/vnd.github+json',
+        'X-GitHub-Api-Version': '2022-11-28',
+        'User-Agent': 'whbis-vercel-cron',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ ref: 'main' }),
+    })
+    if (!res.ok) return { github: { ok: false, status: res.status, error: (await res.text()).slice(0, 160) } }
+    return { github: { ok: true, status: res.status } }
+  } catch (e) {
+    return { github: { ok: false, error: String((e && e.message) || e) } }
+  }
+}
+
+/**
+ * CF Worker / Vercel Cron 上报一次采集触发。写入触发时间，并据「最近一次写入时间」
+ * 推算连续失败轮次（触发了但之后没写入），供 health 接口与 CF Worker 的自动重试对账。
+ */
+async function recordTrigger(sql, res, body, extra = {}) {
+  const source = String((body && body.source) || 'cf')
+  const note = String((body && body.note) || '')
+  const noteFull = Object.keys(extra).length ? `${note} ${JSON.stringify(extra)}` : note
+  const { rows } = await sql`
+    INSERT INTO vehicle_ops_cron (trigger_at, source, status, note)
+    VALUES (now(), ${source}, 'triggered', ${noteFull})
+    RETURNING trigger_at
+  `
+  const lastWrite = await sql`SELECT max(updated_at) AS t FROM vehicle_ops`
+  const lastWriteAt = lastWrite[0] && lastWrite[0].t ? new Date(lastWrite[0].t) : null
+  let cf = 0
+  if (lastWriteAt) {
+    // 刚插入的这条触发还没采集，不计入失败；只数它之前、上次成功写入之后的触发轮次
+    const r = await sql`SELECT count(*)::int AS n FROM vehicle_ops_cron
+      WHERE trigger_at > ${lastWriteAt} AND id < (SELECT max(id) FROM vehicle_ops_cron)`
+    cf = r[0] ? Number(r[0].n) : 0
+    // 写回刚插入那行的连续失败次数，避免每次 health 都重算全表
+    await sql`UPDATE vehicle_ops_cron SET consecutive_failures = ${cf}
+      WHERE trigger_at = ${rows[0].trigger_at}
+        AND id = (SELECT max(id) FROM vehicle_ops_cron WHERE trigger_at = ${rows[0].trigger_at})`
+  }
+  return res.status(200).json({ ok: true, triggerAt: rows[0].trigger_at, consecutiveFailures: cf, ...extra })
+}
+
+/**
+ * 健康检查：对比最近一次触发与最近一次写入，判断采集是否真落地。
+ * 判据：最近一次写入必须晚于最近一次触发，才算"这轮真写库"；
+ * 触发距今 <3 分钟时可能仍在采集中（单轮 70~80s），暂不判失败避免误报。
+ */
+async function getHealth(sql, res) {
+  const trig = await sql`SELECT trigger_at, source, status, consecutive_failures
+    FROM vehicle_ops_cron ORDER BY trigger_at DESC LIMIT 1`
+  const wr = await sql`SELECT max(updated_at) AS t, count(*)::int AS n FROM vehicle_ops`
+  const today = await sql`SELECT count(*)::int AS n FROM vehicle_ops_daily WHERE date = ${bjDate(0)}::date`
+  const lastWriteAt = wr[0] && wr[0].t ? new Date(wr[0].t) : null
+  const now = new Date()
+  const triggerBehind = trig[0] ? Math.round((now - new Date(trig[0].trigger_at)) / 60000) : null
+  const writeBehind = lastWriteAt ? Math.round((now - lastWriteAt) / 60000) : null
+  const triggerAgeMin = trig[0] ? (now.getTime() - new Date(trig[0].trigger_at).getTime()) / 60000 : 0
+  const writeAfterTrigger = !!lastWriteAt && !!trig[0] &&
+    lastWriteAt.getTime() >= new Date(trig[0].trigger_at).getTime()
+  const ok = !!lastWriteAt && (!trig[0] || writeAfterTrigger || triggerAgeMin < 3)
+  return res.status(200).json({
+    ok,
+    lastTriggerAt: trig[0] ? trig[0].trigger_at : null,
+    lastWriteAt: lastWriteAt ? lastWriteAt.toISOString() : null,
+    triggerBehindMin: triggerBehind,
+    writeBehindMin: writeBehind,
+    rowsTotal: wr[0] ? Number(wr[0].n) : 0,
+    rowsToday: today[0] ? Number(today[0].n) : 0,
+    consecutiveFailures: trig[0] ? Number(trig[0].consecutive_failures || 0) : 0,
+    checkedAt: now.toISOString(),
+  })
 }
 
 /**
@@ -334,8 +433,34 @@ export default async function handler(req, res) {
   if (req.method === 'OPTIONS') return res.status(204).end()
 
   const sql = neon(process.env.DATABASE_URL)
+  // 子路径：/trigger（CF Worker / Vercel Cron 上报触发）、/health（健康检查）
+  const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`)
+  const subPath = url.pathname.replace(/\/api\/vehicle-ops\/?/, '')
   try {
     await ensureTable(sql)
+    // 触发上报：CF Worker 用 POST 记台账（幂等、无敏感字段，不鉴权）；
+    // Vercel Cron 只发 GET，且自动带 Authorization: Bearer $CRON_SECRET，
+    // 校验通过则额外调一次 GitHub dispatch（CF 完全挂掉时的最后防线，见 vercel.json）。
+    if (subPath === 'trigger' && (req.method === 'POST' || req.method === 'GET')) {
+      const body = req.method === 'POST'
+        ? (typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {}))
+        : (req.query || {})
+      let extra = {}
+      const secret = process.env.CRON_SECRET
+      const auth = String(req.headers.authorization || '')
+      if (secret && auth === `Bearer ${secret}`) {
+        extra = await dispatchGitHub()
+        body.source = 'vercel-cron'
+      } else if ((body && body.source) === 'vercel-cron') {
+        return res.status(401).json({ error: 'invalid cron secret' })
+      }
+      return await recordTrigger(sql, res, body, extra)
+    }
+    // 健康检查：只读，不鉴权（供 CF Worker 每轮对账，判断上一轮采集是否真写库）
+    if (subPath === 'health' && req.method === 'GET') {
+      return await getHealth(sql, res)
+    }
+
     if (req.method === 'GET') {
       const q = req.query || {}
       if (q.view === 'daily') return await getDaily(sql, res, q)
