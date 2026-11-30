@@ -281,7 +281,7 @@
             </view>
             <!-- 主题色分页 -->
             <view class="ac-pager" v-if="accentPageCount > 1">
-              <view class="ac-pager-btn" :class="{ disabled: accentPage === 0 }" @click="accentPage--">⬅️ 上一页</view>
+              <view class="ac-pager-btn" :class="{ disabled: accentPage === 0 }" @click="accentPage--">‹ 上一页</view>
               <text class="ac-pager-info">{{ accentPage + 1 }} / {{ accentPageCount }}</text>
               <view class="ac-pager-btn" :class="{ disabled: accentPage >= accentPageCount - 1 }" @click="accentPage++">下一页 ›</view>
             </view>
@@ -325,7 +325,7 @@
             </view>
             <!-- 字体分页 -->
             <view class="ac-pager" v-if="fontPageCount > 1">
-              <view class="ac-pager-btn" :class="{ disabled: fontPage === 0 }" @click="fontPage--">⬅️ 上一页</view>
+              <view class="ac-pager-btn" :class="{ disabled: fontPage === 0 }" @click="fontPage--">‹ 上一页</view>
               <text class="ac-pager-info">{{ fontPage + 1 }} / {{ fontPageCount }}</text>
               <view class="ac-pager-btn" :class="{ disabled: fontPage >= fontPageCount - 1 }" @click="fontPage++">下一页 ›</view>
             </view>

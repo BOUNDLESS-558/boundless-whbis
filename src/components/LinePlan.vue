@@ -31,6 +31,11 @@
       <CopyPill label="导出" :disabled="!totalCount" @copy="copyPlans" />
     </view>
 
+    <!-- 折叠态提示：参考 .plan-empty 同款「大图标 + 文字」空状态规格重做 -->
+    <view class="plan-folded-tip" v-if="collapsed">
+      <text class="pft-icon">🚏</text>
+      <text class="pft-text">已折叠，点标题栏右侧展开以显示发车时刻</text>
+    </view>
     <view class="plan-body" v-show="!collapsed">
       <view class="plan-group" v-for="g in groups" :key="g.key">
         <!-- 分组头：方向徽标（与车辆列表的 .bus-dir 同一尺寸与着色） + 该方向班次数 -->
@@ -438,6 +443,23 @@ export default {
   color: rgba(255, 255, 255, 0.42);
   text-align: left;
   white-space: nowrap;
+}
+/* 折叠态提示：与实时车辆面板（LineMap.vue .panel-folded-tip）同一「大图标 + 文字」空状态规格 */
+.plan-folded-tip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 36rpx 0;
+}
+.pft-icon {
+  font-size: 56rpx;
+  opacity: 0.55;
+  margin-bottom: 10rpx;
+  line-height: 1;
+}
+.pft-text {
+  font-size: 24rpx;
+  color: rgba(255, 255, 255, 0.45);
 }
 /* 折叠键：与车辆面板的 .collapse-btn 同一枚圆键 */
 .ph-fold {

@@ -129,7 +129,7 @@
             @click="setSize(n)"
           >{{ n }}</view>
         </view>
-        <view class="db-pg-arrow" :class="{ dis: page <= 1 }" @click="gotoPage(page - 1)">⬅️ 上一页</view>
+        <view class="db-pg-arrow" :class="{ dis: page <= 1 }" @click="gotoPage(page - 1)">‹ 上一页</view>
         <view class="db-pg-nums">
           <view
             v-for="(p, i) in pageList"
@@ -139,7 +139,7 @@
             @click="gotoPage(p)"
           >{{ p }}</view>
         </view>
-        <view class="db-pg-arrow" :class="{ dis: page >= pageCount }" @click="gotoPage(page + 1)">下一页 ➡️</view>
+        <view class="db-pg-arrow" :class="{ dis: page >= pageCount }" @click="gotoPage(page + 1)">下一页 ›</view>
       </view>
     </view>
 

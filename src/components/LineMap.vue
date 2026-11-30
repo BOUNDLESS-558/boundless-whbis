@@ -370,7 +370,7 @@
           <text class="bb-label">实时线路</text>
         </view>
         <!-- 实时车辆 + 发车时刻：默认收起不占地图空间，点此显式展开/收起（2026-11-30） -->
-        <view class="bb-item bb-bus" v-if="hasLine" :class="{ on: busPanelsOpen }" @click="toggleBusPanels" title="打开/关闭实时车辆与发车时刻面板">
+        <view class="bb-item bb-bus" v-if="lineNo" :class="{ on: busPanelsOpen }" @click="toggleBusPanels" title="打开/关闭实时车辆与发车时刻面板">
           <text class="bb-ico">🚌</text>
           <text class="bb-label">实时车辆</text>
         </view>
@@ -492,6 +492,12 @@
           <CopyPill label="导出" :disabled="!shownBuses.length" @copy="copyOnlineBuses" />
           <text class="pt-hint">{{ refreshSec > 0 ? '自动刷新中' : '仅点 ↻ 时拉取' }}</text>
         </view>
+        <!-- 折叠态提示：标题栏 + 工具栏仍显示，列表区被隐藏；参考 .plan-empty / .empty 同款
+             「大图标 + 文字」空状态规格重做（原先只是一行小字，规格明显偏低） -->
+        <view class="panel-folded-tip" v-if="panelCollapsed">
+          <text class="pft-icon">🚏</text>
+          <text class="pft-text">已折叠，点标题栏右侧展开以显示车辆列表</text>
+        </view>
         <view class="panel-body" v-show="!panelCollapsed">
           <!-- 普通 view + overflow-y 自己滚：不用 <scroll-view>，它在 flex 限高下内层会涨到内容高（宿主 overflow 可视），车一多就画到卡外面 -->
           <view class="bus-list" v-if="shownBuses.length">
@@ -577,12 +583,23 @@
       <!-- 营运公司已并入标题行（方向徽标右侧），不再单独占行 -->
       <!-- 当前走向：连线行程条（起点→车辆→终点），细线 + 渐进填充代替干巴巴的箭头 -->
       <view class="sheet-route" v-if="sheetRoute">
-        <view class="sr-line">
-          <text class="sr-dot sr-start" title="起点站"></text>
-          <text class="sr-name sr-from" :title="sheetRoute.from">{{ sheetRoute.from }}</text>
-          <text class="sr-dash">→</text>
-          <text class="sr-name sr-to" :title="sheetRoute.to">{{ sheetRoute.to }}</text>
-          <text class="sr-dot sr-end" title="终点站"></text>
+        <view class="sr-end-block sr-end-start">
+          <text class="sr-k">起点站</text>
+          <view class="sr-v-row">
+            <text class="sr-dot sr-start"></text>
+            <text class="sr-v" :title="sheetRoute.from">{{ sheetRoute.from }}</text>
+          </view>
+        </view>
+        <view class="sr-link">
+          <view class="sr-link-line"></view>
+          <text class="sr-link-ico">🚌</text>
+        </view>
+        <view class="sr-end-block sr-end-end">
+          <text class="sr-k">终点站</text>
+          <view class="sr-v-row">
+            <text class="sr-v" :title="sheetRoute.to">{{ sheetRoute.to }}</text>
+            <text class="sr-dot sr-end"></text>
+          </view>
         </view>
       </view>
       <!-- 遥测主带：车速大数字 + 四段分档刻度尺（与车速榜同一套分档色）｜呼吸状态灯 + 状态大字。
@@ -1125,8 +1142,12 @@ export default {
       mapKey: 0,
       // 右侧面板折叠状态
       panelCollapsed: false,
-      // 实时车辆 + 发车时刻面板是否展开：默认收起不占地图空间，底部栏「实时车辆」按钮显式开合（2026-11-30）
+      // 实时车辆 + 发车时刻面板是否展开：PC 端首次选线路自动展开，移动端默认收起，
+      // 底部栏「实时车辆」按钮显式开合（2026-11-30）
       busPanelsOpen: false,
+      // 是否已按屏幕宽度初始化过 busPanelsOpen——只在第一次真正拿到线路时判断一次，
+      // 之后换线路不重判，避免覆盖用户手动开关过的选择（见 applyHostLine/initBusPanelsOpen）
+      _busPanelsInited: false,
       // 刷新间隔（秒）：0 = 手动刷新；15 / 20 / 30 = 自动刷新
       refreshSec: 0,
       // 刷新间隔下拉是否展开
@@ -1859,6 +1880,13 @@ export default {
       this.busPanelsOpen = !this.busPanelsOpen
       if (this.busPanelsOpen) this.$nextTick(() => this.measureUi())
     },
+    // 按当前视口宽度决定首次展开态：PC（>=720）自动展开，移动端默认收起。
+    // 只应在「第一次真正拿到线路」时调一次（见 initFromProps / applyHostLine 的调用处），
+    // 调用前要保证 this.canvas.w 已经是最新值（syncCanvasSize 已执行过）。
+    initBusPanelsOpen() {
+      this._busPanelsInited = true
+      this.busPanelsOpen = this.canvas.w >= 720
+    },
     closeRefreshMenu() { if (this._dd) this._dd.close() },
     // 组件/页面卸载时统一清理（解绑手势、悬停、详情窗拖动、定位定时器、自动刷新）
     cleanup() {
@@ -1903,6 +1931,8 @@ export default {
       this.lineCode = code
       this.searchNo = this.lineName
       if (!this.lineName && !this.lineNo) return
+      // 首次真正拿到线路时才按屏幕宽度定展开态；之后换线路不重判，避免覆盖用户手动开关过的选择
+      if (!this._busPanelsInited) this.initBusPanelsOpen()
       // 清空旧线路缓存，避免叠加
       this.stopsByDir = { 0: [], 1: [] }
       this.stopsLoaded = false
@@ -1928,7 +1958,12 @@ export default {
       this._userMoved = false
       // 先量出画布尺寸与 UI 占位，再拉数据（自绘走向图依赖这些尺寸做自适应）
       this.syncCanvasSize()
-      // 面板默认整体收起（busPanelsOpen=false），不再需要窄屏下单独折叠内容的旧逻辑
+      // 挂载时若已带着线路 props 进来（例如直达链接），这里就是「首次获得线路」的时机，
+      // 按屏幕宽度定初始展开态（PC 自动展开、移动端收起）。真正的入口在 applyHostLine()
+      // ——见那里的 initBusPanelsOpen() 调用：用户选线路大多数时候走的是 lineCodeProp/
+      // lineNameProp 的 watch → applyHostLine()，不会重新触发 mounted()/initFromProps()，
+      // 这里单独设置过 busPanelsOpen 曾导致它永远停在 data() 里的默认值 false（真正的 bug）。
+      if (this.lineNo) this.initBusPanelsOpen()
       this.$nextTick(() => this.measureUi())
       this.loadRefreshPref()
       this.loadCityPref()
@@ -5346,8 +5381,8 @@ export default {
     z-index: 18;
     box-sizing: border-box;
   }
-  /* 底部工具条永远压在面板之上，避免移动端折叠覆盖后按钮点不到 */
-  .bottom-bar { z-index: 22; }
+  /* 底部工具条的 z-index 已在基础规则里统一定为 24（高于本断点内 side-col 的 18），
+     不再需要在此单独覆盖——重复定义曾因源码顺序导致互相覆盖，是上次移动端按钮点不到的根因 */
 }
 .panel-header {
   flex-shrink: 0;
@@ -5425,6 +5460,22 @@ export default {
   color: rgba(255, 255, 255, 0.42);
   text-align: right;
   white-space: nowrap;
+}
+.panel-folded-tip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 36rpx 0;
+}
+.pft-icon {
+  font-size: 56rpx;
+  opacity: 0.55;
+  margin-bottom: 10rpx;
+  line-height: 1;
+}
+.pft-text {
+  font-size: 24rpx;
+  color: rgba(255, 255, 255, 0.45);
 }
 .collapse-btn {
   width: 56rpx;
@@ -5646,9 +5697,12 @@ export default {
     max-height: 28vh;
   }
 }
+/* 排版对齐优化（2026-11-30）：原来 align-items: center 让右栏（状态速度 + 时间，2行）
+   相对左栏（自编号/车型/站点/哈希，4行）整体垂直居中悬浮，右栏第一行对不齐左栏第一行（自编号）。
+   改为顶部对齐后两栏的「主信息行」在同一条水平线上，内容本身不变，只是对齐方式调整 */
 .bus-item {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   border-top: 2rpx solid rgba(255, 255, 255, 0.08);
   padding: 16rpx 0;
@@ -5696,6 +5750,9 @@ export default {
   text-align: right;
   flex-shrink: 0;
   margin-left: 16rpx;
+  /* 顶部对齐后，右栏首行字号（19~24rpx）比左栏自编号（34rpx）小，补一点顶部间距让
+     两者的视觉中心更接近，而不是生硬地贴着容器顶边 */
+  padding-top: 4rpx;
 }
 .bus-speed {
   display: flex;
@@ -6166,52 +6223,96 @@ export default {
 /* —— 车辆窗身份网格 / 遥测主带样式见下方 sheet-route ~ sheet-grid 区块 —— */
 
 /* 当前走向：连线行程条（起绿点 — 虚线 — 终琥珀点），替代干巴巴的箭头 */
+/* 重新设计（2026-11-30）：走向信息从「一行文字夹箭头」改为「两端站名 + 中间连接线」的
+   路线卡片结构——起终点各自带小标签（起点站/终点站）+ 大号站名，参照身份网格的
+   「标签上/值下」层次感；中间一条方向色渐变连接线 + 车辆图标，代替单薄的 → 箭头。
+   信息内容不变（仍只是起点站名 + 终点站名），纯视觉结构升级。 */
 .sheet-route {
-  padding: 14rpx 0 10rpx;
+  display: flex;
+  align-items: center;
+  gap: 14rpx;
+  padding: 20rpx 0 16rpx;
   border-bottom: 1rpx solid rgba(255, 255, 255, 0.06);
 }
-/* 走向行：起讫站一行走完，中间虚线填满剩余宽度，示意"行驶区间" */
-.sr-line {
+/* 两端站名区块：起点左对齐、终点右对齐，各占一半弹性空间 */
+.sr-end-block {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6rpx;
+}
+.sr-end-end {
+  align-items: flex-end;
+  text-align: right;
+}
+.sr-k {
+  font-size: 18rpx;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.4);
+  letter-spacing: 0.5rpx;
+}
+.sr-v-row {
   display: flex;
   align-items: center;
   gap: 8rpx;
   min-width: 0;
 }
-/* 起讫站圆点：起绿 / 终琥珀，比徽标更轻量 */
-.sr-dot {
-  flex: 0 0 auto;
-  width: 18rpx;
-  height: 18rpx;
-  border-radius: 50%;
+.sr-end-end .sr-v-row {
+  flex-direction: row-reverse;
 }
-.sr-start { background: #22c55e; box-shadow: 0 0 0 3rpx rgba(34, 197, 94, 0.22); }
-.sr-end { background: #f59e0b; box-shadow: 0 0 0 3rpx rgba(245, 158, 11, 0.22); }
-.sr-name {
+.sr-v {
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-size: 22rpx;
-  font-weight: 600;
-  color: #eef1ff;
+  font-size: 26rpx;
+  font-weight: 800;
+  color: #ffffff;
+  letter-spacing: 0.3rpx;
 }
-/* 起讫站紧挨排列：起站 → 终站连成一句，长名各自截断 */
-.sr-from,
-.sr-to {
-  flex: 0 1 auto;
-  max-width: 45%;
-}
-/* 行程箭头：紧贴起讫站，颜色随当前方向 */
-.sr-dash {
+/* 起讫站圆点：起绿 / 终琥珀，比徽标更轻量 */
+.sr-dot {
   flex: 0 0 auto;
-  font-size: 22rpx;
-  font-weight: 700;
-  line-height: 1;
-  color: rgba(255, 255, 255, 0.45);
+  width: 14rpx;
+  height: 14rpx;
+  border-radius: 50%;
 }
-.dir-0 .sr-dash { color: rgba(34, 211, 238, 0.9); }
-.dir-1 .sr-dash { color: rgba(251, 113, 133, 0.9); }
-.dir-loop .sr-dash { color: rgba(167, 139, 250, 0.9); }
+.sr-start { background: #22c55e; box-shadow: 0 0 0 4rpx rgba(34, 197, 94, 0.28); }
+.sr-end { background: #f59e0b; box-shadow: 0 0 0 4rpx rgba(245, 158, 11, 0.28); }
+/* 中间连接线：方向色渐变条 + 居中的车辆图标，视觉上串起两端站名，取代原来单薄的箭头 */
+.sr-link {
+  flex: 0 0 auto;
+  width: 64rpx;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.sr-link-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 3rpx;
+  border-radius: 3rpx;
+  background: linear-gradient(90deg, rgba(34, 211, 238, 0.15), rgba(34, 211, 238, 0.85), rgba(34, 211, 238, 0.15));
+}
+.dir-1 .sr-link-line { background: linear-gradient(90deg, rgba(251, 113, 133, 0.15), rgba(251, 113, 133, 0.85), rgba(251, 113, 133, 0.15)); }
+.dir-loop .sr-link-line { background: linear-gradient(90deg, rgba(167, 139, 250, 0.15), rgba(167, 139, 250, 0.85), rgba(167, 139, 250, 0.15)); }
+.sr-link-ico {
+  position: relative;
+  z-index: 1;
+  font-size: 20rpx;
+  line-height: 24rpx;
+  width: 24rpx;
+  height: 24rpx;
+  text-align: center;
+  border-radius: 50%;
+  background: rgba(34, 211, 238, 0.9);
+  box-shadow: 0 0 0 4rpx rgba(11, 16, 32, 0.86);
+}
+.dir-1 .sr-link-ico { background: rgba(251, 113, 133, 0.9); }
+.dir-loop .sr-link-ico { background: rgba(167, 139, 250, 0.9); }
 /* —— 遥测主带：车速大数字 + 分档刻度尺 ｜ 呼吸状态灯 —— */
 .sheet-tele {
   display: flex;
@@ -6303,6 +6404,14 @@ export default {
   .stx-scale {
     max-width: none;
   }
+  /* 最窄手机屏下，站点导航条的左右按钮只留箭头，给中间的方向/换乘摘要多留空间。
+     用 !important：此前这里的 padding 曾因源码顺序被下方同名顶层规则覆盖而未生效
+     （与本次 .bottom-bar 的 z-index 是同一类媒体查询被顶层规则顺序覆盖的问题），
+     这里直接提升优先级，不再依赖源码先后顺序这种容易踩坑的隐式判断。 */
+  .sn-btn { padding: 0 12rpx !important; }
+  .sn-label { display: none; }
+  .sn-arrow { font-size: 24rpx; }
+  .ss-org { padding: 6rpx 10rpx; font-size: 18rpx; }
 }
 .stx-lamp-wrap {
   position: relative;
@@ -6468,31 +6577,44 @@ export default {
 .sheet-btn:active {
   transform: scale(0.97);
 }
-/* 站点详情窗「上一站 / 下一站」：与 .sheet-btns 同一套胶囊风格，单独一行放在元信息下方 */
-.sheet-adj {
+.sheet-nav {
   display: flex;
-  gap: 16rpx;
-  padding: 14rpx 0;
+  align-items: stretch;
+  gap: 10rpx;
+  padding: 10rpx 0 12rpx;
   border-bottom: 1rpx solid rgba(255, 255, 255, 0.06);
 }
-.sheet-adj-btn {
-  flex: 1;
-  text-align: center;
-  font-size: 23rpx;
-  font-weight: 700;
-  color: rgba(255, 255, 255, 0.8);
-  background: rgba(255, 255, 255, 0.06);
-  border: 1rpx solid rgba(255, 255, 255, 0.12);
+/* 中间段复用 .sheet-sub 原有的方向点 + 换乘摘要排版，但去掉自己的竖向 padding 与下边线
+   （边线统一收到父级 .sheet-nav 上，避免两条分隔线挤在一起） */
+.sn-mid {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0 !important;
+  border-bottom: none !important;
+}
+/* 左右导航键：箭头 + 文字同一行横排的小胶囊，宽度随内容自适应（不再固定死宽度），
+   比满宽文字胶囊更轻量、更像常见的左右翻页控件 */
+.sn-btn {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6rpx;
+  padding: 0 16rpx;
   border-radius: 999rpx;
-  padding: 14rpx 0;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1rpx solid rgba(255, 255, 255, 0.1);
   cursor: pointer;
+  white-space: nowrap;
   transition: background 0.16s, border-color 0.16s;
 }
-.sheet-adj-btn:hover { background: rgba(var(--ac-rgb), 0.14); border-color: rgba(var(--ac-rgb), 0.4); }
-.sheet-adj-btn:active { transform: scale(0.97); }
+.sn-arrow { font-size: 24rpx; font-weight: 700; line-height: 1; color: #eef1ff; }
+.sn-label { font-size: 20rpx; font-weight: 600; letter-spacing: 0.5rpx; color: rgba(255, 255, 255, 0.72); white-space: nowrap; }
+.sn-btn:hover { background: rgba(var(--ac-rgb), 0.16); border-color: rgba(var(--ac-rgb), 0.45); }
+.sn-btn:hover .sn-arrow, .sn-btn:hover .sn-label { color: #fff; }
+.sn-btn:active { transform: scale(0.94); }
 /* 已到首/末站：禁用态，弱化显示，鼠标变为不可点 */
-.sheet-adj-btn.dis {
-  opacity: 0.32;
+.sn-btn.dis {
+  opacity: 0.3;
   cursor: not-allowed;
   pointer-events: none;
 }
@@ -6630,7 +6752,12 @@ export default {
   left: 50%;
   transform: translateX(-50%);
   bottom: 12rpx;
-  z-index: 11;
+  /* 常驻快捷操作栏：必须始终盖过 side-col(20)/org-search(23) 等可展开的常规面板，
+     否则移动端窄屏下面板一展开就会把按钮盖住、点击被吞（2026-11-30 修复：曾因这里和
+     下方 @media (max-width: 720px) 里的覆盖规则谁在源码后面谁生效产生冲突，
+     导致移动端实际生效的是更低的旧值，按钮点不到；现在直接把基础值定高，
+     不再依赖媒体查询覆盖去补救，消除顺序竞争） */
+  z-index: 24;
   display: flex;
   align-items: center;
   gap: 0;

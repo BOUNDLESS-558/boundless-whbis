@@ -91,5 +91,5 @@ jobs:
       - name: 安装依赖
         run: npm install
 
-      - name: 自动采集 → 提交数据 → 部署 Pages
+      - name: 自动采集 → 提交数据 → 发布站点
         run: node scripts/auto-collect.mjs

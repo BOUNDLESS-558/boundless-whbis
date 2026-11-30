@@ -296,13 +296,13 @@
         <view class="dp-pg-jump">跳至<input class="dp-pg-jump-input" type="number" v-model="jumpPage" @confirm="doJump" />页</view>
       </view>
       <view class="dp-pg-nav">
-        <view class="dp-pg-arrow" :class="{ dis: page <= 1 }" @click="gotoPage(page - 1)">⬅️ 上一页</view>
+        <view class="dp-pg-arrow" :class="{ dis: page <= 1 }" @click="gotoPage(page - 1)">‹ 上一页</view>
         <scroll-view class="dp-pg-nums" scroll-x>
           <view class="dp-pg-nums-inner">
             <view v-for="(p, i) in pageList" :key="i" class="dp-pg-num" :class="{ on: p === page, gap: p === '…' }" @click="gotoPage(p)">{{ p }}</view>
           </view>
         </scroll-view>
-        <view class="dp-pg-arrow" :class="{ dis: page >= pageCount }" @click="gotoPage(page + 1)">下一页 ➡️</view>
+        <view class="dp-pg-arrow" :class="{ dis: page >= pageCount }" @click="gotoPage(page + 1)">下一页 ›</view>
       </view>
     </view>
 
@@ -825,6 +825,9 @@ export default {
       if (this.fl !== ALL) q.line = this.fl
       return q
     },
+    // load() 返回这次是否真的拿到了数据（API 或静态兜底任一成功即算成功），供 onSync 判断；
+    // tryStatic 是最后一级兜底，不向外抛异常——本机没有这份静态备份、线上环境更是必然没有
+    // （README 已写明 profile.json 只是本机备份，不入库不部署），这是正常场景，不该报「失败」。
     async load() {
       const api = APP_CONFIG.vehicleOpsApi
       const tryStatic = async () => {
@@ -838,9 +841,10 @@ export default {
           this.speedLimit = j.speedLimit || 60
           this.allDays = j.days || []
           this.rebuildOptions(this.allDays, [], [])
+          return true
         } catch (e) {
           console.warn('[DataPanel] 静态读取失败', e)
-          throw e
+          return false
         }
       }
       if (!api) return tryStatic()
@@ -857,9 +861,10 @@ export default {
         this.stamp = j.updated || ''
         this.allDays = j.days || []
         this.rebuildOptions(this.allDays, j.companies || [], j.lines || [])
+        return true
       } catch (e) {
         console.warn('[DataPanel] API 读取失败，回退静态资产', e)
-        await tryStatic()
+        return await tryStatic()
       }
     },
     rebuildOptions(days, companies, lines) {
@@ -893,10 +898,13 @@ export default {
     async onSync() {
       this.loading = true
       try {
-        await this.load()
-        uni.showToast({ title: '🔄 已同步', icon: 'none' })
+        const ok = await this.load()
+        uni.showToast({
+          title: ok ? '🔄 已同步' : '暂无可用数据源，已保留上次数据',
+          icon: 'none',
+        })
       } catch (e) {
-        // load() 内部已打印详细日志；这里只需要让用户知道这次同步失败了，不要误报「已同步」
+        console.warn('[DataPanel] 同步时发生意外错误', e)
         uni.showToast({ title: '同步失败，已保留上次数据', icon: 'none' })
       } finally {
         this.loading = false
