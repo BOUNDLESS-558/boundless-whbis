@@ -99,9 +99,9 @@
       <view class="dv-loading" v-if="vehicleLoading">正在查询车辆档案…</view>
       <block v-if="vehicleProfile">
         <view class="dv-head">
-          <view class="dv-back" @click="vehicleProfile = null" title="返回车辆列表">
+          <view class="dv-back" @click="closeProfile" title="返回上一视图">
             <text class="dv-back-ico">←</text>
-            <text>车辆列表</text>
+            <text>{{ profileFrom === 'day' ? '返回按日' : '车辆列表' }}</text>
             <text v-if="profileNewCount" class="dv-new-badge" :title="`有 ${profileNewCount} 项新采集信息`">{{ profileNewCount }}</text>
           </view>
           <view class="dv-title">{{ fmtNo(vehicleProfile.orgId) }}</view>
@@ -297,6 +297,11 @@
             <text class="dp-dk">{{ c.k }}</text>
             <text class="dp-dv" :class="c.cls" :style="c.color ? { color: c.color } : null">{{ c.v }}</text>
           </view>
+          <!-- 单车档案入口：按日行 → 该车跨日轨迹，无需切到「按车辆」再输编号 -->
+          <view class="dp-open-profile" @click="openProfileFromRow(r)" title="查看该车跨日档案 / 调配记录 / 计划发车">
+            <text>🚌 查看 {{ fmtNo(r.orgId) }} 完整档案</text>
+            <text class="dp-open-arrow">›</text>
+          </view>
         </view>
       </view>
     </scroll-view>
@@ -388,6 +393,7 @@ export default {
       apiMode: false,
       mode: 'day',     // 'day' 按日排名 / 'vehicle' 单车跨日档案
       vehicleQuery: '',
+      profileFrom: '',  // 'day' = 从按日行进入档案，返回时回按日列表
       vehicleList: [],
       vehicleListLoading: false,
       // 三级分组展开状态（key: 公司名 / 公司名|线路号）
@@ -396,7 +402,8 @@ export default {
       vehicleProfile: null,
       vehicleLoading: false,
       mapVersion: 0,   // 自编号映射就绪版本号，驱动 fmtNo/busModel 重渲染
-      lineIndex: null, // 线路号 → { start, end }（static/lines/lines.json，懒加载）
+      lineIndex: null, // 线路号 → { start, end }（集团 + 非集团全量线路，懒加载）
+      allLineNos: [],  // 全量线路号（供筛选下拉，含无采样车的线路）
       stamp: '',
       speedLimit: 60,
       loading: false,
@@ -587,6 +594,7 @@ export default {
     switchMode(m) {
       if (this.mode === m) return
       this.mode = m
+      this.profileFrom = ''
       // 进入车辆模式：自动加载车辆列表供选择（用户可能不知道自编号）
       if (m === 'vehicle' && !this.vehicleList.length) this.refreshVehicleList()
     },
@@ -664,6 +672,19 @@ export default {
         uni.showToast({ title: '车辆列表加载失败', icon: 'none' })
       } finally {
         this.vehicleListLoading = false
+      }
+    },
+    // 按日行 → 单车档案：记住来路，返回时直接回到按日列表
+    openProfileFromRow(r) {
+      this.profileFrom = 'day'
+      this.pickVehicle({ orgId: r.orgId })
+    },
+    // 从档案返回：按日入口回按日模式，车辆清单入口留在车辆模式
+    closeProfile() {
+      this.vehicleProfile = null
+      if (this.profileFrom === 'day') {
+        this.profileFrom = ''
+        this.mode = 'day'
       }
     },
     // 点列表项查档案
@@ -768,13 +789,25 @@ export default {
     // 线路起终点索引：只取 start/end 两个字段，冻结避免响应式开销
     async loadLineIndex() {
       try {
-        const res = await fetch(assetUrl('/static/lines/lines.json'))
-        const j = await res.json()
+        // 集团 + 非集团全量线路：筛选下拉必须列出所有线路号，不能只列「有采样车」的线路
+        const files = ['/static/lines/lines.json', '/static/lines/foreign-lines.json']
+        const lists = await Promise.all(files.map(async (f) => {
+          try {
+            const r = await fetch(assetUrl(f))
+            return r.ok ? (await r.json()).lines || [] : []
+          } catch (e) { return [] }
+        }))
         const idx = {}
-        for (const l of (j && j.lines) || []) {
-          if (l && l.no) idx[String(l.no)] = { start: l.start || '', end: l.end || '' }
+        for (const list of lists) {
+          for (const l of list) {
+            if (l && l.no) idx[String(l.no)] = { start: l.start || '', end: l.end || '' }
+          }
         }
         this.lineIndex = Object.freeze(idx)
+        this.allLineNos = Object.freeze(Object.keys(idx))
+        // 全量线路补全筛选项（API 的 lines 仅含按日表有采样的线路）
+        const merged = [...new Set([...(this.lineOpts || []), ...this.allLineNos])]
+        if (merged.length !== this.lineOpts.length) this.lineOpts = merged
       } catch (e) {
         console.warn('[DataPanel] 线路索引加载失败', e)
       }
@@ -813,6 +846,7 @@ export default {
       const out = []
       const record = this.recordText(r)
       if (record && record !== '—') out.push({ k: '记录时间', v: record })
+      if (r.planTime) out.push({ k: '计划发车', v: this.planClock(r.planTime), cls: 'dp-plan' })
       const model = this.busModel(r.orgId)
       if (model) out.push({ k: '车辆型号', v: model })
       out.push({ k: '营运方向', v: this.dirText(r) || '待采集', cls: 'dp-dir ' + this.dirCls(r) })
@@ -915,7 +949,10 @@ export default {
         const na = this.companyNoOf({ company: a }), nb = this.companyNoOf({ company: b })
         return (na - nb) || String(a).localeCompare(String(b), 'zh')
       })]
-      this.lineOpts = [ALL, ...lines.slice().sort((a, b) => {
+      // 下拉必须列全量线路（含没有采样车、从未出现在按日表的线路），
+      // 否则「没超速的线路」连线路号都看不到，无法筛选。
+      const allLines = [...new Set([...lines, ...this.allLineNos])]
+      this.lineOpts = [ALL, ...allLines.slice().sort((a, b) => {
         const ka = this.lineSortKey(a), kb = this.lineSortKey(b)
         if (ka.hasNum !== kb.hasNum) return ka.hasNum ? -1 : 1
         return (ka.hasNum && kb.hasNum ? (ka.n - kb.n) : ka.text.localeCompare(kb.text, 'en', { sensitivity: 'base' })) || ka.text.localeCompare(kb.text)
@@ -1173,6 +1210,10 @@ export default {
 .dp-badge { display: inline-block; min-width: 36rpx; padding: 2rpx 10rpx; border-radius: 999rpx; text-align: center; font-size: 19rpx; }
 .dp-driver-tag { display: inline-block; padding: 2rpx 8rpx; border-radius: 8rpx; border: 1rpx solid; font-size: 17rpx; white-space: nowrap; }
 .dp-item-detail { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10rpx; padding: 14rpx 16rpx 18rpx; margin: 0 8rpx 8rpx; border-radius: 0 0 14rpx 14rpx; background: rgba(120,160,220,0.06); border-top: 1rpx dashed rgba(120,160,220,0.18); }
+.dp-open-profile { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 10rpx; margin-top: 4rpx; padding: 12rpx 18rpx; border-radius: 12rpx; background: rgba(var(--ac-rgb), 0.14); border: 1rpx solid rgba(var(--ac-rgb), 0.3); color: var(--ac-hi); font-size: 20rpx; font-weight: 700; cursor: pointer; }
+.dp-open-profile:hover { background: rgba(var(--ac-rgb), 0.22); }
+.dp-open-arrow { font-size: 26rpx; line-height: 1; }
+.dp-plan { color: #fcd34d; }
 .dp-dcell { display: flex; flex-direction: column; gap: 6rpx; padding: 12rpx 14rpx; border-radius: 10rpx; background: rgba(10,18,34,0.45); border: 1rpx solid rgba(120,160,220,0.12); min-width: 0; }
 .dp-dcell.full { grid-column: 1 / -1; }
 .dp-dk { color: #8592ab; font-size: 18rpx; letter-spacing: 1rpx; }

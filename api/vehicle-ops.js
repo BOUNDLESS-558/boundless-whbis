@@ -136,6 +136,7 @@ function toRow(r, daily = false) {
   const out = {
     orgId: r.org_id, lineNo: r.line_no, company: r.company,
     maxSpeed: Number(r.max_speed), speedCount: Number(r.speed_count),
+    planTime: String(r.plan_time || ''),
     onlineAt: r.online_at, offlineAt: r.offline_at,
     departures: Number(r.departures), transfers: r.transfers, lines: r.lines,
     samples: Number(r.samples),
