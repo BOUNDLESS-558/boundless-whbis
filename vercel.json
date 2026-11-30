@@ -7,6 +7,6 @@
     { "source": "/bus-api/:path(line|detailPlanTime|detailData)", "destination": "https://customized.wuhanbus.com/gps-resapi/wechat/bus/:path" }
   ],
   "crons": [
-    { "path": "/api/vehicle-ops/trigger", "schedule": "0 */12 * * *" }
+    { "path": "/api/vehicle-ops", "schedule": "0 */12 * * *" }
   ]
 }

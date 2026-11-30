@@ -59,7 +59,7 @@ async function orchestrate(env, manual = false) {
   let health = null
   if (opsApi) {
     try {
-      const res = await fetch(`${opsApi}/health`, { cf: { cacheTtl: 0 } })
+      const res = await fetch(`${opsApi}?view=health`, { cf: { cacheTtl: 0 } })
       if (res.ok) health = await res.json()
     } catch (e) {
       console.warn(`[${ts}] 健康对账请求失败（不影响触发）：${e.message}`)
@@ -115,7 +115,7 @@ async function orchestrate(env, manual = false) {
 async function reportTrigger(opsApi, source, note) {
   if (!opsApi) return
   try {
-    await fetch(`${opsApi}/trigger`, {
+    await fetch(`${opsApi}?view=trigger`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ source, note }),
@@ -130,7 +130,7 @@ async function proxyHealth(env) {
   const opsApi = String(env.VEHICLE_OPS_API || '').replace(/\/+$/, '')
   if (!opsApi) return Response.json({ ok: false, error: '未配置 VEHICLE_OPS_API' }, { status: 400 })
   try {
-    const res = await fetch(`${opsApi}/health`, { cf: { cacheTtl: 0 } })
+    const res = await fetch(`${opsApi}?view=health`, { cf: { cacheTtl: 0 } })
     return new Response(await res.text(), { status: res.status, headers: { 'Content-Type': 'application/json' } })
   } catch (e) {
     return Response.json({ ok: false, error: e.message }, { status: 502 })

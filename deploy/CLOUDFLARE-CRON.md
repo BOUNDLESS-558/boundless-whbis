@@ -3,15 +3,18 @@
 ## 架构（2026-11-30 重新设计）
 
 ```
-                  ┌─ ① GET  /health          对账上一轮是否真写库
+                  ┌─ ① GET  ?view=health     对账上一轮是否真写库
 CF Worker Cron ───┼─ ② GET  GitHub runs      防堆积（running/queued 则跳过）
-每 5 分钟         ├─ ③ POST /trigger         上报本轮触发时间（Vercel 台账）
+每 5 分钟         ├─ ③ POST ?view=trigger    上报本轮触发时间（Vercel 台账）
                   └─ ④ POST GitHub dispatch  触发 vehicle-ops.yml
                              ↓
                   Actions 采集 70~80s → POST /api/vehicle-ops → Neon
                              ↓
-Vercel Cron 每 12 小时 ──→ GET /trigger
-                          （Vercel 自动带 Bearer CRON_SECRET → 校验通过后调 GitHub dispatch）
+Vercel Cron 每 12 小时 ──→ GET /api/vehicle-ops（Bearer CRON_SECRET）
+                          （校验通过后调 GitHub dispatch）
+
+注：全部走主路径 /api/vehicle-ops + query，不用子路径——Vercel 文件系统路由
+对 /api/vehicle-ops/health 这类子路径会返回 404（2026-11-30 实测）。
                           CF 完全挂掉时的最后防线
 ```
 
@@ -19,7 +22,7 @@ Vercel Cron 每 12 小时 ──→ GET /trigger
 
 - **GitHub `schedule` 不可靠**：高峰延迟 3~12 小时甚至丢任务；API `workflow_dispatch` 即时生效。
 - **写库失败以前是静默的**：`scan-vehicle-ops.mjs` 以前只打印日志不退出非零，Actions 恒 success 但数据没进库。现在写库失败 `process.exitCode = 1`，Actions 真失败。
-- **可视化对账**：Vercel 新增 `vehicle_ops_cron` 台账，`GET /api/vehicle-ops/health` 返回最近触发时间 vs 最近写入时间、`consecutiveFailures`、`writeBehindMin`。CF Worker 每轮读它，上一轮失败则本轮自动重试。
+- **可视化对账**：Vercel 新增 `vehicle_ops_cron` 台账，`GET /api/vehicle-ops?view=health` 返回最近触发时间 vs 最近写入时间、`consecutiveFailures`、`writeBehindMin`。CF Worker 每轮读它，上一轮失败则本轮自动重试。
 - **双通道冗余**：CF Worker 是主力（每 5 分钟）；Vercel Cron 是兜底（每 12 小时，60 次/月，在 Hobby 100 次/月额度内），两者都挂的概率极低。
 
 ### 额度盘点（全部免费）
@@ -65,7 +68,7 @@ wrangler secret put VEHICLE_OPS_API      # https://boundless-whbis.vercel.app/ap
 | `CRON_SECRET` | 任意强随机串（自己生成，如 `openssl rand -hex 32`） | Vercel Cron 兜底鉴权 |
 | `GITHUB_TOKEN` | 与 CF Worker 同一个 PAT | Vercel Cron 兜底触发 Actions |
 
-`vercel.json` 已声明 cron：`0 */12 * * *` → `/api/vehicle-ops/trigger`。Vercel 在设置 `CRON_SECRET` 后会自动带 `Authorization: Bearer $CRON_SECRET` 请求该路径，函数校验通过后才调 GitHub dispatch；没配 `CRON_SECRET` 或 `GITHUB_TOKEN` 时兜底只会记台账不触发，不影响主链路。
+`vercel.json` 已声明 cron：`0 */12 * * *` → `/api/vehicle-ops`。Vercel 在设置 `CRON_SECRET` 后会自动带 `Authorization: Bearer $CRON_SECRET` 请求该路径，函数校验通过后才调 GitHub dispatch（走 GET 主路径 + header 识别，不用 query/subpath）；没配 `CRON_SECRET` 或 `GITHUB_TOKEN` 时兜底等价于普通读库请求，不触发，不影响主链路。
 
 ### 4. 初始化数据库表
 
@@ -82,7 +85,7 @@ wrangler tail    # 每 5 分钟一条 "已触发 vehicle-ops workflow" 或 "跳�
 ```bash
 curl https://whbis-cron.<子域>.workers.dev/health                 # 透传 Vercel 健康状态
 curl https://whbis-cron.<子域>.workers.dev/trigger                # 强制触发一轮
-curl https://boundless-whbis.vercel.app/api/vehicle-ops/health    # 直接看健康状态
+curl "https://boundless-whbis.vercel.app/api/vehicle-ops?view=health"  # 直接看健康状态
 ```
 
 `health` 返回示例：
