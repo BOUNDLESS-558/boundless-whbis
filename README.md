@@ -38,6 +38,7 @@
 
 ### 2026-11-30（最新）
 
+- **修复车辆档案点开空白 + 详情 UI 改进**：配属登记（在线/待发）只写累计表、不写按日表，导致车辆列表里能看到、点开详情却 `days` 为空。API 在按日表无记录时用累计表合成「当前概要」并补 `lineNo` 字段；数据面板详情模式隐藏冗余搜索框、显示当前配属线路胶囊、空状态改为明确提示。
 - **修复采集数据为空**：CF 反代 `whbis-proxy.lwu584742.workers.dev` 被 Cloudflare 429（error 1027）限速，导致全库 0/1656 成功、写库空数据仍返回 200（Actions 假成功、数据库空）。`SCAN_BASE` 改为直连上游 `customized.wuhanbus.com`；本地全库实测 1436/1656 成功、写库 91 辆，`health.ok` 转 true。
 - **采集调度重新设计（充分利用 CF / Vercel 免费额度）**：Cloudflare Worker 由纯触发器升级为编排器——每轮先 `GET /api/vehicle-ops?view=health` 对账上一轮是否真写库、再查 GitHub runs 防堆积、上报触发时间到 Vercel 台账、最后触发 Actions；上一轮失败则本轮自动重试。Vercel 新增 `vehicle_ops_cron` 台账与 `?view=trigger`、`?view=health` 入口（写入必须晚于触发才算成功），GitHub schedule 每 12 小时兜底（Vercel Cron 在本项目会导致部署失败，已移除）。修复写库失败只打日志不退出非零的静默 bug（`scan-vehicle-ops.mjs` 现在 `process.exitCode = 1`），Actions 增加写库后健康自检（仅诊断不阻塞）。入口全部走主路径 + query——Vercel 文件系统路由对子路径返回 404。细则见 `deploy/CLOUDFLARE-CRON.md`。
 - **用官方 `arrived` 优化到站 / 离站判定**：新增 `src/utils/busArrival.js`，按「线路 + 方向 + 车辆ID」跟踪 `/detailData` 的 `arrived` 跨轮跃变（`0→1` 到站、`1→0` 离站），带 GPS 时间乱序保护。地图四态、站牌图、车速榜、悬浮提示与复制文本统一以该事件为权威判据，原 500m 位移阈值退为兜底；同时修复地图离站橙灯比对遗漏、路线投影累计里程的经纬度 / 米单位混用问题。本功能在 `BETA` 分支实现。
