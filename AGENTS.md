@@ -36,7 +36,7 @@ uni-app（Vue 3 + Vite 5）跨端应用：H5 网页版 + Android App，查询武
 
 ### 4. 采集频率
 - 地图站点数据采集 Actions 的触发时间：**每 12 小时一次**（cron `0 */12 * * *`）。
-- 车辆营运信息采集（`.github/workflows/vehicle-ops.yml`）：**每 4 分钟一次**，由 **Cloudflare Worker Cron** 准时调 GitHub Actions `workflow_dispatch` API 触发（见 `deploy/CLOUDFLARE-CRON.md`）——GitHub 自带 schedule 高峰延迟数小时且丢任务，已停用。API 触发即时启动（不走 schedule 队列）。单轮采集约 70~80s，3 分钟间隔彻底避免堆积/取消（1 分钟间隔实测约 26% 轮次 cancelled）；Worker 另有「运行中不重复触发」保护。全库线路×方向拉 `detailData`（OPS_CONCURRENCY=16），**直写 Neon 数据库**（不 git commit 静态 JSON），`src/static/vehicle-ops/` 已 gitignore。采集脚本过滤低于 `OPS_MIN_SPEED`（默认 40km/h）的车辆，避免无效数据。
+- 车辆营运信息采集（`.github/workflows/vehicle-ops.yml`）：**每 5 分钟一次**（2026-11-30 由 4 分钟调整：评估确认 Cloudflare 免费版每日请求数与子请求数额度均有冗余、出站流量本身不计费，此次调整单纯为降低数据库写入频率），由 **Cloudflare Worker Cron** 准时调 GitHub Actions `workflow_dispatch` API 触发（见 `deploy/CLOUDFLARE-CRON.md`）——GitHub 自带 schedule 高峰延迟数小时且丢任务，已停用。API 触发即时启动（不走 schedule 队列）。单轮采集约 70~80s，3 分钟间隔彻底避免堆积/取消（1 分钟间隔实测约 26% 轮次 cancelled）；Worker 另有「运行中不重复触发」保护。全库线路×方向拉 `detailData`（OPS_CONCURRENCY=16），**直写 Neon 数据库**（不 git commit 静态 JSON），`src/static/vehicle-ops/` 已 gitignore。采集脚本过滤低于 `OPS_MIN_SPEED`（默认 40km/h）的车辆，避免无效数据。
 - 搜索联想下拉展开时（`LineSearch` 上抛 `suggest-change`）宿主自动隐藏「实时线路」浮窗与 `LineMap` 右侧栏（`hide-panels` prop），搜索完毕恢复，避免遮挡候选列表。
 
 ### 5. 数据面板（`src/components/DataPanel.vue`）
@@ -148,6 +148,8 @@ npm run build:h5       # 本地构建验证（部署由 Vercel 自动完成）
 3. `/line` 传 `lineCode`，`/detailPlanTime`、`/detailData` 传 `lineId`（用错报 `3014`）。格式 `{cityCode}-{线路号}-{方向0|1}`，由 `buildLineCode()` 生成。
 
 响应判据 `payload.success === true && payload.msg.code === '20000'`（`api.js` 的 `post()`）。后端怪癖：响应 `direction` 与请求方向**相反**，一律以请求编码 / `stopDetailList` 顺序为准。
+
+- **`/detailData.arrived` 是快照状态、不是事件**（`'1'` 到站 / `'0'` 行驶）。到站 / 离站判定统一走 `src/utils/busArrival.js` 的 `annotateArrival()`：按「线路 + 方向 + 车辆ID」跨轮比较，`0→1` 标 `arrive`、`1→0` 标 `depart`，带 GPS 时间乱序保护；首帧或官方字段缺失时才用 `LineMap` 的 500m 位移阈值兜底。**别把 `arrived==='1'` 直接当成任意中间站到站**——接口文档与代码注释对该字段语义有分歧（中间站停靠 vs 本班次已到终点），但两种解释下 `1→0` 都代表该状态结束，因此跃变是可靠判据。`LineMap` / `LineStops` / `SpeedRank` / 悬浮提示 / 复制文本全部以 `arrivalEvent` 为权威，新增车辆状态展示必须复用同一口径。
 
 ## 架构要点
 

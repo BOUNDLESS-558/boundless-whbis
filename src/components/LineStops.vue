@@ -115,14 +115,14 @@
             <view class="node-bus" :style="busZoneStyle">
               <view
                 class="bchip"
-                :class="b.arrived === '1' ? 'arrived' : 'running'"
+                :class="busState(b) === '到站' ? 'arrived' : busState(b) === '离站' ? 'departed' : 'running'"
                 v-for="b in stop.buses"
                 :key="b.busId"
                 :title="busTip(b, stop)"
               >
                 <text class="b-org">{{ b.orgId ? fmtNo(b.orgId) : '?' }}</text>
                 <text class="b-meta">{{ b.time }} · {{ b.gpsSpeed }}km/h</text>
-                <text class="b-state">{{ b.arrived === '1' ? '到站' : '行驶' }}</text>
+                <text class="b-state">{{ busState(b) }}</text>
               </view>
             </view>
             <!-- 连续线段 + 站点：首站=起点(绿) / 末站=终点(琥珀)，中间站空心环，明确"起""终" -->
@@ -284,6 +284,7 @@
 <script>
 import { fetchLine, fetchRealTime, decryptBusId, onBusIdReady } from '../utils/api.js'
 import { matchBusesToStops } from '../utils/geo.js'
+import { annotateArrival } from '../utils/busArrival.js'
 import { buildLineCode } from '../config.js'
 import {
   getRefreshSec, setRefreshSec as saveRefreshSec, onRefreshSecChange, REFRESH_OPTS,
@@ -539,9 +540,16 @@ export default {
       const d = String(id || '').charAt(0)
       return d >= '1' && d <= '9' ? `武汉公交集团${cn[Number(d)]}营运公司` : '营运公司未知'
     },
+    // 运行状态：优先用官方 arrived 的跨轮跃变，本轮刚离站显示「离站」
+    busState(b) {
+      if (!b) return '行驶'
+      if (b.arrivalEvent === 'depart') return '离站'
+      if (b.arrivalEvent === 'arrive' || b.arrived === '1') return '到站'
+      return '行驶'
+    },
     // 在线车辆悬浮提示：编号 / 营运公司 / 所在站点 / 时间 / 速度 / 状态 / 经纬度（与复制列一致）
     busTip(b, stop) {
-      const state = b.arrived === '1' ? '已到站' : '行驶中'
+      const state = this.busState(b)
       const coord = b.lat != null && b.lng != null ? `${b.lat}, ${b.lng}` : '经纬度未知'
       return (
         `${b.orgId ? this.fmtNo(b.orgId) : (b.busNo || '?')} · ${this.busModel(b.orgId) || '车型未知'} · ${this.companyOf(b.orgId || b.busNo)}\n` +
@@ -555,7 +563,7 @@ export default {
       const lines = []
       this.activeCols.forEach((stop) => {
         ;(stop.buses || []).forEach((b) => {
-          const state = b.arrived === '1' ? '到站' : '行驶'
+          const state = this.busState(b)
           const coord = b.lat != null && b.lng != null ? `${b.lat},${b.lng}` : '--'
           lines.push(
             `${b.orgId ? this.fmtNo(b.orgId) : (b.busNo || '?')}\t${this.companyOf(b.orgId || b.busNo)}\t${stop.stopName || '未知站点'}\t${b.time}\t${b.gpsSpeed}km/h\t${state}\t${coord}`
@@ -784,7 +792,7 @@ export default {
       const stops = cols.map(({ buses, ...rest }) => rest)
       if (!stops.length) return []
       const data = await fetchRealTime(code)
-      const list = (data && data.lineBusDtoList) || []
+      const list = annotateArrival((data && data.lineBusDtoList) || [], this.lineNo, dir)
       const buses = list.map((b) => {
         const lat = parseFloat(b.latitude)
         const lng = parseFloat(b.longitude)
@@ -793,6 +801,8 @@ export default {
           orgId: decryptBusId(b.busId) || '',
           busNo: b.busNo,
           arrived: b.arrived,
+          arrivalEvent: b.arrivalEvent,
+          gpsTime: b.gpsTime,
           order: b.busOrder,
           gpsSpeed: b.gpsSpeed,
           time: this.formatGpsTime(b.gpsTime),
@@ -917,14 +927,14 @@ export default {
 }
 .line-badge.down {
   color: #fff;
-  background: linear-gradient(135deg, #fb7185, #e11d48);
-  box-shadow: 0 10rpx 26rpx rgba(225, 29, 72, 0.32), inset 0 1rpx 0 rgba(255, 255, 255, 0.34);
+  background: linear-gradient(135deg, var(--ac), var(--ac-2));
+  box-shadow: 0 10rpx 26rpx rgba(var(--ac-rgb), 0.35), inset 0 1rpx 0 rgba(255, 255, 255, 0.34);
 }
 /* 环形线路徽标：独立紫罗兰色，与上行青 / 下行玫红都拉开距离 */
 .line-badge.loop {
   color: #fff;
-  background: linear-gradient(135deg, #8b5cf6, #7c3aed);
-  box-shadow: 0 10rpx 26rpx rgba(124, 58, 237, 0.34), inset 0 1rpx 0 rgba(255, 255, 255, 0.3);
+  background: linear-gradient(135deg, var(--ac), var(--ac-2));
+  box-shadow: 0 10rpx 26rpx rgba(var(--ac-rgb), 0.35), inset 0 1rpx 0 rgba(255, 255, 255, 0.34);
 }
 .hd-body {
   flex: 1;
@@ -1456,6 +1466,11 @@ export default {
 .bchip.arrived {
   border-color: rgba(52, 211, 153, 0.55);
   background: rgba(52, 211, 153, 0.16);
+}
+/* 刚离站：与地图四态同一套橙色语言，区别于行驶中的琥珀 */
+.bchip.departed {
+  border-color: rgba(249, 115, 22, 0.55);
+  background: rgba(249, 115, 22, 0.16);
 }
 .bchip.running {
   border-color: rgba(251, 191, 36, 0.55);

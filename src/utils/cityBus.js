@@ -27,6 +27,7 @@
  */
 import { fetchRealTime } from './api.js'
 import { decryptBusId } from './busId.js'
+import { annotateArrival } from './busArrival.js'
 import { md5 } from './md5.js'
 import { parseBusNo, formatBusNo } from './busNumber.js'
 import { allLines } from './lineIndex.js'
@@ -365,7 +366,7 @@ export async function sweepCity(opts = {}) {
       const d = dirs[i]
       try {
         const data = await fetchRealTime(d.id)
-        const list = (data && data.lineBusDtoList) || []
+        const list = annotateArrival((data && data.lineBusDtoList) || [], d.no, d.dir)
         list.forEach((b) => {
           const busId = b.busId || b.busNo
           if (!busId || seen.has(busId)) return
@@ -388,6 +389,8 @@ export async function sweepCity(opts = {}) {
             speed: parseFloat(b.gpsSpeed) || 0,
             gpsSpeed: b.gpsSpeed,
             arrived: b.arrived,
+            arrivalEvent: b.arrivalEvent,
+            gpsTime: b.gpsTime,
             time: fmtGps(b.gpsTime),
             band: speedBandOf(b.gpsSpeed),
           })
@@ -448,7 +451,7 @@ export async function fetchLineVehicles(lineNo) {
   await Promise.all(dirs.map(async (d) => {
     try {
       const data = await fetchRealTime(d.id)
-      const list = (data && data.lineBusDtoList) || []
+      const list = annotateArrival((data && data.lineBusDtoList) || [], d.no, d.dir)
       list.forEach((b) => {
         const busId = b.busId || b.busNo
         if (!busId || seen.has(busId)) return
@@ -468,6 +471,8 @@ export async function fetchLineVehicles(lineNo) {
           speed: parseFloat(b.gpsSpeed) || 0,
           gpsSpeed: b.gpsSpeed,
           arrived: b.arrived,
+          arrivalEvent: b.arrivalEvent,
+          gpsTime: b.gpsTime,
           time: fmtGps(b.gpsTime),
           band: speedBandOf(b.gpsSpeed),
         })

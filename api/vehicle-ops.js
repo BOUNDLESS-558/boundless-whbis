@@ -140,13 +140,16 @@ function toRow(r, daily = false) {
 async function getVehicleHistory(sql, res, q) {
   const orgId = String(q.orgId || '').trim()
   if (!orgId) return res.status(400).json({ error: 'orgId required' })
-  const where = ['org_id = ?']
-  const params = [orgId]
+  const where = []
+  const params = []
   const add = (clause, ...values) => {
     let out = clause
     for (const v of values) { params.push(v); out = out.replace('?', `$${params.length}`) }
     where.push(out)
   }
+  // org_id 条件也必须走 add()，否则字面量 '?' 不会被替换成 $1，SQL 占位符不合法（查询静默失败/报错，
+  // 前端表现为「有汇总徽标但查不到明细」——这是本次修复的根因）
+  add('org_id = ?', orgId)
   if (q.from) add('date >= ?::date', q.from)
   if (q.to) add('date <= ?::date', q.to)
   const rows = await sql.query(

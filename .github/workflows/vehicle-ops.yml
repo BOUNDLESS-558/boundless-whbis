@@ -1,8 +1,8 @@
-name: 车辆营运信息采集（1 分钟）
+name: 车辆营运信息采集（5 分钟）
 
 on:
   # schedule 已停用：GitHub Actions 定时高峰可延迟数小时且丢任务。
-  # 改由 Cloudflare Worker Cron 每 4 分钟通过 API 即时触发 workflow_dispatch（见 deploy/CLOUDFLARE-CRON.md）。
+  # 改由 Cloudflare Worker Cron 每 5 分钟通过 API 即时触发 workflow_dispatch（见 deploy/CLOUDFLARE-CRON.md）。
   workflow_dispatch:
     inputs:
       reset_dir_missing:
@@ -15,7 +15,7 @@ permissions:
 
 concurrency:
   group: vehicle-ops
-  # 1 分钟间隔下单轮采集可能超时；排队而非取消，确保每轮能完整跑完并写库，
+  # 单轮采集约 70~80 秒，远小于 5 分钟间隔；排队而非取消，确保每轮能完整跑完并写库，
   # 避免上一轮被取消导致数据缺口。GitHub 高峰期本身会延迟触发，排队不会无限堆积。
   cancel-in-progress: false
 
@@ -25,7 +25,7 @@ jobs:
     timeout-minutes: 30
     env:
       SCAN_BASE: https://whbis-proxy.lwu584742.workers.dev
-      # 1 分钟间隔需提高并发，确保单轮采集能在 1 分钟内完成（脚本默认 6，这里提到 16）
+      # 5 分钟间隔余量充足，并发沿用之前的提升值，确保单轮采集稳定在 1 分钟左右完成（脚本默认 6，这里提到 16）
       OPS_CONCURRENCY: 16
       # Vercel 数据库同步：在 GitHub 仓库 Settings → Secrets 配这两个值
       VEHICLE_OPS_API: ${{ secrets.VEHICLE_OPS_API }}
@@ -58,5 +58,5 @@ jobs:
 
       - name: 采集全车营运信息（直写 Neon 数据库）
         run: node scripts/scan-vehicle-ops.mjs
-        # 不再 git commit/push 静态 JSON：1 分钟频率下会把 main 历史与 Vercel 构建撑爆。
+        # 不再 git commit/push 静态 JSON：高频采集会把 main 历史与 Vercel 构建撑爆。
         # 数据经 /api/vehicle-ops 直写 Neon，前端数据面板实时读库；静态 JSON 仅本机留存。

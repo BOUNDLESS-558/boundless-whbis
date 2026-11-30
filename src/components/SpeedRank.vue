@@ -350,9 +350,12 @@ export default {
       }
       return best
     },
-    // 到站状态：与车辆详情窗同口径（arrived==='1' 表示本班次已到终点）
+    // 到站状态：优先用官方 arrived 的跨轮跃变（本轮刚离站显示「离站」），再退回快照状态
     busState(bus) {
-      return bus && bus.arrived === '1' ? '已到站' : '行驶中'
+      if (!bus) return '行驶中'
+      if (bus.arrivalEvent === 'depart') return '离站'
+      if (bus.arrivalEvent === 'arrive' || bus.arrived === '1') return '已到站'
+      return '行驶中'
     },
     // 复制榜单：档位由 CopyPill 的全站设置决定（文字 / Excel / 图片），数据取自当前 rows
     copyRank() {

@@ -28,7 +28,7 @@
         :city-mode="view === 'city'"
         :sim-signboard="simSignboard"
         :stops-open="stopsWin"
-        :hide-panels="suggesting"
+        :hide-panels="suggesting || isOverlayView"
         :embedded="true"
         :fs-enabled="false"
         @pick-line="onPickLine"
@@ -599,6 +599,11 @@ export default {
     // 或选了线路 / 进入不依赖选线的全市公交、数据面板视图
     mapMount() {
       return this.view === 'map' || this.hasLine || this.view === 'city' || this.view === 'data'
+    },
+    // 数据面板 / 线路库 / 收藏夹以浮窗盖在地图上时，让出空间：与搜索联想展开（suggesting）
+    // 共用 LineMap 的 hide-panels 开关，隐藏实时车辆 + 发车时刻面板；关闭浮窗后自动还原（双端统一）
+    isOverlayView() {
+      return this.view === 'data' || this.view === 'db' || this.view === 'fav'
     },
     // 线路展示名（带「路」单位，环线不追加）：顶栏 meta 与浮窗标题共用
     displayLineName() {

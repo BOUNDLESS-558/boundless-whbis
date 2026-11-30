@@ -8,12 +8,12 @@
           <view class="dp-mode-tab" :class="{ on: mode === 'day' }" @click="switchMode('day')">📅 按日</view>
           <view class="dp-mode-tab" :class="{ on: mode === 'vehicle' }" @click="switchMode('vehicle')">🚌 按车辆</view>
         </view>
-        <view class="dp-stat" :title="'当前在线统计车辆数 · 数据时次 ' + stampTime">
+        <view class="dp-stat" :title="'当前筛选条件下的已记录车辆次数 · 数据时次 ' + stampTime">
           <view class="dp-stat-badge">
             <text class="dp-stat-dot"></text>
-            <text class="dp-stat-lbl">当前在线</text>
+            <text class="dp-stat-lbl">已记录</text>
             <text class="dp-stat-num">{{ filteredCount }}</text>
-            <text class="dp-stat-unit">辆</text>
+            <text class="dp-stat-unit">次</text>
           </view>
           <text class="dp-stamp">更新于 {{ stampTime }}</text>
         </view>
@@ -217,6 +217,18 @@
       />
     </view>
 
+    <!-- 移动端排序胶囊：窄屏下 .dp-head 真表头隐藏（卡片流里不再是对齐的列），
+         排序功能挪到这一条胶囊条，复用同一份 COLUMNS 定义与 onSort 方法，PC 端隐藏 -->
+    <scroll-view class="dp-sort-bar" scroll-x v-if="rows.length">
+      <view
+        v-for="c in columns"
+        :key="'sort-' + c.key"
+        class="dp-sort-chip"
+        :class="{ on: sortKey === c.key }"
+        @click="onSort(c.key)"
+      >{{ c.label }}<text v-if="sortKey === c.key" class="dp-sort-arrow">{{ desc ? '↓' : '↑' }}</text></view>
+    </scroll-view>
+
     <!-- 真表头：列与 .dp-item-head 的格子一一对应（含首列营运公司徽标），点列头排序。
          原先的排序胶囊栏容易被人看成表头、却比数据行少一列，导致「线路号位置显示营运公司」的错位观感。 -->
     <view class="dp-head" v-if="rows.length">
@@ -251,10 +263,12 @@
           <text class="dp-cell org" :title="`${fmtNo(r.orgId)} · ${busModel(r.orgId) || '车型未知'}`">{{ fmtNo(r.orgId) }}</text>
           <text class="dp-cell record">{{ recordText(r) }}</text>
           <text class="dp-cell speed" :style="{ color: speedColor(r.maxSpeed) }">{{ r.maxSpeed }}<text class="dp-unit">km/h</text></text>
-          <text class="dp-cell over">
-            <text class="dp-badge" :style="speedStyle(r.maxSpeed)">⚡ {{ r.speedCount }}</text>
-            <text class="dp-driver-tag" :style="tierStyle(r)">{{ tierOf(r).emoji }} {{ tierOf(r).label }}</text>
-          </text>
+          <view class="dp-cell over">
+            <view class="dp-cell-over-row">
+              <text class="dp-badge" :style="speedStyle(r.maxSpeed)">⚡ {{ r.speedCount }}</text>
+              <text class="dp-driver-tag" :style="tierStyle(r)">{{ tierOf(r).emoji }} {{ tierOf(r).label }}</text>
+            </view>
+          </view>
           <text class="dp-cell arrow">{{ expanded[rowKey(r)] ? '▴' : '▾' }}</text>
         </view>
         <view class="dp-item-detail" v-if="expanded[rowKey(r)]">
@@ -480,7 +494,7 @@ export default {
       return `${bj.getUTCFullYear()}年${p(bj.getUTCMonth() + 1)}月${p(bj.getUTCDate())}日 ${p(bj.getUTCHours())}:${p(bj.getUTCMinutes())}:${p(bj.getUTCSeconds())}`
     },
     stampText() {
-      return `${this.stampTime} · 当前在线统计 ${this.filteredCount} 辆`
+      return `${this.stampTime} · 已记录 ${this.filteredCount} 次`
     },
     pageCount() { return calcPageCount(this.filteredCount, this.pageSize) },
     pageList() { return calcPageList(this.pageCount, this.page) },
@@ -811,39 +825,42 @@ export default {
       if (this.fl !== ALL) q.line = this.fl
       return q
     },
-    load() {
+    async load() {
       const api = APP_CONFIG.vehicleOpsApi
-      const tryStatic = () => {
+      const tryStatic = async () => {
         this.apiMode = false
-        fetch(assetUrl(PROFILE_URL), { cache: 'no-store' })
-          .then((r) => (r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))))
-          .then((j) => {
-            this.localAll = Object.values(j.buses || {}).map((b) => normalize(b))
-            this.stamp = j.updated || ''
-            this.speedLimit = j.speedLimit || 60
-            this.allDays = j.days || []
-            this.rebuildOptions(this.allDays, [], [])
-          })
-          .catch((e) => console.warn('[DataPanel] 静态读取失败', e))
+        try {
+          const r = await fetch(assetUrl(PROFILE_URL), { cache: 'no-store' })
+          if (!r.ok) throw new Error('HTTP ' + r.status)
+          const j = await r.json()
+          this.localAll = Object.values(j.buses || {}).map((b) => normalize(b))
+          this.stamp = j.updated || ''
+          this.speedLimit = j.speedLimit || 60
+          this.allDays = j.days || []
+          this.rebuildOptions(this.allDays, [], [])
+        } catch (e) {
+          console.warn('[DataPanel] 静态读取失败', e)
+          throw e
+        }
       }
       if (!api) return tryStatic()
       const q = this.queryParams()
       const qs = Object.keys(q).map((k) => `${encodeURIComponent(k)}=${encodeURIComponent(q[k])}`).join('&')
-      fetch(`${api}?${qs}`, { cache: 'no-store' })
-        .then((r) => (r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))))
-        .then((j) => {
-          if (!Array.isArray(j.rows)) return tryStatic()
-          this.apiMode = true
-          this.all = j.rows.map((r) => normalize(r, true))
-          this.total = Number(j.total) || this.all.length
-          this.stamp = j.updated || ''
-          this.allDays = j.days || []
-          this.rebuildOptions(this.allDays, j.companies || [], j.lines || [])
-        })
-        .catch((e) => {
-          console.warn('[DataPanel] API 读取失败，回退静态资产', e)
-          tryStatic()
-        })
+      try {
+        const r = await fetch(`${api}?${qs}`, { cache: 'no-store' })
+        if (!r.ok) throw new Error('HTTP ' + r.status)
+        const j = await r.json()
+        if (!Array.isArray(j.rows)) return tryStatic()
+        this.apiMode = true
+        this.all = j.rows.map((r2) => normalize(r2, true))
+        this.total = Number(j.total) || this.all.length
+        this.stamp = j.updated || ''
+        this.allDays = j.days || []
+        this.rebuildOptions(this.allDays, j.companies || [], j.lines || [])
+      } catch (e) {
+        console.warn('[DataPanel] API 读取失败，回退静态资产', e)
+        await tryStatic()
+      }
     },
     rebuildOptions(days, companies, lines) {
       const years = [...new Set(days.map((d) => String(d).slice(0, 4)))].sort().reverse()
@@ -873,13 +890,17 @@ export default {
     pickDay(v) { this.fd = v },
     pickCompany(v) { this.fc = v },
     pickLine(v) { this.fl = v },
-    onSync() {
+    async onSync() {
       this.loading = true
-      this.load()
-      setTimeout(() => {
-        this.loading = false
+      try {
+        await this.load()
         uni.showToast({ title: '🔄 已同步', icon: 'none' })
-      }, 400)
+      } catch (e) {
+        // load() 内部已打印详细日志；这里只需要让用户知道这次同步失败了，不要误报「已同步」
+        uni.showToast({ title: '同步失败，已保留上次数据', icon: 'none' })
+      } finally {
+        this.loading = false
+      }
     },
     onSort(key) {
       if (this.sortKey === key) this.desc = !this.desc
@@ -1073,6 +1094,7 @@ export default {
 .dp-cell.record { flex: 1 1 200rpx; font-size: 19rpx; color: #9aa6bd; }
 .dp-cell.speed { flex: 0 0 132rpx; font-weight: 700; }
 .dp-cell.over { flex: 0 0 250rpx; display: flex; align-items: center; gap: 8rpx; }
+.dp-cell-over-row { display: flex; align-items: center; gap: 8rpx; flex-wrap: wrap; }
 .dp-cell.arrow { flex: 0 0 28rpx; text-align: center; color: #9aa6bd; font-size: 20rpx; }
 /* 真表头：与 .dp-item-head 完全相同的 flex 布局 + 同一套 .dp-cell 宽度与窄屏 order，
    保证换行后表头列仍与数据格逐列对齐 */
@@ -1121,22 +1143,90 @@ export default {
 .dp-pg-num.on { background: var(--ac, #6366f1); color: #fff; }
 .dp-pg-num.gap { background: transparent; color: #7f8aa3; }
 
-/* 窄屏：详情改单列，跳页隐藏，按钮更紧凑 */
+/* 窄屏（移动端）：数据行从「横向表格换行堆叠」改为卡片流（2026-11-30）。
+   不改 HTML 结构，只在这个断点内重排 .dp-item/.dp-item-head/.dp-cell，复用现有点击展开逻辑；
+   每个 .dp-cell 变成「标签上 / 值下」的小方格，与车辆详情面板（LineMap.vue .sheet-grid）同一视觉语言 */
 @media (max-width: 720px) {
   .dp-item-detail { grid-template-columns: 1fr; }
   .dp-pg-jump { display: none; }
   .dp-pg-arrow { padding: 10rpx 10rpx; font-size: 19rpx; }
   .dp-pg-num { min-width: 40rpx; padding: 8rpx; }
-  /* 窄屏多行：公司/线路/自编号/箭头 → 记录时间/车速/超速。
-     表头与数据行共用同一组 order，换行位置一致，不会出现列错位 */
-  .dp-cell.company { order: 1; }
-  .dp-cell.line { order: 2; }
-  .dp-cell.org { order: 3; }
-  .dp-cell.arrow { order: 4; }
-  .dp-cell.record { order: 5; flex: 1 1 200rpx; }
-  .dp-cell.speed { order: 6; }
-  .dp-cell.over { order: 7; }
+
+  /* 真表头在卡片流里没有对齐意义（卡片不再是等宽列），隐藏；排序改到上方新增的 .dp-sort-bar 胶囊条 */
+  .dp-head { display: none; }
+  .dp-sort-bar { display: flex; }
+
+  /* 每一行变成一张独立卡片：圆角玻璃底，卡片之间留出间距，不再是贴边的表格行 */
+  .dp-list { padding: 4rpx 2rpx 16rpx; }
+  .dp-item {
+    margin-bottom: 14rpx;
+    border: 1rpx solid rgba(255, 255, 255, 0.08);
+    border-radius: 20rpx;
+    background: rgba(255, 255, 255, 0.035);
+    box-shadow: inset 0 1rpx 0 rgba(255, 255, 255, 0.06);
+    overflow: hidden;
+  }
+  .dp-item:last-child { margin-bottom: 0; }
+
+  /* 卡片头：公司徽标 + 线路号 + 箭头常驻顶部一行；自编号/记录时间/车速/超速改成下方 2 列网格 */
+  .dp-item-head {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10rpx 14rpx;
+    padding: 16rpx 16rpx 14rpx;
+  }
+  .dp-cell { font-size: 24rpx; white-space: normal; }
+  /* 顶部整行：公司徽标（左）+ 线路号（右）在第一行，各占一半；箭头在卡片流里不需要单独提示
+     （点击整张卡片即可展开/收起），直接隐藏，不参与 grid 排布，避免与 order 规则产生歧义 */
+  .dp-cell.company { grid-column: 1 / 2; grid-row: 1; flex: none; display: flex; align-items: center; gap: 10rpx; }
+  .dp-cell.line { grid-column: 2 / 3; grid-row: 1; flex: none; text-align: right; font-size: 26rpx; }
+  .dp-cell.arrow { display: none; }
+  /* 每个数据格补上标签，不再是裸数字——卡片流里失去了表头对照，必须自带标签才看得懂。
+     org/record/speed 三个是「标签在上、值在下」的竖排小格；over（超速次数+等级）内容本身
+     是一行横排的两个徽标，标签单独占一行放在上面，分开写避免 flex-direction 互相覆盖打架 */
+  .dp-cell.org,
+  .dp-cell.record,
+  .dp-cell.speed,
+  .dp-cell.over {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    gap: 4rpx;
+    padding: 10rpx 12rpx;
+    border-radius: 14rpx;
+    background: rgba(255, 255, 255, 0.03);
+    overflow: visible;
+    text-overflow: unset;
+  }
+  .dp-cell.org { grid-column: 1 / 2; grid-row: 2; }
+  .dp-cell.record { grid-column: 2 / 3; grid-row: 2; font-size: 21rpx; white-space: normal; word-break: break-all; line-height: 1.3; }
+  .dp-cell.speed { grid-column: 1 / 2; grid-row: 3; }
+  .dp-cell.over { grid-column: 2 / 3; grid-row: 3; gap: 6rpx; }
+  .dp-cell.org::before { content: '自编号'; font-size: 18rpx; font-weight: 500; color: rgba(255, 255, 255, 0.4); }
+  .dp-cell.record::before { content: '记录时间'; font-size: 18rpx; font-weight: 500; color: rgba(255, 255, 255, 0.4); }
+  .dp-cell.speed::before { content: '最高车速'; font-size: 18rpx; font-weight: 500; color: rgba(255, 255, 255, 0.4); }
+  .dp-cell.over::before { content: '超速 / 等级'; font-size: 18rpx; font-weight: 500; color: rgba(255, 255, 255, 0.4); }
+  .dp-cell-over-row { display: flex; align-items: center; gap: 8rpx; flex-wrap: wrap; }
+  /* 展开详情的小卡片也紧贴手机宽度，字号与上面的格子对齐 */
+  .dp-item-detail { margin: 0 16rpx 14rpx; }
 }
+
+/* 移动端排序胶囊条：PC 端隐藏（表头本身可点排序），窄屏断点内显示（见上方 @media 规则） */
+.dp-sort-bar { display: none; white-space: nowrap; margin-bottom: 10rpx; }
+.dp-sort-chip {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  margin-right: 8rpx;
+  padding: 8rpx 18rpx;
+  border-radius: 999rpx;
+  font-size: 21rpx;
+  color: rgba(255, 255, 255, 0.6);
+  background: rgba(255, 255, 255, 0.045);
+  border: 1rpx solid rgba(255, 255, 255, 0.08);
+}
+.dp-sort-chip.on { color: #fff; font-weight: 700; background: linear-gradient(135deg, var(--ac), var(--ac-2)); border-color: transparent; }
+.dp-sort-chip .dp-sort-arrow { margin-left: 4rpx; }
 
 /* —— 数据面板：统一悬浮面板 UI 风格（AGENTS.md）· 胶囊分段 / 胶囊输入 / 渐变主按钮 / 细线分区 / 玻璃小卡 —— */
 .dp-toolbar { border-bottom: 1rpx solid rgba(255, 255, 255, 0.06); padding-bottom: 16rpx; margin-bottom: 14rpx; }

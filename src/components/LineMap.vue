@@ -369,6 +369,11 @@
           <text class="bb-ico">🚏</text>
           <text class="bb-label">实时线路</text>
         </view>
+        <!-- 实时车辆 + 发车时刻：默认收起不占地图空间，点此显式展开/收起（2026-11-30） -->
+        <view class="bb-item bb-bus" v-if="hasLine" :class="{ on: busPanelsOpen }" @click="toggleBusPanels" title="打开/关闭实时车辆与发车时刻面板">
+          <text class="bb-ico">🚌</text>
+          <text class="bb-label">实时车辆</text>
+        </view>
       </view>
     </view>
 
@@ -430,7 +435,7 @@
 
     <!-- 右侧栏：实时车辆面板在上，发车时刻表面板独立挂在它下方（两张卡各自成块，不共用一个面板壳）。
          全市态整栏隐藏：这里的内容属于「当前这一条线」，与全市分布不是一个作用域，且要把画面让给车点 -->
-    <view class="side-col" v-if="!cityOn" v-show="!hidePanels">
+    <view class="side-col" v-if="!cityOn && busPanelsOpen" v-show="!hidePanels">
       <!-- 实时车辆面板（可折叠，列表随视角方向过滤） -->
       <view class="panel" :class="{ collapsed: panelCollapsed, 'menu-open': refreshMenu }">
         <view class="panel-header">
@@ -610,18 +615,26 @@
           </view>
         </view>
       </view>
-      <!-- 身份档案：自编号（大）+ 车型副行、GPS 时间、坐标（GCJ-02），统一「标签上 / 值下」 -->
+      <!-- 身份档案：三行布局——① 自编号/车型 ② 所在站点（通栏） ③ GPS时间/坐标，统一「标签上 / 值下」，
+           车型与所在站点各自独立成格（不再挤在自编号下方）；所在站点口径与实时车辆列表的 📍 nearStopOf 一致 -->
       <view class="sheet-grid">
-        <view class="sg-cell sg-id">
+        <view class="sg-cell sg-col-a">
           <text class="sg-k">自编号</text>
-          <view class="sg-v sg-no" :title="selectedBus.orgId ? (fmtNo(selectedBus.orgId) + ' · ' + (busModel(selectedBus.orgId) || '车型未知')) : '编号还原中…'">{{ selectedBus.orgId ? fmtNo(selectedBus.orgId) : '编号还原中…' }}</view>
-          <view class="sg-model" v-if="busModel(selectedBus.orgId)">🚌 {{ busModel(selectedBus.orgId) }}</view>
+          <view class="sg-v sg-no" :title="selectedBus.orgId ? fmtNo(selectedBus.orgId) : '编号还原中…'">{{ selectedBus.orgId ? fmtNo(selectedBus.orgId) : '编号还原中…' }}</view>
         </view>
-        <view class="sg-cell">
+        <view class="sg-cell sg-col-b">
+          <text class="sg-k">车型</text>
+          <view class="sg-v sg-model" :title="busModel(selectedBus.orgId) || '暂无车型数据'">🚌 {{ busModel(selectedBus.orgId) || '车型未知' }}</view>
+        </view>
+        <view class="sg-cell sg-cell-wide">
+          <text class="sg-k">所在站点</text>
+          <view class="sg-v sg-stop" :title="'最近站点：' + nearStopOf(selectedBus)">📍 {{ nearStopOf(selectedBus) }}</view>
+        </view>
+        <view class="sg-cell sg-col-a">
           <text class="sg-k">GPS 时间</text>
           <view class="sg-v sg-time">{{ selectedBus.time }}</view>
         </view>
-        <view class="sg-cell sg-cell-wide">
+        <view class="sg-cell sg-col-b">
           <text class="sg-k">坐标 · GCJ-02</text>
           <view class="sg-v sg-coord" :title="busCoord">{{ busCoord }}</view>
         </view>
@@ -660,9 +673,17 @@
         </view>
       </view>
       <!-- 方向 / 所属线路 / 换乘条数合并成一行元信息，省掉两行左右分栏 -->
-      <view class="sheet-sub">
-        <view class="ss-tag"><text class="ss-dot"></text><text class="ss-tag-t">{{ dirLabel(selectedStop.dir) }} · {{ stopLineLabel }}</text></view>
-        <text class="ss-org">{{ stopLinesBusy ? '全市线网匹配中…' : stopLines.length + ' 条可换乘 · 点击切换' }}</text>
+      <view class="sheet-nav">
+        <view class="sn-btn" v-if="hasAdjNav" :class="{ dis: !hasPrevStop }" @click="hasPrevStop && gotoAdjacentStop(-1)" :title="hasPrevStop ? '上一站' : '已是本方向首站'">
+          <text class="sn-arrow">‹</text><text class="sn-label">上一站</text>
+        </view>
+        <view class="sheet-sub sn-mid">
+          <view class="ss-tag"><text class="ss-dot"></text><text class="ss-tag-t">{{ dirLabel(selectedStop.dir) }} · {{ stopLineLabel }}</text></view>
+          <text class="ss-org">{{ stopLinesBusy ? '匹配中…' : stopLines.length + ' 条可换乘' }}</text>
+        </view>
+        <view class="sn-btn" v-if="hasAdjNav" :class="{ dis: !hasNextStop }" @click="hasNextStop && gotoAdjacentStop(1)" :title="hasNextStop ? '下一站' : '已是本方向末站'">
+          <text class="sn-label">下一站</text><text class="sn-arrow">›</text>
+        </view>
       </view>
       <!-- 换乘线路：两列卡片网格。10 条左右一屏看全，不必逐条滚动；
            上排线路号（当前线路琥珀高亮 + 标记），下排「开往 终点站」，完整起讫站留在 title -->
@@ -732,6 +753,7 @@ import { APP_CONFIG, buildLineCode, useNativeMap } from '../config.js'
 import { getAmapKey, bumpAmapUsage } from '../utils/settings.js'
 import { assetUrl } from '../utils/asset.js'
 import { distance } from '../utils/geo.js'
+import { annotateArrival } from '../utils/busArrival.js'
 import { allLines, findLine, isLoopLine } from '../utils/lineIndex.js'
 import { createResizable } from '../utils/panelResize.js'
 import { readPanelPos, writePanelPos, clampPanelPos, bindFloatDrag } from '../utils/panelPos.js'
@@ -823,9 +845,10 @@ const CITY_TAG_MIN_SCALE = 15.4
 const CITY_TAG_MAX = 120
 const CN_ORG = ['', '第一', '第二', '第三', '第四', '第五', '第六', '第七', '第八', '第九']
 // 行驶状态：到站 / 离站 / 行驶 / 停靠
-// 注：arrived==='1' 是后台字段，仅表示本次班次已到终点站；中间站不停用此字段。
-// 「离站」判定：车辆已离开上一站 > DEPARTED_DIST_THRESHOLD，但仍可能因 GPS 延迟显示速度为 0。
-const DEPARTED_DIST_THRESHOLD = 500 // 米：离前一站超过此距离才认为是「已离站」
+// 官方 arrived 是快照状态、不是事件：0→1 / 1→0 的跨轮跃变由 busArrival.js 识别为到站/离站事件。
+// 跃变（arrivalEvent）优先于本地推算；仅在官方字段缺失或首帧无从比较时，才用位移阈值兜底。
+// 「离站」兜底：车辆已离开上一站 > DEPARTED_DIST_THRESHOLD，但仍可能因 GPS 延迟显示速度为 0。
+const DEPARTED_DIST_THRESHOLD = 500 // 米：离前一站超过此距离才认为是「已离站」（兜底）
 
 /**
  * 将车位投到路线 polyline，返回沿线累积距离（米）
@@ -843,17 +866,19 @@ function cumDistAlongRoute(segs, lat, lng) {
     const d2 = (px - lng) ** 2 + (py - lat) ** 2
     if (d2 < bestD2) { bestD2 = d2; projI = i }
   }
+  // ⚠ 必须统一用米：下面与站点累计里程（haversine 米数）二分比较，
+  // 旧版这里直接对经纬度差开方（单位是度），两套单位混用会让站点段定位整体偏移。
   let cum = 0
   for (let i = 0; i < projI; i++) {
     const a = segs[i], c = segs[i + 1]
-    cum += Math.sqrt((c.lng - a.lng) ** 2 + (c.lat - a.lat) ** 2)
+    cum += distance(a.lat, a.lng, c.lat, c.lng)
   }
   {
     const a = segs[projI], c = segs[projI + 1]
     const dx = c.lng - a.lng, dy = c.lat - a.lat
     const len2 = dx * dx + dy * dy
     const t = len2 > 0 ? Math.max(0, Math.min(1, ((lng - a.lng) * dx + (lat - a.lat) * dy) / len2)) : 0
-    cum += t * Math.sqrt(len2)
+    cum += t * distance(a.lat, a.lng, c.lat, c.lng)
   }
   return cum
 }
@@ -910,10 +935,12 @@ function nearStopData(b, stops, route) {
   }
 }
 function busStateOf(b, stops, route) {
-  if (b.arrived === '1') return '到站'
+  // ① 官方 arrived 的跨轮跃变是本轮权威信号：1→0 即刚离站，不再依赖位移阈值
+  if (b.arrivalEvent === 'depart') return '离站'
+  if (b.arrivalEvent === 'arrive' || b.arrived === '1') return '到站'
+  // ② 首帧 / 官方字段缺失时，退回距离 + 速度推算
   const d = nearStopData(b, stops, route)
   const spd = parseFloat(b.gpsSpeed || 0)
-  // 离站：车辆已超前一站，且未到下一站
   if (d.toPrev > DEPARTED_DIST_THRESHOLD && d.toCur <= d.toNext) return '离站'
   if (spd === 0) return '停靠'
   return '行驶'
@@ -1098,6 +1125,8 @@ export default {
       mapKey: 0,
       // 右侧面板折叠状态
       panelCollapsed: false,
+      // 实时车辆 + 发车时刻面板是否展开：默认收起不占地图空间，底部栏「实时车辆」按钮显式开合（2026-11-30）
+      busPanelsOpen: false,
       // 刷新间隔（秒）：0 = 手动刷新；15 / 20 / 30 = 自动刷新
       refreshSec: 0,
       // 刷新间隔下拉是否展开
@@ -1220,6 +1249,17 @@ export default {
       if (this.isLoop) return 'dir-loop'
       return s.dir === 1 ? 'dir-1' : 'dir-0'
     },
+    // 「上一站 / 下一站」按钮是否可用：idx 缺失、或已到该方向站点序列的首/末站时禁用
+    hasPrevStop() {
+      const s = this.selectedStop
+      return !!(s && Number.isInteger(s.idx) && s.idx > 0)
+    },
+    hasNextStop() {
+      const s = this.selectedStop
+      if (!s || !Number.isInteger(s.idx)) return false
+      const stops = this.stopsByDir[s.dir] || []
+      return s.idx < stops.length - 1
+    },
     sheetDirCls() {
       const b = this.selectedBus
       if (!b) return ''
@@ -1229,7 +1269,7 @@ export default {
     // 运行状态颜色：到站=绿 / 离站=橙 / 行驶=青 / 停靠=琥珀，与自编号、车速同一套大字+配色模式
     busStateColor() {
       const s = busStateOf(this.selectedBus, this.stopsByDir[this.selectedBus.dir], this.routeByDir[this.selectedBus.dir])
-      return s === '到站' ? '#6ee7b7' : s === '已离站' ? '#fb923c' : s === '行驶' ? '#67e8f9' : '#fcd34d'
+      return s === '到站' ? '#6ee7b7' : s === '离站' || s === '已离站' ? '#fb923c' : s === '行驶' ? '#67e8f9' : '#fcd34d'
     },
     // 当前线路是否为「非集团线路」（高德静态数据源，无实时车辆）
     isForeignLine() {
@@ -1810,6 +1850,11 @@ export default {
     },
     // 刷新间隔下拉：展开权交给全站仲裁器，点复制 / 搜索联想等其它菜单时自动收起
     toggleRefreshMenu() { if (this._dd) this._dd.toggle() },
+    // 实时车辆 + 发车时刻面板显式开合（底部栏「实时车辆」按钮），默认收起不占地图空间（2026-11-30）
+    toggleBusPanels() {
+      this.busPanelsOpen = !this.busPanelsOpen
+      if (this.busPanelsOpen) this.$nextTick(() => this.measureUi())
+    },
     closeRefreshMenu() { if (this._dd) this._dd.close() },
     // 组件/页面卸载时统一清理（解绑手势、悬停、详情窗拖动、定位定时器、自动刷新）
     cleanup() {
@@ -1879,11 +1924,7 @@ export default {
       this._userMoved = false
       // 先量出画布尺寸与 UI 占位，再拉数据（自绘走向图依赖这些尺寸做自适应）
       this.syncCanvasSize()
-      // 窄屏默认折叠车辆面板，给走向图留出绘制空间
-      try {
-        const info = uni.getSystemInfoSync()
-        if (info.windowWidth < 720) this.panelCollapsed = true
-      } catch (e) { /* 忽略 */ }
+      // 面板默认整体收起（busPanelsOpen=false），不再需要窄屏下单独折叠内容的旧逻辑
       this.$nextTick(() => this.measureUi())
       this.loadRefreshPref()
       this.loadCityPref()
@@ -2455,7 +2496,8 @@ export default {
     // 拉取并解析某方向在线车辆
     async fetchDirLive(dir) {
       const data = await fetchRealTime(buildLineCode(this.lineNo, dir))
-      const list = (data && data.lineBusDtoList) || []
+      // 用官方 arrived 的跨轮跃变标注本轮到站/离站事件（首帧无跃变，走距离兜底）
+      const list = annotateArrival((data && data.lineBusDtoList) || [], this.lineNo, dir)
       const out = []
       list.forEach((b) => {
         const lat = parseFloat(b.latitude)
@@ -2470,6 +2512,8 @@ export default {
           orgId: orgId || '',
           gpsSpeed: b.gpsSpeed,
           arrived: b.arrived,
+          arrivalEvent: b.arrivalEvent,
+          gpsTime: b.gpsTime,
           time: this.formatGpsTime(b.gpsTime),
           lat,
           lng,
@@ -3589,14 +3633,15 @@ export default {
       if (this._suppressClick) return
       const st = (this.stopsByDir[s.dir] || [])[s.idx]
       if (!st) return
-      this.selectStop({ name: st.stopName, dir: s.dir, lat: parseFloat(st.latitude), lng: parseFloat(st.longitude) })
+      // idx 一并存入，支撑站点详情窗的「上一站 / 下一站」切换（2026-11-30）
+      this.selectStop({ name: st.stopName, dir: s.dir, idx: s.idx, lat: parseFloat(st.latitude), lng: parseFloat(st.longitude) })
     },
     // 站名标签（HTML 叠加层）点击：与站点圆点同走站点详情窗
     onStopLabelTap(s) {
       if (this._suppressClick) return
       const st = (this.stopsByDir[s.dir] || [])[s.idx]
       if (!st) return
-      this.selectStop({ name: st.stopName, dir: s.dir, lat: parseFloat(st.latitude), lng: parseFloat(st.longitude) })
+      this.selectStop({ name: st.stopName, dir: s.dir, idx: s.idx, lat: parseFloat(st.latitude), lng: parseFloat(st.longitude) })
     },
     // 高频交互（拖拽 / 滚轮 / 双指）合并到每帧一次重绘：touchmove/wheel 一秒可触发几十次，
     // 而全市态每次重绘要投影上千条线 + 全部车点，同步逐事件跑会明显掉帧。
@@ -3981,8 +4026,9 @@ export default {
       // 站点标记：id = 5000 + dir*1000 + 序号
       if (id >= 5000 && id < 10000) {
         const dir = Math.floor((id - 5000) / 1000)
-        const s = (this.stopsByDir[dir] || [])[ (id - 5000) % 1000 ]
-        if (s) this.selectStop({ name: s.stopName, dir, lat: parseFloat(s.latitude), lng: parseFloat(s.longitude) })
+        const idx = (id - 5000) % 1000
+        const s = (this.stopsByDir[dir] || [])[idx]
+        if (s) this.selectStop({ name: s.stopName, dir, idx, lat: parseFloat(s.latitude), lng: parseFloat(s.longitude) })
         return
       }
       // 车辆标记：id = (dir+2)*10000 + 序号 → 弹出车辆详情窗
@@ -4198,6 +4244,24 @@ export default {
       this.stopLinesBusy = true
       this.renderSchematic()
       this.computeStopLines()
+    },
+    // 站点详情窗「上一站 / 下一站」：只在本线路本方向的站点序列里移动，联动刷新站名 + 换乘线路
+    // （换乘线路由 selectStop → computeStopLines 按新站点坐标重新计算，自动同步，不需要额外代码）。
+    // idx 缺失（极少数历史入口未传）时禁用切换，不猜测位置。
+    gotoAdjacentStop(delta) {
+      const cur = this.selectedStop
+      if (!cur || !Number.isInteger(cur.idx)) return
+      const stops = this.stopsByDir[cur.dir] || []
+      const nextIdx = cur.idx + delta
+      const st = stops[nextIdx]
+      if (!st) return
+      this.selectStop({
+        name: st.stopName,
+        dir: cur.dir,
+        idx: nextIdx,
+        lat: parseFloat(st.latitude),
+        lng: parseFloat(st.longitude),
+      })
     },
     // 换乘线路匹配：全市线网里每条营运方向都存了站点坐标串（GCJ-02，与本站同系），
     // 逐方向做 bbox 快速排除 + haversine 精判（80m 内算途经），再用线路库补起讫站与排序
@@ -4659,7 +4723,7 @@ export default {
     // 在线车辆悬浮提示：方向 / 编号 / 营运公司 / 所在站点 / 时间 / 速度 / 状态 / 经纬度
     busTip(b) {
       const dir = this.dirLabel(b.dir)
-      const state = b.arrived === '1' ? '已到站' : '行驶中'
+      const state = busStateOf(b, this.stopsByDir[b.dir], this.routeByDir[b.dir])
       const coord = b.lat != null && b.lng != null ? `${b.lat}, ${b.lng}` : '经纬度未知'
       return (
         `${dir} · ${b.orgId ? this.fmtNo(b.orgId) : (b.busNo || '?')} · ${this.busCompanyText(b)}\n` +
@@ -4696,7 +4760,7 @@ export default {
           this.nearStopOf(b),
           String(b.time || '--').slice(0, 5),
           `${b.gpsSpeed}km/h`,
-          b.arrived === '1' ? '到站' : busStateOf(b, this.stopsByDir[dir], this.routeByDir[dir]),
+          busStateOf(b, this.stopsByDir[dir], this.routeByDir[dir]),
           `${b.lat},${b.lng}`,
         ])
         cells.forEach((c) => allRows.push([dirName, ...c]))
@@ -5498,7 +5562,7 @@ export default {
   position: absolute;
   top: calc(100% + 14rpx);
   left: 0;
-  z-index: 3;
+  z-index: 20;
   width: 300rpx;
   padding: 10rpx;
   background: rgba(17, 24, 44, 0.96);
@@ -6284,6 +6348,10 @@ export default {
   display: flex;
   flex-wrap: wrap;
 }
+/* 身份网格改用显式角色类：格子数量从 3 变 5（自编号/车型/所在站点/GPS时间/坐标）后，
+   跨行通栏格子会打乱 nth-child(odd/even) 的奇偶规律，不再依赖位置推导——
+   每个半宽格子按「本行第几个」显式标记 .sg-col-a（行首，不加左边线）/ .sg-col-b（第二个，加左边线），
+   每个格子一律顶部加细线分隔（首格去掉），所见即所得，不靠选择器猜位置 */
 .sg-cell {
   box-sizing: border-box;
   width: 50%;
@@ -6292,30 +6360,35 @@ export default {
   flex-direction: column;
   gap: 8rpx;
   padding: 18rpx 20rpx;
+  border-top: 1rpx solid rgba(255, 255, 255, 0.06);
 }
-.sg-cell:nth-child(odd) {
-  padding-right: 24rpx;
+.sg-cell:first-child {
+  border-top: none;
 }
-.sg-cell:nth-child(even) {
+.sg-col-b {
   padding-left: 24rpx;
   border-left: 1rpx solid rgba(255, 255, 255, 0.06);
 }
-.sg-cell:nth-child(n+3) {
-  border-top: 1rpx solid rgba(255, 255, 255, 0.06);
-}
-/* 车型名较长：独占整行，避免与相邻指标挤压 */
+/* 通栏格子（所在站点 / 坐标）：独占整行，不加左边线 */
 .sg-cell-wide {
   width: 100%;
   padding-left: 0 !important;
   border-left: none !important;
 }
 /* 坐标（通栏）：等宽数字 + 6 位小数，单行展示；与其它指标同一套网格排版 */
+/* 坐标挪到半宽格子（原通栏）后，20+ 位数字在窄屏可能放不下：允许换行而不是像其它 .sg-v 那样裁切省略，
+   否则会看不到完整经纬度；字号也比半宽格里的其它数值小一档 */
 .sg-coord {
-  font-size: 22rpx;
+  display: block;
+  font-size: 19rpx;
   font-weight: 600;
   color: #eef1ff;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.3rpx;
+  white-space: normal;
+  overflow: visible;
+  word-break: break-all;
+  line-height: 1.3;
 }
 /* 自编号：身份网格里的主值，加提亮与字距，配车型副行 */
 .sg-no {
@@ -6326,12 +6399,27 @@ export default {
   font-variant-numeric: tabular-nums;
 }
 /* 车型副行：小字压淡，挂在自编号下方，不再单独占一格 */
+/* 车型现在是独立格子的「值」（原先是自编号格里的灰色副行），改成与其它 .sg-v 同等显眼的白色粗体；
+   车型名可能较长，仍允许换行，不强制单行裁切 */
 .sg-model {
-  font-size: 19rpx;
+  font-size: 24rpx;
+  font-weight: 700;
   line-height: 1.3;
-  color: rgba(255, 255, 255, 0.52);
+  color: #eef1ff;
   white-space: normal;
+  overflow: visible;
   word-break: break-all;
+}
+/* 所在站点：通栏格子，站名可能较长，允许换行不裁切，与 📍 图标同一行起排 */
+.sg-stop {
+  display: block;
+  font-size: 24rpx;
+  font-weight: 700;
+  color: #eef1ff;
+  white-space: normal;
+  overflow: visible;
+  word-break: break-all;
+  line-height: 1.4;
 }
 /* GPS 时间：等宽数字，与坐标同字号层级 */
 .sg-time {
@@ -6375,6 +6463,34 @@ export default {
 }
 .sheet-btn:active {
   transform: scale(0.97);
+}
+/* 站点详情窗「上一站 / 下一站」：与 .sheet-btns 同一套胶囊风格，单独一行放在元信息下方 */
+.sheet-adj {
+  display: flex;
+  gap: 16rpx;
+  padding: 14rpx 0;
+  border-bottom: 1rpx solid rgba(255, 255, 255, 0.06);
+}
+.sheet-adj-btn {
+  flex: 1;
+  text-align: center;
+  font-size: 23rpx;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.8);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1rpx solid rgba(255, 255, 255, 0.12);
+  border-radius: 999rpx;
+  padding: 14rpx 0;
+  cursor: pointer;
+  transition: background 0.16s, border-color 0.16s;
+}
+.sheet-adj-btn:hover { background: rgba(var(--ac-rgb), 0.14); border-color: rgba(var(--ac-rgb), 0.4); }
+.sheet-adj-btn:active { transform: scale(0.97); }
+/* 已到首/末站：禁用态，弱化显示，鼠标变为不可点 */
+.sheet-adj-btn.dis {
+  opacity: 0.32;
+  cursor: not-allowed;
+  pointer-events: none;
 }
 .sheet-btn.primary {
   color: #fff;
@@ -6578,6 +6694,16 @@ export default {
 .bb-stops .bb-label { font-size: 16rpx; letter-spacing: 0; }
 .bb-stops.on { background: var(--ac); border-color: var(--ac); }
 .bb-stops.on .bb-ico, .bb-stops.on .bb-label { color: #fff; }
+/* 实时车辆 + 发车时刻开合键：与「实时线路」同一视觉语言，默认同样突出（两个面板都默认收起，靠此唤出） */
+.bb-bus {
+  min-width: 104rpx;
+  padding: 4rpx 12rpx;
+  background: rgba(var(--ac-rgb), 0.16);
+  border: 2rpx solid rgba(var(--ac-rgb), 0.4);
+}
+.bb-bus .bb-label { font-size: 16rpx; letter-spacing: 0; }
+.bb-bus.on { background: var(--ac); border-color: var(--ac); }
+.bb-bus.on .bb-ico, .bb-bus.on .bb-label { color: #fff; }
 .bb-sep {
   flex: 0 0 1rpx;
   width: 1rpx;

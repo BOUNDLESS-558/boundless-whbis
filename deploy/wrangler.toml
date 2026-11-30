@@ -2,11 +2,13 @@ name = "whbis-cron"
 main = "cloudflare-cron-worker.js"
 compatibility_date = "2026-11-26"
 
-# 免费版每账号 5 个 Cron Trigger，这里用 1 个，每 4 分钟触发 workflow_dispatch。
-# 单轮采集约 70~80 秒，4 分钟间隔（240 秒，含待发计划请求后单轮耗时增加仍有余量）远大于单轮耗时，彻底避免排队堆积 / 被取消。
-# cron 为 UTC；*/4 * * * * 表示每 4 分钟的第 0 秒。
+# 免费版每账号 5 个 Cron Trigger，这里用 1 个，每 5 分钟触发 workflow_dispatch。
+# 单轮采集约 70~80 秒，5 分钟间隔（300 秒）比此前 4 分钟更宽松，彻底避免排队堆积 / 被取消；
+# Cloudflare 侧每日请求数（含 Cron 触发）与子请求数额度均有巨大冗余，5 分钟改动不受其限制——
+# 纯粹是为降低 GitHub Actions / 数据库写入频率而调（见 2026-11-30 评估结论）。
+# cron 为 UTC；*/5 * * * * 表示每 5 分钟的第 0 秒。
 [triggers]
-crons = ["*/4 * * * *"]
+crons = ["*/5 * * * *"]
 
 # GITHUB_TOKEN 不写在这里，部署后用命令设置：
 #   wrangler secret put GITHUB_TOKEN
