@@ -132,8 +132,12 @@ const affil = {}
 function setAffil(orgId, lineNo, source, extra = {}) {
   if (!orgId) return
   const cur = affil[orgId]
-  if (cur && cur.source === 'online' && source !== 'online') return
-  affil[orgId] = { orgId, lineNo, company: companyOf(orgId), source, at: AT, ...extra }
+  // 在线营运状态优先决定配属线路；但 /detailPlanTime 给的计划发车时间即使被在线覆盖也要保留
+  if (cur && cur.source === 'online' && source !== 'online') {
+    if (extra.planTime && !cur.planTime) cur.planTime = extra.planTime
+    return
+  }
+  affil[orgId] = { ...(cur || {}), orgId, lineNo, company: companyOf(orgId), source, at: AT, ...extra }
 }
 
 function plainOf(b) {

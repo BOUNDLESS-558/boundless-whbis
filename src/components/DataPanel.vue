@@ -80,7 +80,7 @@
                   >
                     <view class="dv-pick-left">
                       <text class="dv-pick-no">{{ v.full || fmtNo(v.orgId) }}</text>
-                      <text class="dv-pick-model">{{ v.model || busModel(v.orgId) || '车型未知' }}</text>
+                      <text class="dv-pick-model">{{ v.model || busModel(v.orgId) || '车型未知' }}<text v-if="v.planTime" class="dv-pick-plan"> · 发车 {{ planClock(v.planTime) }}</text></text>
                     </view>
                     <text v-if="v.newCount" class="dv-new-badge" :title="`已回填 ${v.newCount} 项（线路/最高车速/超速/发车）`">{{ v.newCount }}</text>
                     <text v-if="v.transferCount" class="dv-transfer-badge" :title="`检测到 ${v.transferCount} 次线路调配`">⇄ {{ v.transferCount }}</text>
@@ -106,7 +106,10 @@
           </view>
           <view class="dv-title">{{ fmtNo(vehicleProfile.orgId) }}</view>
           <text class="dv-meta">{{ vehicleProfile.company || '营运公司未知' }} · {{ busModel(vehicleProfile.orgId) || '车型未知' }}</text>
-          <text v-if="vehicleProfile.lineNo" class="dv-line-tag">当前配属 {{ vehicleProfile.lineNo }} 路</text>
+          <view class="dv-tags">
+            <text v-if="vehicleProfile.lineNo" class="dv-line-tag">当前配属 {{ vehicleProfile.lineNo }} 路</text>
+            <text v-if="vehicleProfile.planTime" class="dv-plan-tag" :title="`官方计划发车时间 ${vehicleProfile.planTime}`">🕐 计划发车 {{ planClock(vehicleProfile.planTime) }}</text>
+          </view>
           <view class="dv-stats">
             <text>历史最高 {{ vehicleProfile.maxSpeed }} km/h</text>
             <text>累计超速 {{ vehicleProfile.totalSpeedCount }} 次</text>
@@ -609,7 +612,7 @@ export default {
             company: no >= 1 && no <= 9 ? `武汉市公共交通集团${CN[no]}营运公司` : (no ? `第${no}营运公司` : '未知公司'),
             model: v.model || '',
             batch: v.batch || 0,
-            lineNo: '', speedCount: 0, departures: 0, maxSpeed: 0, transferCount: 0,
+            lineNo: '', speedCount: 0, departures: 0, maxSpeed: 0, transferCount: 0, planTime: '',
           })
         }
         // 第二步：API 在运数据作为补充（线路 / 超速 / 发车），按 orgId 合并
@@ -628,6 +631,7 @@ export default {
                   base.departures = Number(op.departures) || 0
                   base.maxSpeed = Number(op.maxSpeed) || 0
                   base.transferCount = Number(op.transferCount) || 0
+                  base.planTime = op.planTime || ''
                 } else {
                   // 映射表未收录的在运车也加入（避免遗漏）；批次未知按 99 归到末尾
                   // 公司名统一用标准格式，避免与映射表的车分成两个「第X公司」组
@@ -641,7 +645,7 @@ export default {
                     model: '', batch: 99,
                     lineNo: op.lineNo || '', speedCount: Number(op.speedCount) || 0,
                     departures: Number(op.departures) || 0, maxSpeed: Number(op.maxSpeed) || 0,
-                    transferCount: Number(op.transferCount) || 0,
+                    transferCount: Number(op.transferCount) || 0, planTime: op.planTime || '',
                   })
                 }
               }
@@ -713,6 +717,11 @@ export default {
     },
     fmtNo(v) { void this.mapVersion; return formatBusNo(v) },
     busModel(v) { void this.mapVersion; return getBusModel(v) },
+    // 官方 planTime 为「yyyy-MM-dd HH:mm:ss」，面板只取 HH:mm；已经是 HH:mm 则原样返回
+    planClock(t) {
+      const s = String(t || '')
+      return s.length >= 16 ? s.slice(11, 16) : s
+    },
     // 公司短名统一为「武汉公交集团第X公司」，兼容两种原始数据格式：
     //   映射表：武汉市公共交通集团第一营运公司
     //   API：   武汉市公共交通集团有限责任公司三营运公司
@@ -1089,7 +1098,10 @@ export default {
 .dv-tl-arrow { color: #d8b4fe; }
 .dv-title { font-size: 36rpx; font-weight: 800; color: var(--ac-hi); }
 .dv-meta { display: block; font-size: 20rpx; color: #9aa6bd; margin-top: 6rpx; }
-.dv-line-tag { display: inline-block; margin-top: 8rpx; padding: 4rpx 14rpx; border-radius: 999rpx; background: rgba(var(--ac-rgb), 0.16); color: var(--ac-hi); font-size: 18rpx; }
+.dv-tags { display: flex; flex-wrap: wrap; gap: 8rpx; margin-top: 8rpx; }
+.dv-line-tag { display: inline-block; padding: 4rpx 14rpx; border-radius: 999rpx; background: rgba(var(--ac-rgb), 0.16); color: var(--ac-hi); font-size: 18rpx; }
+.dv-plan-tag { display: inline-block; padding: 4rpx 14rpx; border-radius: 999rpx; background: rgba(251,191,36,0.14); border: 1rpx solid rgba(251,191,36,0.32); color: #fcd34d; font-size: 18rpx; }
+.dv-pick-plan { color: #fcd34d; font-size: 18rpx; }
 .dv-stats { display: flex; flex-wrap: wrap; gap: 12rpx 24rpx; margin-top: 12rpx; font-size: 19rpx; color: rgba(255,255,255,0.75); }
 .dv-timeline { max-height: 46vh; overflow-y: auto; margin-top: 12rpx; }
 .dv-day { padding: 14rpx 8rpx; border-bottom: 1rpx solid rgba(120,160,220,0.1); }

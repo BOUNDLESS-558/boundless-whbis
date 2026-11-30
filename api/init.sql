@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS vehicle_ops (
   transfers JSONB DEFAULT '[]'::jsonb,
   lines JSONB DEFAULT '[]'::jsonb,
   samples INTEGER DEFAULT 0,
+  plan_time TEXT,
   updated_at TIMESTAMPTZ DEFAULT now()
 );
 
@@ -34,6 +35,7 @@ CREATE TABLE IF NOT EXISTS vehicle_ops_daily (
   transfers JSONB DEFAULT '[]'::jsonb,
   lines JSONB DEFAULT '[]'::jsonb,
   samples INTEGER DEFAULT 0,
+  plan_time TEXT,
   updated_at TIMESTAMPTZ DEFAULT now(),
   PRIMARY KEY (date, org_id)
 );
