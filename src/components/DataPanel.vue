@@ -425,19 +425,20 @@ export default {
       if ((p.days || []).length) n++
       return n
     },
-    // 调配记录：汇总各日 transfers 并按 from|to|at 去重，时间倒序
+    // 调配记录：优先用累计表完整历史（含配属变更检测），否则汇总各日，按 from|to|at 去重、时间倒序
     profileTransfers() {
       const p = this.vehicleProfile
       if (!p) return []
+      const src = Array.isArray(p.transfers) && p.transfers.length
+        ? p.transfers
+        : (p.days || []).flatMap((d) => d.transfers || [])
       const seen = new Set()
       const out = []
-      for (const d of (p.days || [])) {
-        for (const t of (d.transfers || [])) {
-          const k = `${t.from}|${t.to}|${t.at}`
-          if (seen.has(k)) continue
-          seen.add(k)
-          out.push(t)
-        }
+      for (const t of src) {
+        const k = `${t.from}|${t.to}|${t.at}`
+        if (seen.has(k)) continue
+        seen.add(k)
+        out.push(t)
       }
       return out.sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')))
     },

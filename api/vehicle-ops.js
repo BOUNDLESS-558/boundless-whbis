@@ -288,6 +288,8 @@ async function getVehicleHistory(sql, res, q) {
     orgId,
     company: c ? c.company : (rows[0] ? rows[0].company : ''),
     lineNo: (c && c.line_no) || (rows[0] && rows[0].line_no) || '',
+    // 累计表的 transfers 是完整历史（含配属变更检测），按日表可能只有采样轮的记录
+    transfers: Array.isArray(c && c.transfers) ? c.transfers : [],
     transferCount: Array.isArray(c && c.transfers) ? c.transfers.length
       : rows.reduce((n, r) => n + ((r.transfers || []).length), 0),
     maxSpeed: c ? Number(c.max_speed) : 0,
