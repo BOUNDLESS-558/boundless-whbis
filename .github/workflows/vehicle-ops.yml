@@ -1,9 +1,11 @@
 name: 车辆营运信息采集（5 分钟）
 
 on:
-  # schedule 已停用：GitHub Actions 定时高峰可延迟数小时且丢任务。
-  # 改由 Cloudflare Worker Cron 每 5 分钟通过 API 即时触发 workflow_dispatch；
-  # Vercel Cron 每 12 小时兜底触发一次。见 deploy/CLOUDFLARE-CRON.md。
+  # 主链路：Cloudflare Worker Cron 每 5 分钟通过 API 即时触发 workflow_dispatch。
+  # 兜底：GitHub schedule 每 12 小时一次（高峰可能延迟数小时，仅作最后防线）。
+  # Vercel Cron Jobs 在本项目会导致部署失败，已移除。见 deploy/CLOUDFLARE-CRON.md。
+  schedule:
+    - cron: '0 */12 * * *'
   workflow_dispatch:
     inputs:
       reset_dir_missing:
