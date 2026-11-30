@@ -53,7 +53,7 @@
           :d="r.d"
           fill="none"
           :stroke="r.color"
-          stroke-width="14"
+          stroke-width="18"
           stroke-linecap="round"
           stroke-linejoin="round"
           opacity="0.12"
@@ -3714,7 +3714,7 @@ export default {
       const sx = (lng) => (mercX(lng) - this.cam.u) * s + this.projCenter.x
       const sy = (lat) => (mercY(lat) - this.cam.v) * s + this.projCenter.y
       // 双方向同屏时两条线各沿行进右侧偏 3.5px（靠右分居），单方向时不偏移
-      const trackOff = dirs.length > 1 ? 3.5 : 0
+      const trackOff = dirs.length > 1 ? 5 : 0
       // 屏幕坐标下的法向偏移（x 右 y 下，行进右侧 = (-dy, dx)）
       const sideShift = (pts, m) => {
         if (!m || pts.length < 2) return pts
@@ -3786,7 +3786,7 @@ export default {
           dir: d,
           color: this.routeStyle(d).svgStroke,
           dash: snapped ? 'none' : '3 6',
-          w: snapped ? 4.5 : 3,
+          w: snapped ? 6 : 4,
           op: snapped ? 1 : 0.55,
           d: smoothPath(sampled, snapped),
         })
