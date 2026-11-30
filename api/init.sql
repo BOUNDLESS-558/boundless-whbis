@@ -72,3 +72,18 @@ CREATE TABLE IF NOT EXISTS app_sessions (
   expires_at BIGINT NOT NULL,
   created_at TIMESTAMPTZ DEFAULT now()
 );
+
+-- 超速事件明细表：每次采集到超速就插入一条（date+org_id+event_at 三字段联合唯一）
+-- 保留窗口与 vehicle_ops_daily 一致（31 天，api/vehicle-ops.js purgeDaily 时联动清理）。
+-- 此表只追加，ON CONFLICT DO NOTHING（幂等安全，同一轮次重跑不重复计数）。
+CREATE TABLE IF NOT EXISTS vehicle_ops_speed_events (
+  date DATE NOT NULL,
+  org_id TEXT NOT NULL,
+  event_at TEXT NOT NULL,     -- 北京时间字符串，如 '2026-11-30 18:35'（采集时刻，非 GPS 时间）
+  speed NUMERIC NOT NULL,
+  line_no TEXT,
+  created_at TIMESTAMPTZ DEFAULT now(),
+  PRIMARY KEY (date, org_id, event_at)
+);
+CREATE INDEX IF NOT EXISTS idx_vse_org_date ON vehicle_ops_speed_events (org_id, date DESC);
+CREATE INDEX IF NOT EXISTS idx_vse_date ON vehicle_ops_speed_events (date DESC);

@@ -219,9 +219,13 @@ const workers = Array.from({ length: Math.min(CONCURRENCY, jobs.length) }, async
         company: companyOf(plain),
         lines: [],
         samples: 0,
+        speedEvents: [],       // 本轮超速明细 [{at, speed, lineNo}]，POST 时随本轮数据一起上报
       })
       if (speed > rec.maxSpeed) rec.maxSpeed = speed
-      if (speed > SPEED_LIMIT) rec.speedCount++
+      if (speed > SPEED_LIMIT) {
+        rec.speedCount++
+        rec.speedEvents.push({ at: AT, speed, lineNo: j.no })
+      }
       if (AT < rec.onlineAt) rec.onlineAt = AT
       if (AT > rec.offlineAt) rec.offlineAt = AT
       rec.departures++
@@ -320,7 +324,13 @@ if (OPS_API && OPS_TOKEN) {
     const res = await fetch(OPS_API, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-api-key': OPS_TOKEN },
-      body: JSON.stringify({ at: AT, buses: Object.values(slice), affiliations: Object.values(affil) }),
+      body: JSON.stringify({ at: AT, buses: Object.values(slice), affiliations: Object.values(affil),
+        // 超速事件明细：本轮所有超速车辆的 speedEvents 展开成一个扁平数组，
+        // 每条 {orgId, at, speed, lineNo}，API 侧批量 INSERT INTO vehicle_ops_speed_events
+        speedEvents: Object.values(slice)
+          .filter((r) => r.speedEvents && r.speedEvents.length)
+          .flatMap((r) => r.speedEvents.map((e) => ({ orgId: r.orgId, ...e }))),
+      }),
       signal: AbortSignal.timeout(30000),
     })
     const j = await res.json()

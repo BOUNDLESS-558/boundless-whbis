@@ -92,6 +92,18 @@ function ensureTable(sql) {
         consecutive_failures INTEGER DEFAULT 0
       )`
       await sql`CREATE INDEX IF NOT EXISTS idx_voc_trigger ON vehicle_ops_cron (trigger_at DESC)`
+      // 超速事件明细表（2026-11-30 新增）
+      await sql`CREATE TABLE IF NOT EXISTS vehicle_ops_speed_events (
+        date DATE NOT NULL,
+        org_id TEXT NOT NULL,
+        event_at TEXT NOT NULL,
+        speed NUMERIC NOT NULL,
+        line_no TEXT,
+        created_at TIMESTAMPTZ DEFAULT now(),
+        PRIMARY KEY (date, org_id, event_at)
+      )`
+      await sql`CREATE INDEX IF NOT EXISTS idx_vse_org_date ON vehicle_ops_speed_events (org_id, date DESC)`
+      await sql`CREATE INDEX IF NOT EXISTS idx_vse_date ON vehicle_ops_speed_events (date DESC)`
     })().catch((e) => { _ensureTable = null; throw e })
   }
   return _ensureTable
@@ -128,6 +140,8 @@ async function purgeDaily(sql, before) {
     'WITH del AS (DELETE FROM vehicle_ops_daily WHERE date < $1::date RETURNING 1) SELECT count(*)::int AS n FROM del',
     [before],
   )
+  // 超速事件明细与按日表保持同一保留窗口
+  await sql.query('DELETE FROM vehicle_ops_speed_events WHERE date < $1::date', [before])
   return (r[0] && Number(r[0].n)) || 0
 }
 
@@ -288,6 +302,19 @@ async function getVehicleHistory(sql, res, q) {
       dir: c.dir == null ? null : Number(c.dir),
     })
   }
+  // 超速事件明细：同一 orgId 在所有日期的事件，GROUP BY date 便于前端按日索引
+  const evRows = await sql.query(
+    `SELECT to_char(date, 'YYYY-MM-DD') AS date,
+            json_agg(json_build_object('at', event_at, 'speed', speed, 'lineNo', line_no)
+                     ORDER BY event_at) AS events
+     FROM vehicle_ops_speed_events
+     WHERE org_id = $1
+     GROUP BY date`,
+    [orgId],
+  )
+  const evByDate = {}
+  for (const row of evRows) evByDate[row.date] = row.events || []
+
   return res.status(200).json({
     orgId,
     company: c ? c.company : (rows[0] ? rows[0].company : ''),
@@ -306,6 +333,7 @@ async function getVehicleHistory(sql, res, q) {
       departures: Number(r.departures), transfers: r.transfers || [],
       lines: r.lines || [], samples: Number(r.samples),
       dir: r.dir === null || r.dir === undefined ? null : Number(r.dir),
+      speedEvents: evByDate[r.date] || [],   // 当日超速事件明细 [{at, speed, lineNo}]
     })),
     updated: rows.length ? String(rows[0].recorded_at || '') : '',
   })
@@ -618,9 +646,32 @@ export default async function handler(req, res) {
 
       // 整轮 2 条批量 SQL，替代旧的逐车 2N 条串行写入
       const upserted = await upsertBuses(sql, buses, { date, recordedAt, dailyOnly })
+      // 超速事件明细（2026-11-30 新增）：批量 INSERT，ON CONFLICT DO NOTHING 幂等安全
+      const speedEvents = Array.isArray(body.speedEvents) ? body.speedEvents : []
+      let eventsInserted = 0
+      if (!dailyOnly && speedEvents.length) {
+        const evRows = speedEvents
+          .filter((e) => e && e.orgId && e.at && e.speed)
+          .map((e) => ({
+            org_id: String(e.orgId),
+            event_at: String(e.at),
+            speed: Number(e.speed),
+            line_no: String(e.lineNo || ''),
+          }))
+        if (evRows.length) {
+          await sql.query(
+            `INSERT INTO vehicle_ops_speed_events (date, org_id, event_at, speed, line_no)
+             SELECT $2::date, b.org_id, b.event_at, b.speed, NULLIF(b.line_no, '')
+             FROM jsonb_to_recordset($1::jsonb) AS b(org_id TEXT, event_at TEXT, speed NUMERIC, line_no TEXT)
+             ON CONFLICT (date, org_id, event_at) DO NOTHING`,
+            [JSON.stringify(evRows), date],
+          )
+          eventsInserted = evRows.length
+        }
+      }
       // 明细窗口滚动：删除早于保留期的按日行（累计表 vehicle_ops 不动）
       const purged = await purgeDaily(sql, bjDate(KEEP_DAYS))
-      return res.status(200).json({ ok: true, upserted, affiliated, purged })
+      return res.status(200).json({ ok: true, upserted, affiliated, purged, eventsInserted })
     }
 
     return res.status(405).json({ error: 'method not allowed' })
