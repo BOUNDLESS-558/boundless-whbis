@@ -29,7 +29,7 @@
 
     <!-- 车辆档案模式：输完整自编号（如 122F3123）查该车的跨日超速/调配轨迹 -->
     <view class="dp-vehicle" v-if="mode === 'vehicle'">
-      <view class="dv-search">
+      <view class="dv-search" v-if="!vehicleProfile">
         <input
           class="dp-search"
           v-model="vehicleQuery"
@@ -105,6 +105,7 @@
           </view>
           <view class="dv-title">{{ fmtNo(vehicleProfile.orgId) }}</view>
           <text class="dv-meta">{{ vehicleProfile.company || '营运公司未知' }} · {{ busModel(vehicleProfile.orgId) || '车型未知' }}</text>
+          <text v-if="vehicleProfile.lineNo" class="dv-line-tag">当前配属 {{ vehicleProfile.lineNo }} 路</text>
           <view class="dv-stats">
             <text>历史最高 {{ vehicleProfile.maxSpeed }} km/h</text>
             <text>累计超速 {{ vehicleProfile.totalSpeedCount }} 次</text>
@@ -112,8 +113,9 @@
           </view>
         </view>
         <view class="dv-empty" v-if="!vehicleProfile.days.length">
-          <text>📡 车辆信息暂未捕获到</text>
-          <text class="dv-empty-sub">该车尚未被采集到营运数据，上线运行后会自动回填</text>
+          <text class="dp-empty-big">📡</text>
+          <text class="dp-empty-txt">该车已登记配属，暂无营运明细</text>
+          <text class="dv-empty-sub">车辆上线并产生有效车速采样后，这里会自动记录每日档案</text>
         </view>
         <scroll-view class="dv-timeline" scroll-y v-else>
           <view class="dv-day" v-for="(d, i) in vehicleProfile.days" :key="d.date + '-' + i">
@@ -1049,6 +1051,7 @@ export default {
 .dv-new-badge { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; min-width: 28rpx; height: 28rpx; padding: 0 7rpx; border-radius: 999rpx; background: #22c55e; color: #04140a; font-size: 18rpx; font-weight: 800; line-height: 1; box-shadow: 0 2rpx 8rpx rgba(34,197,94,0.4); }
 .dv-title { font-size: 36rpx; font-weight: 800; color: var(--ac-hi); }
 .dv-meta { display: block; font-size: 20rpx; color: #9aa6bd; margin-top: 6rpx; }
+.dv-line-tag { display: inline-block; margin-top: 8rpx; padding: 4rpx 14rpx; border-radius: 999rpx; background: rgba(var(--ac-rgb), 0.16); color: var(--ac-hi); font-size: 18rpx; }
 .dv-stats { display: flex; flex-wrap: wrap; gap: 12rpx 24rpx; margin-top: 12rpx; font-size: 19rpx; color: rgba(255,255,255,0.75); }
 .dv-timeline { max-height: 46vh; overflow-y: auto; margin-top: 12rpx; }
 .dv-day { padding: 14rpx 8rpx; border-bottom: 1rpx solid rgba(120,160,220,0.1); }

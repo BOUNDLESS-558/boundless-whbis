@@ -263,9 +263,31 @@ async function getVehicleHistory(sql, res, q) {
   // 累计档案（车型/公司/总超速等）从 vehicle_ops 取
   const cum = await sql`SELECT * FROM vehicle_ops WHERE org_id = ${orgId} LIMIT 1`
   const c = cum[0] || null
+  // 只有配属登记（在线 / 待发计划）、尚无营运采样的车：按日表没有记录，但累计表已有档案。
+  // 列表（?view=vehicles）读累计表所以能看见它，详情若只读按日表就会完全空白——
+  // 这里用累计表合成一条「当前概要」，让点进去仍有公司/线路/车速等信息可看。
+  if (!rows.length && c) {
+    const iso = c.updated_at ? new Date(c.updated_at).toISOString() : ''
+    rows.push({
+      date: iso ? iso.slice(0, 10) : bjDate(0),
+      line_no: c.line_no || '',
+      company: c.company || '',
+      max_speed: Number(c.max_speed) || 0,
+      speed_count: Number(c.speed_count) || 0,
+      online_at: c.online_at || '',
+      offline_at: c.offline_at || '',
+      departures: Number(c.departures) || 0,
+      transfers: c.transfers || [],
+      lines: c.lines || [],
+      samples: Number(c.samples) || 0,
+      recorded_at: iso ? iso.slice(11, 16) : '',
+      dir: c.dir == null ? null : Number(c.dir),
+    })
+  }
   return res.status(200).json({
     orgId,
     company: c ? c.company : (rows[0] ? rows[0].company : ''),
+    lineNo: (c && c.line_no) || (rows[0] && rows[0].line_no) || '',
     maxSpeed: c ? Number(c.max_speed) : 0,
     totalSpeedCount: c ? Number(c.speed_count) : 0,
     totalDepartures: c ? Number(c.departures) : 0,
