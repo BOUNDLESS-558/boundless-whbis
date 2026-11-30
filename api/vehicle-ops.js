@@ -433,9 +433,12 @@ export default async function handler(req, res) {
   if (req.method === 'OPTIONS') return res.status(204).end()
 
   const sql = neon(process.env.DATABASE_URL)
-  // 子路径：/trigger（CF Worker / Vercel Cron 上报触发）、/health（健康检查）
-  const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`)
-  const subPath = url.pathname.replace(/\/api\/vehicle-ops\/?/, '')
+  // 子路径：/trigger（CF Worker / Vercel Cron 上报触发）、/health（健康检查）。
+  // Vercel 文件系统路由只认 /api/vehicle-ops，子路径靠 vercel.json rewrite 指过来，
+  // 原始 URL 在 x-vercel-original-path 头里（本地 dev 则直接读 req.url）。
+  const rawPath = String(req.headers['x-vercel-original-path'] || req.url || '')
+  const subMatch = rawPath.match(/\/api\/vehicle-ops\/([^?]+)/)
+  const subPath = subMatch ? subMatch[1] : ''
   try {
     await ensureTable(sql)
     // 触发上报：CF Worker 用 POST 记台账（幂等、无敏感字段，不鉴权）；
