@@ -38,6 +38,7 @@
 
 ### 2026-11-30（最新）
 
+- **车辆调配检测与记录**：修复 `transfers` 被新一轮采样覆盖导致历史丢失（累计表 / 按日表改为按 `from|to|at` 合并去重）；配属登记（低速 / 待发车）也能检测线路变更并落库，采集脚本把跨轮次调配历史传给 API。列表新增紫色「⇄ 调配次数」徽标，详情头部与调配记录卡片集中展示；绿色徽标含义明确为「线路 / 车速 / 超速 / 发车」4 项回填数。
 - **修复车辆档案点开空白 + 详情 UI 改进**：配属登记（在线/待发）只写累计表、不写按日表，导致车辆列表里能看到、点开详情却 `days` 为空。API 在按日表无记录时用累计表合成「当前概要」并补 `lineNo` 字段；数据面板详情模式隐藏冗余搜索框、显示当前配属线路胶囊、空状态改为明确提示。
 - **修复采集数据为空**：CF 反代 `whbis-proxy.lwu584742.workers.dev` 被 Cloudflare 429（error 1027）限速，导致全库 0/1656 成功、写库空数据仍返回 200（Actions 假成功、数据库空）。`SCAN_BASE` 改为直连上游 `customized.wuhanbus.com`；本地全库实测 1436/1656 成功、写库 91 辆，`health.ok` 转 true。
 - **采集调度重新设计（充分利用 CF / Vercel 免费额度）**：Cloudflare Worker 由纯触发器升级为编排器——每轮先 `GET /api/vehicle-ops?view=health` 对账上一轮是否真写库、再查 GitHub runs 防堆积、上报触发时间到 Vercel 台账、最后触发 Actions；上一轮失败则本轮自动重试。Vercel 新增 `vehicle_ops_cron` 台账与 `?view=trigger`、`?view=health` 入口（写入必须晚于触发才算成功），GitHub schedule 每 12 小时兜底（Vercel Cron 在本项目会导致部署失败，已移除）。修复写库失败只打日志不退出非零的静默 bug（`scan-vehicle-ops.mjs` 现在 `process.exitCode = 1`），Actions 增加写库后健康自检（仅诊断不阻塞）。入口全部走主路径 + query——Vercel 文件系统路由对子路径返回 404。细则见 `deploy/CLOUDFLARE-CRON.md`。
