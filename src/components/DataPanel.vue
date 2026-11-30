@@ -147,6 +147,21 @@
               <text class="dv-tk">调配</text>
               <text class="dv-tv">{{ vehicleProfile.days[i+1].lineNo }}路 → {{ d.lineNo }}路</text>
             </view>
+            <!-- 超速事件明细（2026-11-30 新增）：折叠展开，默认展开当天有记录的日期 -->
+            <view class="dv-speed-events" v-if="d.speedEvents && d.speedEvents.length">
+              <view class="dv-se-toggle" @click="toggleSpeedEvents(d.date)">
+                <text class="dv-se-ico">⚡</text>
+                <text class="dv-se-label">超速明细 {{ d.speedEvents.length }} 次</text>
+                <text class="dv-se-caret">{{ expandedSpeedDates[d.date] ? '▴' : '▾' }}</text>
+              </view>
+              <view class="dv-se-list" v-if="expandedSpeedDates[d.date]">
+                <view class="dv-se-row" v-for="(ev, ei) in d.speedEvents" :key="ei">
+                  <text class="dv-se-time">{{ ev.at ? ev.at.slice(11) : '—' }}</text>
+                  <text class="dv-se-speed" :style="{ color: speedColor(ev.speed) }">{{ ev.speed }} km/h</text>
+                  <text class="dv-se-line" v-if="ev.lineNo">{{ ev.lineNo }} 路</text>
+                </view>
+              </view>
+            </view>
           </view>
         </scroll-view>
       </block>
@@ -701,6 +716,10 @@ export default {
       this.$set ? this.$set(this.expandedFleets, key, !this.expandedFleets[key])
         : (this.expandedFleets[key] = !this.expandedFleets[key])
     },
+    toggleSpeedEvents(date) {
+      this.$set ? this.$set(this.expandedSpeedDates, date, !this.expandedSpeedDates[date])
+        : (this.expandedSpeedDates[date] = !this.expandedSpeedDates[date])
+    },
     // 一键展开/收起全部分组
     toggleAllGroups() {
       // 性能：只展开公司级（线路级按需点开），一次性整体替换对象，避免逐 key 触发响应式与上千行同时渲染
@@ -1149,6 +1168,22 @@ export default {
 .dv-count { color: #9aa6bd; }
 .dv-count.hot { color: #ef4444; font-weight: 700; }
 .dv-transfer { display: flex; gap: 10rpx; margin-top: 8rpx; font-size: 18rpx; color: #9aa6bd; }
+/* ── 超速事件明细（2026-11-30）──────────────────────────── */
+.dv-speed-events { margin-top: 10rpx; border-radius: 10rpx; overflow: hidden;
+  background: rgba(251, 191, 36, 0.06); border: 1rpx solid rgba(251, 191, 36, 0.18); }
+.dv-se-toggle { display: flex; align-items: center; gap: 10rpx; padding: 10rpx 14rpx;
+  cursor: pointer; }
+.dv-se-ico { font-size: 22rpx; flex-shrink: 0; }
+.dv-se-label { flex: 1; font-size: 22rpx; font-weight: 600; color: #fcd34d; }
+.dv-se-caret { font-size: 18rpx; color: rgba(255,255,255,0.4); flex-shrink: 0; }
+.dv-se-list { border-top: 1rpx solid rgba(251, 191, 36, 0.14); padding: 6rpx 0; }
+.dv-se-row { display: flex; align-items: center; gap: 16rpx; padding: 7rpx 14rpx; }
+.dv-se-row:not(:last-child) { border-bottom: 1rpx solid rgba(255,255,255,0.05); }
+.dv-se-time { flex-shrink: 0; font-size: 22rpx; font-variant-numeric: tabular-nums;
+  color: rgba(255,255,255,0.72); }
+.dv-se-speed { flex-shrink: 0; font-size: 24rpx; font-weight: 700;
+  font-variant-numeric: tabular-nums; }
+.dv-se-line { flex-shrink: 0; font-size: 20rpx; color: rgba(255,255,255,0.4); }
 .dv-tk { flex: 0 0 auto; padding: 2rpx 10rpx; border-radius: 8rpx; background: rgba(120,160,220,0.12); color: rgba(255,255,255,0.7); }
 .dv-tv { min-width: 0; }
 .dp-mini { padding: 8rpx 16rpx; border-radius: 12rpx; background: rgba(120,160,220,0.12); color: #e8edf6; font-size: 20rpx; cursor: pointer; white-space: nowrap; }
