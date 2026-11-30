@@ -27,7 +27,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      SCAN_BASE: https://whbis-proxy.lwu584742.workers.dev
+      # 直连上游：原 CF 反代 whbis-proxy.lwu584742.workers.dev 被 Cloudflare 429(error 1027)
+      # 限速，导致全库 0/1656 成功、写库空数据仍 200（Actions 假成功、数据库空）。
+      SCAN_BASE: https://customized.wuhanbus.com/gps-resapi/wechat/bus
       # 5 分钟间隔余量充足，并发沿用之前的提升值，确保单轮采集稳定在 1 分钟左右完成（脚本默认 6，这里提到 16）
       OPS_CONCURRENCY: 16
       # Vercel 数据库同步：在 GitHub 仓库 Settings → Secrets 配这两个值
