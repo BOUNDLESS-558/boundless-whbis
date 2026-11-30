@@ -305,6 +305,9 @@ console.log(`√ 已写累计档案 ${path.relative(ROOT, PROFILE_FILE)}（${Obj
 // 缺任一则跳过（静态 JSON 仍落盘，向后兼容）。
 const OPS_API = process.env.VEHICLE_OPS_API || ''
 const OPS_TOKEN = process.env.VEHICLE_OPS_TOKEN || ''
+// 写库结果：true=成功，false=未配凭据或失败。失败必须让 Actions 真正失败（非零退出），
+// 否则 Actions 恒 success、数据却没进库，采集轮次看起来一切正常实则空转。
+let dbOk = false
 if (OPS_API && OPS_TOKEN) {
   try {
     const res = await fetch(OPS_API, {
@@ -314,11 +317,18 @@ if (OPS_API && OPS_TOKEN) {
       signal: AbortSignal.timeout(30000),
     })
     const j = await res.json()
-    if (res.ok) console.log(`√ 已同步到 Vercel 数据库：${j.upserted} 辆车`)
-    else console.log(`× Vercel API 返回 ${res.status}：${JSON.stringify(j)}`)
+    if (res.ok) {
+      console.log(`√ 已同步到 Vercel 数据库：${j.upserted} 辆车`)
+      dbOk = true
+    } else {
+      console.log(`× Vercel API 返回 ${res.status}：${JSON.stringify(j)}`)
+    }
   } catch (e) {
     console.log(`× 同步 Vercel 数据库失败（不影响本地落盘）：${e.message}`)
   }
 } else {
   console.log('（未配 VEHICLE_OPS_API / VEHICLE_OPS_TOKEN，跳过数据库同步）')
 }
+// 本地静态 JSON 仍保留（离线兜底），但数据库同步失败必须如实反映到退出码，
+// 让 GitHub Actions 显示失败、CF Worker 的健康检查能感知并触发重试。
+if (!dbOk) process.exitCode = 1

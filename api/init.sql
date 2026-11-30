@@ -44,6 +44,19 @@ CREATE INDEX IF NOT EXISTS idx_vod_line_date ON vehicle_ops_daily (line_no, date
 -- 明细保留窗口：api/vehicle-ops.js 每次采集写入后自动删除超过 31 天
 -- （环境变量 VEHICLE_OPS_KEEP_DAYS 可调）的 vehicle_ops_daily 行；累计表 vehicle_ops 不受影响。
 
+-- 采集触发台账：由 CF Worker / Vercel Cron 上报每次触发，供 health 接口对账
+-- （触发时间 vs 最近一次写入时间），是"采集是否真写库"的唯一可观测依据。
+CREATE TABLE IF NOT EXISTS vehicle_ops_cron (
+  id SERIAL PRIMARY KEY,
+  trigger_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  source TEXT NOT NULL,
+  action_run_id TEXT,
+  status TEXT NOT NULL,
+  note TEXT,
+  consecutive_failures INTEGER DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS idx_voc_trigger ON vehicle_ops_cron (trigger_at DESC);
+
 -- 账号与会话（本地预置账号 seed 由 /api/auth 首次请求时写入）
 CREATE TABLE IF NOT EXISTS app_accounts (
   norm_account TEXT PRIMARY KEY,
