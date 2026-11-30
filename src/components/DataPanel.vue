@@ -117,12 +117,12 @@
             <text v-if="vehicleProfile.transferCount" class="dv-stat-transfer">⇄ 调配 {{ vehicleProfile.transferCount }} 次</text>
           </view>
           <view class="dv-transfer-log" v-if="profileTransfers.length">
-            <view class="dv-tl-title">调配记录</view>
+            <view class="dv-tl-title">⇄ 调配记录</view>
             <view class="dv-tl-row" v-for="(t, i) in profileTransfers" :key="i">
               <text class="dv-tl-date">{{ t.at || '—' }}</text>
-              <text class="dv-tl-from">{{ t.from || '—' }}</text>
+              <text class="dv-tl-line-badge dv-tl-line-from">{{ t.from || '—' }} 路</text>
               <text class="dv-tl-arrow">→</text>
-              <text class="dv-tl-to">{{ t.to || '—' }}</text>
+              <text class="dv-tl-line-badge dv-tl-line-to">{{ t.to || '—' }} 路</text>
             </view>
           </view>
         </view>
@@ -132,13 +132,40 @@
           <text class="dv-empty-sub">车辆上线并产生有效车速采样后，这里会自动记录每日档案</text>
         </view>
         <scroll-view class="dv-timeline" scroll-y v-else>
-          <view class="dv-day" v-for="(d, i) in vehicleProfile.days" :key="d.date + '-' + i">
-            <view class="dv-day-head">
-              <text class="dv-date">{{ d.date }}</text>
-              <text class="dv-line">{{ d.lineNo || d.lines.join('/') || '—' }} 路</text>
-              <text class="dv-speed" :style="{ color: speedColor(d.maxSpeed) }">最高 {{ d.maxSpeed }} km/h</text>
-              <text class="dv-count" :class="{ hot: d.speedCount > 0 }">超速 {{ d.speedCount }}</text>
+          <view class="dv-day" v-for="(d, i) in vehicleProfile.days" :key="d.date + '-' + i"
+            @click="d.speedEvents && d.speedEvents.length ? toggleSpeedEvents(d.date) : null"
+            :class="{ 'dv-day-expandable': d.speedEvents && d.speedEvents.length }">
+            <!-- 行1：日期 + 线路徽标 + 在线时段 -->
+            <view class="dv-dh-row1">
+              <text class="dv-date2">{{ d.date ? d.date.slice(5) : '—' }}</text>
+              <text class="dv-line-badge">{{ d.lineNo || (d.lines && d.lines[0]) || '—' }} 路</text>
+              <text v-if="d.dir === 0" class="dv-dir-badge dv-dir-up">上行</text>
+              <text v-else-if="d.dir === 1" class="dv-dir-badge dv-dir-dn">下行</text>
+              <text class="dv-online-range">{{ d.onlineAt ? d.onlineAt.slice(11) : '' }}{{ d.onlineAt && d.offlineAt && d.onlineAt !== d.offlineAt ? ' – ' + d.offlineAt.slice(11) : '' }}</text>
             </view>
+            <!-- 行2：三个数据徽标 -->
+            <view class="dv-dh-row2">
+              <view class="dv-stat-badge dv-sb-speed" :style="{ borderColor: speedColor(d.maxSpeed) + '55', color: speedColor(d.maxSpeed) }">
+                <text class="dv-sb-val">{{ d.maxSpeed }}</text>
+                <text class="dv-sb-unit">km/h</text>
+              </view>
+              <view class="dv-stat-badge" :class="d.speedCount > 0 ? 'dv-sb-hot' : 'dv-sb-zero'">
+                <text class="dv-sb-ico">⚡</text>
+                <text class="dv-sb-val">{{ d.speedCount }}</text>
+                <text class="dv-sb-unit">超速</text>
+                <text v-if="d.speedEvents && d.speedEvents.length" class="dv-sb-caret">{{ expandedSpeedDates[d.date] ? '▴' : '▾' }}</text>
+              </view>
+              <view class="dv-stat-badge dv-sb-samples">
+                <text class="dv-sb-val">{{ d.samples }}</text>
+                <text class="dv-sb-unit">样本</text>
+              </view>
+              <view v-if="d.transfers && d.transfers.length" class="dv-stat-badge dv-sb-transfer">
+                <text class="dv-sb-ico">⇄</text>
+                <text class="dv-sb-val">{{ d.transfers.length }}</text>
+                <text class="dv-sb-unit">调配</text>
+              </view>
+            </view>
+            <!-- 调配详情（文字行） -->
             <view class="dv-transfer" v-if="d.transfers && d.transfers.length">
               <text class="dv-tk">调配</text>
               <text class="dv-tv">{{ (d.transfers || []).map(t => (t.from || '—') + '路→' + (t.to || '—') + '路').join('、') }}</text>
@@ -147,19 +174,12 @@
               <text class="dv-tk">调配</text>
               <text class="dv-tv">{{ vehicleProfile.days[i+1].lineNo }}路 → {{ d.lineNo }}路</text>
             </view>
-            <!-- 超速事件明细（2026-11-30 新增）：折叠展开，默认展开当天有记录的日期 -->
-            <view class="dv-speed-events" v-if="d.speedEvents && d.speedEvents.length">
-              <view class="dv-se-toggle" @click="toggleSpeedEvents(d.date)">
-                <text class="dv-se-ico">⚡</text>
-                <text class="dv-se-label">超速明细 {{ d.speedEvents.length }} 次</text>
-                <text class="dv-se-caret">{{ expandedSpeedDates[d.date] ? '▴' : '▾' }}</text>
-              </view>
-              <view class="dv-se-list" v-if="expandedSpeedDates[d.date]">
-                <view class="dv-se-row" v-for="(ev, ei) in d.speedEvents" :key="ei">
-                  <text class="dv-se-time">{{ ev.at ? ev.at.slice(11) : '—' }}</text>
-                  <text class="dv-se-speed" :style="{ color: speedColor(ev.speed) }">{{ ev.speed }} km/h</text>
-                  <text class="dv-se-line" v-if="ev.lineNo">{{ ev.lineNo }} 路</text>
-                </view>
+            <!-- 超速明细展开列表（点整卡片展开，有超速才渲染） -->
+            <view class="dv-se-list" v-if="d.speedEvents && d.speedEvents.length && expandedSpeedDates[d.date]">
+              <view class="dv-se-row" v-for="(ev, ei) in d.speedEvents" :key="ei">
+                <text class="dv-se-time">{{ ev.at ? ev.at.slice(5) : '—' }}</text>
+                <text class="dv-se-speed" :style="{ color: speedColor(ev.speed) }">{{ ev.speed }} <text class="dv-se-unit">km/h</text></text>
+                <text v-if="ev.lineNo" class="dv-se-line-badge">{{ ev.lineNo }} 路</text>
               </view>
             </view>
           </view>
@@ -1148,9 +1168,12 @@ export default {
 .dv-stat-transfer { color: #d8b4fe; font-weight: 700; }
 .dv-transfer-log { margin-top: 14rpx; padding: 12rpx 14rpx; border-radius: 14rpx; background: rgba(168,85,247,0.08); border: 1rpx solid rgba(168,85,247,0.2); }
 .dv-tl-title { font-size: 19rpx; font-weight: 700; color: #d8b4fe; margin-bottom: 8rpx; }
+.dv-tl-line-badge { flex-shrink: 0; height: 32rpx; line-height: 32rpx; padding: 0 12rpx; border-radius: 999rpx;
+  font-size: 19rpx; font-weight: 700; background: linear-gradient(135deg, var(--ac), var(--ac-2, var(--ac))); color: #0b1020; }
+/* 调配「从」路淡化显示（已离开，次要信息），「到」路保持满色（当前/后续配属，主要信息） */
+.dv-tl-line-from { opacity: 0.5; }
 .dv-tl-row { display: flex; align-items: center; gap: 12rpx; flex-wrap: wrap; padding: 8rpx 0; border-top: 1rpx solid rgba(168,85,247,0.12); font-size: 19rpx; }
 .dv-tl-date { flex: 0 0 auto; color: #9aa6bd; font-size: 18rpx; }
-.dv-tl-from, .dv-tl-to { color: #e8edf6; font-weight: 700; }
 .dv-tl-arrow { color: #d8b4fe; }
 .dv-title { font-size: 36rpx; font-weight: 800; color: var(--ac-hi); }
 .dv-meta { display: block; font-size: 20rpx; color: #9aa6bd; margin-top: 6rpx; }
@@ -1159,8 +1182,53 @@ export default {
 .dv-plan-tag { display: inline-block; padding: 4rpx 14rpx; border-radius: 999rpx; background: rgba(251,191,36,0.14); border: 1rpx solid rgba(251,191,36,0.32); color: #fcd34d; font-size: 18rpx; }
 .dv-pick-plan { color: #fcd34d; font-size: 18rpx; }
 .dv-stats { display: flex; flex-wrap: wrap; gap: 12rpx 24rpx; margin-top: 12rpx; font-size: 19rpx; color: rgba(255,255,255,0.75); }
-.dv-timeline { max-height: 46vh; overflow-y: auto; margin-top: 12rpx; }
-.dv-day { padding: 14rpx 8rpx; border-bottom: 1rpx solid rgba(120,160,220,0.1); }
+.dv-timeline { max-height: 46vh; overflow-y: auto; margin-top: 12rpx; padding: 0 2rpx; }
+/* ── 每日卡片（重设计 2026-11-30）────────────────────────── */
+.dv-day {
+  margin-bottom: 10rpx;
+  padding: 14rpx 16rpx 12rpx;
+  border-radius: 14rpx;
+  background: rgba(120, 160, 220, 0.07);
+  border: 1rpx solid rgba(120, 160, 220, 0.12);
+  transition: background 0.15s;
+}
+.dv-day-expandable { cursor: pointer; }
+.dv-day-expandable:active { background: rgba(120, 160, 220, 0.14); }
+/* 行1：日期 + 线路徽标 + 在线时段 */
+.dv-dh-row1 { display: flex; align-items: center; gap: 10rpx; margin-bottom: 12rpx; }
+.dv-date2 { font-size: 26rpx; font-weight: 800; color: #e8edf6; letter-spacing: 0.5rpx;
+  font-variant-numeric: tabular-nums; flex-shrink: 0; }
+.dv-line-badge { flex-shrink: 0; height: 36rpx; line-height: 36rpx; padding: 0 14rpx;
+  border-radius: 999rpx; font-size: 22rpx; font-weight: 700;
+  background: linear-gradient(135deg, var(--ac), var(--ac-2, var(--ac)));
+  color: #0b1020; }
+.dv-dir-badge { flex-shrink: 0; height: 32rpx; line-height: 32rpx; padding: 0 10rpx;
+  border-radius: 8rpx; font-size: 19rpx; font-weight: 700; }
+.dv-dir-up  { background: rgba(34,211,238,0.18); color: #22d3ee; }
+.dv-dir-dn  { background: rgba(244,63,94,0.18);  color: #f43f5e; }
+.dv-online-range { margin-left: auto; font-size: 20rpx; color: rgba(255,255,255,0.38);
+  font-variant-numeric: tabular-nums; white-space: nowrap; flex-shrink: 0; }
+/* 行2：数据徽标组 */
+.dv-dh-row2 { display: flex; align-items: center; gap: 10rpx; flex-wrap: wrap; }
+.dv-stat-badge { display: inline-flex; align-items: center; gap: 5rpx;
+  height: 44rpx; padding: 0 14rpx; border-radius: 10rpx;
+  font-size: 22rpx; border: 1rpx solid transparent; }
+.dv-sb-val  { font-weight: 800; font-variant-numeric: tabular-nums; }
+.dv-sb-unit { font-size: 18rpx; font-weight: 400; opacity: 0.7; }
+.dv-sb-ico  { font-size: 20rpx; }
+.dv-sb-caret { font-size: 16rpx; opacity: 0.6; margin-left: 2rpx; }
+/* 最高速徽标：边框颜色由 speedColor 动态注入，背景跟随 */
+.dv-sb-speed { background: rgba(255,255,255,0.05); }
+/* 超速徽标：有超速=红，无超速=暗 */
+.dv-sb-hot  { background: rgba(239,68,68,0.14); border-color: rgba(239,68,68,0.3);
+  color: #ef4444; }
+.dv-sb-zero { background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.3); }
+/* 样本数徽标 */
+.dv-sb-samples { background: rgba(255,255,255,0.04); color: rgba(255,255,255,0.4); }
+/* 调配徽标 */
+.dv-sb-transfer { background: rgba(167,139,250,0.14); border-color: rgba(167,139,250,0.28);
+  color: #a78bfa; }
+/* 旧 dv-day-head / dv-date / dv-line / dv-speed / dv-count 保留兼容（其他地方若引用不报错） */
 .dv-day-head { display: flex; align-items: center; gap: 12rpx; flex-wrap: wrap; font-size: 20rpx; }
 .dv-date { font-weight: 700; color: #e8edf6; }
 .dv-line { color: rgba(var(--ac-rgb), 0.9); }
@@ -1168,22 +1236,23 @@ export default {
 .dv-count { color: #9aa6bd; }
 .dv-count.hot { color: #ef4444; font-weight: 700; }
 .dv-transfer { display: flex; gap: 10rpx; margin-top: 8rpx; font-size: 18rpx; color: #9aa6bd; }
-/* ── 超速事件明细（2026-11-30）──────────────────────────── */
-.dv-speed-events { margin-top: 10rpx; border-radius: 10rpx; overflow: hidden;
-  background: rgba(251, 191, 36, 0.06); border: 1rpx solid rgba(251, 191, 36, 0.18); }
-.dv-se-toggle { display: flex; align-items: center; gap: 10rpx; padding: 10rpx 14rpx;
-  cursor: pointer; }
-.dv-se-ico { font-size: 22rpx; flex-shrink: 0; }
-.dv-se-label { flex: 1; font-size: 22rpx; font-weight: 600; color: #fcd34d; }
-.dv-se-caret { font-size: 18rpx; color: rgba(255,255,255,0.4); flex-shrink: 0; }
-.dv-se-list { border-top: 1rpx solid rgba(251, 191, 36, 0.14); padding: 6rpx 0; }
-.dv-se-row { display: flex; align-items: center; gap: 16rpx; padding: 7rpx 14rpx; }
+/* ── 超速事件明细（重设计 2026-11-30）──────────────────── */
+.dv-se-list { margin-top: 12rpx; border-top: 1rpx solid rgba(239,68,68,0.15);
+  padding-top: 10rpx; }
+.dv-se-row { display: flex; align-items: center; gap: 14rpx; padding: 6rpx 0; }
 .dv-se-row:not(:last-child) { border-bottom: 1rpx solid rgba(255,255,255,0.05); }
-.dv-se-time { flex-shrink: 0; font-size: 22rpx; font-variant-numeric: tabular-nums;
-  color: rgba(255,255,255,0.72); }
-.dv-se-speed { flex-shrink: 0; font-size: 24rpx; font-weight: 700;
+/* 时间：MM-DD HH:MM，等宽 */
+.dv-se-time { flex-shrink: 0; min-width: 120rpx; font-size: 22rpx;
+  font-variant-numeric: tabular-nums; color: rgba(255,255,255,0.65); }
+/* 速度：大号，颜色动态 */
+.dv-se-speed { flex-shrink: 0; font-size: 26rpx; font-weight: 800;
   font-variant-numeric: tabular-nums; }
-.dv-se-line { flex-shrink: 0; font-size: 20rpx; color: rgba(255,255,255,0.4); }
+.dv-se-unit { font-size: 18rpx; font-weight: 400; opacity: 0.7; }
+/* 线路徽标（小型） */
+.dv-se-line-badge { flex-shrink: 0; height: 30rpx; line-height: 30rpx; padding: 0 10rpx;
+  border-radius: 999rpx; font-size: 19rpx; font-weight: 700;
+  background: linear-gradient(135deg, var(--ac), var(--ac-2, var(--ac)));
+  color: #0b1020; }
 .dv-tk { flex: 0 0 auto; padding: 2rpx 10rpx; border-radius: 8rpx; background: rgba(120,160,220,0.12); color: rgba(255,255,255,0.7); }
 .dv-tv { min-width: 0; }
 .dp-mini { padding: 8rpx 16rpx; border-radius: 12rpx; background: rgba(120,160,220,0.12); color: #e8edf6; font-size: 20rpx; cursor: pointer; white-space: nowrap; }
