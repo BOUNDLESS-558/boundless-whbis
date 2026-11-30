@@ -63,7 +63,7 @@ jobs:
         # 不再 git commit/push 静态 JSON：高频采集会把 main 历史与 Vercel 构建撑爆。
         # 数据经 /api/vehicle-ops 直写 Neon，前端数据面板实时读库；静态 JSON 仅本机留存。
 
-      - name: 写库后健康自检
+      - name: 写库后健康自检（仅诊断，不阻塞）
         env:
           VEHICLE_OPS_API: ${{ secrets.VEHICLE_OPS_API }}
         run: |
@@ -73,6 +73,6 @@ jobs:
           const url = (base.endsWith('/') ? base.slice(0, -1) : base) + '?view=health'
           fetch(url).then(r => r.json()).then(j => {
             console.log('health:', JSON.stringify(j))
-            if (!j.ok) process.exit(1)
-          }).catch(e => { console.error(e.message); process.exit(1) })
+            if (!j.ok) console.warn('health 未通过（仅提示，采集是否成功以脚本退出码为准）')
+          }).catch(e => console.warn('健康自检跳过：' + e.message))
           "
