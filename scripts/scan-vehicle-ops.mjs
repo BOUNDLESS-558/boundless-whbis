@@ -290,6 +290,9 @@ for (const [orgId, rec] of Object.entries(slice)) {
     const k = `${t.from}|${t.to}|${t.at}`
     if (!seen.has(k)) { prev.transfers.push(t); seen.add(k) }
   }
+  // 写库用的是 slice（本轮 rec），跨轮次调配只写进 prev 会落不了数据库。
+  // 把累积的调配历史回填给 rec，API 侧再按 from|to|at 合并去重。
+  rec.transfers = prev.transfers
 }
 
 if (!profile.days.includes(DATE)) profile.days.push(DATE)

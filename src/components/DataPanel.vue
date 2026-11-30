@@ -82,7 +82,8 @@
                       <text class="dv-pick-no">{{ v.full || fmtNo(v.orgId) }}</text>
                       <text class="dv-pick-model">{{ v.model || busModel(v.orgId) || '车型未知' }}</text>
                     </view>
-                    <text v-if="v.newCount" class="dv-new-badge" :title="`已回填 ${v.newCount} 项营运信息`">{{ v.newCount }}</text>
+                    <text v-if="v.newCount" class="dv-new-badge" :title="`已回填 ${v.newCount} 项（线路/最高车速/超速/发车）`">{{ v.newCount }}</text>
+                    <text v-if="v.transferCount" class="dv-transfer-badge" :title="`检测到 ${v.transferCount} 次线路调配`">⇄ {{ v.transferCount }}</text>
                     <text class="dv-pick-arrow">›</text>
                   </view>
                 </block>
@@ -110,6 +111,16 @@
             <text>历史最高 {{ vehicleProfile.maxSpeed }} km/h</text>
             <text>累计超速 {{ vehicleProfile.totalSpeedCount }} 次</text>
             <text>累计发车 {{ vehicleProfile.totalDepartures }} 次</text>
+            <text v-if="vehicleProfile.transferCount" class="dv-stat-transfer">⇄ 调配 {{ vehicleProfile.transferCount }} 次</text>
+          </view>
+          <view class="dv-transfer-log" v-if="profileTransfers.length">
+            <view class="dv-tl-title">调配记录</view>
+            <view class="dv-tl-row" v-for="(t, i) in profileTransfers" :key="i">
+              <text class="dv-tl-date">{{ t.at || '—' }}</text>
+              <text class="dv-tl-from">{{ t.from || '—' }}</text>
+              <text class="dv-tl-arrow">→</text>
+              <text class="dv-tl-to">{{ t.to || '—' }}</text>
+            </view>
           </view>
         </view>
         <view class="dv-empty" v-if="!vehicleProfile.days.length">
@@ -414,6 +425,23 @@ export default {
       if ((p.days || []).length) n++
       return n
     },
+    // 调配记录：优先用累计表完整历史（含配属变更检测），否则汇总各日，按 from|to|at 去重、时间倒序
+    profileTransfers() {
+      const p = this.vehicleProfile
+      if (!p) return []
+      const src = Array.isArray(p.transfers) && p.transfers.length
+        ? p.transfers
+        : (p.days || []).flatMap((d) => d.transfers || [])
+      const seen = new Set()
+      const out = []
+      for (const t of src) {
+        const k = `${t.from}|${t.to}|${t.at}`
+        if (seen.has(k)) continue
+        seen.add(k)
+        out.push(t)
+      }
+      return out.sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')))
+    },
     rows() {
       if (this.apiMode) return this.sortRows(this.all)
       return this.sortRows(this.localFiltered).slice((this.page - 1) * this.pageSize, this.page * this.pageSize)
@@ -581,7 +609,7 @@ export default {
             company: no >= 1 && no <= 9 ? `武汉市公共交通集团${CN[no]}营运公司` : (no ? `第${no}营运公司` : '未知公司'),
             model: v.model || '',
             batch: v.batch || 0,
-            lineNo: '', speedCount: 0, departures: 0, maxSpeed: 0,
+            lineNo: '', speedCount: 0, departures: 0, maxSpeed: 0, transferCount: 0,
           })
         }
         // 第二步：API 在运数据作为补充（线路 / 超速 / 发车），按 orgId 合并
@@ -599,6 +627,7 @@ export default {
                   base.speedCount = Number(op.speedCount) || 0
                   base.departures = Number(op.departures) || 0
                   base.maxSpeed = Number(op.maxSpeed) || 0
+                  base.transferCount = Number(op.transferCount) || 0
                 } else {
                   // 映射表未收录的在运车也加入（避免遗漏）；批次未知按 99 归到末尾
                   // 公司名统一用标准格式，避免与映射表的车分成两个「第X公司」组
@@ -612,6 +641,7 @@ export default {
                     model: '', batch: 99,
                     lineNo: op.lineNo || '', speedCount: Number(op.speedCount) || 0,
                     departures: Number(op.departures) || 0, maxSpeed: Number(op.maxSpeed) || 0,
+                    transferCount: Number(op.transferCount) || 0,
                   })
                 }
               }
@@ -1049,6 +1079,14 @@ export default {
 .dv-back:hover { background: rgba(120,160,220,0.2); border-color: rgba(120,160,220,0.45); }
 .dv-back-ico { font-size: 24rpx; line-height: 1; color: var(--ac-hi); }
 .dv-new-badge { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; min-width: 28rpx; height: 28rpx; padding: 0 7rpx; border-radius: 999rpx; background: #22c55e; color: #04140a; font-size: 18rpx; font-weight: 800; line-height: 1; box-shadow: 0 2rpx 8rpx rgba(34,197,94,0.4); }
+.dv-transfer-badge { flex: 0 0 auto; display: inline-flex; align-items: center; padding: 0 10rpx; height: 28rpx; border-radius: 999rpx; background: rgba(168,85,247,0.18); border: 1rpx solid rgba(168,85,247,0.42); color: #d8b4fe; font-size: 18rpx; font-weight: 700; line-height: 1; white-space: nowrap; }
+.dv-stat-transfer { color: #d8b4fe; font-weight: 700; }
+.dv-transfer-log { margin-top: 14rpx; padding: 12rpx 14rpx; border-radius: 14rpx; background: rgba(168,85,247,0.08); border: 1rpx solid rgba(168,85,247,0.2); }
+.dv-tl-title { font-size: 19rpx; font-weight: 700; color: #d8b4fe; margin-bottom: 8rpx; }
+.dv-tl-row { display: flex; align-items: center; gap: 12rpx; flex-wrap: wrap; padding: 8rpx 0; border-top: 1rpx solid rgba(168,85,247,0.12); font-size: 19rpx; }
+.dv-tl-date { flex: 0 0 auto; color: #9aa6bd; font-size: 18rpx; }
+.dv-tl-from, .dv-tl-to { color: #e8edf6; font-weight: 700; }
+.dv-tl-arrow { color: #d8b4fe; }
 .dv-title { font-size: 36rpx; font-weight: 800; color: var(--ac-hi); }
 .dv-meta { display: block; font-size: 20rpx; color: #9aa6bd; margin-top: 6rpx; }
 .dv-line-tag { display: inline-block; margin-top: 8rpx; padding: 4rpx 14rpx; border-radius: 999rpx; background: rgba(var(--ac-rgb), 0.16); color: var(--ac-hi); font-size: 18rpx; }

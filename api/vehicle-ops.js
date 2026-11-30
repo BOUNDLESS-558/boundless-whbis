@@ -288,6 +288,10 @@ async function getVehicleHistory(sql, res, q) {
     orgId,
     company: c ? c.company : (rows[0] ? rows[0].company : ''),
     lineNo: (c && c.line_no) || (rows[0] && rows[0].line_no) || '',
+    // 累计表的 transfers 是完整历史（含配属变更检测），按日表可能只有采样轮的记录
+    transfers: Array.isArray(c && c.transfers) ? c.transfers : [],
+    transferCount: Array.isArray(c && c.transfers) ? c.transfers.length
+      : rows.reduce((n, r) => n + ((r.transfers || []).length), 0),
     maxSpeed: c ? Number(c.max_speed) : 0,
     totalSpeedCount: c ? Number(c.speed_count) : 0,
     totalDepartures: c ? Number(c.departures) : 0,
@@ -379,7 +383,17 @@ const UPSERT_CUMULATIVE = `
     online_at = LEAST(vehicle_ops.online_at, EXCLUDED.online_at),
     offline_at = GREATEST(vehicle_ops.offline_at, EXCLUDED.offline_at),
     departures = vehicle_ops.departures + EXCLUDED.departures,
-    transfers = EXCLUDED.transfers,
+    -- 调配历史必须合并去重，不能 EXCLUDED 覆盖：采集脚本每轮只带本轮新检测到的
+    -- transfers，直接覆盖会让跨轮次的调配记录全部丢失。
+    transfers = (
+      SELECT COALESCE(jsonb_agg(e ORDER BY e->>'at'), '[]'::jsonb)
+      FROM (
+        SELECT DISTINCT ON (e->>'from', e->>'to', e->>'at') e
+        FROM jsonb_array_elements(
+          COALESCE(vehicle_ops.transfers, '[]'::jsonb) || COALESCE(EXCLUDED.transfers, '[]'::jsonb)
+        ) AS e
+      ) u
+    ),
     lines = EXCLUDED.lines,
     samples = vehicle_ops.samples + EXCLUDED.samples,
     updated_at = now()
@@ -407,7 +421,16 @@ const UPSERT_DAILY = `
     ),
     offline_at = GREATEST(vehicle_ops_daily.offline_at, EXCLUDED.offline_at),
     departures = vehicle_ops_daily.departures + EXCLUDED.departures,
-    transfers = EXCLUDED.transfers,
+    -- 同累计表：按日调配记录也合并去重，避免新一轮采样把当天早些时候的调配抹掉
+    transfers = (
+      SELECT COALESCE(jsonb_agg(e ORDER BY e->>'at'), '[]'::jsonb)
+      FROM (
+        SELECT DISTINCT ON (e->>'from', e->>'to', e->>'at') e
+        FROM jsonb_array_elements(
+          COALESCE(vehicle_ops_daily.transfers, '[]'::jsonb) || COALESCE(EXCLUDED.transfers, '[]'::jsonb)
+        ) AS e
+      ) u
+    ),
     lines = EXCLUDED.lines,
     samples = GREATEST(vehicle_ops_daily.samples, EXCLUDED.samples),
     updated_at = now()
@@ -484,13 +507,16 @@ export default async function handler(req, res) {
       if (q.view === 'vehicles') {
         // 车辆选择列表：累计表全量（轻量字段），前端用 buspedia 映射补全完整编号/车型
         const rows = await sql`SELECT org_id, line_no, company, max_speed, speed_count,
-          departures, updated_at FROM vehicle_ops ORDER BY speed_count DESC, max_speed DESC`
+          departures, updated_at,
+          jsonb_array_length(COALESCE(transfers, '[]'::jsonb)) AS transfer_count
+          FROM vehicle_ops ORDER BY speed_count DESC, max_speed DESC`
         return res.status(200).json({
           updated: rows[0] ? String(rows[0].updated_at || '') : '',
           vehicles: rows.map((r) => ({
             orgId: r.org_id, lineNo: r.line_no, company: r.company,
             maxSpeed: Number(r.max_speed) || 0, speedCount: Number(r.speed_count) || 0,
             departures: Number(r.departures) || 0,
+            transferCount: Number(r.transfer_count) || 0,
           })),
         })
       }
@@ -552,12 +578,24 @@ export default async function handler(req, res) {
           org_id: String(a.orgId), line_no: String(a.lineNo || ''), company: String(a.company || ''),
         }))
         if (rows.length) {
+          // 配属登记也做调配检测：同一辆车前后两轮配属线路不同即记一条 transfer。
+          // 低速/待发车辆从不进按日表，这里是其调配历史的唯一来源。
           await sql.query(`INSERT INTO vehicle_ops (org_id, line_no, company, online_at, offline_at, updated_at)
             SELECT b.org_id, b.line_no, b.company, $2, $2, now()
             FROM jsonb_to_recordset($1::jsonb) AS b(org_id TEXT, line_no TEXT, company TEXT)
             ON CONFLICT (org_id) DO UPDATE SET
               line_no = COALESCE(NULLIF(EXCLUDED.line_no, ''), vehicle_ops.line_no),
               company = COALESCE(NULLIF(EXCLUDED.company, ''), vehicle_ops.company),
+              transfers = CASE
+                WHEN COALESCE(vehicle_ops.line_no, '') <> ''
+                 AND COALESCE(EXCLUDED.line_no, '') <> ''
+                 AND vehicle_ops.line_no <> EXCLUDED.line_no
+                 AND COALESCE(vehicle_ops.transfers->-1->>'to', '') <> EXCLUDED.line_no
+                THEN COALESCE(vehicle_ops.transfers, '[]'::jsonb) || jsonb_build_array(
+                  jsonb_build_object('from', vehicle_ops.line_no, 'to', EXCLUDED.line_no, 'at', $2)
+                )
+                ELSE vehicle_ops.transfers
+              END,
               updated_at = now()`, [JSON.stringify(rows), `${date} ${recordedAt}`])
           affiliated = rows.length
         }
