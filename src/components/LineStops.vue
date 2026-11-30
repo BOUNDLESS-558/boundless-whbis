@@ -148,7 +148,7 @@
                 <text class="nb" :class="i === 0 ? 'nb-first' : 'nb-last'">{{ i === 0 ? '始发站' : '终点站' }}</text>
               </view>
               <view class="node-tags" v-if="stop.transferInfos && stop.transferInfos.length">
-                <text class="ttag" v-for="t in stop.transferInfos" :key="t.subwayLineNo">🚇 {{ t.subwayLineNo }}号线</text>
+                <text class="ttag" v-for="t in stop.transferInfos" :key="t.subwayLineNo"><text class="ttag-m">M</text> {{ t.subwayLineNo }}号线</text>
               </view>
             </view>
           </view>
@@ -252,7 +252,7 @@
               v-for="t in (stop.transferInfos || [])"
               :key="t.subwayLineNo"
               :title="'可换乘地铁 ' + t.subwayLineNo + ' 号线'"
-            >🚇 {{ t.subwayLineNo }}号线</text>
+            ><text class="min-metro-m">M</text> {{ t.subwayLineNo }}号线</text>
             <text class="min-stop-no" v-if="i !== 0 && i !== activeCols.length - 1">#{{ stop.stopNo }}</text>
           </view>
           <!-- 车辆自编号（若有） -->
@@ -1452,6 +1452,22 @@ export default {
 .ttag:last-child {
   margin-bottom: 0;
 }
+/* 地铁标识：紫色圆角方块里的白色 M（Metro 通用地铁标识），
+   不依赖 emoji 字体渲染、跨设备一致，与公交车辆图标彻底区分 */
+.ttag-m {
+  display: inline-block;
+  width: 24rpx;
+  height: 24rpx;
+  line-height: 24rpx;
+  text-align: center;
+  border-radius: 7rpx;
+  background: #7c3aed;
+  color: #fff;
+  font-size: 15rpx;
+  font-weight: 800;
+  margin-right: 6rpx;
+  vertical-align: middle;
+}
 /* 车辆胶囊 */
 .bchip {
   min-width: 130rpx;
@@ -1782,9 +1798,11 @@ export default {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* 纵向站点名后的地铁换乘标识：🚇 + 线路号，紫色避开上/下行方向色 */
+/* 纵向站点名后的地铁换乘标识：M 徽章 + 线路号，紫色避开上/下行方向色 */
 .min-metro-tag {
   flex: 0 0 auto;
+  display: flex;
+  align-items: center;
   font-size: 18rpx;
   color: #c4b5fd;
   background: rgba(var(--ac-rgb), 0.16);
@@ -1792,6 +1810,20 @@ export default {
   border-radius: 8rpx;
   padding: 2rpx 8rpx;
   white-space: nowrap;
+}
+/* 地铁标识：紫色圆角方块里的白色 M，不依赖 emoji、跨设备一致，与公交车辆图标区分 */
+.min-metro-m {
+  flex: 0 0 auto;
+  width: 24rpx;
+  height: 24rpx;
+  line-height: 24rpx;
+  text-align: center;
+  border-radius: 7rpx;
+  background: #7c3aed;
+  color: #fff;
+  font-size: 15rpx;
+  font-weight: 800;
+  margin-right: 6rpx;
 }
 /* 序号靠内容区右端对齐，长站名也不会把它挤得忽左忽右 */
 .min-stop-no {
