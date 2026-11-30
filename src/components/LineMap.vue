@@ -1249,7 +1249,11 @@ export default {
       if (this.isLoop) return 'dir-loop'
       return s.dir === 1 ? 'dir-1' : 'dir-0'
     },
-    // 「上一站 / 下一站」按钮是否可用：idx 缺失、或已到该方向站点序列的首/末站时禁用
+    // 站点导航：idx 存在才整体渲染「上一站/下一站」导航键（旧入口缺失 idx 时不显示两个无意义空壳）
+    hasAdjNav() {
+      return Number.isInteger(this.selectedStop && this.selectedStop.idx)
+    },
+    // 「上一站 / 下一站」按钮是否可用：已到该方向站点序列的首/末站时禁用（置灰不可点）
     hasPrevStop() {
       const s = this.selectedStop
       return !!(s && Number.isInteger(s.idx) && s.idx > 0)
