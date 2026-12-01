@@ -79,7 +79,7 @@
         <text class="oa-cell time">{{ r.day.offlineAt || '—' }}</text>
         <view class="oa-cell move">
           <text v-if="!r.day.transfers || !r.day.transfers.length">—</text>
-          <text v-else v-for="(t, i) in r.day.transfers" :key="i" class="oa-transfer" :title="t.at || ''">{{ t.from }} → {{ t.to }}</text>
+          <text v-else v-for="(t, i) in r.day.transfers" :key="i" class="oa-transfer" :title="t.at || '时间未知'">从 {{ t.from || '—' }} 车队调至 {{ t.to || '—' }} 车队</text>
         </view>
       </view>
       <view class="oa-foot">共 {{ rows.length }} 条 · 超速 {{ totalSpeed }} 次 · 调配 {{ shownTransfers }} 次</view>
@@ -236,7 +236,7 @@ export default {
         maxSpeed: r.day.maxSpeed,
         onlineAt: r.day.onlineAt || '',
         offlineAt: r.day.offlineAt || '',
-        transfers: (r.day.transfers || []).map((t) => `${t.from}→${t.to} ${t.at || ''}`).join('; '),
+        transfers: (r.day.transfers || []).map((t) => `从 ${t.from || '—'} 车队调至 ${t.to || '—'} 车队（${t.at || '时间未知'}）`).join('；'),
       }))
       copyTable({ title: `车辆营运月度归档 ${this.month}`, columns: [
         { key: 'date', label: '日期' }, { key: 'line', label: '线路号' },
@@ -295,7 +295,7 @@ export default {
 .oa-cell.max { width: 120rpx; text-align: right; font-weight: 700; }
 .oa-cell.time { width: 190rpx; }
 .oa-cell.move { width: 260rpx; display: flex; flex-direction: column; gap: 4rpx; white-space: normal; }
-.oa-transfer { font-size: 20rpx; color: #a5f3fc; }
+.oa-transfer { font-size: 20rpx; line-height: 1.5; color: #c4b5fd; font-weight: 600; }
 .oa-foot { padding: 14rpx 10rpx; font-size: 20rpx; color: rgba(255,255,255,.4); }
 .oa-empty { display: flex; flex-direction: column; align-items: center; gap: 14rpx; padding: 60rpx 20rpx; }
 .oa-empty-big { font-size: 64rpx; }
