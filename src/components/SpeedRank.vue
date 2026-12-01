@@ -1,14 +1,14 @@
 <template>
   <!-- 数据面板浮窗（原车速榜）：地图右上角。不带遮罩，开窗时地图仍可拖拽缩放；
        拖动过位置后由 pos 决定 left/top（父组件持久化），未拖动时走 CSS 默认定位。
-       三个数据档：实时车速榜 / 营运明细（原独立数据面板）/ 月度归档（静态历史） -->
-  <view class="rank-card" :class="{ folded: folded, stacked: stacked, wide: tab !== 'live' }" :style="cardStyle">
+       两个数据档：车速榜（含并入的营运明细表格）/ 月度归档（静态历史） -->
+  <view class="rank-card wide" :class="{ folded: folded, stacked: stacked }" :style="cardStyle">
     <!-- 标题整行可点折叠，折叠态本机记忆；grip 单独拖动、关闭按钮单独 stop 避免误触 -->
     <view class="rank-head" :title="folded ? '展开数据面板' : '折叠数据面板'" @click="toggleFold">
       <text class="rk-grip" title="按住拖动窗口" @click.stop>⣿</text>
       <view class="rank-title-wrap">
         <text class="rank-title">📊 数据面板</text>
-        <text class="rank-sub">{{ tab === 'live' ? (mode === 'line' ? lineStampText + ' · 线路 ' + (lineNo || '—') : stampText + ' · 全局 ' + total + ' 辆') : (tab === 'ops' ? '每日 · 每线 · 每车营运档案' : '按自然月归档 · 静态回看') }}</text>
+        <text class="rank-sub">{{ tab === 'live' ? (mode === 'line' ? lineStampText + ' · 线路 ' + (lineNo || '—') : stampText + ' · 全局 ' + total + ' 辆') : '按自然月归档 · 静态回看' }}</text>
       </view>
       <view class="rank-head-ops" @click.stop>
         <!-- 复制榜单：档位（文字 / Excel / 图片）与全站共享，左半按当前档位复制（仅实时榜档） -->
@@ -19,10 +19,9 @@
     </view>
 
     <view v-show="!folded" class="rank-body">
-      <!-- 数据档位：实时车速榜 / 营运明细 / 月度归档。原独立「数据面板」入口已移除，统一收在这里 -->
+      <!-- 数据档位：车速榜（内含营运明细表格）/ 月度归档。原独立「数据面板」入口已移除 -->
       <view class="rank-tabs">
         <view class="rank-tab" :class="{ on: tab === 'live' }" @click="onTab('live')">🏁 车速榜</view>
-        <view class="rank-tab" :class="{ on: tab === 'ops' }" @click="onTab('ops')">📋 营运明细</view>
         <view class="rank-tab" :class="{ on: tab === 'archive' }" @click="onTab('archive')">🗂 月度归档</view>
       </view>
       <block v-if="tab === 'live'">
@@ -115,9 +114,10 @@
           <text v-if="driftCount" class="rank-foot-warn">⚠ {{ driftCount }} 辆疑似 GPS 漂移（&gt;{{ driftSpeed }} km/h），保留仅供参考</text>
         </view>
       </view>
+      <!-- 原独立「数据面板」的按日 / 按车表格直接整理进车速榜标签，不再单列标签 -->
+      <view class="rk-ops-sep"><text>📋 营运明细 · 按日 / 按车辆</text></view>
+      <DataPanel ref="opsC" />
       </block>
-      <!-- 营运明细：原独立数据面板的全部能力搬到这里（按日/按车、筛选、排序、导出） -->
-      <DataPanel v-if="tab === 'ops'" ref="opsC" />
       <!-- 月度归档：读静态 JSON 回看历史月份，不依赖数据库保留期 -->
       <OpsArchive v-if="tab === 'archive'" />
     </view>
@@ -140,7 +140,7 @@ const RANK_LIMIT_KEY = 'whbis:rank-limit'
 const RANK_FOLD_KEY = 'whbis:rank-folded'
 const RANK_MODE_KEY = 'whbis:rank-mode' // 'bus' 单车榜 / 'line' 线路榜
 const RANK_LINE_KEY = 'whbis:rank-line-no' // 线路榜的线路号输入，二次打开恢复
-const DATA_TAB_KEY = 'whbis:data-panel-tab' // live 车速榜 / ops 营运明细 / archive 月度归档
+const DATA_TAB_KEY = 'whbis:data-panel-tab' // live 车速榜（内含营运明细）/ archive 月度归档；旧 ops 值回落 live
 
 export default {
   name: 'SpeedRank',
@@ -223,7 +223,9 @@ export default {
     // 档位与折叠态本机记忆，下次开窗沿用
     try {
       const t = uni.getStorageSync(DATA_TAB_KEY)
-      if (t === 'live' || t === 'ops' || t === 'archive') this.tab = t
+      // 旧版三档里存过 ops：现在营运明细已并入 live，回落即可
+      if (t === 'live' || t === 'ops') this.tab = 'live'
+      else if (t === 'archive') this.tab = 'archive'
       const n = Number(uni.getStorageSync(RANK_LIMIT_KEY))
       if (RANK_LIMITS.includes(n)) this.limit = n
       this.folded = uni.getStorageSync(RANK_FOLD_KEY) === true
@@ -271,7 +273,7 @@ export default {
   },
   methods: {
     onTab(t) {
-      if (t !== 'live' && t !== 'ops' && t !== 'archive') return
+      if (t !== 'live' && t !== 'archive') return
       this.tab = t
     },
     toggleFold() {
@@ -448,11 +450,27 @@ export default {
   max-width: calc(100vw - 48rpx);
   max-height: 76vh;
 }
-/* 明细 / 归档档内容比榜单长，整块交给面板滚动；榜单档仍由 .rank-list 自己滚 */
+/* 车速榜内已并入营运明细表格：整块交给面板滚动，榜单列表限高避免把表格顶出视野 */
 .rank-card.wide .rank-body {
   overflow-y: auto;
   overflow-x: hidden;
   overscroll-behavior: contain;
+}
+.rank-card.wide .rank-list {
+  flex: 0 0 auto;
+  max-height: 30vh;
+}
+/* 榜单与营运明细之间的分区线：不是卡片套卡片，沿用全局细线分区规范 */
+.rk-ops-sep {
+  flex: 0 0 auto;
+  margin: 18rpx 20rpx 10rpx;
+  padding-top: 14rpx;
+  border-top: 1rpx solid rgba(255, 255, 255, 0.08);
+}
+.rk-ops-sep text {
+  font-size: 21rpx;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.66);
 }
 /* 折叠后只剩标题一条，不再留大片空壳 */
 .rank-card.folded {

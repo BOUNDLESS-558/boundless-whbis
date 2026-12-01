@@ -799,7 +799,7 @@ const markRaw = (v) => (v && typeof v === 'object' && Object.isExtensible(v) ? _
 import { orgCompanyOf, routeOf } from '../utils/speedRank.js'
 import { formatBusNo, getBusModel, onBusNumberReady } from '../utils/busNumber.js'
 import { copyTable } from '../utils/clipboard.js'
-import { attachDropdown } from '../utils/dropdown.js'
+import { attachDropdown, closeAllDropdowns } from '../utils/dropdown.js'
 import { orgInfo, COMPANIES, companyKeyOfNo, companyOf } from '../utils/companies.js'
 import { build as kdtreeBuild, nearest as kdtreeNearest } from '../utils/kdtree.js'
 import { estimateDirection, heading } from '../utils/busDir.js'
