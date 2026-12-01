@@ -1,14 +1,14 @@
 <template>
-  <!-- 数据面板浮窗（原车速榜）：地图右上角。不带遮罩，开窗时地图仍可拖拽缩放；
+  <!-- 数据中心浮窗（原车速榜 / 数据面板）：地图右上角。不带遮罩，开窗时地图仍可拖拽缩放；
        拖动过位置后由 pos 决定 left/top（父组件持久化），未拖动时走 CSS 默认定位。
-       三个数据档：实时车速榜 / 营运明细（原独立数据面板）/ 月度归档（静态历史） -->
-  <view class="rank-card" :class="{ folded: folded, stacked: stacked, wide: tab !== 'live' }" :style="cardStyle">
+       四个数据档：实时车速榜 / 营运明细 / 月度归档 / 自编号查车（由宿主页插槽提供） -->
+  <view class="rank-card" :class="{ folded: folded, wide: tab !== 'live' }" :style="cardStyle">
     <!-- 标题整行可点折叠，折叠态本机记忆；grip 单独拖动、关闭按钮单独 stop 避免误触 -->
-    <view class="rank-head" :title="folded ? '展开数据面板' : '折叠数据面板'" @click="toggleFold">
+    <view class="rank-head" :title="folded ? '展开数据中心' : '折叠数据中心'" @click="toggleFold">
       <text class="rk-grip" title="按住拖动窗口" @click.stop>⣿</text>
       <view class="rank-title-wrap">
-        <text class="rank-title">📊 数据面板</text>
-        <text class="rank-sub">{{ tab === 'live' ? (mode === 'line' ? lineStampText + ' · 线路 ' + (lineNo || '—') : stampText + ' · 全局 ' + total + ' 辆') : (tab === 'ops' ? '每日 · 每线 · 每车营运档案' : '按自然月归档 · 静态回看') }}</text>
+        <text class="rank-title">📊 数据中心</text>
+        <text class="rank-sub">{{ subText }}</text>
       </view>
       <view class="rank-head-ops" @click.stop>
         <!-- 复制榜单：档位（文字 / Excel / 图片）与全站共享，左半按当前档位复制（仅实时榜档） -->
@@ -19,11 +19,12 @@
     </view>
 
     <view v-show="!folded" class="rank-body">
-      <!-- 数据档位：实时车速榜 / 营运明细 / 月度归档。原独立「数据面板」入口已移除，统一收在这里 -->
+      <!-- 四个数据档：实时车速榜 / 营运明细 / 月度归档 / 自编号查车，统一收在这里 -->
       <view class="rank-tabs">
         <view class="rank-tab" :class="{ on: tab === 'live' }" @click="onTab('live')">🏁 车速榜</view>
         <view class="rank-tab" :class="{ on: tab === 'ops' }" @click="onTab('ops')">📋 营运明细</view>
         <view class="rank-tab" :class="{ on: tab === 'archive' }" @click="onTab('archive')">🗂 月度归档</view>
+        <view class="rank-tab" :class="{ on: tab === 'org' }" @click="onTab('org')">🔍 查车</view>
       </view>
       <block v-if="tab === 'live'">
       <!-- 榜单维度：单车榜 / 线路榜（整条线路营运车速）-->
@@ -120,6 +121,11 @@
       <DataPanel v-if="tab === 'ops'" ref="opsC" />
       <!-- 月度归档：读静态 JSON 回看历史月份，不依赖数据库保留期 -->
       <OpsArchive v-if="tab === 'archive'" />
+      <!-- 自编号查车：功能已并入数据中心。UI 由宿主页经具名插槽提供，其状态与
+           全市快照匹配逻辑仍留在 LineMap（依赖 cityBuses），避免整块逻辑搬迁 -->
+      <view v-if="tab === 'org'" class="rank-org">
+        <slot name="org" />
+      </view>
     </view>
   </view>
 </template>
@@ -140,7 +146,7 @@ const RANK_LIMIT_KEY = 'whbis:rank-limit'
 const RANK_FOLD_KEY = 'whbis:rank-folded'
 const RANK_MODE_KEY = 'whbis:rank-mode' // 'bus' 单车榜 / 'line' 线路榜
 const RANK_LINE_KEY = 'whbis:rank-line-no' // 线路榜的线路号输入，二次打开恢复
-const DATA_TAB_KEY = 'whbis:data-panel-tab' // live 车速榜 / ops 营运明细 / archive 月度归档
+const DATA_TAB_KEY = 'whbis:data-panel-tab' // live 车速榜 / ops 营运明细 / archive 月度归档 / org 自编号查车
 
 export default {
   name: 'SpeedRank',
@@ -151,14 +157,12 @@ export default {
     // 快照元信息 { at, count, ... }
     meta: { type: Object, default: null },
     busy: { type: Boolean, default: false },
-    // 与自编号查车面板同时打开时压缩到上半区，避免两块浮窗重叠
-    stacked: { type: Boolean, default: false },
     // 拖动后的位置 {x,y}（父组件持久化）；未拖动时为 null，走 CSS 默认定位
     pos: { type: Object, default: null },
   },
   data() {
     return {
-      // 原「车速榜」改名「数据面板」，三档并列；默认停在车速榜，保留原有使用习惯
+      // 「数据中心」四档并列；默认停在车速榜，保留原有使用习惯
       tab: 'live',
       limits: RANK_LIMITS,
       limit: DEFAULT_RANK_LIMIT,
@@ -196,6 +200,15 @@ export default {
         ? rankByLine(this.lineSourceBuses, this.lineNo, this.limit)
         : rankBySpeed(this.buses, this.limit)
     },
+    // 标题副行按当前档位给出上下文，四档各自说清数据来源 / 作用域
+    subText() {
+      if (this.tab === 'ops') return '每日 · 每线 · 每车营运档案'
+      if (this.tab === 'archive') return '按自然月归档 · 静态回看'
+      if (this.tab === 'org') return '按自编号尾号查车 · 基于当前全市快照'
+      return this.mode === 'line'
+        ? this.lineStampText + ' · 线路 ' + (this.lineNo || '—')
+        : this.stampText + ' · 全局 ' + this.total + ' 辆'
+    },
     rows() { return this.result.rows },
     total() { return this.result.total },
     lineTotal() { return this.result.lineTotal || 0 },
@@ -223,7 +236,7 @@ export default {
     // 档位与折叠态本机记忆，下次开窗沿用
     try {
       const t = uni.getStorageSync(DATA_TAB_KEY)
-      if (t === 'live' || t === 'ops' || t === 'archive') this.tab = t
+      if (t === 'live' || t === 'ops' || t === 'archive' || t === 'org') this.tab = t
       const n = Number(uni.getStorageSync(RANK_LIMIT_KEY))
       if (RANK_LIMITS.includes(n)) this.limit = n
       this.folded = uni.getStorageSync(RANK_FOLD_KEY) === true
@@ -271,7 +284,7 @@ export default {
   },
   methods: {
     onTab(t) {
-      if (t !== 'live' && t !== 'ops' && t !== 'archive') return
+      if (t !== 'live' && t !== 'ops' && t !== 'archive' && t !== 'org') return
       this.tab = t
     },
     toggleFold() {
@@ -448,21 +461,22 @@ export default {
   max-width: calc(100vw - 48rpx);
   max-height: 76vh;
 }
-/* 明细 / 归档档内容比榜单长，整块交给面板滚动；榜单档仍由 .rank-list 自己滚 */
+/* 明细 / 归档 / 查车档内容比榜单长，整块交给面板滚动；榜单档仍由 .rank-list 自己滚 */
 .rank-card.wide .rank-body {
   overflow-y: auto;
   overflow-x: hidden;
   overscroll-behavior: contain;
 }
+/* 查车档：结果列表需要内部滚动，给插槽容器一个可视高度（榜单档无此限制） */
+.rank-org {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 56vh;
+  display: flex;
+  flex-direction: column;
+}
 /* 折叠后只剩标题一条，不再留大片空壳 */
 .rank-card.folded {
-  max-height: none;
-}
-/* 与自编号查车同时打开：车速榜压到上半区（约 34vh），查车面板接在其下方 */
-.rank-card.stacked {
-  max-height: 34vh;
-}
-.rank-card.stacked.folded {
   max-height: none;
 }
 /* 窄屏下全市输入卡是通栏，榜单改由 LineMap 实测的控制卡下沿定位，不再盖住输入框 */
@@ -544,7 +558,7 @@ export default {
   display: flex;
   flex-direction: column;
 }
-/* 数据面板的三档切换（实时榜 / 营运明细 / 月度归档）：凹槽胶囊，窄屏不压缩文字 */
+/* 数据中心的四档切换（实时榜 / 营运明细 / 月度归档 / 查车）：凹槽胶囊，窄屏不压缩文字 */
 .rank-tabs {
   flex: 0 0 auto;
   display: flex;
