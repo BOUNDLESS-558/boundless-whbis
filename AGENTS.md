@@ -40,7 +40,7 @@ uni-app（Vue 3 + Vite 5）跨端应用：H5 网页版 + Android App，查询武
 - 搜索联想下拉展开时（`LineSearch` 上抛 `suggest-change`）宿主自动隐藏「实时线路」浮窗与 `LineMap` 右侧栏（`hide-panels` prop），搜索完毕恢复，避免遮挡候选列表。
 
 ### 5. 数据面板（`SpeedRank.vue` 承载，原车速榜改名）
-- **唯一入口**：`LineMap.vue` 底栏「📊 数据面板」（线路态 / 全市态都有）。原顶部视图档 `data` 与 `map.vue` 里的 DataPanel FloatWin 已移除，别再加回来。面板三档：🏁 车速榜（`SpeedRank` 原逻辑）/ 📋 营运明细（`DataPanel.vue`）/ 🗂 月度归档（`OpsArchive.vue`），档位持久化 `whbis:data-panel-tab`；非车速榜档给 `.rank-card.wide` 加宽并整块滚动。
+- **唯一入口**：`LineMap.vue` 底栏「📊 数据面板」（线路态 / 全市态都有）。原顶部视图档 `data` 与 `map.vue` 里的 DataPanel FloatWin 已移除，别再加回来。面板两档：🏁 车速榜（`SpeedRank` 原逻辑 + 下方直接并入 `DataPanel.vue` 的营运明细表格，用 `.rk-ops-sep` 细线分区）/ 🗂 月度归档（`OpsArchive.vue`），档位持久化 `whbis:data-panel-tab`（旧值 `ops` 自动回落 `live`）。面板恒定 `.rank-card.wide` 加宽、整块滚动，榜单列表限高 30vh 以免把表格顶出视野。
 - `DataPanel.vue` 展示每车：营运公司 / 线路号 / 自编号 / 记录时间 / 最高车速 / 超速次数（徽标）/ 展开详情（上线时间 / 下线时间 / 调配记录）。数据源优先级：`/api/vehicle-ops`（Vercel Serverless + Neon）→ 静态 `src/static/vehicle-ops/profile.json`（本机备份）。**静态路径必须以 `/` 开头**（`assetUrl()` 拼 `BASE_URL` 去尾斜杠，缺前导 `/` 会拼成 `/boundless-whbisstatic/...` 404）。
 - **大线路配车多**：按日视图顶部有「全部 / ⚡ 仅超速 / ⇄ 仅调配」快捷档，`queryParams()` 映射到 API 的 `speedOnly` / `transferOnly`（服务端下推），静态兜底在 `localFiltered()` 里同等过滤；再看年/月/日/公司/线路筛选与关键词。
 - **表头与列对齐（2026-11-26）**：概览行是 flex-wrap 的 `.dp-cell` 序列，表头 `.dp-head` 必须与之**逐列对应**，复用同一套 `.dp-cell` 宽度 class 与窄屏规则，否则换行后列名对不上内容。别把排序胶囊栏冒充表头。当前 `COLUMNS` 顺序：营运公司 / 线路号 / 自编号 / 记录时间 / 最高车速 / 今日超速 / 展开箭头；`key` 同时是排序键，点列头调 `onSort()`。
