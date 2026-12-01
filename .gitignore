@@ -36,9 +36,12 @@ scripts/.buspedia-cookie.txt
 scripts/.busnumber-runtime.json
 # 车辆营运采集的 MD5 反查字典缓存（CI 由 actions/cache 恢复，不入库）
 .cache/
-# 车辆营运采集产物：数据已直写 Neon 数据库，静态 JSON 仅本机备份不入库
+# 车辆营运采集产物：数据已直写 Neon 数据库，高频静态 JSON 仅本机备份不入库
 # （1 分钟高频采集若入库会污染 main 历史并触发 Vercel 每天 1440 次重建）
-src/static/vehicle-ops/
+src/static/vehicle-ops/*
+# 例外：按自然月归档的静态数据要入库，供前端离线回看（每月一份，月初写入）
+!src/static/vehicle-ops/archive/
+!src/static/vehicle-ops/archive/**
 
 # 环境变量 / 部署凭据（含 CLOUDFLARE_API_TOKEN 等）：仅本地，不入库
 .env

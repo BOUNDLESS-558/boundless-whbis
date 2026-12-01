@@ -39,14 +39,15 @@ uni-app（Vue 3 + Vite 5）跨端应用：H5 网页版 + Android App，查询武
 - 车辆营运信息采集（`.github/workflows/vehicle-ops.yml`）：**每 5 分钟一次**（2026-11-30 由 4 分钟调整：评估确认 Cloudflare 免费版每日请求数与子请求数额度均有冗余、出站流量本身不计费，此次调整单纯为降低数据库写入频率），由 **Cloudflare Worker Cron** 准时调 GitHub Actions `workflow_dispatch` API 触发（见 `deploy/CLOUDFLARE-CRON.md`）——GitHub 自带 schedule 高峰延迟数小时且丢任务，已停用。API 触发即时启动（不走 schedule 队列）。单轮采集约 70~80s，3 分钟间隔彻底避免堆积/取消（1 分钟间隔实测约 26% 轮次 cancelled）；Worker 另有「运行中不重复触发」保护。全库线路×方向拉 `detailData`（OPS_CONCURRENCY=16），**直写 Neon 数据库**（不 git commit 静态 JSON），`src/static/vehicle-ops/` 已 gitignore。采集脚本过滤低于 `OPS_MIN_SPEED`（默认 40km/h）的车辆，避免无效数据。
 - 搜索联想下拉展开时（`LineSearch` 上抛 `suggest-change`）宿主自动隐藏「实时线路」浮窗与 `LineMap` 右侧栏（`hide-panels` prop），搜索完毕恢复，避免遮挡候选列表。
 
-### 5. 数据面板（`src/components/DataPanel.vue`）
-- 视图档 `data`，不依赖选线（地图常驻底座上开浮窗）。展示每车：所属公司 / 营运线路号 / 自编号 / 记录时间 / 上线时间 / 下线时间 / 最高车速 / 超速次数（徽标）/ 调配记录。
-- 数据源优先级：`/api/vehicle-ops`（Vercel Serverless Function + Neon 数据库，实时）→ 失败回退静态 `src/static/vehicle-ops/profile.json`（本地 dev / 未配库）。API 地址在 `config.js` 的 `APP_CONFIG.vehicleOpsApi`。
-- 支持关键词筛选 + 点表头排序（营运公司 / 线路号 / 自编号 / 记录时间 / 最高车速 / 超速 / 上线时间 / 下线时间）；导出走全站 CopyPill（文本/Excel/图片三档统一 `copyTable`）。
-- **表头与列对齐（2026-11-26）**：概览行是 flex-wrap 的 `.dp-cell` 序列，表头 `.dp-head` 必须与之**逐列对应**，复用同一套 `.dp-cell` 宽度 class 与窄屏 `order`，否则换行后列名对不上内容。旧版把排序胶囊栏（`SORTS`）当成表头，且比数据行少了首列「营运公司」徽标，造成「线路号位置显示营运公司」的整体错位观感 —— 别退回胶囊栏冒充表头。列顺序固定：营运公司 / 线路号 / 自编号 / 记录时间 / 最高车速 / 超速 / 上线时间 / 下线时间 / 展开箭头；`COLUMNS` 的 `key` 同时是排序键，点列头调 `onSort()`。
-- **上线 / 下线字段命名**：统一叫「上线时间」「下线时间」，分别取 `onlineAt`（最早一次上线时刻）与 `offlineAt`（最后一次在线时刻）；展开详情与导出列名用全称「上线时间（最早一次上线时间）」「下线时间（最后一次在线时间）」。别合并成「在运区间」，也别叫回「首次上线 / 最终下线」。
-- 数据库：`api/vehicle-ops.js`（GET 读 / POST 写，`x-api-key` 鉴权）、`api/init.sql`（建表）；写库环境变量 `VEHICLE_OPS_API` / `VEHICLE_OPS_TOKEN`（GitHub Secrets）；读库靠 Vercel 注入的 `DATABASE_URL`。
-- **CI 套娃防护**：所有采集 commit 都带 `[skip ci]`，避免数据 push main 反触发 daily-collect 全量采集循环。
+### 5. 数据面板（`SpeedRank.vue` 承载，原车速榜改名）
+- **唯一入口**：`LineMap.vue` 底栏「📊 数据面板」（线路态 / 全市态都有）。原顶部视图档 `data` 与 `map.vue` 里的 DataPanel FloatWin 已移除，别再加回来。面板三档：🏁 车速榜（`SpeedRank` 原逻辑）/ 📋 营运明细（`DataPanel.vue`）/ 🗂 月度归档（`OpsArchive.vue`），档位持久化 `whbis:data-panel-tab`；非车速榜档给 `.rank-card.wide` 加宽并整块滚动。
+- `DataPanel.vue` 展示每车：营运公司 / 线路号 / 自编号 / 记录时间 / 最高车速 / 超速次数（徽标）/ 展开详情（上线时间 / 下线时间 / 调配记录）。数据源优先级：`/api/vehicle-ops`（Vercel Serverless + Neon）→ 静态 `src/static/vehicle-ops/profile.json`（本机备份）。**静态路径必须以 `/` 开头**（`assetUrl()` 拼 `BASE_URL` 去尾斜杠，缺前导 `/` 会拼成 `/boundless-whbisstatic/...` 404）。
+- **大线路配车多**：按日视图顶部有「全部 / ⚡ 仅超速 / ⇄ 仅调配」快捷档，`queryParams()` 映射到 API 的 `speedOnly` / `transferOnly`（服务端下推），静态兜底在 `localFiltered()` 里同等过滤；再看年/月/日/公司/线路筛选与关键词。
+- **表头与列对齐（2026-11-26）**：概览行是 flex-wrap 的 `.dp-cell` 序列，表头 `.dp-head` 必须与之**逐列对应**，复用同一套 `.dp-cell` 宽度 class 与窄屏规则，否则换行后列名对不上内容。别把排序胶囊栏冒充表头。当前 `COLUMNS` 顺序：营运公司 / 线路号 / 自编号 / 记录时间 / 最高车速 / 今日超速 / 展开箭头；`key` 同时是排序键，点列头调 `onSort()`。
+- **上线 / 下线字段命名**：统一叫「上线时间」「下线时间」，分别取 `onlineAt`（最早一次上线时刻）与 `offlineAt`（最后一次在线时刻）；展开详情与导出列名用全称「上线时间（最早一次上线时间）」「下线时间（最后一次在线时间）」。
+- **月度归档**：`/api/vehicle-ops?view=archive&month=YYYY-MM` 按自然月取按日明细 + 超速事件 + 累计档案；`scripts/archive-vehicle-ops.mjs`（`npm run archive:ops`）写 `src/static/vehicle-ops/archive/YYYY-MM.json` + `index.json`（该子目录在 `.gitignore` 中显式例外，需入库）。`.github/workflows/vehicle-ops-archive.yml` 每月 28-31 日 UTC 15:50（北京 23:50）触发，脚本 `--check-last-day` 按北京时间判定最后一天；手动 Run workflow 可传 `month` 补档。前端只读静态文件，不请求数据库。
+- 数据库：`api/vehicle-ops.js`（GET 读 / POST 写，`x-api-key` 鉴权）、`api/init.sql`（建表）；按日明细保留 `VEHICLE_OPS_KEEP_DAYS`（默认 31 天），归档在清理前完成。`DATABASE_URL` 由 Vercel 注入，写库环境变量 `VEHICLE_OPS_API` / `VEHICLE_OPS_TOKEN` 存 GitHub Secrets。
+- **CI 套娃防护**：所有采集 / 归档 commit 都带 `[skip ci]`，避免数据 push main 反触发 daily-collect 全量采集循环。
 
 ### 6. 免 Key Cookie（每人用自己的高德账号）
 - 前端：`src/pages/map/map.vue` 设置面板「免 Key Cookie」分区；`settings.js` 的 `getAmapWebCookie`/`setAmapWebCookie` 存 localStorage；`buildAmapCookieConfig` 生成仓库配置文本。
@@ -61,6 +62,7 @@ uni-app（Vue 3 + Vite 5）跨端应用：H5 网页版 + Android App，查询武
 - `src/components/LineSearch.vue`：≤720px 时视图分段凹槽横向滚动（`seg-groove` overflow-x auto）、`seg-tab` 不压缩、隐藏 `vr-meta`、缩小 padding；PC 端不受影响。
 - `FloatWin` 已有 `max-width: calc(100vw - 40rpx)`，`.ctrl` 已有 `max-width: calc(100vw - 24rpx)`，小屏不会溢出。
 - **面板尺寸固定能力（所有面板统一）**：`FloatWin` 的 `resizeAxis` 默认 `'both'`（右下角手柄调宽+高，`heightProp:'height'` 固定高度），拖动后写入 localStorage、刷新内容不改变面板尺寸。LineMap 内 `.panel`（实时车辆）/ `.plan-side`（发车时刻）同样用 `heightProp:'height'` + `clip:true`。`panelResize.js` 的 `refit()` 只放大不收缩，尊重用户设定。新增面板应沿用这套机制（传 `resize-key` 即可）。
+- **刷新下拉的移动端层级（2026-12-01 修复）**：窄屏 `.side-col` 基础 z-index 为 18，低于全屏 `.rm-mask`(19)，展开间隔菜单后点选项只会命中遮罩。展开期给 `.side-col` + `.refresh-wrap` 加 `menu-open` 并把 z-index 提到 28/30（媒体查询内要**重声明** `.side-col.menu-open`，否则被基础规则覆盖）。`LineStops` 同族问题用 `.mod-ctrl.menu-open` z-index 31 解决，窄屏下拉改向上展开。别用程序化 `.click()` 判定这类问题，要用 `elementFromPoint` 做命中测试。
 **部署不依赖本地构建**：推 `main` 即触发 Vercel 构建部署；本地 `build:h5` 只用于验证产物能否编译。
 
 日常验证**不要主动构建**：`build:h5` / `build:app` 只在交付或用户明确要求出包时执行，日常验证用 `dev:h5` + 探针/单测（用户原话：「没有必要每次都构建一下生成的产物」）。
@@ -123,7 +125,7 @@ npm run build:h5       # 本地构建验证（部署由 Vercel 自动完成）
 | `probe-line-colors.mjs 337` | 实时线路视图方向配色，读 `.seg`/圆点/页签计算样式 |
 | `probe-hover-focus.mjs` | 悬停浮标 + 「在地图上定位」落点；**改布局后必跑** |
 | `probe-ctrl-row.mjs 337` | 左上控制卡版式：整卡包裹 / 四块左缘对齐 / 单行方向行 / tab 居中 / 徽标紧邻线路号，跑 1440·390·360·320。**改 `.ctrl` 内版式后必跑** |
-| `probe-refresh.mjs 337 [PROBE_VIEW=stops]` | 刷新控件体检（map/stops 两视图），含结构/存储/真实请求节奏 |
+| `probe-refresh.mjs 337 [PROBE_MOBILE=1]` | 刷新控件体检：结构 / 下拉真实命中（`elementFromPoint`）/ 选档写入 / 请求节奏；移动端会先点底栏「实时车辆」露出胶囊，再验向上展开与存储 |
 | `probe-osrm-legs.mjs 337 0` | 逐段垂距明细，调 OSRM 阈值时用 |
 | `probe-line-suggest.mjs` | 地图页线路号联想：面板定位/排序/命中总数/白名单（J1、G73 必须"未收录"）。**改 `lineIndex.js` 或搜索区后必跑** |
 
@@ -153,7 +155,7 @@ npm run build:h5       # 本地构建验证（部署由 Vercel 自动完成）
 
 ## 架构要点
 
-- **页面只有 `login` 和 `map` 两个**（`/pages/login/login`、`/pages/map/map`）。旧 `index`/`line`/`settings` 页已删除，别再引用。`map` 页靠 URL query `view` 切档位：`VIEW_KEYS = ['map','city','stops','db','fav']`（实时线路 / 全市公交 / 站点 / 线路库 / 收藏），改跳转要同步改对端 `onLoad`。
+- **页面只有 `login` 和 `map` 两个**（`/pages/login/login`、`/pages/map/map`）。旧 `index`/`line`/`settings` 页已删除，别再引用。`map` 页靠 URL query `view` 切档位：当前 `VIEW_KEYS = ['map','city','db','fav']`（实时地图 / 全市公交 / 线路库 / 收藏）；`stops` 与 `data` 档均已移除，前者并入地图浮窗、后者并入底栏「数据面板」。改跳转要同步改对端 `onLoad`。
 - **请求 base 三段切换**（`api.js`）：H5 dev → `/api` 代理；H5 prod → `APP_CONFIG.apiProxy`（Cloudflare Worker 反代，`deploy/cloudflare-worker.js`，上游 `OPTIONS` 无 CORS 头）；App → 直连。
 - **`busId.js`**：`busId = MD5(自编号)`，枚举 0~200000 建反查字典。分片异步（每片 8000 + `setTimeout`）防卡 UI；**就绪前 `decryptBusId()` 返回 null**，页面必须用 `onBusIdReady(cb)` 二次刷新。终止条件必须 `end >= DICT_MAX`，写 `n <= DICT_MAX` 会在 `n == DICT_MAX` 死循环。
 - **`geo.js`**：Haversine + 车辆最近站点。⚠️ 接口坐标**已是 GCJ-02**，直接上高德；`wgs84ToGcj02()` 只用于确实持有 WGS-84 的场景，误用整体偏数百米。

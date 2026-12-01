@@ -4,6 +4,7 @@
  * GET  /api/vehicle-ops                       → 返回全部车辆档案（旧数据面板兼容）
  * GET  /api/vehicle-ops?view=daily&date=...   → 按日/公司/线路筛选 + 分页的数据面板数据
  * GET  /api/vehicle-ops?view=vehicle&orgId=... → 车辆档案：按自编号查跨日超速/调配历史
+ * GET  /api/vehicle-ops?view=archive&month=YYYY-MM → 整月归档（Actions 月末落静态 JSON）
  * POST /api/vehicle-ops                       → upsert 本轮采集的车辆档案（Actions 写入）
  * DELETE /api/vehicle-ops?orgId=...           → 删除累计档案
  * DELETE /api/vehicle-ops?before=YYYY-MM-DD  → 手动清理早于该日的按日明细（自动窗口清理的兜底）
@@ -361,6 +362,9 @@ async function getDaily(sql, res, q) {
     "(org_id ILIKE '%' || ? || '%' OR line_no ILIKE '%' || ? || '%' OR company ILIKE '%' || ? || '%')",
     q.keyword, q.keyword, q.keyword,
   )
+  // 快捷档：配车多的线路先在服务端收敛，避免把上千行拉到浏览器再过滤
+  if (q.speedOnly === '1') add('speed_count > 0')
+  if (q.transferOnly === '1') add("jsonb_array_length(COALESCE(transfers, '[]'::jsonb)) > 0")
   const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : ''
 
   const countRes = await sql.query(`SELECT count(*)::int AS total FROM vehicle_ops_daily ${whereSql}`, params)
@@ -507,6 +511,106 @@ export async function upsertBuses(sql, buses, { date, recordedAt, dailyOnly = fa
   return rows.length
 }
 
+/**
+ * 月度归档：按月导出整月按日明细 + 超速事件 + 累计档案，供 Actions 落静态 JSON。
+ * 明细默认只留 31 天，本接口用「自然月」边界（from=月初，to=月末）取数，
+ * 月末归档 workflow 在清理发生前调用，保证 28/30/31 天的月份都能完整留档。
+ * GET /api/vehicle-ops?view=archive&month=YYYY-MM（只读、不鉴权）
+ */
+async function getArchive(sql, res, q) {
+  const month = String(q.month || '')
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) {
+    return res.status(400).json({ error: 'month must be YYYY-MM' })
+  }
+  const [yy, mm] = month.split('-').map(Number)
+  const from = `${month}-01`
+  const to = new Date(Date.UTC(yy, mm, 0)).toISOString().slice(0, 10)
+  const daily = await sql.query(
+    'SELECT * FROM vehicle_ops_daily WHERE date >= $1::date AND date <= $2::date ORDER BY date ASC, org_id ASC',
+    [from, to],
+  )
+  let events = []
+  try {
+    events = await sql.query(
+      'SELECT date, org_id, event_at, speed, line_no FROM vehicle_ops_speed_events WHERE date >= $1::date AND date <= $2::date ORDER BY date ASC, org_id ASC, event_at ASC',
+      [from, to],
+    )
+  } catch (e) { /* 老库可能还没有事件表，归档主数据不受影响 */ }
+  const cumulative = await sql.query('SELECT * FROM vehicle_ops ORDER BY org_id ASC')
+
+  const byOrg = {}
+  const put = (orgId) => {
+    if (!byOrg[orgId]) byOrg[orgId] = {
+      orgId, lineNo: '', company: '', lines: [], maxSpeed: 0, speedCount: 0,
+      onlineAt: '', offlineAt: '', departures: 0, transfers: [], days: {},
+    }
+    return byOrg[orgId]
+  }
+  const minAt = (a, b) => (a && (!b || a < b) ? a : (b || a))
+  const maxAt = (a, b) => (a && (!b || a > b) ? a : (b || a))
+  const mergeTransfers = (old, add) => {
+    const seen = new Set((old || []).map((t) => `${t.from}|${t.to}|${t.at}`))
+    for (const t of (add || [])) {
+      const k = `${t.from}|${t.to}|${t.at}`
+      if (!seen.has(k)) { seen.add(k); old.push(t) }
+    }
+  }
+  for (const r of cumulative) {
+    const v = put(r.org_id)
+    v.lineNo = r.line_no || v.lineNo
+    v.company = r.company || v.company
+    v.lines = r.lines || v.lines
+    v.maxSpeed = Math.max(v.maxSpeed, Number(r.max_speed) || 0)
+    v.onlineAt = minAt(v.onlineAt, r.online_at)
+    v.offlineAt = maxAt(v.offlineAt, r.offline_at)
+    v.departures += Number(r.departures) || 0
+    mergeTransfers(v.transfers, r.transfers)
+  }
+  for (const r of daily) {
+    const d = r.date instanceof Date ? r.date.toISOString().slice(0, 10) : String(r.date || '')
+    const v = put(r.org_id)
+    v.lineNo = r.line_no || v.lineNo
+    v.company = r.company || v.company
+    v.lines = r.lines && r.lines.length ? r.lines : v.lines
+    v.maxSpeed = Math.max(v.maxSpeed, Number(r.max_speed) || 0)
+    v.speedCount += Number(r.speed_count) || 0
+    v.onlineAt = minAt(v.onlineAt, r.online_at)
+    v.offlineAt = maxAt(v.offlineAt, r.offline_at)
+    v.departures += Number(r.departures) || 0
+    mergeTransfers(v.transfers, r.transfers)
+    v.days[d] = {
+      date: d, lineNo: r.line_no || '', recordedAt: String(r.recorded_at || ''),
+      speedCount: Number(r.speed_count) || 0, maxSpeed: Number(r.max_speed) || 0,
+      onlineAt: r.online_at || '', offlineAt: r.offline_at || '',
+      departures: Number(r.departures) || 0, transfers: r.transfers || [],
+    }
+  }
+  // 超速事件按车+日归并，静态回看时可直接列出「哪天几点在哪条线超了多少」
+  const eventMap = {}
+  for (const e of events) {
+    const d = e.date instanceof Date ? e.date.toISOString().slice(0, 10) : String(e.date || '')
+    const key = `${e.org_id}|${d}`
+    if (!eventMap[key]) eventMap[key] = []
+    eventMap[key].push({ at: String(e.event_at || ''), speed: Number(e.speed) || 0, lineNo: e.line_no || '' })
+  }
+  for (const [key, list] of Object.entries(eventMap)) {
+    const [orgId, d] = key.split('|')
+    const v = put(orgId)
+    if (!v.days[d]) v.days[d] = { date: d, lineNo: '', recordedAt: '', speedCount: 0, maxSpeed: 0, onlineAt: '', offlineAt: '', departures: 0, transfers: [] }
+    v.days[d].speedEvents = list
+  }
+  const vehicles = Object.values(byOrg).map((v) => {
+    v.days = Object.values(v.days)
+    return v
+  })
+  return res.status(200).json({
+    month, from, to, generatedAt: new Date().toISOString(),
+    summary: { vehicles: vehicles.length, records: daily.length, speedEvents: events.length,
+      days: new Set(daily.map((r) => (r.date instanceof Date ? r.date.toISOString().slice(0, 10) : String(r.date || '')))).size },
+    vehicles,
+  })
+}
+
 export default async function handler(req, res) {
   for (const [k, v] of Object.entries(CORS)) res.setHeader(k, v)
   if (req.method === 'OPTIONS') return res.status(204).end()
@@ -537,6 +641,7 @@ export default async function handler(req, res) {
     if (req.method === 'GET') {
       if (q.view === 'daily') return await getDaily(sql, res, q)
       if (q.view === 'vehicle') return await getVehicleHistory(sql, res, q)
+      if (q.view === 'archive') return await getArchive(sql, res, q)
       if (q.view === 'vehicles') {
         // 车辆选择列表：累计表全量（轻量字段），前端用 buspedia 映射补全完整编号/车型
         const rows = await sql`SELECT org_id, line_no, company, max_speed, speed_count,

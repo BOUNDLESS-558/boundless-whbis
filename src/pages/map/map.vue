@@ -115,19 +115,6 @@
         <FavPanel plain @pick="onPickLine" />
       </FloatWin>
 
-      <!-- 数据面板：不依赖选线，地图常驻底座上开一扇窗读项目内采集数据 -->
-      <FloatWin
-        v-if="view === 'data'"
-        title="数据面板"
-        sub="每车营运档案 · 实时更新"
-        :width-rpx="1200"
-        max-height="62vh"
-        resize-key="data"
-        @close="view = 'map'"
-      >
-        <DataPanel ref="dataC" />
-      </FloatWin>
-
       <!-- 账号与设置窗：登录身份（头像/用户名）+ 登录有效期 + 全局默认刷新 + 皮肤 + 注销入口。
            注销二次确认在窗内切态完成，不用 uni.showModal（白底系统框与全局玻璃风不符，全市扫描告知也用同款深色玻璃弹窗） -->
       <FloatWin
@@ -487,13 +474,13 @@ import {
 import { getAvatar, removeAvatar, pickAvatar } from '../../utils/avatar.js'
 import { getMinStopsMode, setMinStopsMode } from '../../utils/settings.js'
 import FavPanel from '../../components/FavPanel.vue'
-import DataPanel from '../../components/DataPanel.vue'
 import { closeAllDropdowns } from '../../utils/dropdown.js'
 
 // 上次查过的线路：下次进来直接落在地图上，省掉「每次都要搜一遍」
 const HOME_LINE_KEY = 'whbis:home-line'
-// 视图档位：地图是默认底座，city 是同一张地图的另一种内容，db / fav / data 是浮在上面的窗
-const VIEW_KEYS = ['map', 'city', 'db', 'fav', 'data']
+// 视图档位：地图是默认底座，city 是同一张地图的另一种内容，db / fav 是浮在上面的窗。
+// 原 data 档已移除：数据能力统一收进 LineMap 的「数据面板」（底栏入口），不再单列顶部档。
+const VIEW_KEYS = ['map', 'city', 'db', 'fav']
 // 「账号与设置」各分区的展开态：本机记忆，避免每次开窗都要重新点开
 const ACCT_SECTIONS_KEY = 'whbis:acct-sections'
 const ACCT_SECTION_KEYS = ['session', 'pwd', 'refresh', 'accent', 'font', 'amap']
@@ -505,7 +492,7 @@ const ACCT_SECTIONS_DEFAULT = {
 
 export default {
   name: 'HomePage',
-  components: { LineMap, LineSearch, LineStops, LineDb, FloatWin, FavPanel, DataPanel },
+  components: { LineMap, LineSearch, LineStops, LineDb, FloatWin, FavPanel },
   data() {
     return {
       // 登录后默认进实时地图（旧版落地页是线路库，现仅在手动点「线路库」标签时才进）
@@ -579,14 +566,13 @@ export default {
       direction: 0,
       startStop: '',
       endStop: '',
-      // 分段五档：label 是落地页/浮窗顶栏的全名；short 只给 plain 形态（并入地图左上
-      // 控制卡）用，5 个全名在 720rpx 控制卡里会挤爆。收藏夹排在「线路库」之后。
+      // 分段四档：label 是落地页/浮窗顶栏的全名；short 只给 plain 形态（并入地图左上
+      // 控制卡）用。数据面板已从顶栏移除，改为地图底栏入口（与实时车辆/查车并列）。
       views: [
         { key: 'map', label: '实时地图', short: '地图' },
         { key: 'city', label: '全市公交', short: '全市' },
         { key: 'db', label: '线路库', short: '线路库' },
         { key: 'fav', label: '线路收藏夹', short: '收藏' },
-        { key: 'data', label: '数据面板', short: '数据' },
       ],
     }
   },
@@ -596,14 +582,14 @@ export default {
       return !!this.lineNo
     },
     // 地图要不要挂载：实时地图是默认底座（即使没选线路也铺地图 + 搜索框），
-    // 或选了线路 / 进入不依赖选线的全市公交、数据面板视图
+    // 或选了线路 / 进入不依赖选线的全市公交视图
     mapMount() {
-      return this.view === 'map' || this.hasLine || this.view === 'city' || this.view === 'data'
+      return this.view === 'map' || this.hasLine || this.view === 'city'
     },
-    // 数据面板 / 线路库 / 收藏夹以浮窗盖在地图上时，让出空间：与搜索联想展开（suggesting）
+    // 线路库 / 收藏夹以浮窗盖在地图上时，让出空间：与搜索联想展开（suggesting）
     // 共用 LineMap 的 hide-panels 开关，隐藏实时车辆 + 发车时刻面板；关闭浮窗后自动还原（双端统一）
     isOverlayView() {
-      return this.view === 'data' || this.view === 'db' || this.view === 'fav'
+      return this.view === 'db' || this.view === 'fav'
     },
     // 线路展示名（带「路」单位，环线不追加）：顶栏 meta 与浮窗标题共用
     displayLineName() {
@@ -899,14 +885,6 @@ export default {
       // 再点当前档 = 收回上一档，统一回到实时地图底座
       if (key === this.view) { this.view = 'map'; return }
       this.view = key
-      // 进入数据面板即自动同步一次（同步按钮保留供手动刷新）。
-      // DataPanel 由 v-if 挂载，需等渲染完成拿到 ref 再调 load。
-      if (key === 'data') {
-        this.$nextTick(() => {
-          const c = this.$refs.dataC
-          if (c && typeof c.load === 'function') c.load()
-        })
-      }
     },
     // 底部栏「站点」按钮：显式开合实时线路窗，不再随选线/切视图自动弹出
     onToggleStops() {

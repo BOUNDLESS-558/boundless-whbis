@@ -273,10 +273,10 @@
       <text class="cl-tip">点车点看详情 · 点数字团放大</text>
     </view>
 
-    <!-- 车速榜：全市态右上角浮窗（此时右侧栏隐藏，空间空着）。数据源就是当前快照，
-         组件内部纯本地排序，切换档位 / 折叠都不发请求；点行走 selectBus + focusBus -->
+    <!-- 数据面板（原车速榜）：地图右上角浮窗，全市态 / 线路态都可开。
+         内含三档：实时车速榜（当前快照本地排序）/ 营运明细 / 月度归档；点榜单行定位车辆 -->
     <SpeedRank
-      v-if="cityOn && rankOpen"
+      v-if="rankOpen"
       :buses="cityBuses"
       :meta="cityMeta"
       :busy="cityBusy"
@@ -341,12 +341,12 @@
             <text class="bb-label">全部</text>
           </view>
         </template>
-        <!-- 仅全市模式：车速榜 + 查车 + 编号标签 + 线网模式 -->
+        <!-- 仅全市模式：数据面板 + 查车 + 编号标签 + 线网模式 -->
         <template v-else>
           <view class="bb-sep"></view>
-          <view class="bb-item" :class="{ on: rankOpen }" @click="toggleRank" title="全局快照车速榜">
-            <text class="bb-ico">🏁</text>
-            <text class="bb-label">车速榜</text>
+          <view class="bb-item" :class="{ on: rankOpen }" @click="toggleRank" title="数据面板：车速榜 / 营运明细 / 月度归档">
+            <text class="bb-ico">📊</text>
+            <text class="bb-label">数据面板</text>
           </view>
           <view class="bb-item" :class="{ on: orgSearchOpen }" @click="toggleOrgSearch" title="按自编号查车">
             <text class="bb-ico">🔍</text>
@@ -373,6 +373,11 @@
         <view class="bb-item bb-bus" v-if="lineNo" :class="{ on: busPanelsOpen }" @click="toggleBusPanels" title="打开/关闭实时车辆与发车时刻面板">
           <text class="bb-ico">🚌</text>
           <text class="bb-label">实时车辆</text>
+        </view>
+        <!-- 数据面板：原顶部「data」视图档已合并到这里，线路态 / 全市态同一入口 -->
+        <view class="bb-item" :class="{ on: rankOpen }" @click="toggleRank" title="数据面板：车速榜 / 营运明细 / 月度归档">
+          <text class="bb-ico">📊</text>
+          <text class="bb-label">数据面板</text>
         </view>
       </view>
     </view>
@@ -435,7 +440,7 @@
 
     <!-- 右侧栏：实时车辆面板在上，发车时刻表面板独立挂在它下方（两张卡各自成块，不共用一个面板壳）。
          全市态整栏隐藏：这里的内容属于「当前这一条线」，与全市分布不是一个作用域，且要把画面让给车点 -->
-    <view class="side-col" v-if="!cityOn && busPanelsOpen" v-show="!hidePanels">
+    <view class="side-col" :class="{ 'menu-open': refreshMenu }" v-if="!cityOn && busPanelsOpen" v-show="!hidePanels">
       <!-- 实时车辆面板（可折叠，列表随视角方向过滤） -->
       <view class="panel" :class="{ collapsed: panelCollapsed, 'menu-open': refreshMenu }">
         <view class="panel-header">
@@ -464,7 +469,7 @@
         </view>
         <!-- 刷新行：左半 ↻ 立即拉一次；右半显示当前间隔，单击展开 手动 / 15秒 / 20秒 / 30秒 -->
         <view class="panel-tools">
-          <view class="refresh-wrap">
+          <view class="refresh-wrap" :class="{ 'menu-open': refreshMenu }">
             <view class="refresh-pill" :class="{ busy: loading, auto: refreshSec > 0 }">
               <view class="rp-refresh" @click="refreshNow" :title="loading ? '刷新中…' : '立即刷新'">
                 <text class="rp-ico" :class="{ spin: loading }">↻</text>
@@ -5335,8 +5340,13 @@ export default {
   display: flex;
   flex-direction: column;
   gap: 20rpx;
-  /* 高于刷新下拉遮罩（19），低于车辆详情窗（30） */
+  /* 高于刷新下拉遮罩（19），低于车辆详情窗（30）。
+     展开间隔下拉时整列提到遮罩之上，否则窄屏 side-col 会降到 18，
+     .rm-mask(19) 盖住菜单选项，表现为移动端点 15/20/30 秒毫无反应。 */
   z-index: 20;
+}
+.side-col.menu-open {
+  z-index: 28;
 }
 /* 实时车辆面板（毛玻璃，右侧栏的第一块）
    不写 overflow: hidden —— 刷新间隔下拉是绝对定位挂在卡内的，一剪裁就被卡底截断；
@@ -5380,6 +5390,10 @@ export default {
     max-height: 46vh;
     z-index: 18;
     box-sizing: border-box;
+  }
+  /* 窄屏必须显式重声明：媒体查询里 .side-col 的 z-index:18 会覆盖上面的 .menu-open(28) */
+  .side-col.menu-open {
+    z-index: 28;
   }
   /* 底部工具条的 z-index 已在基础规则里统一定为 24（高于本断点内 side-col 的 18），
      不再需要在此单独覆盖——重复定义曾因源码顺序导致互相覆盖，是上次移动端按钮点不到的根因 */
@@ -5540,6 +5554,11 @@ export default {
 .refresh-wrap {
   position: relative;
   flex-shrink: 0;
+}
+/* 菜单内的 z-index 出不了 .panel 的 backdrop-filter 层叠上下文；
+   展开期给胶囊壳再提一层，与 .side-col.menu-open 配合保证选项可命中 */
+.refresh-wrap.menu-open {
+  z-index: 30;
 }
 .refresh-pill {
   display: flex;

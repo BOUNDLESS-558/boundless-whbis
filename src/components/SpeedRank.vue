@@ -1,23 +1,31 @@
 <template>
-  <!-- 车速榜浮窗：全市态右上角。不带遮罩，开窗时地图仍可拖拽缩放；
-       拖动过位置后由 pos 决定 left/top（父组件持久化），未拖动时走 CSS 默认定位 -->
-  <view class="rank-card" :class="{ folded: folded, stacked: stacked }" :style="cardStyle">
+  <!-- 数据面板浮窗（原车速榜）：地图右上角。不带遮罩，开窗时地图仍可拖拽缩放；
+       拖动过位置后由 pos 决定 left/top（父组件持久化），未拖动时走 CSS 默认定位。
+       三个数据档：实时车速榜 / 营运明细（原独立数据面板）/ 月度归档（静态历史） -->
+  <view class="rank-card" :class="{ folded: folded, stacked: stacked, wide: tab !== 'live' }" :style="cardStyle">
     <!-- 标题整行可点折叠，折叠态本机记忆；grip 单独拖动、关闭按钮单独 stop 避免误触 -->
-    <view class="rank-head" :title="folded ? '展开车速榜' : '折叠车速榜'" @click="toggleFold">
+    <view class="rank-head" :title="folded ? '展开数据面板' : '折叠数据面板'" @click="toggleFold">
       <text class="rk-grip" title="按住拖动窗口" @click.stop>⣿</text>
       <view class="rank-title-wrap">
-        <text class="rank-title">🏁 车速榜</text>
-        <text class="rank-sub">{{ mode === 'line' ? lineStampText + ' · 线路 ' + (lineNo || '—') : stampText + ' · 全局 ' + total + ' 辆' }}</text>
+        <text class="rank-title">📊 数据面板</text>
+        <text class="rank-sub">{{ tab === 'live' ? (mode === 'line' ? lineStampText + ' · 线路 ' + (lineNo || '—') : stampText + ' · 全局 ' + total + ' 辆') : (tab === 'ops' ? '每日 · 每线 · 每车营运档案' : '按自然月归档 · 静态回看') }}</text>
       </view>
       <view class="rank-head-ops" @click.stop>
-        <!-- 复制榜单：档位（文字 / Excel / 图片）与全站共享，左半按当前档位复制 -->
-        <CopyPill label="导出" :disabled="!hasData" @copy="copyRank" />
+        <!-- 复制榜单：档位（文字 / Excel / 图片）与全站共享，左半按当前档位复制（仅实时榜档） -->
+        <CopyPill label="导出" :disabled="tab !== 'live' || !hasData" @copy="copyRank" />
         <view class="rank-mini fold-btn" :class="{ folded: folded }" :title="folded ? '展开' : '折叠'" @click="toggleFold">▾</view>
         <view class="rank-mini" title="关闭" @click="$emit('close')">✕</view>
       </view>
     </view>
 
     <view v-show="!folded" class="rank-body">
+      <!-- 数据档位：实时车速榜 / 营运明细 / 月度归档。原独立「数据面板」入口已移除，统一收在这里 -->
+      <view class="rank-tabs">
+        <view class="rank-tab" :class="{ on: tab === 'live' }" @click="onTab('live')">🏁 车速榜</view>
+        <view class="rank-tab" :class="{ on: tab === 'ops' }" @click="onTab('ops')">📋 营运明细</view>
+        <view class="rank-tab" :class="{ on: tab === 'archive' }" @click="onTab('archive')">🗂 月度归档</view>
+      </view>
+      <block v-if="tab === 'live'">
       <!-- 榜单维度：单车榜 / 线路榜（整条线路营运车速）-->
       <view class="rank-modes">
         <view class="rank-mode" :class="{ on: mode === 'bus' }" @click="onMode('bus')">单车榜</view>
@@ -107,6 +115,11 @@
           <text v-if="driftCount" class="rank-foot-warn">⚠ {{ driftCount }} 辆疑似 GPS 漂移（&gt;{{ driftSpeed }} km/h），保留仅供参考</text>
         </view>
       </view>
+      </block>
+      <!-- 营运明细：原独立数据面板的全部能力搬到这里（按日/按车、筛选、排序、导出） -->
+      <DataPanel v-if="tab === 'ops'" ref="opsC" />
+      <!-- 月度归档：读静态 JSON 回看历史月份，不依赖数据库保留期 -->
+      <OpsArchive v-if="tab === 'archive'" />
     </view>
   </view>
 </template>
@@ -120,15 +133,18 @@ import { loadLineAsset, assetDir } from '../utils/lineAsset.js'
 import { distance } from '../utils/geo.js'
 import { copyTable } from '../utils/clipboard.js'
 import CopyPill from './CopyPill.vue'
+import DataPanel from './DataPanel.vue'
+import OpsArchive from './OpsArchive.vue'
 
 const RANK_LIMIT_KEY = 'whbis:rank-limit'
 const RANK_FOLD_KEY = 'whbis:rank-folded'
 const RANK_MODE_KEY = 'whbis:rank-mode' // 'bus' 单车榜 / 'line' 线路榜
 const RANK_LINE_KEY = 'whbis:rank-line-no' // 线路榜的线路号输入，二次打开恢复
+const DATA_TAB_KEY = 'whbis:data-panel-tab' // live 车速榜 / ops 营运明细 / archive 月度归档
 
 export default {
   name: 'SpeedRank',
-  components: { CopyPill },
+  components: { CopyPill, DataPanel, OpsArchive },
   props: {
     // 全市快照车辆（已去重）；父组件传入，本组件只读
     buses: { type: Array, default: () => [] },
@@ -142,6 +158,8 @@ export default {
   },
   data() {
     return {
+      // 原「车速榜」改名「数据面板」，三档并列；默认停在车速榜，保留原有使用习惯
+      tab: 'live',
       limits: RANK_LIMITS,
       limit: DEFAULT_RANK_LIMIT,
       mode: 'bus', // 'bus'=单车榜 / 'line'=线路榜（按线路号查在运车辆车速）
@@ -204,6 +222,8 @@ export default {
   created() {
     // 档位与折叠态本机记忆，下次开窗沿用
     try {
+      const t = uni.getStorageSync(DATA_TAB_KEY)
+      if (t === 'live' || t === 'ops' || t === 'archive') this.tab = t
       const n = Number(uni.getStorageSync(RANK_LIMIT_KEY))
       if (RANK_LIMITS.includes(n)) this.limit = n
       this.folded = uni.getStorageSync(RANK_FOLD_KEY) === true
@@ -243,8 +263,17 @@ export default {
       // 折叠后浮窗高度骤变，通知父组件重新量占位并重排全览
       this.$emit('fold', !!v)
     },
+    tab(v) {
+      try { uni.setStorageSync(DATA_TAB_KEY, v) } catch (e) { /* 忽略 */ }
+      // 档内容高度差异大，交给父组件重排占位的图层避让
+      this.$nextTick(() => this.$emit('fold', !!this.folded))
+    },
   },
   methods: {
+    onTab(t) {
+      if (t !== 'live' && t !== 'ops' && t !== 'archive') return
+      this.tab = t
+    },
     toggleFold() {
       this.folded = !this.folded
     },
@@ -413,6 +442,18 @@ export default {
   box-shadow: 0 24rpx 64rpx rgba(0, 0, 0, 0.48);
   /* 不用 overflow:hidden：头部复制胶囊的下拉要能溢出显示；列表自身已裁剪滚动 */
 }
+/* 营运明细 / 月度归档是多列表格，面板加宽；窄屏仍由 max-width 收到视口内 */
+.rank-card.wide {
+  width: 1200rpx;
+  max-width: calc(100vw - 48rpx);
+  max-height: 76vh;
+}
+/* 明细 / 归档档内容比榜单长，整块交给面板滚动；榜单档仍由 .rank-list 自己滚 */
+.rank-card.wide .rank-body {
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+}
 /* 折叠后只剩标题一条，不再留大片空壳 */
 .rank-card.folded {
   max-height: none;
@@ -503,7 +544,32 @@ export default {
   display: flex;
   flex-direction: column;
 }
-/* 档位胶囊 */
+/* 数据面板的三档切换（实时榜 / 营运明细 / 月度归档）：凹槽胶囊，窄屏不压缩文字 */
+.rank-tabs {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 8rpx;
+  padding: 14rpx 20rpx 0;
+}
+.rank-tab {
+  flex: 1 1 0;
+  min-width: 0;
+  text-align: center;
+  padding: 12rpx 8rpx;
+  border-radius: 999rpx;
+  font-size: 21rpx;
+  font-weight: 700;
+  white-space: nowrap;
+  color: rgba(255, 255, 255, 0.6);
+  background: rgba(255, 255, 255, 0.05);
+  border: 2rpx solid transparent;
+  cursor: pointer;
+}
+.rank-tab.on {
+  color: #fff;
+  background: linear-gradient(135deg, var(--ac), var(--ac-2));
+  box-shadow: 0 6rpx 16rpx rgba(var(--ac-rgb), 0.3), inset 0 1rpx 0 rgba(255, 255, 255, 0.22);
+}
 /* 榜单维度切换（单车榜 / 线路榜）：与档位同一视觉语言，紧贴其上 */
 .rank-modes {
   flex: 0 0 auto;

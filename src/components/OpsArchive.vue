@@ -1,0 +1,308 @@
+<template>
+  <!-- 月度归档：读 src/static/vehicle-ops/archive 下的静态 JSON，回看任意自然月的
+       逐车超速 / 最早上线 / 最后下线 / 调配记录，不依赖数据库 31 天保留窗口。 -->
+  <view class="oa-body">
+    <view class="oa-bar">
+      <view class="oa-month-wrap">
+        <text class="oa-label">📅 归档月份</text>
+        <scroll-view class="oa-months" scroll-x>
+          <view class="oa-months-inner">
+            <view
+              v-for="m in months"
+              :key="m.month"
+              class="oa-month"
+              :class="{ on: m.month === month }"
+              :title="`${m.from} ~ ${m.to} · ${m.vehicles} 车 / ${m.records} 条记录`"
+              @click="loadMonth(m.month)"
+            >{{ m.month }}</view>
+          </view>
+        </scroll-view>
+      </view>
+      <CopyPill label="导出" :disabled="!rows.length" @copy="onCopy" />
+    </view>
+
+    <view class="oa-stat" v-if="archive">
+      <text class="oa-stat-item">🚌 <b>{{ archive.summary.vehicles }}</b> 辆</text>
+      <text class="oa-stat-item">📆 <b>{{ archive.summary.days }}</b> 天</text>
+      <text class="oa-stat-item hot">⚡ <b>{{ archive.summary.speedEvents }}</b> 次超速</text>
+      <text class="oa-stat-item">⇄ <b>{{ transferCount }}</b> 次调配</text>
+      <text class="oa-gen">生成于 {{ shortTime(archive.generatedAt) }}</text>
+    </view>
+
+    <!-- 大线路配车多：默认给一组快捷筛选，先收敛到线路 / 异常车，再翻列表 -->
+    <view class="oa-filters" v-if="archive">
+      <input
+        class="oa-search"
+        v-model="keyword"
+        type="text"
+        placeholder="筛选自编号 / 线路号 / 公司"
+        placeholder-class="oa-ph"
+        confirm-type="search"
+      />
+      <view class="oa-chips">
+        <view class="oa-chip" :class="{ on: !lineFilter }" @click="lineFilter = ''">全部线路</view>
+        <view
+          v-for="l in lineOpts"
+          :key="l.no"
+          class="oa-chip"
+          :class="{ on: lineFilter === l.no }"
+          :title="`${l.no} 路 · ${l.count} 辆配车`"
+          @click="lineFilter = l.no"
+        >{{ l.no }} <small>{{ l.count }}</small></view>
+      </view>
+      <view class="oa-quick">
+        <view class="oa-q" :class="{ on: onlySpeed }" @click="onlySpeed = !onlySpeed">⚡ 仅超速车</view>
+        <view class="oa-q" :class="{ on: onlyTransfer }" @click="onlyTransfer = !onlyTransfer">⇄ 仅调配车</view>
+        <view class="oa-q" @click="resetFilters">↺ 重置</view>
+      </view>
+    </view>
+
+    <!-- 表头与数据行逐列对应；窄屏整表横向滚动，避免把 8 列硬塞进手机 -->
+    <scroll-view class="oa-table" scroll-x v-if="rows.length">
+      <view class="oa-head">
+        <text class="oa-cell date">日期</text>
+        <text class="oa-cell line">线路</text>
+        <text class="oa-cell org">自编号</text>
+        <text class="oa-cell speed">超速</text>
+        <text class="oa-cell max">最高车速</text>
+        <text class="oa-cell time">最早上线</text>
+        <text class="oa-cell time">最后下线</text>
+        <text class="oa-cell move">调配记录</text>
+      </view>
+      <view class="oa-row" v-for="r in rows" :key="r.key">
+        <text class="oa-cell date">{{ r.day.date }}</text>
+        <text class="oa-cell line">{{ r.day.lineNo || r.vehicle.lineNo || '—' }}</text>
+        <text class="oa-cell org" :title="`${r.vehicle.company || ''} · ${busModel(r.vehicle.orgId) || '车型未知'}`">{{ fmtNo(r.vehicle.orgId) }}</text>
+        <text class="oa-cell speed" :class="{ hot: r.day.speedCount > 0 }">{{ r.day.speedCount }}</text>
+        <text class="oa-cell max" :style="{ color: speedColor(r.day.maxSpeed) }">{{ r.day.maxSpeed }}</text>
+        <text class="oa-cell time">{{ r.day.onlineAt || '—' }}</text>
+        <text class="oa-cell time">{{ r.day.offlineAt || '—' }}</text>
+        <view class="oa-cell move">
+          <text v-if="!r.day.transfers || !r.day.transfers.length">—</text>
+          <text v-else v-for="(t, i) in r.day.transfers" :key="i" class="oa-transfer" :title="t.at || ''">{{ t.from }} → {{ t.to }}</text>
+        </view>
+      </view>
+      <view class="oa-foot">共 {{ rows.length }} 条 · 超速 {{ totalSpeed }} 次 · 调配 {{ shownTransfers }} 次</view>
+    </scroll-view>
+
+    <view class="oa-empty" v-else-if="!loading">
+      <text class="oa-empty-big">🗂</text>
+      <text class="oa-empty-txt">{{ months.length ? '当前筛选下没有归档记录，换个线路或清掉快捷筛选试试' : '还没有月度归档，月末 Actions 会自动生成；也可在 Settings → Actions 手动触发' }}</text>
+    </view>
+    <view class="oa-empty" v-else>
+      <text class="oa-empty-big">⏳</text>
+      <text class="oa-empty-txt">正在读取归档数据…</text>
+    </view>
+  </view>
+</template>
+
+<script>
+import { assetUrl } from '../utils/asset.js'
+import { copyTable } from '../utils/clipboard.js'
+import { formatBusNo, getBusModel } from '../utils/busNumber.js'
+import CopyPill from './CopyPill.vue'
+
+const INDEX_URL = assetUrl('/static/vehicle-ops/archive/index.json')
+
+export default {
+  name: 'OpsArchive',
+  components: { CopyPill },
+  data() {
+    return {
+      months: [],
+      month: '',
+      archive: null,
+      loading: false,
+      keyword: '',
+      lineFilter: '',
+      onlySpeed: false,
+      onlyTransfer: false,
+    }
+  },
+  computed: {
+    lineOpts() {
+      if (!this.archive) return []
+      const count = {}
+      for (const v of this.archive.vehicles || []) {
+        const no = v.lineNo || (v.lines || [])[0] || '未知'
+        count[no] = (count[no] || 0) + 1
+      }
+      return Object.keys(count)
+        .map((no) => ({ no, count: count[no] }))
+        .sort((a, b) => b.count - a.count || String(a.no).localeCompare(String(b.no)))
+    },
+    rows() {
+      if (!this.archive) return []
+      const kw = String(this.keyword || '').trim().toLowerCase()
+      const out = []
+      for (const v of this.archive.vehicles || []) {
+        const lines = [v.lineNo].concat(v.lines || []).filter(Boolean).join(' ')
+        if (this.lineFilter && lines.indexOf(this.lineFilter) < 0) continue
+        if (kw) {
+          const hay = `${v.orgId} ${formatBusNo(v.orgId)} ${lines} ${v.company || ''}`.toLowerCase()
+          if (hay.indexOf(kw) < 0) continue
+        }
+        if (this.onlySpeed && !v.speedCount) continue
+        if (this.onlyTransfer && !(v.transfers || []).length) continue
+        for (const d of v.days || []) {
+          if (this.onlySpeed && !d.speedCount) continue
+          if (this.onlyTransfer && !(d.transfers || []).length) continue
+          out.push({
+            key: `${v.orgId}|${d.date}`,
+            vehicle: v, day: d,
+          })
+        }
+      }
+      return out
+    },
+    totalSpeed() {
+      return this.rows.reduce((n, r) => n + (Number(r.day.speedCount) || 0), 0)
+    },
+    shownTransfers() {
+      return this.rows.reduce((n, r) => n + ((r.day.transfers || []).length), 0)
+    },
+    transferCount() {
+      return (this.archive?.vehicles || []).reduce((n, v) => n + ((v.transfers || []).length), 0)
+    },
+  },
+  mounted() {
+    this.loadIndex()
+  },
+  methods: {
+    /** H5 / App 统一走 uni.request，静态文件与页面同源，无 API 配额消耗 */
+    getJson(url) {
+      return new Promise((resolve, reject) => {
+        uni.request({
+          url,
+          method: 'GET',
+          dataType: 'json',
+          success: (res) => {
+            if (res && res.statusCode === 200 && res.data) resolve(res.data)
+            else reject(new Error('HTTP ' + (res && res.statusCode)))
+          },
+          fail: reject,
+        })
+      })
+    },
+    async loadIndex() {
+      this.loading = true
+      try {
+        const idx = await this.getJson(INDEX_URL)
+        this.months = Array.isArray(idx.months) ? idx.months : []
+        if (this.months.length) await this.loadMonth(this.months[0].month)
+      } catch (e) {
+        this.months = []
+        this.archive = null
+      } finally {
+        this.loading = false
+      }
+    },
+    async loadMonth(month) {
+      if (!month || month === this.month) return
+      this.loading = true
+      this.month = month
+      try {
+        const data = await this.getJson(assetUrl(`/static/vehicle-ops/archive/${month}.json`))
+        this.archive = data
+      } catch (e) {
+        this.archive = null
+      } finally {
+        this.loading = false
+      }
+    },
+    resetFilters() {
+      this.keyword = ''
+      this.lineFilter = ''
+      this.onlySpeed = false
+      this.onlyTransfer = false
+    },
+    fmtNo(v) { return formatBusNo(v) },
+    busModel(v) { return getBusModel(v) || '' },
+    speedColor(v) {
+      const n = Number(v) || 0
+      return n >= 70 ? '#fb7185' : n >= 60 ? '#fbbf24' : '#67e8f9'
+    },
+    shortTime(v) {
+      const s = String(v || '')
+      return s.length >= 16 ? s.slice(0, 16).replace('T', ' ') : s
+    },
+    onCopy() {
+      const rows = this.rows.map((r) => ({
+        date: r.day.date,
+        line: r.day.lineNo || r.vehicle.lineNo || '',
+        orgId: this.fmtNo(r.vehicle.orgId),
+        company: r.vehicle.company || '',
+        speedCount: r.day.speedCount,
+        maxSpeed: r.day.maxSpeed,
+        onlineAt: r.day.onlineAt || '',
+        offlineAt: r.day.offlineAt || '',
+        transfers: (r.day.transfers || []).map((t) => `${t.from}→${t.to} ${t.at || ''}`).join('; '),
+      }))
+      copyTable({ title: `车辆营运月度归档 ${this.month}`, columns: [
+        { key: 'date', label: '日期' }, { key: 'line', label: '线路号' },
+        { key: 'orgId', label: '自编号' }, { key: 'company', label: '营运公司' },
+        { key: 'speedCount', label: '超速次数' }, { key: 'maxSpeed', label: '最高车速(km/h)' },
+        { key: 'onlineAt', label: '最早上线（最早一次上线时间）' },
+        { key: 'offlineAt', label: '最后下线（最后一次在线时间）' },
+        { key: 'transfers', label: '调配记录' },
+      ], rows })
+    },
+  },
+}
+</script>
+
+<style scoped>
+.oa-body { display: flex; flex-direction: column; gap: 18rpx; min-width: 0; }
+.oa-bar { display: flex; align-items: center; gap: 16rpx; flex-wrap: wrap; }
+.oa-month-wrap { flex: 1 1 320rpx; min-width: 0; display: flex; align-items: center; gap: 14rpx; }
+.oa-label { flex-shrink: 0; font-size: 22rpx; color: rgba(255,255,255,.62); }
+.oa-months { flex: 1; min-width: 0; }
+.oa-months-inner { display: inline-flex; gap: 10rpx; min-width: 100%; }
+.oa-month { flex-shrink: 0; padding: 10rpx 20rpx; border-radius: 999rpx; font-size: 23rpx; font-weight: 700;
+  color: rgba(255,255,255,.7); background: rgba(255,255,255,.06); border: 2rpx solid rgba(255,255,255,.1); cursor: pointer; }
+.oa-month.on { color: #fff; background: linear-gradient(135deg, var(--ac), var(--ac-2)); box-shadow: 0 6rpx 18rpx rgba(99,102,241,.35); }
+.oa-stat { display: flex; align-items: center; gap: 20rpx; flex-wrap: wrap; padding: 14rpx 0;
+  border-top: 1rpx solid rgba(255,255,255,.07); border-bottom: 1rpx solid rgba(255,255,255,.07); }
+.oa-stat-item { font-size: 22rpx; color: rgba(255,255,255,.6); }
+.oa-stat-item b { font-size: 28rpx; color: #fff; font-variant-numeric: tabular-nums; }
+.oa-stat-item.hot b { color: #fbbf24; }
+.oa-gen { margin-left: auto; font-size: 19rpx; color: rgba(255,255,255,.36); }
+.oa-filters { display: flex; flex-direction: column; gap: 12rpx; }
+.oa-search { width: 100%; box-sizing: border-box; padding: 14rpx 22rpx; border-radius: 999rpx; font-size: 24rpx;
+  color: #fff; background: rgba(255,255,255,.06); border: 2rpx solid rgba(255,255,255,.12); outline: none; }
+.oa-search:focus { border-color: var(--ac); box-shadow: 0 0 0 4rpx rgba(99,102,241,.22); }
+.oa-ph { color: rgba(255,255,255,.34); }
+.oa-chips { display: flex; gap: 10rpx; flex-wrap: wrap; }
+.oa-chip { padding: 8rpx 16rpx; border-radius: 999rpx; font-size: 21rpx; color: rgba(255,255,255,.66);
+  background: rgba(255,255,255,.05); border: 2rpx solid rgba(255,255,255,.1); cursor: pointer; }
+.oa-chip small { opacity: .6; font-size: 18rpx; }
+.oa-chip.on { color: #fff; background: rgba(99,102,241,.3); border-color: rgba(129,140,248,.7); }
+.oa-quick { display: flex; gap: 12rpx; flex-wrap: wrap; }
+.oa-q { padding: 10rpx 20rpx; border-radius: 999rpx; font-size: 22rpx; cursor: pointer;
+  color: rgba(255,255,255,.7); background: rgba(255,255,255,.05); border: 2rpx solid rgba(255,255,255,.12); }
+.oa-q.on { color: #fff; background: linear-gradient(135deg, var(--ac), var(--ac-2)); }
+.oa-table { width: 100%; max-height: 46vh; overflow-y: auto; }
+.oa-head, .oa-row { display: inline-flex; align-items: stretch; min-width: 100%; }
+.oa-head { position: sticky; top: 0; z-index: 2; background: rgba(11,16,32,.96); }
+.oa-cell { box-sizing: border-box; padding: 12rpx 10rpx; font-size: 21rpx; color: rgba(255,255,255,.8);
+  border-bottom: 1rpx solid rgba(255,255,255,.06); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.oa-head .oa-cell { font-weight: 800; color: rgba(255,255,255,.5); }
+.oa-cell.date { width: 150rpx; }
+.oa-cell.line { width: 110rpx; }
+.oa-cell.org { width: 170rpx; }
+.oa-cell.speed { width: 90rpx; text-align: right; }
+.oa-cell.speed.hot { color: #fbbf24; font-weight: 800; }
+.oa-cell.max { width: 120rpx; text-align: right; font-weight: 700; }
+.oa-cell.time { width: 190rpx; }
+.oa-cell.move { width: 260rpx; display: flex; flex-direction: column; gap: 4rpx; white-space: normal; }
+.oa-transfer { font-size: 20rpx; color: #a5f3fc; }
+.oa-foot { padding: 14rpx 10rpx; font-size: 20rpx; color: rgba(255,255,255,.4); }
+.oa-empty { display: flex; flex-direction: column; align-items: center; gap: 14rpx; padding: 60rpx 20rpx; }
+.oa-empty-big { font-size: 64rpx; }
+.oa-empty-txt { font-size: 24rpx; color: rgba(255,255,255,.5); text-align: center; line-height: 1.6; }
+@media (max-width: 720px) {
+  .oa-gen { margin-left: 0; width: 100%; }
+  .oa-cell.date { width: 140rpx; }
+  .oa-cell.time { width: 170rpx; }
+}
+</style>

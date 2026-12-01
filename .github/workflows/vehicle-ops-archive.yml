@@ -1,0 +1,68 @@
+name: 车辆营运信息月度归档
+
+# 按日明细在 /api/vehicle-ops 写入后 31 天自动清理；本任务在每个自然月的最后一天
+# （28/29/30/31 都可能）把当月全部车辆的超速次数 / 最早上线 / 最后下线 / 调配记录
+# 拉成静态 JSON 入库，前端「数据面板 → 月度归档」可直接回看，不再依赖数据库保留期。
+#
+# GitHub Actions 的 cron 不支持“每月最后一天”，因此 28-31 日都触发，
+# 由 scripts/archive-vehicle-ops.mjs --check-last-day 按北京时间判定是否真跑。
+
+on:
+  schedule:
+    # UTC 15:50 = 北京时间 23:50（月末清理跨天前完成归档）
+    - cron: '50 15 28-31 * *'
+  workflow_dispatch:
+    inputs:
+      month:
+        description: '归档月份 YYYY-MM（留空 = 北京时间当月）'
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: vehicle-ops-archive
+  cancel-in-progress: false
+
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: 归档当月营运数据
+        env:
+          VEHICLE_OPS_API: ${{ secrets.VEHICLE_OPS_API }}
+          VEHICLE_OPS_TOKEN: ${{ secrets.VEHICLE_OPS_TOKEN }}
+          MONTH: ${{ github.event.inputs.month || '' }}
+          MANUAL: ${{ github.event_name == 'workflow_dispatch' && '1' || '' }}
+        run: |
+          ARGS="--check-last-day"
+          # 手动触发不检查“月末”，便于补历史月份
+          if [ -n "$MANUAL" ]; then ARGS=""; fi
+          if [ -n "$MONTH" ]; then ARGS="$ARGS --month=$MONTH"; fi
+          node scripts/archive-vehicle-ops.mjs $ARGS
+
+      - name: 提交归档文件
+        if: always()
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if [ -z "$(git status --porcelain src/static/vehicle-ops/archive)" ]; then
+            echo '归档目录无变化，跳过提交'
+            exit 0
+          fi
+          git add src/static/vehicle-ops/archive
+          git commit -m "数据: 车辆营运信息月度归档 [skip ci]" || exit 0
+          # 归档写入期间采集任务可能已推新数据：先同步远端再推送
+          git fetch origin main
+          git rebase origin/main || { git rebase --abort; git pull --no-rebase origin main; }
+          git push origin HEAD:main

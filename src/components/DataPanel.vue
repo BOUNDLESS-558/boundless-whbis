@@ -200,6 +200,15 @@
       <view class="dp-filter-reset" :class="{ off: !hasFilter }" @click="resetFilters">↺ 重置</view>
     </view>
 
+    <!-- 快捷筛选：大线路配车多，默认就能先收敛到异常车（超速 / 调配），
+         服务端与静态兜底两条链路都支持，避免把上千辆车一次性铺在面板里 -->
+    <view class="dp-quick">
+      <view class="dp-q" :class="{ on: quick === 'all' }" @click="setQuick('all')">全部</view>
+      <view class="dp-q" :class="{ on: quick === 'speed' }" @click="setQuick('speed')">⚡ 仅超速</view>
+      <view class="dp-q" :class="{ on: quick === 'transfer' }" @click="setQuick('transfer')">⇄ 仅调配</view>
+      <text class="dp-q-hint">配车多的线路建议先按线路筛选，再用快捷档收敛</text>
+    </view>
+
     <!-- 筛选面板：四组可独立折叠，收起时表头显示当前值 -->
     <view class="dp-filter-panel" v-if="filtersOpen">
       <view class="dp-fgroup">
@@ -377,7 +386,9 @@ import { companyOf } from '../utils/companies.js'
 import { PAGE_SIZE_OPTS, getPageSize, setPageSize, pageCount as calcPageCount, pageList as calcPageList, clampPage } from '../utils/pagination.js'
 import CopyPill from './CopyPill.vue'
 
-const PROFILE_URL = 'static/vehicle-ops/profile.json'
+// 必须以 / 开头：assetUrl() 用 BASE_URL 去尾部斜杠后直接拼接，缺前导 / 会拼成
+// /boundless-whbisstatic/...（子路径部署下 404，静态兜底永远失效）
+const PROFILE_URL = '/static/vehicle-ops/profile.json'
 const ALL = '全部'
 
 const CN_ORG = ['', '第一', '第二', '第三', '第四', '第五', '第六', '第七', '第八', '第九']
@@ -444,6 +455,8 @@ export default {
       loading: false,
       keyword: '',
       fy: ALL, fm: ALL, fd: ALL, fc: ALL, fl: ALL,
+      // 快捷档：全量 / 仅超速 / 仅调配（大线路配车多时先收敛）
+      quick: 'all',
       yearOpts: [ALL], monthOpts: [ALL, '01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'],
       dayOpts: [ALL], companyOpts: [ALL], lineOpts: [ALL], allDays: [],
       sortKey: 'maxSpeed', desc: true, columns: COLUMNS,
@@ -499,6 +512,8 @@ export default {
         if (this.fd === ALL && this.fm !== ALL && String(r.date).slice(5, 7) !== this.fm) return false
         if (this.fc !== ALL && r.company !== this.fc) return false
         if (this.fl !== ALL && r.lineNo !== this.fl && !(r.lines || []).includes(this.fl)) return false
+        if (this.quick === 'speed' && !(Number(r.speedCount) > 0)) return false
+        if (this.quick === 'transfer' && !(r.transfers || []).length) return false
         if (!kw) return true
         return String(r.orgId).includes(kw) || String(r.lineNo || '').includes(kw) ||
           (r.lines || []).some((l) => String(l).includes(kw)) || String(r.company || '').toLowerCase().includes(kw)
@@ -615,6 +630,7 @@ export default {
     fd() { if (this._bulk) return; this.page = 1; this.load() },
     fc() { if (this._bulk) return; this.page = 1; this.load() },
     fl() { if (this._bulk) return; this.page = 1; this.load() },
+    quick() { if (this._bulk) return; this.page = 1; this.load() },
     page() { if (this.apiMode) this.load() },
     pageSize() { this.page = 1; if (this.apiMode) this.load() },
   },
@@ -914,9 +930,14 @@ export default {
       const k = this.rowKey(r)
       this.expanded = { ...this.expanded, [k]: !this.expanded[k] }
     },
+    setQuick(q) {
+      if (q !== 'all' && q !== 'speed' && q !== 'transfer') return
+      this.quick = q
+    },
     resetFilters() {
       this._bulk = true
       this.fy = this.fm = this.fd = this.fc = this.fl = ALL
+      this.quick = 'all'
       this.keyword = ''
       this._bulk = false
       this.page = 1
@@ -937,6 +958,8 @@ export default {
       }
       if (this.fc !== ALL) q.company = this.fc
       if (this.fl !== ALL) q.line = this.fl
+      if (this.quick === 'speed') q.speedOnly = '1'
+      if (this.quick === 'transfer') q.transferOnly = '1'
       return q
     },
     // load() 返回这次是否真的拿到了数据（API 或静态兜底任一成功即算成功），供 onSync 判断；
@@ -1258,6 +1281,13 @@ export default {
 .dp-mini { padding: 8rpx 16rpx; border-radius: 12rpx; background: rgba(120,160,220,0.12); color: #e8edf6; font-size: 20rpx; cursor: pointer; white-space: nowrap; }
 
 /* 筛选条 */
+/* 快捷筛选：配车多的线路默认先收敛到异常车，减少首屏行数 */
+.dp-quick { display: flex; align-items: center; gap: 10rpx; flex-wrap: wrap; margin-bottom: 12rpx; }
+.dp-q { flex-shrink: 0; padding: 8rpx 18rpx; border-radius: 999rpx; font-size: 21rpx; font-weight: 600;
+  color: rgba(255,255,255,.64); background: rgba(255,255,255,.05); border: 2rpx solid rgba(255,255,255,.1); cursor: pointer; }
+.dp-q.on { color: #fff; background: linear-gradient(135deg, var(--ac), var(--ac-2)); border-color: transparent;
+  box-shadow: 0 6rpx 16rpx rgba(var(--ac-rgb), .3); }
+.dp-q-hint { font-size: 18rpx; color: rgba(255,255,255,.34); }
 .dp-filter-bar { display: flex; align-items: center; gap: 10rpx; margin-bottom: 10rpx; }
 .dp-filter-toggle { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 10rpx; padding: 12rpx 16rpx; border-radius: 14rpx; background: rgba(120,160,220,0.1); cursor: pointer; }
 .dp-ft-ico { font-size: 22rpx; }

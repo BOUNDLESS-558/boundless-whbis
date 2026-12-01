@@ -1228,6 +1228,7 @@ export default {
   right: 0;
   z-index: 30;
   width: 310rpx;
+  max-width: calc(100vw - 40rpx);
   padding: 10rpx;
   background: rgba(17, 24, 44, 0.96);
   backdrop-filter: blur(18px);
@@ -1275,6 +1276,13 @@ export default {
   width: 100vw;
   height: 100vh;
   z-index: 29;
+}
+/* 窄屏浮窗贴底：下拉向上展开，避免被视口底边 / .fw-body 滚动容器裁掉 */
+@media (max-width: 720px) {
+  .refresh-menu {
+    top: auto;
+    bottom: calc(100% + 14rpx);
+  }
 }
 /* 连通式线路带 */
 .route-strip {

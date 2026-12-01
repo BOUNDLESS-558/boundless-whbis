@@ -91,6 +91,14 @@ const READ = `(() => {
     menuOpen: !!q('.refresh-menu'),
     menuItems: items,
     menuActive: on ? on.innerText.replace(/\\s+/g, ' ').trim() : null,
+    // 真实命中测试：程序化 .click() 会绕过 z-index 遮挡，这里取菜单项中心点
+    // 的 elementFromPoint 判断最上层是否就是菜单项本身（移动端遮罩压菜单的根因探针）。
+    hit: (() => {
+      const it = q('.rm-item'); if (!it) return null;
+      const b = it.getBoundingClientRect();
+      const el = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2);
+      return { cls: el ? String(el.className || el.tagName) : null, ok: !!(el && it.contains(el)) };
+    })(),
     mask: !!q('.rm-mask'),
     stored: (() => {
       const k = ${JSON.stringify(STORE_KEY)};
@@ -178,6 +186,16 @@ ws.onopen = async () => {
     if (r.result && r.result.value) { ready = true; break }
     await sleep(400)
   }
+  // 移动端默认收起右侧实时车辆面板（省地图空间），先点底栏「实时车辆」把刷新胶囊露出来。
+  // 旧探针在移动端直接断言 .refresh-pill 存在，必然失败，无法覆盖真正的点击层级问题。
+  if (MOBILE && !isStops) {
+    await clickSel('.bb-bus')
+    for (let i = 0; i < 30; i++) {
+      const r = await send('Runtime.evaluate', { expression: `!!document.querySelector('.refresh-pill')`, returnByValue: true })
+      if (r.result && r.result.value) break
+      await sleep(300)
+    }
+  }
   await sleep(1200)
   const a = await read(ready ? '① 初始渲染（全站统一默认 15 秒自动）' : '① 初始渲染（首屏未就绪）')
 
@@ -199,13 +217,15 @@ ws.onopen = async () => {
   await sleep(420)
   const b = await read('② 下拉展开')
   check(b.menuItems.length === 4, '下拉四项', b.menuItems.join(' / '))
-  check(!!b.menuOn, '当前项带选中态', String(b.menuOn))
+  check(!!b.menuActive, '当前项带选中态', String(b.menuActive))
   check(b.mask, '遮罩已挂载（点外部可关）')
   check(b.caretOpen, '▾ 已旋转 180°')
+  check(!!(b.hit && b.hit.ok), '菜单项处于命中层顶部（移动端遮罩未压住）', b.hit ? b.hit.cls : 'null')
   const m = b.rects.menu
   if (m) {
     check(m.right <= b.viewport[0] && m.x >= 0, '菜单不溢出视口（右对齐向左展开）', `x=${m.x} right=${m.right} vw=${b.viewport[0]}`)
-    check(m.y >= b.rects.pill.bottom - 2, '菜单展开在胶囊下方', `menu.y=${m.y} pill.bottom=${b.rects.pill.bottom}`)
+    if (MOBILE) check(m.bottom <= b.rects.pill.y + 2, '窄屏菜单向上展开（不被视口底边裁切）', `menu.bottom=${m.bottom} pill.y=${b.rects.pill.y}`)
+    else check(m.y >= b.rects.pill.bottom - 2, '菜单展开在胶囊下方', `menu.y=${m.y} pill.bottom=${b.rects.pill.bottom}`)
   } else {
     check(false, '菜单矩形可测')
   }
@@ -216,7 +236,7 @@ ws.onopen = async () => {
   const c = await read('③ 点遮罩关闭后')
   check(!c.menuOpen && !c.mask, '点遮罩能收起下拉')
 
-  if (MOBILE || QUICK) {
+  if (QUICK) {
     console.log('==== 结论（QUICK：跳过请求观察）====')
     console.log(fails.length ? 'FAIL: ' + fails.join(' , ') : 'ALL PASS')
     ws.close(); child.kill(); process.exit(fails.length ? 1 : 0)
@@ -229,6 +249,13 @@ ws.onopen = async () => {
   await sleep(1200)
   const after = await read('④ 选中 20 秒后')
   await shot(`refresh-${TAG}-20s.jpg`)
+  check(after.pillText === '20秒', '单击选项后文案变为 20秒', String(after.pillText))
+  check(String(after.stored) === '20', '单击选项后写入存储 20', String(after.stored))
+  if (MOBILE) {
+    console.log('==== 结论（移动端：已完成菜单命中 / 选档 / 存储验证，跳过 24s 请求观察）====')
+    console.log(fails.length ? 'FAIL: ' + fails.join(' , ') : 'ALL PASS')
+    ws.close(); child.kill(); process.exit(fails.length ? 1 : 0)
+  }
   const t0 = Date.now()
   hits.length = 0
   await sleep(QUICK ? 1500 : 24000)

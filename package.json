@@ -22,6 +22,7 @@
     "backfill:ops": "node scripts/backfill-vehicle-ops.mjs",
     "daemon:ops": "node scripts/daemon-vehicle-ops.mjs",
     "backfill:ops:dry": "node scripts/backfill-vehicle-ops.mjs --dry",
+    "archive:ops": "node scripts/archive-vehicle-ops.mjs",
     "scan:manifest": "node scripts/build-manifest.mjs",
     "probe:suggest": "node scripts/probe-line-suggest.mjs",
     "dev:custom": "uni -p",
