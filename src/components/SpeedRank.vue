@@ -165,7 +165,7 @@ export default {
     // 自由缩放：传入 resize-key 后，面板挂载时自动创建右下角拖拽手柄，支持改宽/改高并记忆
     resizeKey: { type: String, default: '' },
     // 缩放轴向：both=宽高均可调（默认），x=仅宽，y=仅高
-    resizeAxis: { type: String, default: 'both' },
+    resizeAxis: { type: String, default: 'y' },
   },
   data() {
     return {

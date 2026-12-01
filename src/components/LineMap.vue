@@ -282,6 +282,7 @@
       :busy="cityBusy"
       :pos="rankPos"
       resize-key="rank-card"
+      resize-axis="y"
       @pick="onRankPick"
       @fold="onRankFold"
       @close="closeRank"
@@ -558,7 +559,7 @@
         <view class="sheet-title">
           <text class="sheet-grip">⣿</text>
           <text class="sheet-line" :title="sheetTitle">{{ sheetTitle }}</text>
-          <text class="sheet-dir" :class="isLoop ? 'loop' : 'd' + selectedBus.dir">{{ dirLabel(selectedBus.dir) }}</text>
+          <text class="sheet-dir" :class="sheetIsLoop ? 'loop' : 'd' + selectedBus.dir">{{ dirLabel(selectedBus.dir, sheetIsLoop) }}</text>
           <view class="org-tag" :class="{ foreign: selectedBusOrg && selectedBusOrg.foreign }" v-if="selectedBusOrg" :title="selectedBusOrg.label">
             <image v-if="selectedBusOrg.foreign" class="org-logo" :src="companyLogo" mode="aspectFit" />
             <text v-else class="org-no">{{ selectedBusOrg.no }}</text>
@@ -1421,10 +1422,22 @@ export default {
       if (failed) return '贴路服务暂不可用，当前为站间直连；可点"刷新"重试'
       return ''
     },
-    // 详情窗标题：全市态显示这辆车自己的线路，线路态显示当前线路
+    // 详情窗标题：优先显示这辆车自己的线路号；只有「车辆确实属于当前线路」时才用
+    // this.lineName（展示名更完整）。不能无条件用 lineName——线路态下车速榜/线路榜允许
+    // 查询并直接点开「当前线路之外」的车（见上方修复说明），那时 lineName 是别的线路。
     sheetTitle() {
-      if (this.cityOn) return (this.selectedBus && this.selectedBus.no) || ''
+      const busNo = (this.selectedBus && this.selectedBus.no) || ''
+      if (this.cityOn) return busNo
+      if (busNo && String(busNo) !== String(this.lineNo || '')) return busNo
       return this.lineName
+    },
+    // 详情窗标题的环线判定：同一个 bug 根因——sheetDirCls 已经用 isLoopLine(b.no) 兜底
+    // 过「车辆不属于当前线路」的情况，标题栏的 sheet-dir class 之前直接写裸 isLoop，
+    // 没有这层防护，同样会在「线路态下查看别的线路的车」时判错。跟 sheetDirCls 保持同一逻辑。
+    sheetIsLoop() {
+      const b = this.selectedBus
+      if (!b) return this.isLoop
+      return this.isLoop || isLoopLine(b.no)
     },
     // 详情窗「当前走向」：这辆车所属方向的起点站 → 终点站。
     // 优先取已加载的该方向站点明细（API/静态资产，最准）；没加载过（如全市态
@@ -2003,8 +2016,9 @@ export default {
       return this.isLoop ? LOOP_STYLE : DIR_STYLE[dir]
     },
     // 方向文案：环形线统一称「环形」，普通线路「上行 / 下行」
-    dirLabel(dir) {
-      return this.isLoop ? '环形' : (dir === 0 ? '上行' : '下行')
+    dirLabel(dir, loop) {
+      const isLoop = loop !== undefined ? loop : this.isLoop
+      return isLoop ? '环形' : (dir === 0 ? '上行' : '下行')
     },
     // 切换视角方向：0 上行 / 1 下行 / 2 全部（站点与轨迹已双方向缓存，切换仅重绘）
     // 自绘模式：走向/站点/车辆都是 SVG + HTML 图层，改 dirFilter 重算 svg* 即可，
