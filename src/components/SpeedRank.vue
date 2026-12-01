@@ -1,8 +1,8 @@
 <template>
-  <!-- 数据中心浮窗（原车速榜 / 数据面板）：地图右上角。不带遮罩，开窗时地图仍可拖拽缩放；
+  <!-- 数据面板浮窗（原车速榜）：地图右上角。不带遮罩，开窗时地图仍可拖拽缩放；
        拖动过位置后由 pos 决定 left/top（父组件持久化），未拖动时走 CSS 默认定位。
-       三个数据档：车速榜（含并入的营运明细表格）/ 月度归档 / 自编号查车（宿主页插槽提供） -->
-  <view class="rank-card wide" :class="{ folded: folded, stacked: stacked }" :style="cardStyle">
+       两个数据档：车速榜（含并入的营运明细表格）/ 月度归档（静态历史） -->
+  <view class="rank-card wide" :class="{ folded: folded, stacked: stacked }" :style="cardStyle" :resize-axis="resizeAxis" :resize-key="resizeKey">
     <!-- 标题整行可点折叠，折叠态本机记忆；grip 单独拖动、关闭按钮单独 stop 避免误触 -->
     <view class="rank-head" :title="folded ? '展开数据中心' : '折叠数据中心'" @click="toggleFold">
       <text class="rk-grip" title="按住拖动窗口" @click.stop>⣿</text>
@@ -133,6 +133,7 @@
 <script>
 import { RANK_LIMITS, DEFAULT_RANK_LIMIT, DRIFT_SPEED, rankBySpeed, rankByLine } from '../utils/speedRank.js'
 import { bindFloatDrag } from '../utils/panelPos.js'
+import { createResizable } from '../utils/panelResize.js'
 import { SPEED_BANDS, fetchLineVehicles } from '../utils/cityBus.js'
 import { formatBusNo, getBusModel, onBusNumberReady } from '../utils/busNumber.js'
 import { loadLineAsset, assetDir } from '../utils/lineAsset.js'
@@ -161,6 +162,10 @@ export default {
     stacked: { type: Boolean, default: false },
     // 拖动后的位置 {x,y}（父组件持久化）；未拖动时为 null，走 CSS 默认定位
     pos: { type: Object, default: null },
+    // 自由缩放：传入 resize-key 后，面板挂载时自动创建右下角拖拽手柄，支持改宽/改高并记忆
+    resizeKey: { type: String, default: '' },
+    // 缩放轴向：both=宽高均可调（默认），x=仅宽，y=仅高
+    resizeAxis: { type: String, default: 'both' },
   },
   data() {
     return {
@@ -264,10 +269,15 @@ export default {
           this.$emit('move', pos, phase)
         })
       }
+      // 自由缩放：挂右下角手柄，支持改宽/改高并记忆
+      if (this.resizeKey && root) {
+        this._setupResize()
+      }
     })
   },
   beforeUnmount() {
     if (this._unbindDrag) { this._unbindDrag(); this._unbindDrag = null }
+    if (this._resizer) { this._resizer.destroy(); this._resizer = null }
   },
   watch: {
     // 榜单行变化时异步预取涉及线路的站点明细（复制到来的瞬间必须同步，不能等请求）

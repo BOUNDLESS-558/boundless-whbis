@@ -281,6 +281,7 @@
       :meta="cityMeta"
       :busy="cityBusy"
       :pos="rankPos"
+      resize-key="rank-card"
       @pick="onRankPick"
       @fold="onRankFold"
       @close="closeRank"
@@ -1420,9 +1421,13 @@ export default {
       if (failed) return '贴路服务暂不可用，当前为站间直连；可点"刷新"重试'
       return ''
     },
-    // 详情窗标题：全市态显示这辆车自己的线路，线路态显示当前线路
+    // 详情窗标题：优先显示这辆车自己的线路号；只有「车辆确实属于当前线路」时才用
+    // this.lineName（展示名更完整）。不能无条件用 lineName——线路态下车速榜/线路榜允许
+    // 查询并直接点开「当前线路之外」的车（见上方修复说明），那时 lineName 是别的线路。
     sheetTitle() {
-      if (this.cityOn) return (this.selectedBus && this.selectedBus.no) || ''
+      const busNo = (this.selectedBus && this.selectedBus.no) || ''
+      if (this.cityOn) return busNo
+      if (busNo && String(busNo) !== String(this.lineNo || '')) return busNo
       return this.lineName
     },
     // 详情窗「当前走向」：这辆车所属方向的起点站 → 终点站。
