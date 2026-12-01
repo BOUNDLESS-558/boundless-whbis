@@ -49,6 +49,11 @@
           confirm-type="search"
           @input="onInput"
           @confirm="doSearch"
+          inputmode="text"
+          autocomplete="off"
+          autocorrect="off"
+          autocapitalize="off"
+          spellcheck="false"
         />
         <text class="search-clear" v-if="lineNo" @click.stop="lineNo = ''; onInput()" title="清空">✕</text>
         <view class="search-btn" @click="doSearch">🔍 查询</view>
@@ -104,7 +109,7 @@
 <script>
 import { buildLineCode } from '../config.js'
 import { assetUrl } from '../utils/asset.js'
-import { suggestLines, countMatches, normNo, lineStatus, lineCount as getLineCount, findLine } from '../utils/lineIndex.js'
+import { suggestLines, countMatches, normNo, lineStatus, lineCount as getLineCount, findLine, isValidLineNo } from '../utils/lineIndex.js'
 import { companyOf } from '../utils/companies.js'
 import FavStar from './FavStar.vue'
 import { attachDropdown } from '../utils/dropdown.js'
@@ -195,7 +200,9 @@ export default {
   watch: {
     // 宿主换线（选线 / 联想点选 / URL 进页）时同步进搜索框；用户手输不回抛，避免来回抖动
     lineNoProp(v) {
-      this.lineNo = v || ''
+      const raw = v || ''
+      // 仅保留合法线路号字符，拦截 emoji 与特殊输入
+      this.lineNo = raw.replace(/[^0-9a-zA-Z电BRTKDCPhanqi\-]/g, '')
       this.closeSuggest()
     },
     // 联想下拉开合上抛给宿主：展开时宿主收起实时线路/车辆面板，收起后恢复，避免遮挡列表
@@ -255,6 +262,12 @@ export default {
       const no = (this.lineNo || '').trim()
       if (!no) {
         uni.showToast({ title: this.cityMode ? '请输入线路号或车辆自编号' : '请输入线路号', icon: 'none' })
+        return
+      }
+      // 仅允许线路号 / 自编号：数字、字母、电/BRT/K/D/C/P/汉奇中文前缀、短横线。
+      // 拦截 emoji、特殊字符、纯空格等无效输入，避免向后端发出无意义查询。
+      if (!isValidLineNo(no)) {
+        uni.showToast({ title: '请输入有效的线路号或车辆自编号', icon: 'none' })
         return
       }
       // 已停运线路不再发起实时查询：后端既不会有在运车辆，走向也只是历史档案。

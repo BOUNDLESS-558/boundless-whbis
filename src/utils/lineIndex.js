@@ -34,6 +34,15 @@ export function normNo(s) {
 }
 
 /**
+ * 线路号合法性校验：仅允许数字、字母、电/BRT/K/D/C/P/汉奇中文前缀、短横线。
+ * 用于拦截 emoji、特殊字符等无效输入，避免向后端发出无意义查询。
+ */
+const _ALLOWED_RE = /^[0-9a-zA-Z电BRTKDCPhanqi\-]+$/
+export function isValidLineNo(no) {
+  return _ALLOWED_RE.test(String(no == null ? '' : no))
+}
+
+/**
  * 环线别名：官方把 408 拆成「408内环 / 408外环」两个独立 lineCode，但乘客习惯搜「408路」。
  * 给这类线路补一个 `408路内环` 形态的 alt，让 408 / 408内 / 408路 / 408路内环 都能命中，
  * 而 no 仍保持官方编码（查询要用 420100-408内环-0，不能改成 408）。
