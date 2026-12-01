@@ -1,14 +1,14 @@
 <template>
-  <!-- 数据面板浮窗（原车速榜）：地图右上角。不带遮罩，开窗时地图仍可拖拽缩放；
+  <!-- 数据中心浮窗（原车速榜 / 数据面板）：地图右上角。不带遮罩，开窗时地图仍可拖拽缩放；
        拖动过位置后由 pos 决定 left/top（父组件持久化），未拖动时走 CSS 默认定位。
-       两个数据档：车速榜（含并入的营运明细表格）/ 月度归档（静态历史） -->
+       三个数据档：车速榜（含并入的营运明细表格）/ 月度归档 / 自编号查车（宿主页插槽提供） -->
   <view class="rank-card wide" :class="{ folded: folded, stacked: stacked }" :style="cardStyle">
     <!-- 标题整行可点折叠，折叠态本机记忆；grip 单独拖动、关闭按钮单独 stop 避免误触 -->
-    <view class="rank-head" :title="folded ? '展开数据面板' : '折叠数据面板'" @click="toggleFold">
+    <view class="rank-head" :title="folded ? '展开数据中心' : '折叠数据中心'" @click="toggleFold">
       <text class="rk-grip" title="按住拖动窗口" @click.stop>⣿</text>
       <view class="rank-title-wrap">
-        <text class="rank-title">📊 数据面板</text>
-        <text class="rank-sub">{{ tab === 'live' ? (mode === 'line' ? lineStampText + ' · 线路 ' + (lineNo || '—') : stampText + ' · 全局 ' + total + ' 辆') : '按自然月归档 · 静态回看' }}</text>
+        <text class="rank-title">📊 数据中心</text>
+        <text class="rank-sub">{{ subText }}</text>
       </view>
       <view class="rank-head-ops" @click.stop>
         <!-- 复制榜单：档位（文字 / Excel / 图片）与全站共享，左半按当前档位复制（仅实时榜档） -->
@@ -19,10 +19,11 @@
     </view>
 
     <view v-show="!folded" class="rank-body">
-      <!-- 数据档位：车速榜（内含营运明细表格）/ 月度归档。原独立「数据面板」入口已移除 -->
+      <!-- 数据档位：车速榜（内含营运明细表格）/ 月度归档 / 自编号查车（由宿主页具名插槽提供） -->
       <view class="rank-tabs">
         <view class="rank-tab" :class="{ on: tab === 'live' }" @click="onTab('live')">🏁 车速榜</view>
         <view class="rank-tab" :class="{ on: tab === 'archive' }" @click="onTab('archive')">🗂 月度归档</view>
+        <view class="rank-tab" :class="{ on: tab === 'org' }" @click="onTab('org')">🔍 查车</view>
       </view>
       <block v-if="tab === 'live'">
       <!-- 榜单维度：单车榜 / 线路榜（整条线路营运车速）-->
@@ -120,6 +121,11 @@
       </block>
       <!-- 月度归档：读静态 JSON 回看历史月份，不依赖数据库保留期 -->
       <OpsArchive v-if="tab === 'archive'" />
+      <!-- 自编号查车：功能已并入数据中心。UI 由宿主页经具名插槽提供，其状态与
+           全市快照匹配逻辑仍留在 LineMap（依赖 cityBuses），避免整块逻辑搬迁 -->
+      <view v-if="tab === 'org'" class="rank-org">
+        <slot name="org" />
+      </view>
     </view>
   </view>
 </template>
@@ -140,7 +146,7 @@ const RANK_LIMIT_KEY = 'whbis:rank-limit'
 const RANK_FOLD_KEY = 'whbis:rank-folded'
 const RANK_MODE_KEY = 'whbis:rank-mode' // 'bus' 单车榜 / 'line' 线路榜
 const RANK_LINE_KEY = 'whbis:rank-line-no' // 线路榜的线路号输入，二次打开恢复
-const DATA_TAB_KEY = 'whbis:data-panel-tab' // live 车速榜（内含营运明细）/ archive 月度归档；旧 ops 值回落 live
+const DATA_TAB_KEY = 'whbis:data-panel-tab' // live 车速榜（内含营运明细）/ archive 月度归档 / org 自编号查车；旧 ops 值回落 live
 
 export default {
   name: 'SpeedRank',
@@ -196,6 +202,14 @@ export default {
         ? rankByLine(this.lineSourceBuses, this.lineNo, this.limit)
         : rankBySpeed(this.buses, this.limit)
     },
+    // 标题副行按当前档位给出上下文：三档各自说清数据来源 / 作用域
+    subText() {
+      if (this.tab === 'archive') return '按自然月归档 · 静态回看'
+      if (this.tab === 'org') return '按自编号尾号查车 · 基于当前全市快照'
+      return this.mode === 'line'
+        ? this.lineStampText + ' · 线路 ' + (this.lineNo || '—')
+        : this.stampText + ' · 全局 ' + this.total + ' 辆'
+    },
     rows() { return this.result.rows },
     total() { return this.result.total },
     lineTotal() { return this.result.lineTotal || 0 },
@@ -226,6 +240,7 @@ export default {
       // 旧版三档里存过 ops：现在营运明细已并入 live，回落即可
       if (t === 'live' || t === 'ops') this.tab = 'live'
       else if (t === 'archive') this.tab = 'archive'
+      else if (t === 'org') this.tab = 'org'
       const n = Number(uni.getStorageSync(RANK_LIMIT_KEY))
       if (RANK_LIMITS.includes(n)) this.limit = n
       this.folded = uni.getStorageSync(RANK_FOLD_KEY) === true
@@ -273,7 +288,7 @@ export default {
   },
   methods: {
     onTab(t) {
-      if (t !== 'live' && t !== 'archive') return
+      if (t !== 'live' && t !== 'archive' && t !== 'org') return
       this.tab = t
     },
     toggleFold() {
@@ -471,6 +486,14 @@ export default {
   font-size: 21rpx;
   font-weight: 700;
   color: rgba(255, 255, 255, 0.66);
+}
+/* 查车档：结果列表需要内部滚动，给插槽容器一个可视高度（榜单档无此限制） */
+.rank-org {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 56vh;
+  display: flex;
+  flex-direction: column;
 }
 /* 折叠后只剩标题一条，不再留大片空壳 */
 .rank-card.folded {

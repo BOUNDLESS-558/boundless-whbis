@@ -479,7 +479,7 @@ import { closeAllDropdowns } from '../../utils/dropdown.js'
 // 上次查过的线路：下次进来直接落在地图上，省掉「每次都要搜一遍」
 const HOME_LINE_KEY = 'whbis:home-line'
 // 视图档位：地图是默认底座，city 是同一张地图的另一种内容，db / fav 是浮在上面的窗。
-// 原 data 档已移除：数据能力统一收进 LineMap 的「数据面板」（底栏入口），不再单列顶部档。
+// 原 data 档已移除：数据能力统一收进 LineMap 的「数据中心」（底栏入口），不再单列顶部档。
 const VIEW_KEYS = ['map', 'city', 'db', 'fav']
 // 「账号与设置」各分区的展开态：本机记忆，避免每次开窗都要重新点开
 const ACCT_SECTIONS_KEY = 'whbis:acct-sections'
@@ -567,7 +567,7 @@ export default {
       startStop: '',
       endStop: '',
       // 分段四档：label 是落地页/浮窗顶栏的全名；short 只给 plain 形态（并入地图左上
-      // 控制卡）用。数据面板已从顶栏移除，改为地图底栏入口（与实时车辆/查车并列）。
+      // 控制卡）用。数据中心已从顶栏移除，改为地图底栏入口（与实时车辆并列）。
       views: [
         { key: 'map', label: '实时地图', short: '地图' },
         { key: 'city', label: '全市公交', short: '全市' },

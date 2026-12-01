@@ -273,20 +273,69 @@
       <text class="cl-tip">点车点看详情 · 点数字团放大</text>
     </view>
 
-    <!-- 数据面板（原车速榜）：地图右上角浮窗，全市态 / 线路态都可开。
-         内含三档：实时车速榜（当前快照本地排序）/ 营运明细 / 月度归档；点榜单行定位车辆 -->
+    <!-- 数据中心（原数据面板 / 车速榜）：地图右上角浮窗，全市态 / 线路态都可开。
+         四档：实时车速榜 / 营运明细 / 月度归档 / 自编号查车（由下方具名插槽提供） -->
     <SpeedRank
       v-if="rankOpen"
       :buses="cityBuses"
       :meta="cityMeta"
       :busy="cityBusy"
-      :stacked="orgSearchOpen && !rankPos"
       :pos="rankPos"
       @pick="onRankPick"
       @fold="onRankFold"
       @close="closeRank"
       @move="onRankMove"
-    />
+    >
+      <!-- 自编号查车：已并入「数据中心」成为第 4 档。状态与匹配逻辑仍在本组件，
+           只把 UI 交给插槽，因此不再有独立浮窗 / 拖动 / 底栏开合按钮 -->
+      <template #org>
+        <view class="os-body org-embedded">
+          <view class="os-input-row">
+            <input
+              class="os-input"
+              v-model="orgSearchInput"
+              type="text"
+              placeholder="尾号查询：2426 / 426 / 325F311"
+              confirm-type="search"
+              @input="onOrgInput"
+              @confirm="doOrgSearch"
+            />
+            <view class="os-go" @click="doOrgSearch">🔍 查车</view>
+          </view>
+          <view class="os-tip">按自编号末尾数字跨所有公司匹配，输入时实时呈现；基于当前快照（{{ cityBuses.length }} 辆），不另发请求</view>
+
+          <block v-if="orgResults.length">
+            <view class="os-count" @click.stop>
+              <view class="os-count-info">
+                <text>找到 <text class="os-count-n">{{ orgResults.length }}</text> 辆</text>
+                <text class="os-count-key">尾号 {{ orgQueryDigits }}</text>
+              </view>
+              <!-- 复制结果：档位（文字 / Excel / 图片）与全站共享，放在计数行右侧避免头部挤压 -->
+              <CopyPill label="导出" :disabled="!orgResults.length" @copy="copyOrgResults" />
+            </view>
+            <scroll-view class="os-list" scroll-y>
+              <view class="os-row" v-for="b in orgResults" :key="b.busId" @click="onOrgHitPick(b)">
+                <view class="osr-top">
+                  <text class="osr-no">{{ b.no }} 路</text>
+                  <text class="osr-dir" :class="'d' + b.dir">{{ b.dir === 0 ? '上行' : '下行' }}</text>
+                  <text class="osr-org" :title="`${fmtNo(b.orgId)} · ${busModel(b.orgId) || '车型未知'}`">{{ fmtNo(b.orgId) }}</text>
+                  <text class="osr-locate">定位 ›</text>
+                </view>
+                <view class="osr-sub">
+                  <text class="osr-route">{{ b.routeText }}</text>
+                  <text class="osr-speed">{{ b.speed != null ? b.speed + ' km/h' : '—' }}</text>
+                </view>
+                <view class="osr-foot">
+                  <text class="osr-company" v-if="b.company">{{ b.company }}</text>
+                  <text class="osr-stop" :title="b.stopName ? '所处站点：' + b.stopName : '站点信息加载中'">📍{{ b.stopName || '站点…' }}</text>
+                </view>
+              </view>
+            </scroll-view>
+          </block>
+          <view class="os-miss" v-else-if="orgSearchMsg">{{ orgSearchMsg }}</view>
+        </view>
+      </template>
+    </SpeedRank>
 
     <!-- 底部快捷操作栏：常驻贴底，分两组。
          组一「地图工具」：重扫 + 缩放 + 全览/站名/底图 + 方向（线路态）或全市功能（全市态）；
@@ -341,16 +390,12 @@
             <text class="bb-label">全部</text>
           </view>
         </template>
-        <!-- 仅全市模式：数据面板 + 查车 + 编号标签 + 线网模式 -->
+        <!-- 仅全市模式：数据中心（含自编号查车档）+ 编号标签 + 线网模式 -->
         <template v-else>
           <view class="bb-sep"></view>
-          <view class="bb-item" :class="{ on: rankOpen }" @click="toggleRank" title="数据面板：车速榜 / 营运明细 / 月度归档">
+          <view class="bb-item" :class="{ on: rankOpen }" @click="toggleRank" title="数据中心：车速榜 / 营运明细 / 月度归档 / 自编号查车">
             <text class="bb-ico">📊</text>
-            <text class="bb-label">数据面板</text>
-          </view>
-          <view class="bb-item" :class="{ on: orgSearchOpen }" @click="toggleOrgSearch" title="按自编号查车">
-            <text class="bb-ico">🔍</text>
-            <text class="bb-label">查车</text>
+            <text class="bb-label">数据中心</text>
           </view>
           <view class="bb-item" :class="{ on: cityTagMode > 0 }" :title="'编号标签：' + cityTagModeLabel + '（点击切换）'" @click="toggleCityTags">
             <text class="bb-ico">🏷</text>
@@ -374,67 +419,11 @@
           <text class="bb-ico">🚌</text>
           <text class="bb-label">实时车辆</text>
         </view>
-        <!-- 数据面板：原顶部「data」视图档已合并到这里，线路态 / 全市态同一入口 -->
-        <view class="bb-item" :class="{ on: rankOpen }" @click="toggleRank" title="数据面板：车速榜 / 营运明细 / 月度归档">
+        <!-- 数据中心：原顶部「data」视图档已合并到这里，线路态 / 全市态同一入口 -->
+        <view class="bb-item" :class="{ on: rankOpen }" @click="toggleRank" title="数据中心：车速榜 / 营运明细 / 月度归档 / 自编号查车">
           <text class="bb-ico">📊</text>
-          <text class="bb-label">数据面板</text>
+          <text class="bb-label">数据中心</text>
         </view>
-      </view>
-    </view>
-
-    <!-- 自编号查车：按输入末尾数字跨公司模糊匹配全市快照，随输入实时呈现。
-         完整编号（321B2426）取尾号 2426，前 3/4 位公司代码不参与匹配；
-         可与车速榜同时打开（此时下移到车速榜下方），纯本地过滤不发请求，点结果选中车辆并在地图定位 -->
-    <view class="org-search" :class="{ 'with-rank': rankOpen && !orgPos && !rankPos }" :style="orgStyle" v-if="cityOn && orgSearchOpen">
-      <view class="os-head">
-        <text class="os-grip" title="按住拖动窗口" @click.stop>⣿</text>
-        <text class="os-title">🔍 自编号查车</text>
-        <view class="os-close" @click="closeOrgSearch" title="关闭">✕</view>
-      </view>
-      <view class="os-body">
-        <view class="os-input-row">
-          <input
-            class="os-input"
-            v-model="orgSearchInput"
-            type="text"
-            placeholder="尾号查询：2426 / 426 / 325F311"
-            confirm-type="search"
-            @input="onOrgInput"
-            @confirm="doOrgSearch"
-          />
-          <view class="os-go" @click="doOrgSearch">🔍 查车</view>
-        </view>
-        <view class="os-tip">按自编号末尾数字跨所有公司匹配，输入时实时呈现；基于当前快照（{{ cityBuses.length }} 辆），不另发请求</view>
-
-        <block v-if="orgResults.length">
-          <view class="os-count" @click.stop>
-            <view class="os-count-info">
-              <text>找到 <text class="os-count-n">{{ orgResults.length }}</text> 辆</text>
-              <text class="os-count-key">尾号 {{ orgQueryDigits }}</text>
-            </view>
-            <!-- 复制结果：档位（文字 / Excel / 图片）与全站共享，放在计数行右侧避免头部挤压 -->
-            <CopyPill label="导出" :disabled="!orgResults.length" @copy="copyOrgResults" />
-          </view>
-          <scroll-view class="os-list" scroll-y>
-            <view class="os-row" v-for="b in orgResults" :key="b.busId" @click="onOrgHitPick(b)">
-              <view class="osr-top">
-                <text class="osr-no">{{ b.no }} 路</text>
-                <text class="osr-dir" :class="'d' + b.dir">{{ b.dir === 0 ? '上行' : '下行' }}</text>
-                <text class="osr-org" :title="`${fmtNo(b.orgId)} · ${busModel(b.orgId) || '车型未知'}`">{{ fmtNo(b.orgId) }}</text>
-                <text class="osr-locate">定位 ›</text>
-              </view>
-              <view class="osr-sub">
-                <text class="osr-route">{{ b.routeText }}</text>
-                <text class="osr-speed">{{ b.speed != null ? b.speed + ' km/h' : '—' }}</text>
-              </view>
-              <view class="osr-foot">
-                <text class="osr-company" v-if="b.company">{{ b.company }}</text>
-                <text class="osr-stop" :title="b.stopName ? '所处站点：' + b.stopName : '站点信息加载中'">📍{{ b.stopName || '站点…' }}</text>
-              </view>
-            </view>
-          </scroll-view>
-        </block>
-        <view class="os-miss" v-else-if="orgSearchMsg">{{ orgSearchMsg }}</view>
       </view>
     </view>
 
@@ -778,7 +767,7 @@ import { distance } from '../utils/geo.js'
 import { annotateArrival } from '../utils/busArrival.js'
 import { allLines, findLine, isLoopLine } from '../utils/lineIndex.js'
 import { createResizable } from '../utils/panelResize.js'
-import { readPanelPos, writePanelPos, clampPanelPos, bindFloatDrag } from '../utils/panelPos.js'
+import { readPanelPos, writePanelPos, clampPanelPos } from '../utils/panelPos.js'
 import {
   citySweepCost, sweepCity, loadSnapshot, loadLastSnapshot, snapshotAge,
   findBusByOrgId, searchBusesByOrgSuffix, refreshOrgIds, clusterPoints, SPEED_BANDS, speedBandOf, CITY_FRESH_MS,
@@ -830,14 +819,13 @@ const CITY_FOLLOW_OPTS = [0, 5, 15, 30]
 // 进行中的全市扫描（模块级单例，跨组件实例存活）
 let _cityJob = null
 const CITY_FOLLOW_KEY = 'whbis:city-follow-sec'
-// 车速榜 / 自编号查车开启态：本机记忆。两窗常驻——默认打开，只有点浮窗右上角 ✕ 才清除；
-// 切视图 / LineMap 被卸载重建都不该让它们自动消失（全市态专属，回到全市态自动复现）
+// 数据中心开启态：本机记忆。常驻——默认打开，只有点浮窗右上角 ✕ 才清除；
+// 切视图 / LineMap 被卸载重建都不该让它自动消失（全市态专属，回到全市态自动复现）
 const RANK_OPEN_KEY = 'whbis:rank-open'
-const ORG_OPEN_KEY = 'whbis:org-search-open'
+// 自编号查车（数据中心第 4 档）的输入值：本机记忆，与面板开合无关
 const ORG_INPUT_KEY = 'whbis:org-search-input'
-// 两窗拖动后的位置：复用 panelPos.js 的读写/夹取，键名与浮窗 class 对齐
+// 数据中心拖动后的位置：复用 panelPos.js 的读写/夹取，键名与浮窗 class 对齐
 const RANK_POS_KEY = 'rank-card'
-const ORG_POS_KEY = 'org-search'
 // 聚合网格边长（px）：原生 marker 是 DOM 节点，成本高→网格稀一点；自绘走 SVG，可以密一点
 const CITY_CELL_NATIVE = 52
 const CITY_CELL_SVG = 34
@@ -1209,14 +1197,9 @@ export default {
       })(),
       // 榜单是否折叠（由 SpeedRank 抛回）：折叠后只剩标题一条，不该继续占用右侧绘制区
       rankFolded: false,
-      // 自编号查车浮窗：常驻，默认打开，只有显式存过 0 才隐藏
-      orgSearchOpen: (() => {
-        try { return uni.getStorageSync(ORG_OPEN_KEY) !== 0 } catch (e) { return true }
-      })(),
-      // 两窗拖动后的位置（{x,y} 视口绝对坐标，null=用 CSS 默认定位）
+      // 数据中心拖动后的位置（{x,y} 视口绝对坐标，null=用 CSS 默认定位）
       rankPos: clampPanelPos(readPanelPos(RANK_POS_KEY), 720, 460),
-      orgPos: clampPanelPos(readPanelPos(ORG_POS_KEY), 720, 320),
-      _unbindOrgDrag: null,
+      // 自编号查车（数据中心第 4 档）：输入 / 结果 / 提示均为本组件状态
       orgSearchInput: (() => {
         try { return String(uni.getStorageSync(ORG_INPUT_KEY) || '') } catch (e) { return '' }
       })(),
@@ -1742,11 +1725,6 @@ export default {
       if (!c || !stage) return null
       return { '--whbis-float-top': Math.max(12, Math.round(c.bottom - stage.top + 12)) + 'px' }
     },
-    // 自编号查车浮窗拖动后的位置；未拖动走 CSS 默认定位（与车速榜上下错开）
-    orgStyle() {
-      if (!this.orgPos) return null
-      return { left: this.orgPos.x + 'px', top: this.orgPos.y + 'px', right: 'auto' }
-    },
   },
   watch: {
     // 详情窗出现后给标题栏挂上原生鼠标拖动（uni-app 对 view 的 mouse 事件绑定不可靠）
@@ -1780,8 +1758,6 @@ export default {
     // 重建后必须重新挂缩放手柄并把记忆的尺寸（宽 + 高）还原，否则宽度记不住
     cityOn(v) {
       this.$nextTick(() => this.setupPanelResize())
-      // 常驻面板随全市态 v-if 重建：重新绑拖动 grip（车速榜在子组件内自绑）
-      if (v) this.$nextTick(() => this.bindOrgDrag())
     },
     // 宿主页顶部「上行/下行」切换 → 地图视角单向跟随（地图内仍可用「全部 / ⇄」自由查看）
     initDirection(v) {
@@ -1792,13 +1768,9 @@ export default {
     // 子组件 watch 先于父组件刷新自身 lineName 那批回调，单独触发会读到滞后的 prop，曾把线路名停在上一条）
     lineCodeProp() { this.applyHostLine() },
     lineNameProp() { this.applyHostLine() },
-    // 榜单浮窗出现/收起会改变右侧可绘制区，重新量一次占位
+    // 数据中心浮窗出现/收起会改变右侧可绘制区，重新量一次占位
     rankOpen() {
       if (!this.rankOpen) this.rankFolded = false
-      this.$nextTick(() => this.measureUi())
-    },
-    // 自编号查车浮窗出现/收起同样改变右侧可绘制区，重新量占位
-    orgSearchOpen() {
       this.$nextTick(() => this.measureUi())
     },
     // 全市公交视图：宿主顶部分段是唯一入口，本组件不再自带开关
@@ -1903,8 +1875,6 @@ export default {
       if (this.isFullscreen) document.body.style.overflow = ''
       // #endif
       this._onWinResize = null
-      // 解绑查车浮窗拖动，避免切页后残留 document 监听
-      if (this._unbindOrgDrag) { this._unbindOrgDrag(); this._unbindOrgDrag = null }
       // 取消待执行的重绘 / 量测帧，避免卸载后仍跑一次全市全量投影或 layout
       for (const k of ['_raf', '_measureRaf']) {
         if (this[k]) {
@@ -4122,37 +4092,7 @@ export default {
       this.focusBus(bus)
     },
 
-    // —— 自编号查车（按末尾数字跨公司模糊匹配全市快照，零请求）——
-    toggleOrgSearch() {
-      // 与车速榜可同时打开：两块面板上下错开，不再互斥
-      this.orgSearchOpen = !this.orgSearchOpen
-      this.saveOrgOpen()
-      if (this.orgSearchOpen) {
-        this.doOrgSearch()
-        this.$nextTick(() => this.bindOrgDrag())
-      }
-      this.$nextTick(() => this.measureUi())
-    },
-    closeOrgSearch() {
-      this.orgSearchOpen = false
-      this.saveOrgOpen()
-      this.$nextTick(() => this.measureUi())
-    },
-    saveOrgOpen() {
-      try { uni.setStorageSync(ORG_OPEN_KEY, this.orgSearchOpen ? 1 : 0) } catch (e) { /* 忽略 */ }
-    },
-    // 自编号查车浮窗拖动：只绑标题栏 grip，松手写盘
-    bindOrgDrag() {
-      if (this._unbindOrgDrag) { this._unbindOrgDrag(); this._unbindOrgDrag = null }
-      if (typeof document === 'undefined') return
-      const panel = document.querySelector('.org-search')
-      const grip = panel && panel.querySelector('.os-grip')
-      if (!panel || !grip) return
-      this._unbindOrgDrag = bindFloatDrag(grip, panel, (pos, phase) => {
-        this.orgPos = pos
-        if (phase === 'end') writePanelPos(ORG_POS_KEY, pos)
-      })
-    },
+    // —— 自编号查车（数据中心第 4 档）：按末尾数字跨公司模糊匹配全市快照，零请求 ——
     // 输入即查：uni-app 的 input 事件在 H5 是 e.target.value、小程序是 e.detail.value
     onOrgInput(e) {
       const v = e && e.detail && e.detail.value != null
@@ -4268,7 +4208,8 @@ export default {
         excelToast: `已导出查车结果 ${rows.length} 辆 Excel 文件`,
       })
     },
-    // 点结果行：详情窗 + 精确定位；为避免筛选把目标藏起来，先清掉线路筛选
+    // 点结果行：详情窗 + 精确定位；为避免筛选把目标藏起来，先清掉线路筛选。
+    // 查车已并入数据中心，保留面板开着，方便连续点选多台车
     onOrgHitPick(bus) {
       if (!bus) return
       if (this.cityFilterNo) {
@@ -4277,7 +4218,6 @@ export default {
       }
       this.selectBus(bus)
       this.focusBus(bus)
-      this.closeOrgSearch()
     },
     // 选中站点：弹出站点详情窗，并异步匹配可换乘线路（两窗互斥，同时只显示一扇）
     selectStop(stop) {
@@ -6771,7 +6711,7 @@ export default {
   left: 50%;
   transform: translateX(-50%);
   bottom: 12rpx;
-  /* 常驻快捷操作栏：必须始终盖过 side-col(20)/org-search(23) 等可展开的常规面板，
+  /* 常驻快捷操作栏：必须始终盖过 side-col(20)/数据中心浮窗(23) 等可展开的常规面板，
      否则移动端窄屏下面板一展开就会把按钮盖住、点击被吞（2026-11-30 修复：曾因这里和
      下方 @media (max-width: 720px) 里的覆盖规则谁在源码后面谁生效产生冲突，
      导致移动端实际生效的是更低的旧值，按钮点不到；现在直接把基础值定高，
@@ -6898,84 +6838,9 @@ export default {
   background: rgba(var(--ac-rgb), 0.22);
   border-color: rgba(var(--ac-rgb), 0.55);
 }
-/* 自编号查车浮窗：与车速榜同处右上，玻璃浮窗语言一致 */
-.org-search {
-  position: absolute;
-  top: 24rpx;
-  right: 24rpx;
-  width: 720rpx;
-  max-width: calc(100vw - 48rpx);
-  z-index: 23;
-  box-sizing: border-box;
-  max-height: 58vh;
-  display: flex;
-  flex-direction: column;
-  /* 与车速榜共存：下移到上半区榜单下方，限高与列表滚动由 .with-rank 覆盖 */
-  border-radius: 28rpx;
-  background: rgba(11, 16, 32, 0.9);
-  backdrop-filter: blur(30px) saturate(180%);
-  -webkit-backdrop-filter: blur(30px) saturate(180%);
-  border: 2rpx solid rgba(255, 255, 255, 0.16);
-  box-shadow: 0 24rpx 64rpx rgba(0, 0, 0, 0.48);
-  /* 不用 overflow:hidden：头部复制胶囊的下拉要能溢出；列表自身 scroll-view 已裁剪 */
-}
-.os-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12rpx;
-  padding: 20rpx 24rpx 16rpx;
-  border-bottom: 2rpx solid rgba(255, 255, 255, 0.1);
-}
-/* 拖动 grip：只此手柄可拖窗口，标题/输入不受影响 */
-.os-grip {
-  flex: 0 0 auto;
-  font-size: 26rpx;
-  line-height: 1;
-  color: rgba(255, 255, 255, 0.38);
-  cursor: grab;
-  user-select: none;
-  padding: 4rpx 6rpx;
-}
-.os-grip:active { cursor: grabbing; color: var(--ac-hi); }
-.os-title { flex: 1; min-width: 0; }
-.os-title { font-size: 27rpx; font-weight: 800; color: #fff; }
-.os-close {
-  min-width: 44rpx;
-  height: 44rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 12rpx;
-  font-size: 24rpx;
-  color: rgba(255, 255, 255, 0.66);
-  background: rgba(255, 255, 255, 0.07);
-  cursor: pointer;
-}
-.os-close:hover { color: #fff; background: rgba(var(--ac-rgb), 0.24); }
-/* 与车速榜共存：查车面板落到榜单（上半区 34vh）下方，列表在剩余空间内滚动 */
-.org-search.with-rank {
-  top: calc(34vh + 44rpx);
-  max-height: calc(58vh - 20rpx);
-}
-/* 窄屏：控制卡通栏，两个浮窗统一从控制卡下沿开始，避免盖住线路号输入框 */
-@media (max-width: 720px) {
-  .org-search { top: var(--whbis-float-top, 24rpx); }
-  .org-search.with-rank { top: calc(var(--whbis-float-top, 24rpx) + 34vh + 20rpx); }
-}
-.org-search.with-rank .os-body {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-.org-search.with-rank .os-list {
-  flex: 1;
-  height: auto;
-  min-height: 160rpx;
-}
-/* 面板本体已有 max-height:58vh + flex 列：这里必须 flex:1 + min-height:0，
-   否则结果列表撑破面板上限，数据多时溢出屏幕（与车速榜 .rank-body 同口径）。 */
+/* 自编号查车已并入「数据中心」第 4 档：不再有独立浮窗 / 拖动 / 上下错开，
+   .os-* 仅作为档内内容样式；高度由 SpeedRank 的 .rank-org 约束，列表自行滚动 */
+/* 面板本体为 flex 列：这里必须 flex:1 + min-height:0，否则结果列表撑破上限 */
 .os-body {
   flex: 1;
   min-height: 0;
@@ -7267,12 +7132,8 @@ export default {
 .panel-title { font-size: 34rpx; font-weight: 800; letter-spacing: 0.5rpx; text-shadow: 0 2rpx 6rpx rgba(0, 0, 0, 0.3); }
 .panel-tools { padding-bottom: 14rpx; border-bottom: 1rpx solid rgba(255, 255, 255, 0.06); }
 
-/* 自编号查车：统一面板风格 */
-.org-search { background: linear-gradient(180deg, rgba(255,255,255,0.065) 0, rgba(255,255,255,0.016) 68rpx, transparent 156rpx), rgba(11, 16, 32, 0.88); border: 2rpx solid rgba(255, 255, 255, 0.16); border-radius: 32rpx; box-shadow: 0 24rpx 64rpx rgba(0, 0, 0, 0.5), inset 0 1rpx 0 rgba(255, 255, 255, 0.18); }
-.org-search::before { content: ''; position: absolute; top: 0; left: 24rpx; right: 24rpx; height: 4rpx; border-radius: 0 0 6rpx 6rpx; pointer-events: none; z-index: 1; background: linear-gradient(90deg, rgba(var(--ac-rgb), 0.1), rgba(var(--ac-rgb), 0.9) 30%, rgba(var(--ac-rgb), 0.9) 70%, rgba(var(--ac-rgb), 0.1)); box-shadow: 0 0 12rpx rgba(var(--ac-rgb), 0.4); }
-.os-head { border-bottom-width: 1rpx; border-bottom-color: rgba(255, 255, 255, 0.06); }
-.os-title { font-size: 34rpx; letter-spacing: 0.5rpx; text-shadow: 0 2rpx 6rpx rgba(0, 0, 0, 0.3); }
-.os-close { width: 72rpx; min-width: 72rpx; height: 72rpx; padding: 0; border-radius: 50%; font-size: 28rpx; border: 2rpx solid transparent; }
+/* 自编号查车（数据中心第 4 档）：档内控件沿用全站胶囊 / 玻璃口径 */
+.org-embedded { padding: 12rpx 8rpx 8rpx; }
 .os-input { border-radius: 999rpx; padding: 0 28rpx; transition: border-color 0.18s, box-shadow 0.18s; }
 .os-input:focus { border-color: rgba(var(--ac-rgb), 0.6); box-shadow: 0 0 0 4rpx rgba(var(--ac-rgb), 0.16); background: rgba(255, 255, 255, 0.09); }
 .os-go { border-radius: 999rpx; }
