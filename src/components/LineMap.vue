@@ -281,6 +281,7 @@
       :meta="cityMeta"
       :busy="cityBusy"
       :pos="rankPos"
+      resize-key="rank-card"
       @pick="onRankPick"
       @fold="onRankFold"
       @close="closeRank"
