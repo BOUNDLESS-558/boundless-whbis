@@ -40,7 +40,7 @@ uni-app（Vue 3 + Vite 5）跨端应用：H5 网页版 + Android App，查询武
 - 搜索联想下拉展开时（`LineSearch` 上抛 `suggest-change`）宿主自动隐藏「实时线路」浮窗与 `LineMap` 右侧栏（`hide-panels` prop），搜索完毕恢复，避免遮挡候选列表。
 
 ### 5. 数据中心（`SpeedRank.vue` 承载，原「车速榜 / 数据面板」）
-- **唯一入口**：`LineMap.vue` 底栏「📊 数据中心」（线路态 / 全市态都有）。原顶部视图档 `data` 与 `map.vue` 里的 DataPanel FloatWin 已移除，别再加回来。面板四档：🏁 车速榜（`SpeedRank` 原逻辑）/ 📋 营运明细（`DataPanel.vue`）/ 🗂 月度归档（`OpsArchive.vue`）/ 🔍 查车（自编号尾号匹配，UI 由宿主页具名插槽 `#org` 提供，逻辑仍在 `LineMap.vue`），档位持久化 `whbis:data-panel-tab`；非车速榜档给 `.rank-card.wide` 加宽并整块滚动。查车原独立浮窗与底栏「查车」按钮已删除，别再加回来。
+- **唯一入口**：`LineMap.vue` 底栏「📊 数据中心」（线路态 / 全市态都有）。原顶部视图档 `data` 与 `map.vue` 里的 DataPanel FloatWin 已移除，别再加回来。面板三档：🏁 车速榜（`SpeedRank` 原逻辑 + 下方直接并入 `DataPanel.vue` 的营运明细表格，用 `.rk-ops-sep` 细线分区）/ 🗂 月度归档（`OpsArchive.vue`）/ 🔍 查车（自编号尾号匹配，UI 由宿主页具名插槽 `#org` 提供，逻辑仍在 `LineMap.vue`），档位持久化 `whbis:data-panel-tab`（旧值 `ops` 自动回落 `live`）。面板恒定 `.rank-card.wide` 加宽、整块滚动，榜单列表限高 30vh 以免把表格顶出视野。查车原独立浮窗与底栏「查车」按钮已删除，别再加回来。
 - `DataPanel.vue` 展示每车：营运公司 / 线路号 / 自编号 / 记录时间 / 最高车速 / 超速次数（徽标）/ 展开详情（上线时间 / 下线时间 / 调配记录）。数据源优先级：`/api/vehicle-ops`（Vercel Serverless + Neon）→ 静态 `src/static/vehicle-ops/profile.json`（本机备份）。**静态路径必须以 `/` 开头**（`assetUrl()` 拼 `BASE_URL` 去尾斜杠，缺前导 `/` 会拼成 `/boundless-whbisstatic/...` 404）。
 - **大线路配车多**：按日视图顶部有「全部 / ⚡ 仅超速 / ⇄ 仅调配」快捷档，`queryParams()` 映射到 API 的 `speedOnly` / `transferOnly`（服务端下推），静态兜底在 `localFiltered()` 里同等过滤；再看年/月/日/公司/线路筛选与关键词。
 - **表头与列对齐（2026-11-26）**：概览行是 flex-wrap 的 `.dp-cell` 序列，表头 `.dp-head` 必须与之**逐列对应**，复用同一套 `.dp-cell` 宽度 class 与窄屏规则，否则换行后列名对不上内容。别把排序胶囊栏冒充表头。当前 `COLUMNS` 顺序：营运公司 / 线路号 / 自编号 / 记录时间 / 最高车速 / 今日超速 / 展开箭头；`key` 同时是排序键，点列头调 `onSort()`。
@@ -155,7 +155,7 @@ npm run build:h5       # 本地构建验证（部署由 Vercel 自动完成）
 
 ## 架构要点
 
-- **页面只有 `login` 和 `map` 两个**（`/pages/login/login`、`/pages/map/map`）。旧 `index`/`line`/`settings` 页已删除，别再引用。`map` 页靠 URL query `view` 切档位：当前 `VIEW_KEYS = ['map','city','db','fav']`（实时地图 / 全市公交 / 线路库 / 收藏）；`stops` 与 `data` 档均已移除，前者并入地图浮窗、后者并入底栏「数据中心」。改跳转要同步改对端 `onLoad`。
+- **页面只有 `login` 和 `map` 两个**（`/pages/login/login`、`/pages/map/map`）。旧 `index`/`line`/`settings` 页已删除，别再引用。`map` 页靠 URL query `view` 切档位：当前 `VIEW_KEYS = ['map','city','db','fav']`（实时地图 / 全市公交 / 线路库 / 收藏）；`stops` 与 `data` 档均已移除，前者并入地图浮窗、后者并入底栏「数据面板」。改跳转要同步改对端 `onLoad`。
 - **请求 base 三段切换**（`api.js`）：H5 dev → `/api` 代理；H5 prod → `APP_CONFIG.apiProxy`（Cloudflare Worker 反代，`deploy/cloudflare-worker.js`，上游 `OPTIONS` 无 CORS 头）；App → 直连。
 - **`busId.js`**：`busId = MD5(自编号)`，枚举 0~200000 建反查字典。分片异步（每片 8000 + `setTimeout`）防卡 UI；**就绪前 `decryptBusId()` 返回 null**，页面必须用 `onBusIdReady(cb)` 二次刷新。终止条件必须 `end >= DICT_MAX`，写 `n <= DICT_MAX` 会在 `n == DICT_MAX` 死循环。
 - **`geo.js`**：Haversine + 车辆最近站点。⚠️ 接口坐标**已是 GCJ-02**，直接上高德；`wgs84ToGcj02()` 只用于确实持有 WGS-84 的场景，误用整体偏数百米。
@@ -190,7 +190,7 @@ npm run build:h5       # 本地构建验证（部署由 Vercel 自动完成）
 
 ### 全市公交视图（`LineMap.vue`）
 
-- **浮窗常驻**：数据中心 `SpeedRank.vue` 默认打开（只有点浮窗 ✕ 显式存 0 才隐藏）；自编号查车是它的第 4 档，不再是独立浮窗。进入 `view=city` 自动出现。开关、折叠、输入、档位、位置全 localStorage，二次进入/重载恢复到上次状态。
+- **浮窗常驻**：数据中心 `SpeedRank.vue` 默认打开（只有点浮窗 ✕ 显式存 0 才隐藏）；自编号查车是它的第 3 档，不再是独立浮窗。进入 `view=city` 自动出现。开关、折叠、输入、档位、位置全 localStorage，二次进入/重载恢复到上次状态。
 - **浮窗可拖动**：`utils/panelPos.js` 的 `bindFloatDrag(handle, panel, onDrag)` 只绑标题栏 grip（`.rk-grip`，`fd-nodrag` 排除按钮），`clampPanelPos()` 夹进视口；位置键 `whbis:panel-pos:v1:rank-card`。拖动后 `rankPos` 非空；卸载解绑 `_unbindDrag` 并 `cancelAnimationFrame`。
 - **车速榜两种模式**：`单车榜`（全局快照按车速降序）/ `线路榜`（输入线路号 → `fetchLineVehicles()` 只请求该线路各方向 `/detailData`，1~2 个请求，**不触发全网 1500+ 扫描**，列出该线路在运车辆按车速降序）。模式/档位/线路号持久化（`whbis:rank-mode`/`rank-limit`/`rank-line-no`）。
   - **线路号精确归一**：输入 `337`/`337路`/code 内嵌号只匹配 337，**不误命 D337/K337**（早期用「末尾连续数字」匹配会误命，已改精确比对）；`cityBus.js` 的 `fetchLineVehicles()` 与 `speedRank.js` 的 `rankByLine()` 两侧的匹配口径必须一致。
@@ -277,7 +277,7 @@ CDP 驱动 Edge headless 真实浏览器实测，`node scripts/probe-xxx.mjs` �
 6. **主视觉数字**：关键数值（车速、状态）大字 + 语义色（车速分档色 / 运行状态色），配呼吸灯或分档刻度。
 7. **当前项高亮**：琥珀渐变 `#fde68a → #f59e0b`；可点卡片 hover 时描边与底色取强调色，按下 `scale(0.97~0.985)`。
 8. **主按钮**：全宽胶囊，`linear-gradient(135deg, var(--ac), var(--ac-2))`，Emoji + 文字。
-9. **已覆盖面板**：车辆详情、站点换乘、FloatWin 系（线路库 / 收藏夹 / 站点列表）、实时车辆 `.panel`、发车时刻 `.plan-side`、左上控制卡 `.ctrl`、线路搜索 `LineSearch .mod`、线路库头卡 `LineDb .db-mod`、车速榜 `SpeedRank .rank-card`、自编号查车（数据中心第 4 档 `.rank-org`）、线路详情弹层 `LineDb .db-pop`、营运明细 `DataPanel`（内部控件）。输入框 / 分段 / 查询按钮用胶囊圆角，聚焦时强调色描边 + 4rpx 光晕。
+9. **已覆盖面板**：车辆详情、站点换乘、FloatWin 系（线路库 / 收藏夹 / 站点列表）、实时车辆 `.panel`、发车时刻 `.plan-side`、左上控制卡 `.ctrl`、线路搜索 `LineSearch .mod`、线路库头卡 `LineDb .db-mod`、车速榜 `SpeedRank .rank-card`、自编号查车 `.org-search`、线路详情弹层 `LineDb .db-pop`、数据面板 `DataPanel`（内部控件）。输入框 / 分段 / 查询按钮用胶囊圆角，聚焦时强调色描边 + 4rpx 光晕。
 10. **顶部控制卡**：页签轨道 + 账号胶囊（圆形头像底）同一行；「查询」键嵌在搜索胶囊右端内部（不单独成块），有输入时显示 ✕ 清空。
 11. **按钮一律「Emoji + 文字」**（如 📍 定位、🔍 查询、💾 保存、🧹 清空、🚪 注销）；纯图标按钮仅限标题栏 📌 / ✕ 与折叠 ▾、行尾 › 导航箭头。**右上角已有 ✕ 时底部不再放「关闭」按钮**，避免冗余。
 12. **线路编号徽标**：线路库列表 `.db-no` 与详情 `.db-pop-no` 已用主题色渐变 `var(--ac)→var(--ac-2)`；其余面板（车速榜、站点列表、收藏夹、发车时刻、实时线路等）的线路号徽标待统一，新代码一律用主题色，不写死固定颜色。

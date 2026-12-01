@@ -118,10 +118,9 @@
           </view>
           <view class="dv-transfer-log" v-if="profileTransfers.length">
             <view class="dv-tl-title">⇄ 调配记录</view>
-            <!-- 完整句式：明确写出「哪台车 / 何时 / 从哪条线（哪家公司）调至哪条线（哪家公司）」，
-                 不再只给两枚 X路 → Y路 徽标，避免分不清来源与去向 -->
             <view class="dv-tl-row" v-for="(t, i) in profileTransfers" :key="i">
-              <text class="dv-tl-text">{{ transferPhrase(t, vehicleProfile.orgId) }}</text>
+              <text class="dv-tl-date">{{ t.at || '时间未知' }}</text>
+              <text class="dv-tl-desc">从 <text class="dv-tl-from">{{ t.from || '—' }}</text> 车队 调至 <text class="dv-tl-to">{{ t.to || '—' }}</text> 车队</text>
             </view>
           </view>
         </view>
@@ -164,14 +163,14 @@
                 <text class="dv-sb-unit">调配</text>
               </view>
             </view>
-            <!-- 调配详情：与「调配记录」同一套完整句式，来源 / 去向 / 时间 / 公司一眼可辨 -->
+            <!-- 调配详情（文字行） -->
             <view class="dv-transfer" v-if="d.transfers && d.transfers.length">
               <text class="dv-tk">调配</text>
-              <text class="dv-tv">{{ d.transfers.map(t => transferPhrase(t, vehicleProfile.orgId)).join('；') }}</text>
+              <text class="dv-tv">{{ (d.transfers || []).map(t => '从 ' + (t.from || '—') + ' 车队调至 ' + (t.to || '—') + ' 车队').join('；') }}</text>
             </view>
             <view class="dv-transfer" v-else-if="i < vehicleProfile.days.length - 1 && d.lineNo && vehicleProfile.days[i+1].lineNo && d.lineNo !== vehicleProfile.days[i+1].lineNo">
               <text class="dv-tk">调配</text>
-              <text class="dv-tv">{{ transferPhrase({ from: vehicleProfile.days[i+1].lineNo, to: d.lineNo, at: d.date }, vehicleProfile.orgId) }}</text>
+              <text class="dv-tv">从 {{ vehicleProfile.days[i+1].lineNo }} 车队调至 {{ d.lineNo }} 车队</text>
             </view>
             <!-- 超速明细展开列表（点整卡片展开，有超速才渲染） -->
             <view class="dv-se-list" v-if="d.speedEvents && d.speedEvents.length && expandedSpeedDates[d.date]">
@@ -889,23 +888,10 @@ export default {
       if (d === 0 || d === '0') return `${l.start || '—'} → ${l.end || '—'}`
       return `${l.start || '—'} ⇄ ${l.end || '—'}`
     },
-    // 调配记录只存 {from,to,at}，且 from/to 都是线路号。补出两侧所属营运公司，
-    // 写成「X 路（公交集团）」这种可直接读懂的短语（公司由线路号经 companyOf 推导）。
-    transferSide(v) {
-      const s = String(v == null ? '' : v).trim()
-      if (!s || s === '—') return '—'
-      return `${s} 路（${companyOf({ no: s }).label}）`
-    },
-    // 完整句式：谁、何时、从哪、到哪，都写全，避免两枚徽标分不清来源与去向
-    transferPhrase(t, orgId) {
-      const who = orgId ? `该车（${this.fmtNo(orgId)}）` : '该车'
-      const at = String((t && t.at) || '—')
-      return `${who}于 ${at} 从 ${this.transferSide(t && t.from)} 调至 ${this.transferSide(t && t.to)}`
-    },
     transferText(r) {
       const list = Array.isArray(r.transfers) ? r.transfers : []
       if (!list.length) return '无调配'
-      return list.map((t) => this.transferPhrase(t, r.orgId)).join('\n')
+      return list.map((t) => `从 ${t.from || '—'} 车队调至 ${t.to || '—'} 车队（${t.at || '时间未知'}）`).join('\n')
     },
     // 详情只渲染有内容的项：空值不再显示「—」占位置。
     // 半宽字段两两成对（记录/型号 + 方向/超速），通栏字段（走向/调配）独占一行，避免出现空半格。
@@ -1203,9 +1189,13 @@ export default {
 .dv-stat-transfer { color: #d8b4fe; font-weight: 700; }
 .dv-transfer-log { margin-top: 14rpx; padding: 12rpx 14rpx; border-radius: 14rpx; background: rgba(168,85,247,0.08); border: 1rpx solid rgba(168,85,247,0.2); }
 .dv-tl-title { font-size: 19rpx; font-weight: 700; color: #d8b4fe; margin-bottom: 8rpx; }
-/* 调配记录改为完整句式：整行铺满、允许换行，来源 / 去向 / 时间 / 公司都在一句话里 */
-.dv-tl-row { display: flex; align-items: flex-start; gap: 12rpx; padding: 8rpx 0; border-top: 1rpx solid rgba(168,85,247,0.12); font-size: 19rpx; }
-.dv-tl-text { flex: 1 1 auto; min-width: 0; line-height: 1.7; color: #e8ecf7; }
+/* 调配写成完整句子，避免只给两个孤立徽标看不出「从哪调去哪」 */
+.dv-tl-row { display: flex; align-items: baseline; gap: 14rpx; flex-wrap: wrap; padding: 10rpx 0;
+  border-top: 1rpx solid rgba(168,85,247,0.12); }
+.dv-tl-date { flex: 0 0 auto; color: #9aa6bd; font-size: 18rpx; font-variant-numeric: tabular-nums; }
+.dv-tl-desc { flex: 1 1 320rpx; min-width: 0; font-size: 21rpx; font-weight: 600; color: rgba(255,255,255,0.82); line-height: 1.5; }
+.dv-tl-from { color: #c4b5fd; font-weight: 800; }
+.dv-tl-to { color: #67e8f9; font-weight: 800; }
 .dv-title { font-size: 36rpx; font-weight: 800; color: var(--ac-hi); }
 .dv-meta { display: block; font-size: 20rpx; color: #9aa6bd; margin-top: 6rpx; }
 .dv-tags { display: flex; flex-wrap: wrap; gap: 8rpx; margin-top: 8rpx; }
@@ -1266,9 +1256,7 @@ export default {
 .dv-speed { margin-left: auto; }
 .dv-count { color: #9aa6bd; }
 .dv-count.hot { color: #ef4444; font-weight: 700; }
-.dv-transfer { display: flex; gap: 10rpx; margin-top: 8rpx; font-size: 18rpx; color: #9aa6bd; }
-/* 完整句式较长：值区占满剩余宽度并按行换行，不与「调配」标签挤在一行 */
-.dv-transfer .dv-tv { flex: 1 1 auto; min-width: 0; line-height: 1.7; color: #cdd6ea; }
+.dv-transfer { display: flex; gap: 10rpx; margin-top: 8rpx; font-size: 20rpx; color: #c4b5fd; line-height: 1.5; }
 /* ── 超速事件明细（重设计 2026-11-30）──────────────────── */
 .dv-se-list { margin-top: 12rpx; border-top: 1rpx solid rgba(239,68,68,0.15);
   padding-top: 10rpx; }
