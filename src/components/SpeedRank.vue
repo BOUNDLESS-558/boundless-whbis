@@ -1,129 +1,149 @@
 <template>
-  <!-- 数据面板浮窗（原车速榜）：地图右上角。不带遮罩，开窗时地图仍可拖拽缩放；
-       拖动过位置后由 pos 决定 left/top（父组件持久化），未拖动时走 CSS 默认定位。
-       两个数据档：车速榜（含并入的营运明细表格）/ 月度归档（静态历史） -->
-  <view class="rank-card wide" :class="{ folded: folded, stacked: stacked }" :style="cardStyle" :resize-axis="resizeAxis" :resize-key="resizeKey">
-    <!-- 标题整行可点折叠，折叠态本机记忆；grip 单独拖动、关闭按钮单独 stop 避免误触 -->
-    <view class="rank-head" :title="folded ? '展开数据中心' : '折叠数据中心'" @click="toggleFold">
-      <text class="rk-grip" title="按住拖动窗口" @click.stop>⣿</text>
-      <view class="rank-title-wrap">
-        <text class="rank-title">📊 数据中心</text>
-        <text class="rank-sub">{{ subText }}</text>
+  <!-- 数据中心：集成进全市视图的常规流式面板，整块内容在内部滚动。
+       标题行整行可折叠；grip 单独拖动、操作区 stop 避免误触；
+       三档：车速榜（内含营运明细）/ 月度归档 / 查车（由宿主页具名插槽提供） -->
+  <view class="rank-card dc-panel" :class="{ folded: folded, stacked: stacked }" :style="cardStyle" :resize-axis="resizeAxis" :resize-key="resizeKey">
+    <!-- ① 概览条：拖柄 + 大标题 + 副标题 + 导出 / 折叠 / 关闭 -->
+    <view class="dc-head" :title="folded ? '展开数据中心' : '折叠数据中心'" @click="toggleFold">
+      <text class="rk-grip dc-grip" title="按住拖动面板（位置由宿主记忆）" @click.stop>⣿</text>
+      <view class="dc-head-main">
+        <text class="dc-title">📊 数据中心</text>
+        <text class="dc-sub">{{ subText }}</text>
       </view>
-      <view class="rank-head-ops" @click.stop>
-        <!-- 复制榜单：档位（文字 / Excel / 图片）与全站共享，左半按当前档位复制（仅实时榜档） -->
+      <view class="dc-head-ops" @click.stop>
+        <!-- 导出：档位（文字 / Excel / 图片）与全站共享，仅实时榜档可用 -->
         <CopyPill label="导出" :disabled="tab !== 'live' || !hasData" @copy="copyRank" />
-        <view class="rank-mini fold-btn" :class="{ folded: folded }" :title="folded ? '展开' : '折叠'" @click="toggleFold">▾</view>
-        <view class="rank-mini" title="关闭" @click="$emit('close')">✕</view>
+        <view class="dc-icon fold-btn" :class="{ folded: folded }" :title="folded ? '展开' : '折叠'" @click="toggleFold">▾</view>
+        <view class="dc-icon" title="关闭" @click="$emit('close')">✕</view>
       </view>
     </view>
 
-    <view v-show="!folded" class="rank-body">
-      <!-- 数据档位：车速榜（内含营运明细表格）/ 月度归档 / 自编号查车（由宿主页具名插槽提供） -->
-      <view class="rank-tabs">
-        <view class="rank-tab" :class="{ on: tab === 'live' }" @click="onTab('live')">🏁 车速榜</view>
-        <view class="rank-tab" :class="{ on: tab === 'archive' }" @click="onTab('archive')">🗂 月度归档</view>
-        <view class="rank-tab" :class="{ on: tab === 'org' }" @click="onTab('org')">🔍 查车</view>
+    <view v-show="!folded" class="dc-body">
+      <!-- ② 档位导航：图标在上、文字在下的大号胶囊卡 -->
+      <view class="dc-tabs">
+        <view class="dc-tab" :class="{ on: tab === 'live' }" @click="onTab('live')">
+          <text class="dc-tab-ico">🏁</text>
+          <text class="dc-tab-txt">车速榜</text>
+        </view>
+        <view class="dc-tab" :class="{ on: tab === 'archive' }" @click="onTab('archive')">
+          <text class="dc-tab-ico">🗂</text>
+          <text class="dc-tab-txt">月度归档</text>
+        </view>
+        <view class="dc-tab" :class="{ on: tab === 'org' }" @click="onTab('org')">
+          <text class="dc-tab-ico">🔍</text>
+          <text class="dc-tab-txt">查车</text>
+        </view>
       </view>
+
       <block v-if="tab === 'live'">
-      <!-- 榜单维度：单车榜 / 线路榜（整条线路营运车速）-->
-      <view class="rank-modes">
-        <view class="rank-mode" :class="{ on: mode === 'bus' }" @click="onMode('bus')">单车榜</view>
-        <view class="rank-mode" :class="{ on: mode === 'line' }" @click="onMode('line')">线路榜</view>
-      </view>
-      <!-- 线路榜：输入线路号 → 列出该线路在运车辆的车速（高→低）-->
-      <view class="rk-line-query" v-if="mode === 'line'">
-        <input
-          class="rk-line-input"
-          v-model="lineNo"
-          type="text"
-          placeholder="输入线路号，如 337"
-          confirm-type="search"
-          @input="onLineTyping"
-          @confirm="onLineInput"
-        />
-        <text class="rk-line-go" :class="{ busy: lineFetching }" @click="onLineInput">{{ lineFetching ? '⏳ 查询中' : '🔍 查询' }}</text>
-      </view>
-
-      <!-- 档位：10 / 20 / 50 名自由切换 -->
-      <view class="rank-limits">
-        <view
-          v-for="n in limits"
-          :key="n"
-          class="rank-limit"
-          :class="{ on: limit === n }"
-          @click="onLimit(n)"
-        >前 {{ n }} 名</view>
-      </view>
-
-      <!-- 空态：线路榜未输号 / 查询中 / 该线路无在运车 / 还没拉过全市快照 -->
-      <view class="rank-empty" v-if="mode === 'line' && !lineNo.trim()">
-        <text class="rank-empty-big">🔢</text>
-        <text class="rank-empty-txt">输入线路号，查看该线路车辆的营运车速（高→低）</text>
-      </view>
-      <view class="rank-empty" v-else-if="mode === 'line' && lineFetching">
-        <text class="rank-empty-big">⏳</text>
-        <text class="rank-empty-txt">正在查询 {{ lineNo }} 路的在运车辆…</text>
-      </view>
-      <view class="rank-empty" v-else-if="lineNo.trim() && !hasData && !busy">
-        <text class="rank-empty-big">🚌</text>
-        <text class="rank-empty-txt">{{ lineNo }} 路当前无在运车辆（{{ lineStampText }}）</text>
-      </view>
-      <view class="rank-empty" v-else-if="!hasData">
-        <text class="rank-empty-big">🚌</text>
-        <text class="rank-empty-txt">{{ busy ? '全网扫描中，稍候即可看到榜单…' : '还没有全市车辆快照，点控制卡的「↻ 重扫」拉取' }}</text>
-      </view>
-
-      <view class="rank-list" v-else>
-        <view
-          class="rank-row"
-          v-for="r in rows"
-          :key="r.busId"
-          :class="{ top1: r.rank === 1, top2: r.rank === 2, top3: r.rank === 3 }"
-          @click="$emit('pick', r.bus)"
-        >
-          <!-- 名次徽章：前三名金银铜实心，其余淡描边 -->
-          <view class="rk-rank">
-            <text class="rk-no">{{ r.rank }}</text>
-          </view>
-          <!-- 主体两行：① 线路 / 方向 / 自编号 ② 走向 · 公司 · 时刻（次要信息合并） -->
-          <view class="rk-main">
-            <view class="rk-line1">
-              <text class="rk-line">{{ r.no }}</text>
-              <text class="rk-line-unit">路</text>
-              <text class="rk-dir" :class="'d' + r.dir">{{ r.dir === 0 ? '上行' : '下行' }}</text>
-              <text class="rk-org" :title="r.orgId ? (fmtNo(r.orgId) + ' · ' + (busModel(r.orgId) || '车型未知')) : '编号还原中'">{{ r.orgId ? fmtNo(r.orgId) : '编号还原中' }}</text>
-            </view>
-            <view class="rk-line2">
-              <text class="rk-route" :title="r.routeText">{{ r.routeText }}</text>
-              <text class="rk-sep">·</text>
-              <text class="rk-company" :title="r.company">{{ shortCompany(r.company) }}</text>
-              <text class="rk-sep">·</text>
-              <text class="rk-time">{{ r.time }}</text>
+        <!-- ③ 控制行：分组标签 + 胶囊控件，窄屏可折行 -->
+        <view class="dc-controls">
+          <view class="dc-group">
+            <text class="dc-group-label">榜单维度</text>
+            <view class="dc-seg">
+              <view class="dc-seg-btn" :class="{ on: mode === 'bus' }" @click="onMode('bus')">🚌 单车榜</view>
+              <view class="dc-seg-btn" :class="{ on: mode === 'line' }" @click="onMode('line')">🛣 线路榜</view>
             </view>
           </view>
-          <!-- 速度：榜单主指标，右侧大数字 -->
-          <view class="rk-speed-wrap">
-            <text class="rk-band" :style="{ background: bandColor(r.band) }"></text>
-            <text class="rk-speed">{{ r.speed }}</text>
-            <text class="rk-unit">km/h</text>
-            <text class="rk-drift" v-if="r.drift" title="速度异常，疑似 GPS 漂移">⚠</text>
+          <view class="dc-group dc-group-line" v-if="mode === 'line'">
+            <text class="dc-group-label">线路号</text>
+            <view class="dc-line-query">
+              <input
+                class="dc-line-input"
+                v-model="lineNo"
+                type="text"
+                placeholder="输入线路号，如 337"
+                confirm-type="search"
+                @input="onLineTyping"
+                @confirm="onLineInput"
+              />
+              <text class="rk-line-go dc-line-go" :class="{ busy: lineFetching }" @click="onLineInput">{{ lineFetching ? '⏳ 查询中' : '🔍 查询' }}</text>
+            </view>
+          </view>
+          <view class="dc-group">
+            <text class="dc-group-label">榜单容量</text>
+            <view class="dc-seg dc-seg-limits">
+              <view
+                v-for="n in limits"
+                :key="n"
+                class="dc-seg-btn"
+                :class="{ on: limit === n }"
+                @click="onLimit(n)"
+              >🏅 前 {{ n }} 名</view>
+            </view>
           </view>
         </view>
-        <view class="rank-foot">
-          <text>{{ mode === 'line' ? lineNo + ' 路在运车辆车速从高到低 · 共 ' + lineTotal + ' 辆 · 点行定位' : '按当前快照车速从高到低排序 · 点行看详情并定位' }}</text>
-          <text v-if="driftCount" class="rank-foot-warn">⚠ {{ driftCount }} 辆疑似 GPS 漂移（&gt;{{ driftSpeed }} km/h），保留仅供参考</text>
+
+        <!-- 内容区：四个空态与榜单构成连续的 v-if / v-else-if 链，不可拆开 -->
+        <view class="dc-content">
+          <view class="rank-empty dc-empty" v-if="mode === 'line' && !lineNo.trim()">
+            <text class="dc-empty-ico">🔢</text>
+            <text class="dc-empty-txt">输入线路号，查看该线路车辆的营运车速（高→低）</text>
+          </view>
+          <view class="rank-empty dc-empty" v-else-if="mode === 'line' && lineFetching">
+            <text class="dc-empty-ico">⏳</text>
+            <text class="dc-empty-txt">正在查询 {{ lineNo }} 路的在运车辆…</text>
+          </view>
+          <view class="rank-empty dc-empty" v-else-if="lineNo.trim() && !hasData && !busy">
+            <text class="dc-empty-ico">🚌</text>
+            <text class="dc-empty-txt">{{ lineNo }} 路当前无在运车辆（{{ lineStampText }}）</text>
+          </view>
+          <view class="rank-empty dc-empty" v-else-if="!hasData">
+            <text class="dc-empty-ico">🚌</text>
+            <text class="dc-empty-txt">{{ busy ? '全网扫描中，稍候即可看到榜单…' : '还没有全市车辆快照，点控制卡的「↻ 重扫」拉取' }}</text>
+          </view>
+
+          <view class="rank-list dc-list" v-else>
+            <view
+              class="rank-row dc-row"
+              v-for="r in rows"
+              :key="r.busId"
+              :class="{ top1: r.rank === 1, top2: r.rank === 2, top3: r.rank === 3 }"
+              @click="$emit('pick', r.bus)"
+            >
+              <!-- 名次徽章：前三名金银铜高亮 -->
+              <view class="dc-rank">
+                <text class="dc-rank-no">{{ r.rank }}</text>
+              </view>
+              <!-- 主信息：线路 / 方向 / 自编号，走向 · 公司 · 时刻 -->
+              <view class="dc-main">
+                <view class="dc-line1">
+                  <text class="dc-line-no">{{ r.no }}</text>
+                  <text class="dc-line-unit">路</text>
+                  <text class="dc-dir" :class="'d' + r.dir">{{ r.dir === 0 ? '上行' : '下行' }}</text>
+                  <text class="dc-org" :title="r.orgId ? (fmtNo(r.orgId) + ' · ' + (busModel(r.orgId) || '车型未知')) : '编号还原中'">{{ r.orgId ? fmtNo(r.orgId) : '编号还原中' }}</text>
+                </view>
+                <view class="dc-line2">
+                  <text class="dc-route" :title="r.routeText">{{ r.routeText }}</text>
+                  <text class="dc-sep">·</text>
+                  <text class="dc-company" :title="r.company">{{ shortCompany(r.company) }}</text>
+                  <text class="dc-sep">·</text>
+                  <text class="dc-time">{{ r.time }}</text>
+                </view>
+              </view>
+              <!-- 大号车速数字 + 分档色条 + 漂移警示 -->
+              <view class="dc-speed-wrap">
+                <text class="dc-band" :style="{ background: bandColor(r.band) }"></text>
+                <text class="dc-speed">{{ r.speed }}</text>
+                <text class="dc-unit">km/h</text>
+                <text class="dc-drift" v-if="r.drift" title="速度异常，疑似 GPS 漂移">⚠</text>
+              </view>
+            </view>
+            <view class="rank-foot dc-foot">
+              <text>{{ mode === 'line' ? lineNo + ' 路在运车辆车速从高到低 · 共 ' + lineTotal + ' 辆 · 点行定位' : '按当前快照车速从高到低排序 · 点行看详情并定位' }}</text>
+              <text v-if="driftCount" class="rank-foot-warn dc-foot-warn">⚠ {{ driftCount }} 辆疑似 GPS 漂移（&gt;{{ driftSpeed }} km/h），保留仅供参考</text>
+            </view>
+          </view>
         </view>
-      </view>
-      <!-- 原独立「数据面板」的按日 / 按车表格直接整理进车速榜标签，不再单列标签 -->
-      <view class="rk-ops-sep"><text>📋 营运明细 · 按日 / 按车辆</text></view>
-      <DataPanel ref="opsC" />
+
+        <!-- ④ 分区标题条 + 营运明细 -->
+        <view class="rk-ops-sep dc-section"><text>📋 营运明细 · 按日 / 按车辆</text></view>
+        <DataPanel ref="opsC" />
       </block>
-      <!-- 月度归档：读静态 JSON 回看历史月份，不依赖数据库保留期 -->
+      <!-- 月度归档：读静态 JSON 回看历史月份 -->
       <OpsArchive v-if="tab === 'archive'" />
-      <!-- 自编号查车：功能已并入数据中心。UI 由宿主页经具名插槽提供，其状态与
-           全市快照匹配逻辑仍留在 LineMap（依赖 cityBuses），避免整块逻辑搬迁 -->
-      <view v-if="tab === 'org'" class="rank-org">
+      <!-- 自编号查车：UI 由宿主页具名插槽提供 -->
+      <view v-if="tab === 'org'" class="rank-org dc-org">
         <slot name="org" />
       </view>
     </view>
@@ -297,6 +317,35 @@ export default {
     },
   },
   methods: {
+    // 自由缩放：面板已集成进全市视图，根节点本身就是 .rank-card（流式布局），
+    // 不能再只查后代节点；兼容旧版外面还包一层容器的情况。
+    // 仅高度可调（与实时车辆面板一致），双击底部手柄复位，尺寸落在 resizeKey。
+    _setupResize() {
+      const root = this.$el
+      if (!root) return
+      const el = (root.classList && root.classList.contains('rank-card'))
+        ? root
+        : root.querySelector('.rank-card')
+      if (!el) return
+      // 同一 DOM 节点只挂一次手柄；内容变化后只做一次尺寸校正
+      if (el.__rs) {
+        if (el.__rs.refit) el.__rs.refit()
+        return
+      }
+      this._resizer = createResizable(el, {
+        key: this.resizeKey,
+        axis: this.resizeAxis,
+        edge: this.resizeAxis === 'y' ? 'bottom' : 'corner',
+        minW: 360,
+        maxW: 1600,
+        minH: 200,
+        maxH: 800,
+        heightProp: 'height',
+        clip: false,
+        onResize: () => this.$emit('fold', !!this.folded),
+      })
+      el.__rs = this._resizer
+    },
     onTab(t) {
       if (t !== 'live' && t !== 'archive' && t !== 'org') return
       this.tab = t
@@ -448,448 +497,401 @@ export default {
 </script>
 
 <style scoped>
-/* 车速榜：沿用全站玻璃浮窗语言，贴右上（全市态右侧栏已隐藏，这块空间空着） */
-.rank-card {
-  position: absolute;
-  top: 24rpx;
-  right: 24rpx;
-  width: 720rpx;
-  max-width: calc(100vw - 48rpx);
-  /* 与搜索联想浮层同高（58vh），不占满整屏；列表在内部滚动 */
-  max-height: 58vh;
+/* 数据中心：集成进全市视图的常规流式面板，不再是贴右上的自由浮窗。
+   高度仍由 createResizable 写入的 inline height 决定，整块内容交给 .dc-body 滚动。 */
+.rank-card.dc-panel {
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  box-sizing: border-box;
-  z-index: 22;
-  background: rgba(11, 16, 32, 0.86);
-  backdrop-filter: blur(30px) saturate(180%);
-  -webkit-backdrop-filter: blur(30px) saturate(180%);
+  min-height: 0;
+  background: rgba(11, 16, 32, 0.9);
   border: 2rpx solid rgba(255, 255, 255, 0.16);
-  border-radius: 28rpx;
-  box-shadow: 0 24rpx 64rpx rgba(0, 0, 0, 0.48);
-  /* 不用 overflow:hidden：头部复制胶囊的下拉要能溢出显示；列表自身已裁剪滚动 */
+  border-radius: 32rpx;
+  box-shadow: 0 24rpx 64rpx rgba(0, 0, 0, 0.55), 0 4rpx 16rpx rgba(0, 0, 0, 0.3), inset 0 1rpx 0 rgba(255, 255, 255, 0.18);
+  /* 不用 overflow:hidden：头部导出胶囊的下拉要能溢出显示 */
+  overflow: visible;
 }
-/* 营运明细 / 月度归档是多列表格，面板加宽；窄屏仍由 max-width 收到视口内 */
-.rank-card.wide {
-  width: 1200rpx;
-  max-width: calc(100vw - 48rpx);
-  max-height: 76vh;
+/* 顶部 4rpx 渐变发光条：两端渐隐，颜色取主题强调色 */
+.rank-card.dc-panel::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 24rpx;
+  right: 24rpx;
+  height: 4rpx;
+  border-radius: 0 0 6rpx 6rpx;
+  pointer-events: none;
+  z-index: 2;
+  background: linear-gradient(90deg, rgba(var(--ac-rgb), 0), rgba(var(--ac-rgb), 0.9) 30%, rgba(var(--ac-rgb), 0.9) 70%, rgba(var(--ac-rgb), 0));
+  box-shadow: 0 0 12rpx rgba(var(--ac-rgb), 0.4);
 }
-/* 车速榜内已并入营运明细表格：整块交给面板滚动，榜单列表限高避免把表格顶出视野 */
-.rank-card.wide .rank-body {
-  overflow-y: auto;
-  overflow-x: hidden;
-  overscroll-behavior: contain;
-}
-.rank-card.wide .rank-list {
-  flex: 0 0 auto;
-  max-height: 30vh;
-}
-/* 榜单与营运明细之间的分区线：不是卡片套卡片，沿用全局细线分区规范 */
-.rk-ops-sep {
-  flex: 0 0 auto;
-  margin: 18rpx 20rpx 10rpx;
-  padding-top: 14rpx;
-  border-top: 1rpx solid rgba(255, 255, 255, 0.08);
-}
-.rk-ops-sep text {
-  font-size: 21rpx;
-  font-weight: 700;
-  color: rgba(255, 255, 255, 0.66);
-}
-/* 查车档：结果列表需要内部滚动，给插槽容器一个可视高度（榜单档无此限制） */
-.rank-org {
+/* 整块内容唯一滚动容器：榜单、营运明细、分区标题一起滚，不再各自限高 */
+.dc-body {
   flex: 1 1 auto;
   min-height: 0;
-  height: 56vh;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  padding: 0 4rpx 8rpx;
 }
-/* 折叠后只剩标题一条，不再留大片空壳 */
-.rank-card.folded {
-  max-height: none;
-}
-/* 与自编号查车同时打开：车速榜压到上半区（约 34vh），查车面板接在其下方 */
-.rank-card.stacked {
-  max-height: 34vh;
-}
-.rank-card.stacked.folded {
-  max-height: none;
-}
-/* 窄屏下全市输入卡是通栏，榜单改由 LineMap 实测的控制卡下沿定位，不再盖住输入框 */
-@media (max-width: 720px) {
-  .rank-card { top: var(--whbis-float-top, 24rpx); }
-}
-.rank-head {
+
+/* ① 概览条 */
+.dc-head {
   flex: 0 0 auto;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12rpx;
-  padding: 20rpx 24rpx 16rpx;
-  border-bottom: 2rpx solid rgba(255, 255, 255, 0.1);
+  gap: 14rpx;
+  padding: 22rpx 24rpx 18rpx;
+  border-bottom: 1rpx solid rgba(255, 255, 255, 0.06);
   cursor: pointer;
   user-select: none;
 }
-.rank-card.folded .rank-head {
-  border-bottom: none;
-}
-.rank-head:hover .rank-title { color: #fff; }
-/* 拖动 grip：只此手柄可拖窗口，避免误触标题折叠 / 复制 / 关闭 */
-.rk-grip {
+.rank-card.folded .dc-head { border-bottom: none; }
+.dc-head:hover .dc-title { color: #fff; }
+/* 拖动手柄：只此手柄可拖动，避免误触折叠 / 导出 / 关闭 */
+.rk-grip.dc-grip {
   flex: 0 0 auto;
   font-size: 26rpx;
   line-height: 1;
   color: rgba(255, 255, 255, 0.38);
   cursor: grab;
   user-select: none;
-  padding: 4rpx 6rpx;
+  padding: 6rpx;
+  border-radius: 10rpx;
+  background: rgba(255, 255, 255, 0.05);
 }
-.rk-grip:active { cursor: grabbing; color: var(--ac-hi); }
-.rank-title-wrap {
+.rk-grip.dc-grip:active { cursor: grabbing; color: var(--ac-text); background: rgba(var(--ac-rgb), 0.2); }
+.dc-head-main {
+  flex: 1 1 auto;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 4rpx;
-  min-width: 0;
+  gap: 6rpx;
 }
-.rank-title {
-  font-size: 27rpx;
+.dc-title {
+  font-size: 34rpx;
   font-weight: 800;
   color: #fff;
+  letter-spacing: 0.5rpx;
+  text-shadow: 0 2rpx 6rpx rgba(0, 0, 0, 0.3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.rank-sub {
+.dc-sub {
   font-size: 19rpx;
   color: rgba(255, 255, 255, 0.44);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.rank-head-ops {
-  flex: 0 0 auto;
-  display: flex;
-  align-items: center;
-  gap: 8rpx;
-}
-.rank-mini {
-  min-width: 44rpx;
-  height: 44rpx;
+.dc-head-ops { flex: 0 0 auto; display: flex; align-items: center; gap: 10rpx; }
+/* 标题栏纯图标按钮：56rpx 圆形 */
+.dc-icon {
+  width: 56rpx;
+  min-width: 56rpx;
+  height: 56rpx;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 12rpx;
+  border-radius: 50%;
   font-size: 24rpx;
   color: rgba(255, 255, 255, 0.66);
   background: rgba(255, 255, 255, 0.07);
+  border: 2rpx solid transparent;
   cursor: pointer;
+  user-select: none;
+  transition: color 0.15s, background 0.15s, border-color 0.15s, transform 0.18s;
 }
-.rank-mini:hover { color: #fff; background: rgba(var(--ac-rgb), 0.24); }
-/* 折叠箭头：与设置面板分区箭头同一套旋转语义 */
-.rank-mini.fold-btn {
+.dc-icon:hover { color: #fff; background: rgba(var(--ac-rgb), 0.24); border-color: rgba(var(--ac-rgb), 0.5); }
+.dc-icon:active { transform: scale(0.97); }
+.dc-icon.fold-btn {
   font-size: 22rpx;
-  color: rgba(255, 255, 255, 0.42);
+  color: rgba(255, 255, 255, 0.5);
   background: transparent;
-  transition: transform 0.18s ease;
+  transition: transform 0.18s ease, color 0.15s, background 0.15s;
 }
-.rank-mini.fold-btn.folded { transform: rotate(-90deg); }
+.dc-icon.fold-btn.folded { transform: rotate(-90deg); }
+.dc-icon.fold-btn:hover { color: #fff; background: rgba(var(--ac-rgb), 0.18); border-color: transparent; }
 
-.rank-body {
-  flex: 1 1 auto;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-/* 数据面板的三档切换（实时榜 / 营运明细 / 月度归档）：凹槽胶囊，窄屏不压缩文字 */
-.rank-tabs {
-  flex: 0 0 auto;
-  display: flex;
-  gap: 8rpx;
-  padding: 14rpx 20rpx 0;
-}
-.rank-tab {
+/* ② 档位导航：图标在上、文字在下的大号胶囊卡 */
+.dc-tabs { flex: 0 0 auto; display: flex; gap: 12rpx; padding: 18rpx 20rpx 4rpx; }
+.dc-tab {
   flex: 1 1 0;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6rpx;
+  padding: 16rpx 8rpx 14rpx;
+  border-radius: 24rpx;
+  border: 2rpx solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.05);
+  color: rgba(255, 255, 255, 0.62);
+  cursor: pointer;
+  user-select: none;
+  transition: background 0.18s, border-color 0.18s, transform 0.15s, box-shadow 0.18s;
+}
+.dc-tab:hover { border-color: rgba(var(--ac-rgb), 0.55); background: rgba(var(--ac-rgb), 0.12); }
+.dc-tab:active { transform: scale(0.98); }
+.dc-tab.on {
+  border-color: rgba(245, 158, 11, 0.75);
+  background: linear-gradient(135deg, #fde68a, #f59e0b);
+  color: rgba(11, 16, 32, 0.92);
+  box-shadow: 0 10rpx 24rpx rgba(245, 158, 11, 0.3), inset 0 1rpx 0 rgba(255, 255, 255, 0.45);
+}
+.dc-tab-ico { font-size: 34rpx; line-height: 1.1; }
+.dc-tab-txt { font-size: 21rpx; font-weight: 800; white-space: nowrap; }
+
+/* ③ 控制行：分组标签（上）+ 胶囊控件（下） */
+.dc-controls {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 14rpx;
+  padding: 16rpx 20rpx 14rpx;
+}
+.dc-group { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 8rpx; }
+.dc-group-line { flex: 1 1 100%; }
+.dc-group-label { font-size: 19rpx; color: rgba(255, 255, 255, 0.4); letter-spacing: 1rpx; }
+.dc-seg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8rpx;
+  min-width: 0;
+  padding: 6rpx;
+  border-radius: 999rpx;
+  background: rgba(255, 255, 255, 0.05);
+  border: 2rpx solid rgba(255, 255, 255, 0.08);
+}
+.dc-seg-btn {
+  flex: 1 1 auto;
+  min-width: 0;
   text-align: center;
-  padding: 12rpx 8rpx;
+  padding: 10rpx 12rpx;
   border-radius: 999rpx;
   font-size: 21rpx;
   font-weight: 700;
   white-space: nowrap;
   color: rgba(255, 255, 255, 0.6);
-  background: rgba(255, 255, 255, 0.05);
+  background: transparent;
   border: 2rpx solid transparent;
   cursor: pointer;
+  user-select: none;
+  transition: background 0.15s, color 0.15s, border-color 0.15s, box-shadow 0.15s;
 }
-.rank-tab.on {
-  color: #fff;
+.dc-seg-btn:hover { color: #fff; background: rgba(255, 255, 255, 0.08); }
+.dc-seg-btn:active { transform: scale(0.97); }
+.dc-seg-btn.on {
+  color: var(--ac-text);
   background: linear-gradient(135deg, var(--ac), var(--ac-2));
+  border-color: rgba(var(--ac-rgb), 0.6);
   box-shadow: 0 6rpx 16rpx rgba(var(--ac-rgb), 0.3), inset 0 1rpx 0 rgba(255, 255, 255, 0.22);
 }
-/* 榜单维度切换（单车榜 / 线路榜）：与档位同一视觉语言，紧贴其上 */
-.rank-modes {
-  flex: 0 0 auto;
+.dc-seg-limits .dc-seg-btn { font-size: 19rpx; padding: 9rpx 8rpx; }
+.dc-line-query {
   display: flex;
-  gap: 10rpx;
-  padding: 16rpx 24rpx 0;
-}
-.rank-mode {
-  flex: 1;
-  text-align: center;
-  padding: 10rpx 0;
-  border-radius: 12rpx;
-  font-size: 21rpx;
-  font-weight: 600;
-  color: rgba(255, 255, 255, 0.6);
-  background: rgba(255, 255, 255, 0.05);
-  border: 2rpx solid transparent;
-  cursor: pointer;
-  transition: background 0.15s, color 0.15s;
-}
-.rank-mode.on {
-  color: #fff;
-  background: rgba(var(--ac-rgb), 0.22);
-  border-color: rgba(var(--ac-rgb), 0.55);
-}
-/* 线路号查询行 */
-.rk-line-query {
-  flex: 0 0 auto;
-  display: flex;
-  gap: 12rpx;
-  padding: 14rpx 24rpx 0;
-}
-.rk-line-input {
-  flex: 1;
+  align-items: center;
+  gap: 8rpx;
   min-width: 0;
-  height: 60rpx;
-  padding: 0 18rpx;
-  border-radius: 12rpx;
+  padding: 6rpx;
+  border-radius: 999rpx;
+  background: rgba(255, 255, 255, 0.05);
+  border: 2rpx solid rgba(255, 255, 255, 0.1);
+}
+.dc-line-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 56rpx;
+  box-sizing: border-box;
+  padding: 0 20rpx;
+  border-radius: 999rpx;
   background: rgba(255, 255, 255, 0.06);
   border: 2rpx solid rgba(var(--ac-rgb), 0.35);
   color: #fff;
   font-size: 24rpx;
+  transition: border-color 0.18s, box-shadow 0.18s, background 0.18s;
 }
-.rk-line-go {
+.rk-line-go.dc-line-go {
   flex: 0 0 auto;
-  padding: 0 26rpx;
-  height: 60rpx;
-  line-height: 60rpx;
-  border-radius: 12rpx;
-  font-size: 22rpx;
-  font-weight: 700;
-  color: #fff;
-  background: rgba(var(--ac-rgb), 0.32);
-  border: 2rpx solid rgba(var(--ac-rgb), 0.55);
-  cursor: pointer;
-}
-.rk-line-go.busy { opacity: 0.55; pointer-events: none; }
-.rank-limits {
-  flex: 0 0 auto;
-  display: flex;
-  gap: 10rpx;
-  padding: 12rpx 24rpx 12rpx;
-}
-.rank-limit {
-  flex: 1;
-  text-align: center;
-  padding: 10rpx 0;
-  border-radius: 12rpx;
+  height: 56rpx;
+  line-height: 56rpx;
+  padding: 0 24rpx;
+  border-radius: 999rpx;
   font-size: 21rpx;
-  color: rgba(255, 255, 255, 0.6);
-  background: rgba(255, 255, 255, 0.05);
+  font-weight: 800;
+  color: #fff;
+  white-space: nowrap;
+  background: linear-gradient(135deg, var(--ac), var(--ac-2));
   border: 2rpx solid transparent;
   cursor: pointer;
-  transition: background 0.15s, color 0.15s;
+  user-select: none;
+  transition: box-shadow 0.18s, opacity 0.18s;
 }
-.rank-limit:hover { background: rgba(255, 255, 255, 0.1); }
-.rank-limit.on {
-  color: #fff;
-  font-weight: 700;
-  background: rgba(var(--ac-rgb), 0.22);
-  border-color: rgba(var(--ac-rgb), 0.55);
+.rk-line-go.dc-line-go.busy { opacity: 0.55; pointer-events: none; }
+/* 键盘 / 点击聚焦：强调色描边 + 4rpx 光晕，输入框 / 分段 / 查询键统一 */
+.dc-tab:focus, .dc-seg-btn:focus, .dc-icon:focus, .dc-line-go:focus, .dc-line-input:focus {
+  outline: none;
+  border-color: var(--ac);
+  box-shadow: 0 0 0 4rpx rgba(var(--ac-rgb), 0.22);
 }
+.dc-line-input:focus { background: rgba(255, 255, 255, 0.09); }
 
-.rank-empty {
+/* 内容区与居中空态图标卡 */
+.dc-content { flex: 0 0 auto; min-height: 0; }
+.rank-empty.dc-empty {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12rpx;
-  padding: 60rpx 30rpx;
+  justify-content: center;
+  gap: 14rpx;
+  margin: 12rpx 20rpx 20rpx;
+  padding: 44rpx 24rpx;
+  border-radius: 24rpx;
+  background: rgba(255, 255, 255, 0.035);
+  border: 2rpx dashed rgba(255, 255, 255, 0.1);
+  text-align: center;
 }
-.rank-empty-big { font-size: 56rpx; }
-.rank-empty-txt { font-size: 22rpx; color: rgba(255, 255, 255, 0.45); text-align: center; line-height: 1.6; }
+.dc-empty-ico { font-size: 56rpx; line-height: 1.2; }
+.dc-empty-txt { max-width: 100%; font-size: 21rpx; color: rgba(255, 255, 255, 0.48); line-height: 1.6; text-align: center; }
 
-/* 榜单：普通 view + overflow-y 自己滚（与车辆面板同一套，避免 scroll-view 在 flex 限高下撑破）。
-   滚动条沿用全站统一规格：细 8rpx 轨 + 半透明白滑块 + 惯性不穿透到地图页 */
-.rank-list {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  overflow-x: hidden;
-  -webkit-overflow-scrolling: touch;
-  overscroll-behavior: contain;
-  padding: 0 16rpx 16rpx;
-}
-.rank-row {
+/* 现代列表卡：名次徽章 + 主信息 + 大号车速数字 */
+.rank-list.dc-list { flex: 0 0 auto; min-width: 0; overflow: visible; padding: 4rpx 20rpx 8rpx; }
+.rank-row.dc-row {
   display: flex;
   align-items: center;
   gap: 14rpx;
-  padding: 12rpx 12rpx;
-  border-bottom: 2rpx solid rgba(255, 255, 255, 0.06);
-  border-radius: 12rpx;
+  min-width: 0;
+  margin-bottom: 10rpx;
+  padding: 16rpx 16rpx;
+  border-radius: 20rpx;
+  border: 2rpx solid rgba(255, 255, 255, 0.07);
+  background: rgba(255, 255, 255, 0.035);
   cursor: pointer;
-  transition: background 0.15s;
+  transition: background 0.15s, border-color 0.15s, transform 0.15s;
 }
-.rank-row:hover { background: rgba(255, 255, 255, 0.07); }
-/* 名次徽章：40rpx 圆角方块，前三名金银铜实心，其余冷灰描边 */
-.rk-rank {
-  flex: 0 0 40rpx;
-  width: 40rpx;
-  height: 40rpx;
+.rank-row.dc-row:hover { background: rgba(var(--ac-rgb), 0.12); border-color: rgba(var(--ac-rgb), 0.45); }
+.rank-row.dc-row:active { transform: scale(0.985); }
+.dc-rank {
+  flex: 0 0 48rpx;
+  width: 48rpx;
+  height: 48rpx;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 12rpx;
+  border-radius: 16rpx;
   background: rgba(255, 255, 255, 0.05);
-  border: 2rpx solid rgba(255, 255, 255, 0.1);
+  border: 2rpx solid rgba(255, 255, 255, 0.12);
 }
-.rk-no {
-  font-size: 24rpx;
-  font-weight: 800;
-  color: rgba(255, 255, 255, 0.5);
-  font-variant-numeric: tabular-nums;
-}
-.rank-row.top1 .rk-rank { background: rgba(252, 211, 77, 0.18); border-color: rgba(252, 211, 77, 0.5); }
-.rank-row.top1 .rk-no { color: #fcd34d; font-size: 27rpx; }
-.rank-row.top2 .rk-rank { background: rgba(226, 232, 240, 0.14); border-color: rgba(226, 232, 240, 0.4); }
-.rank-row.top2 .rk-no { color: #e2e8f0; }
-.rank-row.top3 .rk-rank { background: rgba(253, 186, 116, 0.16); border-color: rgba(253, 186, 116, 0.45); }
-.rank-row.top3 .rk-no { color: #fdba74; }
-.rk-main {
+.dc-rank-no { font-size: 24rpx; font-weight: 800; color: rgba(255, 255, 255, 0.55); font-variant-numeric: tabular-nums; }
+.rank-row.top1 .dc-rank { background: rgba(245, 158, 11, 0.18); border-color: rgba(245, 158, 11, 0.55); }
+.rank-row.top1 .dc-rank-no { color: #f59e0b; font-size: 28rpx; }
+.rank-row.top2 .dc-rank { background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.42); }
+.rank-row.top2 .dc-rank-no { color: rgba(255, 255, 255, 0.9); }
+.rank-row.top3 .dc-rank { background: rgba(245, 158, 11, 0.08); border-color: rgba(245, 158, 11, 0.32); }
+.rank-row.top3 .dc-rank-no { color: rgba(245, 158, 11, 0.75); }
+.dc-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 8rpx; }
+.dc-line1, .dc-line2 { display: flex; align-items: center; gap: 8rpx; min-width: 0; overflow: hidden; }
+.dc-line-no { font-size: 30rpx; font-weight: 800; line-height: 1; color: #fff; white-space: nowrap; }
+.dc-line-unit { font-size: 18rpx; color: rgba(255, 255, 255, 0.4); margin-left: -4rpx; }
+.dc-dir { flex: 0 0 auto; padding: 2rpx 10rpx; border-radius: 999rpx; font-size: 18rpx; font-weight: 700; }
+.dc-dir.d0 { color: #22d3ee; background: rgba(34, 211, 238, 0.14); border: 2rpx solid rgba(34, 211, 238, 0.3); }
+.dc-dir.d1 { color: #fb7185; background: rgba(251, 113, 133, 0.14); border: 2rpx solid rgba(251, 113, 133, 0.3); }
+.dc-org {
   flex: 1 1 auto;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8rpx;
-}
-.rk-line1 {
-  display: flex;
-  align-items: center;
-  gap: 8rpx;
-  min-width: 0;
-}
-/* 线路号为主：去掉「路」字挤压，数字更大更白；「路」作小字后缀 */
-.rk-line {
-  font-size: 27rpx;
-  font-weight: 800;
-  line-height: 1;
-  color: #fff;
-  white-space: nowrap;
-}
-.rk-line-unit {
-  font-size: 18rpx;
-  color: rgba(255, 255, 255, 0.4);
-  margin-left: -4rpx;
-}
-.rk-dir {
-  flex: 0 0 auto;
-  padding: 1rpx 9rpx;
-  border-radius: 7rpx;
-  font-size: 18rpx;
-}
-.rk-dir.d0 { color: #67e8f9; background: rgba(6, 182, 212, 0.18); }
-.rk-dir.d1 { color: #fda4af; background: rgba(225, 29, 72, 0.18); }
-.rk-org {
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
   font-size: 19rpx;
-  font-weight: 600;
-  color: #fcd34d;
-  padding-left: 8rpx;
-  border-left: 2rpx solid rgba(255, 255, 255, 0.1);
-}
-/* 线路榜：在运车辆数 + 平均车速 */
-.rk-count {
-  flex: 0 0 auto;
-  font-size: 18rpx;
   font-weight: 700;
-  color: #67e8f9;
+  color: var(--ac-text);
   padding-left: 8rpx;
   border-left: 2rpx solid rgba(255, 255, 255, 0.1);
 }
-.rk-avg {
-  flex: 0 0 auto;
-  font-size: 18rpx;
-  color: rgba(255, 255, 255, 0.55);
-  white-space: nowrap;
-}
-/* 次行：走向（弹性省略）· 公司简称 · 时刻，整行单行。完整走向放 title */
-.rk-line2 {
-  display: flex;
-  align-items: center;
-  gap: 8rpx;
-  min-width: 0;
-  font-size: 18rpx;
-}
-.rk-route {
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  color: rgba(255, 255, 255, 0.58);
-}
-.rk-sep { flex: 0 0 auto; color: rgba(255, 255, 255, 0.22); }
-.rk-company {
-  flex: 0 0 auto;
-  color: rgba(255, 255, 255, 0.38);
-  white-space: nowrap;
-}
-.rk-time { flex: 0 0 auto; color: rgba(255, 255, 255, 0.32); font-variant-numeric: tabular-nums; }
-.rk-speed-wrap {
-  flex: 0 0 auto;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 6rpx;
-}
-/* 快慢用细色条表达（沿地图分档色），数字统一主题高亮：避免榜单顶部一片红字像报警 */
-.rk-band {
-  flex: 0 0 auto;
-  width: 6rpx;
-  height: 34rpx;
-  border-radius: 3rpx;
-  opacity: 0.9;
-}
-.rk-speed {
-  font-size: 38rpx;
-  font-weight: 800;
-  line-height: 1;
-  color: var(--ac-hi);
-  font-variant-numeric: tabular-nums;
-  min-width: 60rpx;
-  text-align: right;
-}
-.rk-unit { font-size: 18rpx; color: rgba(255, 255, 255, 0.45); }
-.rk-drift { font-size: 18rpx; margin-left: 4rpx; }
-.rank-foot {
+.dc-line2 { font-size: 18rpx; }
+.dc-route { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: rgba(255, 255, 255, 0.58); }
+.dc-sep { flex: 0 0 auto; color: rgba(255, 255, 255, 0.22); }
+.dc-company { flex: 0 1 auto; min-width: 0; max-width: 160rpx; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: rgba(255, 255, 255, 0.38); }
+.dc-time { flex: 0 0 auto; color: rgba(255, 255, 255, 0.34); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dc-speed-wrap { flex: 0 0 auto; display: flex; align-items: baseline; justify-content: flex-end; gap: 6rpx; }
+.dc-band { flex: 0 0 auto; align-self: center; width: 6rpx; height: 34rpx; border-radius: 3rpx; opacity: 0.9; }
+.dc-speed { min-width: 64rpx; font-size: 42rpx; font-weight: 800; line-height: 1; color: var(--ac-text); text-align: right; font-variant-numeric: tabular-nums; }
+.dc-unit { font-size: 18rpx; color: rgba(255, 255, 255, 0.45); }
+.dc-drift { margin-left: 4rpx; font-size: 18rpx; color: #f59e0b; }
+.rank-foot.dc-foot {
   display: flex;
   flex-direction: column;
   gap: 6rpx;
-  padding: 16rpx 12rpx 6rpx;
+  padding: 6rpx 4rpx 14rpx;
   font-size: 18rpx;
   line-height: 1.5;
   color: rgba(255, 255, 255, 0.36);
 }
-.rank-foot-warn { color: #fbbf24; }
+.rank-foot-warn.dc-foot-warn { color: #f59e0b; }
 
-/* —— 统一面板风格（AGENTS.md「悬浮面板 UI 风格规范」） —— */
-.rank-card { background: linear-gradient(180deg, rgba(255,255,255,0.065) 0, rgba(255,255,255,0.016) 68rpx, transparent 156rpx), rgba(11, 16, 32, 0.88); border: 2rpx solid rgba(255, 255, 255, 0.16); border-radius: 32rpx; box-shadow: 0 24rpx 64rpx rgba(0, 0, 0, 0.5), inset 0 1rpx 0 rgba(255, 255, 255, 0.18); }
-.rank-card::before { content: ''; position: absolute; top: 0; left: 24rpx; right: 24rpx; height: 4rpx; border-radius: 0 0 6rpx 6rpx; pointer-events: none; z-index: 1; background: linear-gradient(90deg, rgba(var(--ac-rgb), 0.1), rgba(var(--ac-rgb), 0.9) 30%, rgba(var(--ac-rgb), 0.9) 70%, rgba(var(--ac-rgb), 0.1)); box-shadow: 0 0 12rpx rgba(var(--ac-rgb), 0.4); }
-.rank-head { border-bottom-width: 1rpx; border-bottom-color: rgba(255, 255, 255, 0.06); }
-.rank-title { font-size: 34rpx; letter-spacing: 0.5rpx; text-shadow: 0 2rpx 6rpx rgba(0, 0, 0, 0.3); }
-.rank-mini:not(.fold-btn) { width: 56rpx; min-width: 56rpx; height: 56rpx; padding: 0; border-radius: 50%; font-size: 26rpx; border: 2rpx solid transparent; }
-.rank-mode, .rank-limit { border-radius: 999rpx; }
-.rank-mode.on, .rank-limit.on { box-shadow: 0 6rpx 16rpx rgba(var(--ac-rgb), 0.3), inset 0 1rpx 0 rgba(255, 255, 255, 0.22); }
-.rk-line-input { border-radius: 999rpx; transition: border-color 0.18s, box-shadow 0.18s; }
-.rk-line-input:focus { border-color: rgba(var(--ac-rgb), 0.6); box-shadow: 0 0 0 4rpx rgba(var(--ac-rgb), 0.16); background: rgba(255, 255, 255, 0.09); }
-.rk-line-go { border-radius: 999rpx; background: linear-gradient(135deg, var(--ac), var(--ac-2)); border: none; color: #fff; }
-.rank-row { border-bottom-width: 1rpx; }
+/* ④ 营运明细分区标题条（不再是卡片套卡片的分隔线） */
+.rk-ops-sep.dc-section {
+  flex: 0 0 auto;
+  margin: 8rpx 20rpx 12rpx;
+  padding: 14rpx 18rpx;
+  border-radius: 16rpx;
+  border-top: 1rpx solid rgba(255, 255, 255, 0.06);
+  border-left: 4rpx solid var(--ac);
+  background: rgba(var(--ac-rgb), 0.1);
+}
+.rk-ops-sep.dc-section text { font-size: 21rpx; font-weight: 800; color: var(--ac-text); letter-spacing: 0.5rpx; }
+/* 查车档：插槽内自带滚动列表，给一个稳定可视高度 */
+.rank-org.dc-org {
+  flex: 0 0 auto;
+  min-height: 0;
+  height: 56vh;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  padding: 4rpx 20rpx 20rpx;
+  overflow: hidden;
+}
+/* 折叠后只剩概览条，覆盖 createResizable 写入的 inline height */
+.rank-card.folded { height: auto !important; }
+/* 与自编号查车同时打开时收紧档位卡留白（高度仍由 inline height 控制） */
+.rank-card.stacked .dc-tabs { padding-top: 12rpx; }
+
+/* PC + 移动端双端兼容：窄屏折行、截断长文本、禁止横向滚动条 */
+@media (max-width: 720px) {
+  .rank-card.dc-panel { width: 100%; max-width: 100%; border-radius: 24rpx; }
+  .dc-head { gap: 10rpx; padding: 16rpx 14rpx 14rpx; }
+  .dc-title { font-size: 28rpx; }
+  .dc-sub { font-size: 17rpx; }
+  .dc-icon { width: 48rpx; min-width: 48rpx; height: 48rpx; font-size: 22rpx; }
+  .dc-tabs { gap: 8rpx; padding: 12rpx 12rpx 2rpx; }
+  .dc-tab { padding: 12rpx 4rpx; border-radius: 18rpx; }
+  .dc-tab-ico { font-size: 28rpx; }
+  .dc-tab-txt { font-size: 18rpx; }
+  .dc-controls { flex-wrap: wrap; gap: 10rpx; padding: 12rpx 12rpx 10rpx; }
+  .dc-group { flex: 1 1 100%; }
+  .dc-seg-btn { font-size: 19rpx; padding: 9rpx 8rpx; }
+  .dc-line-input { height: 52rpx; font-size: 22rpx; }
+  .rk-line-go.dc-line-go { height: 52rpx; line-height: 52rpx; padding: 0 18rpx; font-size: 19rpx; }
+  .rank-empty.dc-empty { margin: 10rpx 12rpx 16rpx; padding: 32rpx 16rpx; }
+  .rank-list.dc-list { padding: 2rpx 12rpx 6rpx; }
+  .rank-row.dc-row { flex-wrap: wrap; align-items: flex-start; gap: 10rpx; padding: 14rpx 12rpx; }
+  .dc-rank { order: 1; flex: 0 0 44rpx; width: 44rpx; height: 44rpx; border-radius: 14rpx; }
+  .dc-main { order: 2; flex: 1 1 calc(100% - 60rpx); }
+  .dc-speed-wrap { order: 3; flex: 1 1 100%; justify-content: flex-end; margin-top: 2rpx; }
+  .dc-route, .dc-org, .dc-company { max-width: 100%; }
+  .dc-company { max-width: 120rpx; }
+  .rk-ops-sep.dc-section { margin: 6rpx 12rpx 10rpx; }
+  .rank-foot.dc-foot { font-size: 17rpx; }
+  .rank-org.dc-org { padding: 4rpx 12rpx 16rpx; }
+}
 </style>

@@ -206,6 +206,33 @@
       <!-- ◎ 宿主注入的首块（首页地图视图：视图分段 + 线路搜索联想）。
            顶栏卡不再浮在地图外面，而是并入这张控制卡，与方向行 / 视图工具行共用一个卡壳 -->
       <slot name="top"></slot>
+      <!-- 地图模式切换（第 5 点）：实时地图与全市公交合并为一张画布，切模式不换组件、
+           不重建地图；只改 cityMode prop。两档语义写全，避免用户分不清按了会去哪。 -->
+      <view class="mode-switch" v-if="viewKey === 'map'">
+        <text class="ms-cap">🗺 地图模式</text>
+        <view class="ms-track">
+          <view
+            class="ms-btn"
+            :class="{ on: !cityMode }"
+            @click="$emit('mode-change', 'line')"
+            title="线路走向：查看单条线路的站点、车辆与方向"
+          >
+            <text class="ms-ico">🛣</text>
+            <text class="ms-txt">线路走向</text>
+            <text class="ms-sub">单线实时</text>
+          </view>
+          <view
+            class="ms-btn"
+            :class="{ on: cityMode }"
+            @click="$emit('mode-change', 'city')"
+            title="全市线网：查看全网在运车辆、线网与数据中心"
+          >
+            <text class="ms-ico">🌐</text>
+            <text class="ms-txt">全市线网</text>
+            <text class="ms-sub">全网概览</text>
+          </view>
+        </view>
+      </view>
       <view class="ctrl-div" v-if="hasTopSlot && !embedded"></view>
 
       <!-- ① 搜索行（仅独立页渲染；嵌入态线路由宿主页给定） -->
@@ -273,21 +300,22 @@
       <text class="cl-tip">点车点看详情 · 点数字团放大</text>
     </view>
 
-    <!-- 数据中心（原数据面板 / 车速榜）：地图右上角浮窗，全市态 / 线路态都可开。
-         四档：实时车速榜 / 营运明细 / 月度归档 / 自编号查车（由下方具名插槽提供） -->
-    <SpeedRank
-      v-if="rankOpen"
-      :buses="cityBuses"
-      :meta="cityMeta"
-      :busy="cityBusy"
-      :pos="rankPos"
-      resize-key="rank-card"
-      resize-axis="y"
-      @pick="onRankPick"
-      @fold="onRankFold"
-      @close="closeRank"
-      @move="onRankMove"
-    >
+    <!-- 数据中心（第 4 点）：不再是游离浮窗，而是「全市线网」模式内的一块常驻数据区，
+         只在 cityOn 时渲染（第 2 点：导航栏入口也只在全市模式出现）。
+         容器承担定位与拖动，卡片本体是流式布局；缩放高度仍交给 SpeedRank 自己。
+         三档功能全部保留：车速榜（含营运明细）/ 月度归档 / 自编号查车（具名插槽）。 -->
+    <view v-if="cityOn && rankOpen" class="city-data-dock" :style="rankDockStyle">
+      <SpeedRank
+        :buses="cityBuses"
+        :meta="cityMeta"
+        :busy="cityBusy"
+        resize-key="rank-card"
+        resize-axis="y"
+        @pick="onRankPick"
+        @fold="onRankFold"
+        @close="closeRank"
+        @move="onRankMove"
+      >
       <!-- 自编号查车：已并入「数据中心」成为第 4 档。状态与匹配逻辑仍在本组件，
            只把 UI 交给插槽，因此不再有独立浮窗 / 拖动 / 底栏开合按钮 -->
       <template #org>
@@ -337,65 +365,99 @@
           <view class="os-miss" v-else-if="orgSearchMsg">{{ orgSearchMsg }}</view>
         </view>
       </template>
-    </SpeedRank>
+      </SpeedRank>
+    </view>
 
-    <!-- 底部快捷操作栏：常驻贴底，分两组。
-         组一「地图工具」：重扫 + 缩放 + 全览/站名/底图 + 方向（线路态）或全市功能（全市态）；
-         组二「实时线路」：仅线路态，单独一组并突出，点按开合实时线路窗（不再选线自动弹出）。 -->
-    <view class="bottom-bar" v-if="lineNo || cityOn">
-      <view class="bb-group">
-        <!-- 通用：重扫（线路态=刷新线路，全市态=重扫全网） -->
-        <view class="bb-item" @click="bottomRescan" :title="cityOn ? (cityBusy ? '中止本轮拉取' : '重新拉取全网在运车辆') : (loading ? '刷新中…' : '立即刷新线路')">
-          <text class="bb-ico" :class="{ spin: cityBusy || loading }">🔄</text>
-          <text class="bb-label">重扫</text>
+    <!-- 底部快捷操作栏：按「功能语义」分组，每组带组名，图标 + 全称文字，
+         用户一眼就能知道每个选项是干什么的（不再是一排含义模糊的小图标）。
+         线路模式与全市模式各显示自己那一组，互不混排。 -->
+    <view class="bottom-bar" v-if="lineNo || cityOn || viewKey === 'map'">
+      <!-- ① 扫描：刷新数据 -->
+      <view class="bb-group bb-g-scan">
+        <text class="bb-cap">🔄 数据刷新</text>
+        <view class="bb-rows">
+          <view class="bb-item" @click="bottomRescan" :title="cityOn ? (cityBusy ? '中止本轮拉取' : '重新拉取全网在运车辆') : (loading ? '刷新中…' : '立即刷新线路')">
+            <text class="bb-ico" :class="{ spin: cityBusy || loading }">🔄</text>
+            <text class="bb-label">{{ cityOn ? '重扫全网' : '刷新线路' }}</text>
+          </view>
+          <view class="bb-item" v-if="cityOn" :class="{ on: cityFollow > 0 }" :title="cityFollowTitle" @click="cycleCityFollow">
+            <text class="bb-ico">⏱️</text>
+            <text class="bb-label">{{ cityFollowLabel }}</text>
+          </view>
         </view>
-        <!-- 全市态：自动跟随，紧跟重扫，两个扫描控制放在一起 -->
-        <view class="bb-item" v-if="cityOn" :class="{ on: cityFollow > 0 }" :title="cityFollowTitle" @click="cycleCityFollow">
-          <text class="bb-ico">⏱️</text>
-          <text class="bb-label">{{ cityFollowLabel }}</text>
+      </view>
+
+      <!-- ② 视野：缩放 / 全览 / 图层 -->
+      <view class="bb-group bb-g-view">
+        <text class="bb-cap">🎯 地图视野</text>
+        <view class="bb-rows">
+          <view class="bb-item" @click="zoomBy(0.6)" title="放大地图视野">
+            <text class="bb-ico">➕</text>
+            <text class="bb-label">放大</text>
+          </view>
+          <view class="bb-item" @click="zoomBy(-0.6)" title="缩小地图视野">
+            <text class="bb-ico">➖</text>
+            <text class="bb-label">缩小</text>
+          </view>
+          <view class="bb-item" :class="{ on: cityOn ? false : true }" @click="resetView" :title="cityOn ? '全览全市在运车辆' : '全览整条线路'">
+            <text class="bb-ico">🎯</text>
+            <text class="bb-label">{{ cityOn ? '全览全市' : '全览线路' }}</text>
+          </view>
+          <view class="bb-item" :class="{ on: showStopLabels }" @click="toggleLabels" title="显示 / 隐藏站点名称标签">
+            <text class="bb-ico">📍</text>
+            <text class="bb-label">站名标签</text>
+          </view>
+          <view class="bb-item" v-if="!useMap" :class="{ on: showBaseMap }" @click="toggleBaseMap" title="显示 / 隐藏高德底图瓦片">
+            <text class="bb-ico">🗺</text>
+            <text class="bb-label">地图底图</text>
+          </view>
         </view>
-        <view class="bb-sep"></view>
-        <!-- 视图工具：缩放 / 全览 / 站名 / 底图 -->
-        <view class="bb-item" @click="zoomBy(0.6)" title="放大">
-          <text class="bb-ico">➕</text>
-          <text class="bb-label">放大</text>
-        </view>
-        <view class="bb-item" @click="zoomBy(-0.6)" title="缩小">
-          <text class="bb-ico">➖</text>
-          <text class="bb-label">缩小</text>
-        </view>
-        <view class="bb-item" :class="{ on: cityOn ? false : true }" @click="resetView" :title="cityOn ? '全览全市在运车辆' : '全览整条线路'">
-          <text class="bb-ico">🎯</text>
-          <text class="bb-label">全览</text>
-        </view>
-        <view class="bb-item" :class="{ on: showStopLabels }" @click="toggleLabels" title="显示/隐藏站名">
-          <text class="bb-ico">📍</text>
-          <text class="bb-label">站名</text>
-        </view>
-        <view class="bb-item" v-if="!useMap" :class="{ on: showBaseMap }" @click="toggleBaseMap" title="显示/隐藏底图">
-          <text class="bb-ico">🗺</text>
-          <text class="bb-label">底图</text>
-        </view>
-        <!-- 方向分组：仅线路态显示，全市态不显示 -->
-        <template v-if="!cityOn">
-          <view class="bb-sep"></view>
+      </view>
+
+      <!-- ③ 线路模式：方向筛选 -->
+      <view class="bb-group bb-g-dir" v-if="!cityOn">
+        <text class="bb-cap">🧭 车辆方向</text>
+        <view class="bb-rows">
           <view class="bb-item" :class="{ on: dirFilter === 0 }" @click="setDirView(0)" title="仅显示上行车辆">
             <text class="bb-ico up">⬆️</text>
-            <text class="bb-label">上行</text>
+            <text class="bb-label">仅上行</text>
           </view>
           <view class="bb-item" :class="{ on: dirFilter === 1 }" @click="setDirView(1)" title="仅显示下行车辆">
             <text class="bb-ico down">⬇️</text>
-            <text class="bb-label">下行</text>
+            <text class="bb-label">仅下行</text>
           </view>
           <view class="bb-item" :class="{ on: dirFilter === 2 }" @click="setDirView(2)" title="上下行同时显示">
             <text class="bb-ico all">🔀</text>
-            <text class="bb-label">全部</text>
+            <text class="bb-label">双向</text>
           </view>
-        </template>
-        <!-- 仅全市模式：数据中心（含自编号查车档）+ 编号标签 + 线网模式 -->
-        <template v-else>
-          <view class="bb-sep"></view>
-          <view class="bb-item" :class="{ on: rankOpen }" @click="toggleRank" title="数据中心：车速榜 / 营运明细 / 月度归档 / 自编号查车">
+        </view>
+      </view>
+
+      <!-- ④ 线路模式：线路内容视图与面板（第 6 点，按钮直接切到对应视图） -->
+      <view class="bb-group bb-g-line" v-if="!cityOn && lineNo">
+        <text class="bb-cap">🚏 线路面板</text>
+        <view class="bb-rows">
+          <view class="bb-item bb-stops" :class="{ on: viewKey === 'stops' }" @click="$emit('view-change', 'stops')" title="实时线路视图：站点序列 · 在线车辆 · 营运信息">
+            <text class="bb-ico">🚏</text>
+            <text class="bb-label">实时线路</text>
+          </view>
+          <view class="bb-item bb-board" :class="{ on: viewKey === 'board' }" @click="$emit('view-change', 'board')" title="极简站牌视图：线路头 + 候车信息 + 站点序列">
+            <text class="bb-ico">📋</text>
+            <text class="bb-label">极简站牌</text>
+          </view>
+          <view class="bb-item bb-bus" :class="{ on: busPanelsOpen }" @click="toggleBusPanels" title="打开 / 关闭实时车辆与发车时刻面板">
+            <text class="bb-ico">🚌</text>
+            <text class="bb-label">实时车辆</text>
+          </view>
+        </view>
+      </view>
+
+      <!-- ⑤ 全市模式：数据中心 + 标签 / 线网。数据中心入口只在这里出现（第 2 点），
+           单列一组并加醒目标识，线路模式绝不会出现。 -->
+      <view class="bb-group bb-g-city" v-if="cityOn">
+        <text class="bb-cap">📊 全市数据</text>
+        <view class="bb-rows">
+          <view class="bb-item bb-rank" :class="{ on: rankOpen }" @click="toggleRank" title="数据中心：车速榜 / 营运明细 / 月度归档 / 自编号查车">
             <text class="bb-ico">📊</text>
             <text class="bb-label">数据中心</text>
           </view>
@@ -407,24 +469,6 @@
             <text class="bb-ico">🕷</text>
             <text class="bb-label">{{ cityNetModeLabel }}</text>
           </view>
-        </template>
-      </view>
-
-      <!-- 组二：实时线路（仅线路态，单独一组、视觉突出） -->
-      <view class="bb-group bb-group-stops" v-if="!cityOn">
-        <view class="bb-item bb-stops" :class="{ on: stopsOpen }" @click="$emit('toggle-stops')" title="打开/关闭实时线路窗（站点·在线车辆·营运信息）">
-          <text class="bb-ico">🚏</text>
-          <text class="bb-label">实时线路</text>
-        </view>
-        <!-- 实时车辆 + 发车时刻：默认收起不占地图空间，点此显式展开/收起（2026-11-30） -->
-        <view class="bb-item bb-bus" v-if="lineNo" :class="{ on: busPanelsOpen }" @click="toggleBusPanels" title="打开/关闭实时车辆与发车时刻面板">
-          <text class="bb-ico">🚌</text>
-          <text class="bb-label">实时车辆</text>
-        </view>
-        <!-- 数据中心：原顶部「data」视图档已合并到这里，线路态 / 全市态同一入口 -->
-        <view class="bb-item" :class="{ on: rankOpen }" @click="toggleRank" title="数据中心：车速榜 / 营运明细 / 月度归档 / 自编号查车">
-          <text class="bb-ico">📊</text>
-          <text class="bb-label">数据中心</text>
         </view>
       </view>
     </view>
@@ -826,8 +870,11 @@ const CITY_FOLLOW_KEY = 'whbis:city-follow-sec'
 const RANK_OPEN_KEY = 'whbis:rank-open'
 // 自编号查车（数据中心第 4 档）的输入值：本机记忆，与面板开合无关
 const ORG_INPUT_KEY = 'whbis:org-search-input'
-// 数据中心拖动后的位置：复用 panelPos.js 的读写/夹取，键名与浮窗 class 对齐
-const RANK_POS_KEY = 'rank-card'
+// 数据中心拖动后的位置：复用 panelPos.js 的读写/夹取。
+// 面板已从「自由浮窗」改成「全市视图内的集成区」，旧键 rank-card 里存的是浮窗时代
+// 的视口坐标（常落在左上），会把集成区拉离布局位。换新键让旧记忆自然失效，
+// 用户在新布局里拖过之后才按新坐标定位。
+const RANK_POS_KEY = 'city-data-dock'
 // 聚合网格边长（px）：原生 marker 是 DOM 节点，成本高→网格稀一点；自绘走 SVG，可以密一点
 const CITY_CELL_NATIVE = 52
 const CITY_CELL_SVG = 34
@@ -1084,8 +1131,12 @@ export default {
     embedded: { type: Boolean, default: false },
     // 宿主已把地图铺满整屏时不再需要「全屏查看」键（首页地图视图即如此）
     fsEnabled: { type: Boolean, default: true },
-    // 全市公交视图由宿主顶部分段驱动（判据只留在宿主一处，组件不再自带开关）
+    // 全市模式由宿主的「地图内部模式」驱动（判据只留在宿主一处，组件不再自带开关）
     cityMode: { type: Boolean, default: false },
+    // 地图内部模式：'line' 线路走向 / 'city' 全市线网；仅用于模式按钮高亮
+    mapMode: { type: String, default: 'line' },
+    // 宿主当前顶层视图档位（map / stops / board / db / fav）：底栏据此决定显隐与高亮
+    viewKey: { type: String, default: 'map' },
     // 仿真站牌设计：为真时线路走向改用站牌风格呈现（只影响自绘画布）
     simSignboard: { type: Boolean, default: false },
     // 实时线路站点窗是否打开（窗本身由宿主渲染）：仅用于底部栏按钮高亮
@@ -1237,6 +1288,13 @@ export default {
     }
   },
   computed: {
+    // 数据中心已集成进全市视图：拖动手柄 `.rk-grip` 仍由 SpeedRank 绑定，
+    // 但位置改由外层 dock 承担（卡片本体是流式布局，不能再写 left/top）。
+    // 未拖动过时返回 null，走 CSS 默认贴右侧位置；拖动后用视口绝对坐标定位。
+    rankDockStyle() {
+      if (!this.rankPos) return null
+      return { left: this.rankPos.x + 'px', top: this.rankPos.y + 'px', right: 'auto' }
+    },
     // 车速分档颜色：与车速榜 SPEED_BANDS 同一套色（灰/绿/amber/红），一眼看出快慢
     speedBandColor() {
       const v = Number(this.selectedBus && this.selectedBus.gpsSpeed) || 0
@@ -5163,7 +5221,10 @@ export default {
   border: 2rpx solid rgba(255, 255, 255, 0.14);
   border-radius: 16rpx;
   box-shadow: 0 10rpx 28rpx rgba(0, 0, 0, 0.42), inset 0 1rpx 0 rgba(255, 255, 255, 0.08);
-  z-index: 10;
+  /* 高于 .side-col(20)/.city-data-dock(23) 之外的常规右侧栏：中等宽度下两张卡会被
+     rpx 换算撑到接近全宽而重叠，控制卡内的模式切换 / 搜索必须始终可点。
+     仍低于 .side-col.menu-open(28) 与 .bottom-bar(24)，刷新下拉的命中规则不受影响。 */
+  z-index: 22;
 }
 /* 仅用于宿主顶栏与主体内容的分隔 */
 .ctrl-div {
@@ -6720,52 +6781,171 @@ export default {
 .ctrl-city-row {
   display: none;
 }
-/* 底部快捷操作栏：常驻贴底，所有高频操作合一（9~11 个按钮，紧凑排布） */
+/* ── 地图内部模式切换（第 5 点）：控制卡内的一组双档按钮 ── */
+.mode-switch {
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+  margin: 4rpx 0 2rpx;
+}
+.ms-cap {
+  font-size: 19rpx;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: rgba(255, 255, 255, 0.45);
+}
+.ms-track {
+  display: flex;
+  gap: 8rpx;
+  padding: 6rpx;
+  border-radius: 20rpx;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1rpx solid rgba(255, 255, 255, 0.09);
+}
+.ms-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2rpx;
+  padding: 10rpx 14rpx;
+  box-sizing: border-box;
+  border-radius: 14rpx;
+  border: 2rpx solid transparent;
+  background: rgba(255, 255, 255, 0.04);
+  cursor: pointer;
+  transition: background 0.18s, border-color 0.18s, transform 0.12s;
+}
+.ms-btn:hover { background: rgba(255, 255, 255, 0.11); }
+.ms-btn:active { transform: scale(0.98); }
+.ms-btn.on {
+  border-color: rgba(var(--ac-rgb), 0.65);
+  background: linear-gradient(135deg, rgba(var(--ac-rgb), 0.32), rgba(var(--ac-rgb), 0.12));
+  box-shadow: inset 0 1rpx 0 rgba(255, 255, 255, 0.16);
+}
+.ms-ico { font-size: 30rpx; line-height: 1; }
+.ms-txt { font-size: 24rpx; font-weight: 800; color: rgba(255, 255, 255, 0.78); white-space: nowrap; }
+.ms-btn.on .ms-txt { color: #fff; }
+.ms-sub { font-size: 18rpx; color: rgba(255, 255, 255, 0.4); white-space: nowrap; }
+.ms-btn.on .ms-sub { color: var(--ac-text); }
+
+/* ── 数据中心集成区（第 4 点）：全市视图内的一块常驻数据区 ── */
+.city-data-dock {
+  position: absolute;
+  /* 宽屏（>960px）控制卡只占左侧 360px，右侧空间独立，从顶部即可放下整块数据区。
+     --whbis-float-top 是给「浮窗排到控制卡下沿」算的偏移，集成区块不该套用，
+     否则中等宽度下会把高度压到只剩 150px。 */
+  top: 24rpx;
+  right: 24rpx;
+  width: 760rpx;
+  max-width: calc(100vw - 48rpx);
+  /* 给一个确定高度：SpeedRank 根节点是 flex 列、.dc-body 自己滚动，
+     没有确定高度时内容会把容器撑破并盖住底栏 */
+  height: calc(100% - 24rpx - 190rpx);
+  max-height: calc(100vh - 24rpx - 190rpx);
+  /* 低于 .ctrl(22)：即便窄/中宽度下两块区域重叠，模式切换按钮也始终可点，
+     用户能随时从「全市线网」切回「线路走向」 */
+  z-index: 21;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+/* 卡片初始填满 dock；用户手动拖过高度后 inline height 覆盖 100%，
+   不做 max-height 限制，保证「高度可随意拖动」不被容器卡住 */
+.city-data-dock :deep(.rank-card.dc-panel) {
+  flex: 0 0 auto;
+  height: 100%;
+}
+/* #ifdef H5 */
+/* 721~960px：rpx 按视口宽度换算会把控制卡撑到接近全宽，数据区必须排到它下沿 */
+@media (min-width: 721px) and (max-width: 960px) {
+  .city-data-dock {
+    top: var(--whbis-float-top, 24rpx);
+    height: calc(100% - var(--whbis-float-top, 24rpx) - 150rpx);
+    max-height: none;
+  }
+  /* 模式切换紧凑化：把控制卡高度压下来，给下方数据区多留空间 */
+  .ms-btn { padding: 6rpx 10rpx; }
+  .ms-ico { font-size: 24rpx; }
+  .ms-txt { font-size: 21rpx; }
+  .ms-sub { display: none; }
+  .ms-track { padding: 4rpx; }
+  .mode-switch { gap: 4rpx; }
+}
+/* #endif */
+
+/* ── 底部快捷操作栏：按功能语义分组，每组带组名 ── */
 .bottom-bar {
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
   bottom: 12rpx;
-  /* 常驻快捷操作栏：必须始终盖过 side-col(20)/数据中心浮窗(23) 等可展开的常规面板，
-     否则移动端窄屏下面板一展开就会把按钮盖住、点击被吞（2026-11-30 修复：曾因这里和
-     下方 @media (max-width: 720px) 里的覆盖规则谁在源码后面谁生效产生冲突，
-     导致移动端实际生效的是更低的旧值，按钮点不到；现在直接把基础值定高，
-     不再依赖媒体查询覆盖去补救，消除顺序竞争） */
+  /* 必须始终盖过 side-col(20)/数据中心 dock(21) 等可展开的常规面板，
+     否则移动端窄屏下面板一展开就会把按钮盖住、点击被吞 */
   z-index: 24;
   display: flex;
-  align-items: center;
+  align-items: stretch;
   gap: 0;
-  /* 手机端 10 个按钮横向排列会超出屏幕；限宽后靠 overflow-x:auto 横向滑动 */
+  /* 手机端按钮横向排列会超出屏幕；限宽后靠 overflow-x:auto 横向滑动 */
   max-width: calc(100vw - 24rpx);
-  padding: 8rpx 8rpx;
-  border-radius: 32rpx;
-  background: rgba(11, 16, 32, 0.82);
+  padding: 8rpx 10rpx;
+  border-radius: 28rpx;
+  background: rgba(11, 16, 32, 0.86);
   backdrop-filter: blur(20px) saturate(160%);
   -webkit-backdrop-filter: blur(20px) saturate(160%);
   border: 1rpx solid rgba(255, 255, 255, 0.14);
   box-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.42);
   overflow-x: auto;
 }
+/* 每组：组名在上、按钮行在下；组间用竖线 + 间距分隔 */
+.bb-group {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 4rpx;
+  flex-shrink: 0;
+  padding: 0 12rpx;
+  border-left: 1rpx solid rgba(255, 255, 255, 0.1);
+}
+.bb-group:first-child { border-left: none; }
+.bb-cap {
+  font-size: 18rpx;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  color: rgba(255, 255, 255, 0.42);
+}
+/* 各组用不同语义色标注组名，让「哪一组管什么」一眼可分 */
+.bb-g-scan .bb-cap { color: #67E8F9; }
+.bb-g-view .bb-cap { color: #A5B4FC; }
+.bb-g-dir  .bb-cap { color: #FDA4AF; }
+.bb-g-line .bb-cap { color: #FCD34D; }
+.bb-g-city .bb-cap { color: var(--ac-text); }
+.bb-rows { display: flex; align-items: center; gap: 2rpx; }
 .bb-item {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-width: 76rpx;
+  min-width: 88rpx;
   height: 68rpx;
   padding: 4rpx 10rpx;
+  box-sizing: border-box;
   border-radius: 18rpx;
   cursor: pointer;
-  transition: background 0.16s, color 0.16s;
+  transition: background 0.16s, color 0.16s, transform 0.12s;
   flex-shrink: 0;
 }
 .bb-item:hover { background: rgba(255, 255, 255, 0.1); }
+.bb-item:active { transform: scale(0.97); }
 .bb-item.on { background: rgba(var(--ac-rgb), 0.28); }
 .bb-item.on .bb-label { color: var(--ac-text); }
 .bb-ico {
-  font-size: 36rpx;
+  font-size: 32rpx;
   line-height: 1;
-  margin-bottom: 2rpx;
+  margin-bottom: 3rpx;
   color: rgba(255, 255, 255, 0.72);
 }
 .bb-ico.up   { color: #22D3EE; }
@@ -6773,51 +6953,52 @@ export default {
 .bb-ico.all  { color: #A78BFA; }
 .bb-ico.spin { animation: rp-spin 0.9s linear infinite; }
 .bb-label {
-  font-size: 21rpx;
-  color: rgba(255, 255, 255, 0.55);
+  font-size: 20rpx;
+  color: rgba(255, 255, 255, 0.68);
   white-space: nowrap;
-  letter-spacing: 0.03em;
+  letter-spacing: 0;
 }
-/* 分组：组内紧贴、组间用间距 + 竖线区分 */
-.bb-group {
-  display: flex;
-  align-items: center;
-  flex-shrink: 0;
-}
-/* 实时线路：独立一组，浅色描边胶囊背景突出，与其它工具键拉开 */
-.bb-group-stops {
-  margin-left: 8rpx;
-  padding-left: 8rpx;
-  border-left: 2rpx solid rgba(255, 255, 255, 0.18);
-}
-.bb-stops {
+/* 线路视图 / 数据中心：主入口用强调色描边胶囊，与普通工具键拉开层级 */
+.bb-stops, .bb-board, .bb-bus, .bb-rank {
   min-width: 104rpx;
   padding: 4rpx 12rpx;
   background: rgba(var(--ac-rgb), 0.16);
   border: 2rpx solid rgba(var(--ac-rgb), 0.4);
 }
-.bb-stops .bb-label { font-size: 19rpx; letter-spacing: 0; }
-.bb-stops.on { background: var(--ac); border-color: var(--ac); }
-.bb-stops.on .bb-ico, .bb-stops.on .bb-label { color: #fff; }
-/* 实时车辆 + 发车时刻开合键：与「实时线路」同一视觉语言，默认同样突出（两个面板都默认收起，靠此唤出） */
-.bb-bus {
-  min-width: 104rpx;
-  padding: 4rpx 12rpx;
-  background: rgba(var(--ac-rgb), 0.16);
-  border: 2rpx solid rgba(var(--ac-rgb), 0.4);
+.bb-stops .bb-label, .bb-board .bb-label, .bb-bus .bb-label, .bb-rank .bb-label { font-size: 19rpx; }
+.bb-stops.on, .bb-board.on, .bb-bus.on, .bb-rank.on { background: var(--ac); border-color: var(--ac); }
+.bb-stops.on .bb-ico, .bb-stops.on .bb-label,
+.bb-board.on .bb-ico, .bb-board.on .bb-label,
+.bb-bus.on .bb-ico, .bb-bus.on .bb-label,
+.bb-rank.on .bb-ico, .bb-rank.on .bb-label { color: #fff; }
+/* 兼容旧引用（.bb-sep / .bb-group-stops 已从模板移除） */
+.bb-group-stops { border-left: 1rpx solid rgba(255, 255, 255, 0.1); }
+.bb-sep { display: none; }
+/* #ifdef H5 */
+@media (max-width: 720px) {
+  .bottom-bar { padding: 6rpx 8rpx; border-radius: 22rpx; }
+  .bb-group { padding: 0 8rpx; gap: 2rpx; }
+  .bb-cap { font-size: 16rpx; }
+  .bb-item { min-width: 78rpx; height: 62rpx; padding: 3rpx 6rpx; border-radius: 14rpx; }
+  .bb-ico { font-size: 28rpx; }
+  .bb-label { font-size: 18rpx; }
+  .bb-stops, .bb-board, .bb-bus, .bb-rank { min-width: 88rpx; padding: 3rpx 8rpx; }
+  .ms-cap { font-size: 17rpx; }
+  .ms-btn { padding: 8rpx 10rpx; }
+  .ms-txt { font-size: 21rpx; }
+  .ms-sub { font-size: 16rpx; }
+  .city-data-dock {
+    left: 12rpx;
+    right: 12rpx;
+    width: auto;
+    max-width: none;
+    /* 窄屏控制卡通栏，数据区排到它下沿；高度给确定值让内部可滚动 */
+    top: var(--whbis-float-top, 24rpx);
+    height: calc(100% - var(--whbis-float-top, 24rpx) - 150rpx);
+    max-height: none;
+  }
 }
-.bb-bus .bb-label { font-size: 19rpx; letter-spacing: 0; }
-.bb-bus.on { background: var(--ac); border-color: var(--ac); }
-.bb-bus.on .bb-ico, .bb-bus.on .bb-label { color: #fff; }
-.bb-sep {
-  flex: 0 0 1rpx;
-  width: 1rpx;
-  height: 36rpx;
-  margin: 0 4rpx;
-  background: rgba(255, 255, 255, 0.12);
-  border-radius: 1rpx;
-  flex-shrink: 0;
-}
+/* #endif */
 /* 数据操作键尺寸 */
 .cc-btn {
   flex: 0 0 auto;

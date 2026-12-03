@@ -22,6 +22,7 @@
           v-for="v in views"
           :key="v.key"
           :class="{ on: v.key === activeView }"
+          :title="v.hint || v.label"
           @click="$emit('view-change', v.key)"
         >{{ plain ? (v.short || v.label) : v.label }}</view>
       </view>

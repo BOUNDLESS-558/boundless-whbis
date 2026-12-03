@@ -39,8 +39,12 @@ uni-app（Vue 3 + Vite 5）跨端应用：H5 网页版 + Android App，查询武
 - 车辆营运信息采集（`.github/workflows/vehicle-ops.yml`）：**每 5 分钟一次**（2026-11-30 由 4 分钟调整：评估确认 Cloudflare 免费版每日请求数与子请求数额度均有冗余、出站流量本身不计费，此次调整单纯为降低数据库写入频率），由 **Cloudflare Worker Cron** 准时调 GitHub Actions `workflow_dispatch` API 触发（见 `deploy/CLOUDFLARE-CRON.md`）——GitHub 自带 schedule 高峰延迟数小时且丢任务，已停用。API 触发即时启动（不走 schedule 队列）。单轮采集约 70~80s，3 分钟间隔彻底避免堆积/取消（1 分钟间隔实测约 26% 轮次 cancelled）；Worker 另有「运行中不重复触发」保护。全库线路×方向拉 `detailData`（OPS_CONCURRENCY=16），**直写 Neon 数据库**（不 git commit 静态 JSON），`src/static/vehicle-ops/` 已 gitignore。采集脚本过滤低于 `OPS_MIN_SPEED`（默认 40km/h）的车辆，避免无效数据。
 - 搜索联想下拉展开时（`LineSearch` 上抛 `suggest-change`）宿主自动隐藏「实时线路」浮窗与 `LineMap` 右侧栏（`hide-panels` prop），搜索完毕恢复，避免遮挡候选列表。
 
-### 5. 数据面板（`SpeedRank.vue` 承载，原车速榜改名）
-- **唯一入口**：`LineMap.vue` 底栏「📊 数据面板」（线路态 / 全市态都有）。原顶部视图档 `data` 与 `map.vue` 里的 DataPanel FloatWin 已移除，别再加回来。面板两档：🏁 车速榜（`SpeedRank` 原逻辑 + 下方直接并入 `DataPanel.vue` 的营运明细表格，用 `.rk-ops-sep` 细线分区）/ 🗂 月度归档（`OpsArchive.vue`），档位持久化 `whbis:data-panel-tab`（旧值 `ops` 自动回落 `live`）。面板恒定 `.rank-card.wide` 加宽、整块滚动，榜单列表限高 30vh 以免把表格顶出视野。**支持自由缩放**：底部拖拽手柄可改高（仅高度，宽度固定），尺寸记忆在 localStorage（键 `rank-card`），双击手柄复位。
+### 5. 数据中心（`SpeedRank.vue` 承载，2026-12-04 起为全市视图内集成区）
+- **视图体系（2026-12-04 重构，务必按新规则）**：顶层分段 `NAV_KEYS = ['map','stops','board','db','fav']`（`VIEW_KEYS` 另含 `city` 仅作 URL 兼容）。`实时地图` 与 `全市公交` **已合并为同一视图**：`map.vue` 的 `mapMode: 'line'|'city'`（键 `whbis:map-mode`）是唯一判据，`isCityMode` 计算后传给 `LineMap` 的 `:city-mode`；控制卡 `.mode-switch` 两档按钮 `$emit('mode-change')`。`?view=city` 等价映射到「地图 + 全市模式」，`?view=map` 强制线路模式（显式 URL 不被本机记忆带偏）。别再给顶部分段加回独立的 `city` 档。
+- **实时线路 / 极简站牌是独立顶层视图**：`stops` / `board` 共用 `map.vue` 里的同一扇 `FloatWin` + `LineStops`，`isBoardView` 是 `:min-mode` 的唯一判据；窗头 `#actions` 提供「完整线路 / 极简站牌」互切，并保留「🪧 站牌设计」(`onSimSignboard`) 与「📷 走向图」(`onCopyRouteImg` → `copyRouteImage()`）。`onMinStopsMode()` 保留为兼容入口，落库偏好后直接切视图。仿真站牌 `Signboard.vue`、自绘走向图、PNG 走向图导出三套实现互不相同，别混为一谈。
+- **数据中心仅全市模式可见并就地集成**：`LineMap.vue` 的 `v-if="cityOn && rankOpen"` 外层 `.city-data-dock` 承担定位，`SpeedRank` 根节点 `.rank-card.dc-panel` 已是 `position:relative` 的流式布局（不再是贴右上浮窗）。位置记忆键已从 `rank-card` 换成 `city-data-dock`（旧浮窗坐标会把集成区拉离布局位）；高度缩放仍走 `resize-key="rank-card"` / `resize-axis="y"`，`_setupResize()` 定义在 `SpeedRank.vue` 的 methods 里（2026-12-04 补齐，之前只有调用会报错）。
+- **底栏按语义分组**：`.bb-group` 为「组名 `.bb-cap` + 按钮行 `.bb-rows`」的纵向结构，五组按模式互斥显示：🔄 数据刷新 / 🎯 地图视野 / 🧭 车辆方向（线路）/ 🚏 线路面板（线路）/ 📊 全市数据（全市）。「📊 数据中心」入口**只在全市组**，别再加回线路组。层叠顺序：`.bottom-bar`(24) > `.ctrl`(22) > `.city-data-dock`(21) > `.side-col`(20)，但 `.side-col.menu-open`(28) 必须最高，改 z-index 时别破坏刷新下拉命中。
+- **功能不丢失**：三档为 🏁 车速榜（`SpeedRank` 原逻辑 + 下方直接并入 `DataPanel.vue` 的营运明细表格，用 `.rk-ops-sep` 分区）/ 🗂 月度归档（`OpsArchive.vue`）/ 🔍 自编号查车（UI 由 `LineMap.vue` 的 `#org` 具名插槽提供，状态与匹配逻辑依赖 `cityBuses` 仍留在 LineMap）。档位持久化 `whbis:data-panel-tab`（旧值 `ops` 自动回落 `live`）。UI 重写只动 template/style，script 的业务逻辑不要改。
 - `DataPanel.vue` 展示每车：营运公司 / 线路号 / 自编号 / 记录时间 / 最高车速 / 超速次数（徽标）/ 展开详情（上线时间 / 下线时间 / 调配记录）。数据源优先级：`/api/vehicle-ops`（Vercel Serverless + Neon）→ 静态 `src/static/vehicle-ops/profile.json`（本机备份）。**静态路径必须以 `/` 开头**（`assetUrl()` 拼 `BASE_URL` 去尾斜杠，缺前导 `/` 会拼成 `/boundless-whbisstatic/...` 404）。
 - **大线路配车多**：按日视图顶部有「全部 / ⚡ 仅超速 / ⇄ 仅调配」快捷档，`queryParams()` 映射到 API 的 `speedOnly` / `transferOnly`（服务端下推），静态兜底在 `localFiltered()` 里同等过滤；再看年/月/日/公司/线路筛选与关键词。
 - **表头与列对齐（2026-11-26）**：概览行是 flex-wrap 的 `.dp-cell` 序列，表头 `.dp-head` 必须与之**逐列对应**，复用同一套 `.dp-cell` 宽度 class 与窄屏规则，否则换行后列名对不上内容。别把排序胶囊栏冒充表头。当前 `COLUMNS` 顺序：营运公司 / 线路号 / 自编号 / 记录时间 / 最高车速 / 今日超速 / 展开箭头；`key` 同时是排序键，点列头调 `onSort()`。
@@ -54,9 +58,9 @@ uni-app（Vue 3 + Vite 5）跨端应用：H5 网页版 + Android App，查询武
 - 桥梁：`scripts/amap-cookie.json`（cookie 字段），用户填入自己的 Cookie 提交后，Actions `daily-collect.yml`「加载用户免 Key Cookie」步骤优先读该文件注入 `AMAP_WEB_COOKIE`，留空则回退 Secrets。
 - 分区键：`ACCT_SECTION_KEYS` 已把「线路走向 map」与「免 Key Cookie cookie」合并为单一 `amap` 分区（标题「高德数据源」，Cookie 主 / KEY 辅）。此前 `map` 曾漏登记导致折叠失效，已一并修复。
 
-### 7. 面板整合（已完成）
-- 「实时线路面板（stops）」已并入「实时地图（map）」视图：`views` / `VIEW_KEYS` / `LINE_VIEWS` 不再含 `stops`；`LineStops` 浮窗在地图视图渲染，**默认关闭**，由 `LineMap` 底部栏新增的「🚏 站点」按钮显式开合（`stopsWin` 开关）。选线/换线/切视图都不再自动弹出（用户明确要求：每次点开地图就自动弹站点窗体验差）。
-- 站点序列、在线车辆、营运信息、极简站牌、复制走向图等功能完整保留在地图浮窗内，无缺失。
+### 7. 面板整合（2026-12-04 起以第 5 节为准）
+- 历史：曾把「实时线路面板」并入地图视图，用 `stopsWin` 开关 + 底栏「🚏 站点」按钮显式开合。**该状态已过期**——现在 `stops` / `board` 是顶层视图档位，由 `switchView()` 驱动，`stopsWin` 仅作兼容残留不再决定显隐。别按旧描述加回「🚏 站点」开合按钮。
+- 站点序列、在线车辆、营运信息、极简站牌、复制走向图等功能完整保留在 `LineStops` 内，无缺失。
 
 ### 8. 移动端响应式
 - `src/components/LineSearch.vue`：≤720px 时视图分段凹槽横向滚动（`seg-groove` overflow-x auto）、`seg-tab` 不压缩、隐藏 `vr-meta`、缩小 padding；PC 端不受影响。
@@ -155,7 +159,7 @@ npm run build:h5       # 本地构建验证（部署由 Vercel 自动完成）
 
 ## 架构要点
 
-- **页面只有 `login` 和 `map` 两个**（`/pages/login/login`、`/pages/map/map`）。旧 `index`/`line`/`settings` 页已删除，别再引用。`map` 页靠 URL query `view` 切档位：当前 `VIEW_KEYS = ['map','city','db','fav']`（实时地图 / 全市公交 / 线路库 / 收藏）；`stops` 与 `data` 档均已移除，前者并入地图浮窗、后者并入底栏「数据面板」。改跳转要同步改对端 `onLoad`。
+- **页面只有 `login` 和 `map` 两个**（`/pages/login/login`、`/pages/map/map`）。旧 `index`/`line`/`settings` 页已删除，别再引用。`map` 页靠 URL query `view` 切档位：当前 `NAV_KEYS = ['map','stops','board','db','fav']`（地图 / 实时线路 / 极简站牌 / 线路库 / 收藏），`VIEW_KEYS` 另含 `city` 仅用于旧 URL 兼容；全市已降级为地图内部模式，详见第 5 节。`data` 档已移除。改跳转要同步改对端 `onLoad`。
 - **请求 base 三段切换**（`api.js`）：H5 dev → `/api` 代理；H5 prod → `APP_CONFIG.apiProxy`（Cloudflare Worker 反代，`deploy/cloudflare-worker.js`，上游 `OPTIONS` 无 CORS 头）；App → 直连。
 - **`busId.js`**：`busId = MD5(自编号)`，枚举 0~200000 建反查字典。分片异步（每片 8000 + `setTimeout`）防卡 UI；**就绪前 `decryptBusId()` 返回 null**，页面必须用 `onBusIdReady(cb)` 二次刷新。终止条件必须 `end >= DICT_MAX`，写 `n <= DICT_MAX` 会在 `n == DICT_MAX` 死循环。
 - **`geo.js`**：Haversine + 车辆最近站点。⚠️ 接口坐标**已是 GCJ-02**，直接上高德；`wgs84ToGcj02()` 只用于确实持有 WGS-84 的场景，误用整体偏数百米。
@@ -190,8 +194,8 @@ npm run build:h5       # 本地构建验证（部署由 Vercel 自动完成）
 
 ### 全市公交视图（`LineMap.vue`）
 
-- **浮窗常驻**：数据中心 `SpeedRank.vue` 默认打开（只有点浮窗 ✕ 显式存 0 才隐藏）；自编号查车是它的第 3 档，不再是独立浮窗。进入 `view=city` 自动出现。开关、折叠、输入、档位、位置全 localStorage，二次进入/重载恢复到上次状态。
-- **浮窗可拖动**：`utils/panelPos.js` 的 `bindFloatDrag(handle, panel, onDrag)` 只绑标题栏 grip（`.rk-grip`，`fd-nodrag` 排除按钮），`clampPanelPos()` 夹进视口；位置键 `whbis:panel-pos:v1:rank-card`。拖动后 `rankPos` 非空；卸载解绑 `_unbindDrag` 并 `cancelAnimationFrame`。
+- **集成区常驻**：数据中心 `SpeedRank.vue` 默认打开（只有点 ✕ 显式存 0 才隐藏），自编号查车是它的第 3 档；**只在全市模式 (`cityOn`) 渲染**，见第 5 节。开关、折叠、输入、档位、尺寸、位置全 localStorage，二次进入/重载恢复到上次状态。
+- **仍可拖动 / 缩放**：`utils/panelPos.js` 的 `bindFloatDrag(handle, panel, onDrag)` 只绑标题栏 grip（`.rk-grip`，`fd-nodrag` 排除按钮），`clampPanelPos()` 夹进视口；位置由外层 `.city-data-dock` 的 `rankDockStyle` 承担，键 `whbis:panel-pos:v1:city-data-dock`（旧键 `rank-card` 已弃用，那是浮窗时代的坐标）。高度缩放走 `utils/panelResize.js` 的 `createResizable`（键 `rank-card`，`axis:'y'`），`SpeedRank._setupResize()` 挂载、卸载 `destroy()`。
 - **车速榜两种模式**：`单车榜`（全局快照按车速降序）/ `线路榜`（输入线路号 → `fetchLineVehicles()` 只请求该线路各方向 `/detailData`，1~2 个请求，**不触发全网 1500+ 扫描**，列出该线路在运车辆按车速降序）。模式/档位/线路号持久化（`whbis:rank-mode`/`rank-limit`/`rank-line-no`）。
   - **线路号精确归一**：输入 `337`/`337路`/code 内嵌号只匹配 337，**不误命 D337/K337**（早期用「末尾连续数字」匹配会误命，已改精确比对）；`cityBus.js` 的 `fetchLineVehicles()` 与 `speedRank.js` 的 `rankByLine()` 两侧的匹配口径必须一致。
   - **请求失败 ≠ 没车**：`fetchLineVehicles()` 返回 `failed` 计数；`onLineInput()` 若「全部方向失败且一辆车都没拿到」判定请求失败——**保留上次成功结果**、弹「单线查询失败，保留上次结果，请重试」，绝不把好数据替换成「无在运车辆」。只有请求真成功返回 0 辆才显示无车；首次就没成功过则回退全市快照过滤。上游超时/断连偶发，这个护栏防误判。
