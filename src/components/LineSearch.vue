@@ -303,6 +303,23 @@ export default {
   border: 2rpx solid rgba(255, 255, 255, 0.09);
   box-shadow: 0 26rpx 64rpx rgba(0, 0, 0, 0.5), inset 0 1rpx 0 rgba(255, 255, 255, 0.08);
 }
+
+/* 底部暗花纹理（2026-12-04）：只在非 is-plain 模式画——is-plain 时背景被清空，
+   融入外层控制卡（.ctrl，已有自己的纹理），这里重复画会显得突兀 */
+.mod:not(.is-plain)::after {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: 40%;
+  z-index: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(45deg,
+    rgba(var(--ac-rgb), 0.05) 0px, rgba(var(--ac-rgb), 0.05) 1px,
+    transparent 1px, transparent 9px);
+  mask-image: linear-gradient(to top, rgba(0,0,0,1), rgba(0,0,0,0));
+  -webkit-mask-image: linear-gradient(to top, rgba(0,0,0,1), rgba(0,0,0,0));
+  border-radius: 0 0 28rpx 28rpx;
+}
 /* 主控卡必须压在联想遮罩之上，否则面板会被遮罩盖住 */
 .mod-main {
   z-index: 50;

@@ -279,7 +279,9 @@ export default {
 .float-win {
   position: fixed;
   left: 50%;
-  bottom: 32rpx;
+  /* 让开底部快捷栏（--whbis-bar-h 由 LineMap.measureUi 实测写入 documentElement）。
+     托盘是固定栏，浮窗贴底 32rpx 会被压住 / 盖住底栏按钮；叠加后任何模式都精确避让。 */
+  bottom: calc(32rpx + var(--whbis-bar-h, 0px));
   max-width: calc(100vw - 40rpx);
   z-index: 26;
   display: flex;
@@ -297,6 +299,25 @@ export default {
   box-shadow: 0 26rpx 70rpx rgba(0, 0, 0, 0.52), 0 2rpx 8rpx rgba(0, 0, 0, 0.28), inset 0 1rpx 0 rgba(255, 255, 255, 0.2);
   /* 量好位置前不画（否则首帧会从 left:50% 往左跳一下） */
   opacity: 0;
+}
+
+/* 底部暗花纹理（2026-12-04）：与 LineMap.vue 的 .bus-sheet/.panel 等面板同一套参数，
+   45° 细斜纹 + 主题色极低透明度 + 向上渐隐遮罩，不侵入内容、不挡点击。
+   ::after 不在警告范围内（警告只针对根节点自身的 transform/filter/backdrop-filter，
+   不影响伪元素），不会破坏内部 fixed 弹层的定位基准。 */
+.float-win::after {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: 45%;
+  z-index: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(45deg,
+    rgba(var(--ac-rgb), 0.05) 0px, rgba(var(--ac-rgb), 0.05) 1px,
+    transparent 1px, transparent 9px);
+  mask-image: linear-gradient(to top, rgba(0,0,0,1), rgba(0,0,0,0));
+  -webkit-mask-image: linear-gradient(to top, rgba(0,0,0,1), rgba(0,0,0,0));
+  border-radius: 0 0 32rpx 32rpx;
 }
 .float-win.ready {
   opacity: 1;

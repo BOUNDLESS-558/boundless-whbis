@@ -514,6 +514,24 @@ export default {
   /* 不用 overflow:hidden：头部导出胶囊的下拉要能溢出显示 */
   overflow: visible;
 }
+
+/* 底部暗花纹理（2026-12-04）：与全站其他面板同一套参数。放在面板末端用绝对定位贴底，
+   不依赖 overflow:hidden（本面板特意保留 overflow:visible，见上方注释），
+   纹理本身不会超出面板矩形范围，不受影响 */
+.dc-panel::after {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: 40%;
+  z-index: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(45deg,
+    rgba(var(--ac-rgb), 0.05) 0px, rgba(var(--ac-rgb), 0.05) 1px,
+    transparent 1px, transparent 9px);
+  mask-image: linear-gradient(to top, rgba(0,0,0,1), rgba(0,0,0,0));
+  -webkit-mask-image: linear-gradient(to top, rgba(0,0,0,1), rgba(0,0,0,0));
+  border-radius: 0 0 32rpx 32rpx;
+}
 /* 顶部 4rpx 渐变发光条：两端渐隐，颜色取主题强调色 */
 .rank-card.dc-panel::before {
   content: '';

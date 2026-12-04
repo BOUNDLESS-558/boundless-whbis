@@ -65,7 +65,7 @@
         :title="(isBoardView ? '极简站牌 · ' : '实时线路 · ') + displayLineName"
         :sub="isBoardView ? '候车站牌 · 站点序列 · 在线车辆' : '站点 · 在线车辆 · 营运信息'"
         :width-rpx="1120"
-        max-height="76vh"
+        max-height="calc(72vh - var(--whbis-bar-h, 0px))"
         resize-key="stops"
         @close="switchView('map')"
       >
@@ -109,7 +109,7 @@
         title="线路库"
         sub="本地全量摘要 · 点一条直达"
         :width-rpx="1200"
-        max-height="60vh"
+        max-height="calc(56vh - var(--whbis-bar-h, 0px))"
         resize-key="db"
         @close="view = 'map'"
       >
@@ -123,7 +123,7 @@
         title="线路收藏夹"
         sub="常用线路 · 最多 10 条 · 点一条直达"
         :width-rpx="720"
-        max-height="72vh"
+        max-height="calc(68vh - var(--whbis-bar-h, 0px))"
         resize-key="fav"
         @close="view = 'map'"
       >
@@ -137,7 +137,7 @@
         title="账号与设置"
         sub="本地账号 · 仅存本机"
         :width-rpx="720"
-        max-height="72vh"
+        max-height="calc(68vh - var(--whbis-bar-h, 0px))"
         resize-key="account"
         @close="accountShow = false"
       >

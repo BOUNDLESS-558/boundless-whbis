@@ -131,6 +131,23 @@ export default {
   box-shadow: 0 18rpx 48rpx rgba(0, 0, 0, 0.32), inset 0 1rpx 0 rgba(255, 255, 255, 0.14);
 }
 
+/* 底部暗花纹理（2026-12-04）：只在非 is-plain（自己持有外壳）时画 */
+.fav-panel:not(.is-plain) { position: relative; }
+.fav-panel:not(.is-plain)::after {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: 40%;
+  z-index: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(45deg,
+    rgba(var(--ac-rgb), 0.05) 0px, rgba(var(--ac-rgb), 0.05) 1px,
+    transparent 1px, transparent 9px);
+  mask-image: linear-gradient(to top, rgba(0,0,0,1), rgba(0,0,0,0));
+  -webkit-mask-image: linear-gradient(to top, rgba(0,0,0,1), rgba(0,0,0,0));
+  border-radius: 0 0 28rpx 28rpx;
+}
+
 /* ── 概览条 ── */
 .fp-hero { display: flex; align-items: center; gap: 18rpx; }
 .fp-hero-ico {

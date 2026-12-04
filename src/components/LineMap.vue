@@ -1207,6 +1207,8 @@ export default {
       projCenter: { x: 187, y: 333 },
       // UI 占位（控制卡 / 右侧面板 / 车速榜 / 图例），用于计算路线可绘制区域
       uiRects: { ctrl: null, side: null, legend: null, rank: null, stage: null },
+      // 底部快捷栏实测高度(px)：measureUi 写入，供 fitRect 计算可绘区、CSS 变量供贴底面板避让
+      barReserve: 0,
       // 相机是否已按线路自适应过一次（避免 15s 刷新时视图乱跳）
       camInited: false,
       showStopLabels: true,
@@ -3417,6 +3419,7 @@ export default {
       q.select('.city-legend').boundingClientRect()
       q.select('.rank-card').boundingClientRect()
       q.select('.lmap-page').boundingClientRect()
+      q.select('.bottom-bar').boundingClientRect()
       q.exec((res) => {
         const arr = res || []
         const prevCtrl = this.uiRects.ctrl
@@ -3432,6 +3435,14 @@ export default {
             const el = this.$el && (this.$el.$el || this.$el)
             return el && el.getBoundingClientRect ? el.getBoundingClientRect() : null
           })(),
+        }
+        // 底部快捷栏（组名 + 按钮行）实测高度写成全局 CSS 变量：所有贴底面板
+        // （车速图例 / 实时线路浮窗 / 车辆面板）据此上移，避免被底栏压住或互相盖住。
+        // 写在 documentElement 上而非组件根：FloatWin 是 map 页的兄弟节点，继承不到组件根变量。
+        const bar = arr[7]
+        if (bar && bar.height && typeof document !== 'undefined' && document.documentElement) {
+          this.barReserve = Math.round(bar.height + 8)
+          document.documentElement.style.setProperty('--whbis-bar-h', this.barReserve + 'px')
         }
         // H5 有原生标题栏（--window-top），窗口高度不等于画布高度，以实际画布矩形为准
         const box = arr[3]
@@ -3463,7 +3474,9 @@ export default {
       let x0 = 28
       let y0 = c ? Math.min(c.bottom + 26, h * 0.58) : h * 0.3
       let x1 = w - 28
-      let y1 = h - ((lg ? lg.height : 30) + 40)
+      // 底部预留：取「图例高度」与「底部快捷栏高度」的较大值，两者可能共存（移动端图例在栏上方）。
+      // 只扣图例会让线路/车点被底栏压住，而不是被图例压住。
+      let y1 = h - Math.max((lg ? lg.height : 30) + 40, 40 + (parseFloat(this.barReserve) || 0))
       if (p) {
         if (p.top > h * 0.5) y1 = Math.min(y1, p.top - 24)
         else if (p.width < w * 0.5) x1 = Math.min(x1, w - p.width - 46)
@@ -5155,7 +5168,8 @@ export default {
 .schematic-legend {
   position: absolute;
   left: 24rpx;
-  bottom: 24rpx;
+  /* 让开底部快捷栏（组名 + 按钮行）；栏高由 measureUi 实测写入 --whbis-bar-h */
+  bottom: calc(24rpx + var(--whbis-bar-h, 0px));
   display: flex;
   align-items: center;
   gap: 28rpx;
@@ -5383,9 +5397,9 @@ export default {
   box-sizing: border-box;
   box-shadow: 0 16rpx 48rpx rgba(0, 0, 0, 0.4);
 }
-/* 窄屏（手机）整列回落为底部横栏：时刻表卡仍在车辆面板下方，两块一起贴底。
-   bottom 抬到 120rpx，给放大后的底部快捷栏（bottom 12rpx + 高约 90rpx）让位，
-   否则 side-col(z-index 20) 会盖住 bottom-bar(z-index 11)，手机上完全看不到工具按钮。 */
+  /* 窄屏（手机）整列回落为底部横栏：时刻表卡仍在车辆面板下方，两块一起贴底。
+   bottom 由净间隙 42rpx + 实测底栏高度（--whbis-bar-h）构成：底栏重构成两行后
+   固定 132rpx 已不够，曾出现面板压住/被压在底栏下；改成实测叠加后任何视口都精确让位。 */
 @media (max-width: 720px) {
   /* 输入卡与实时车辆/发车时刻栏强制同宽同边距：
      不用 width:auto（不同机型 rpx 换算下会与右侧栏差十几像素），直接显式同宽 */
@@ -5400,7 +5414,7 @@ export default {
     top: auto;
     left: 20rpx;
     right: auto;
-    bottom: 132rpx;
+    bottom: calc(42rpx + var(--whbis-bar-h, 90rpx));
     width: calc(100vw - 40rpx);
     max-width: calc(100vw - 40rpx);
     max-height: 46vh;
@@ -5888,7 +5902,8 @@ export default {
   position: fixed;
   left: 50%;
   transform: translateX(-50%);
-  bottom: 160rpx;
+  /* 与所有贴底面板统一让位底部快捷栏；拖动过后走 sheetPos 绝对定位不受影响 */
+  bottom: calc(72rpx + var(--whbis-bar-h, 88rpx));
   width: 880rpx;
   max-width: calc(100vw - 20rpx);
   z-index: 30;
@@ -5902,6 +5917,46 @@ export default {
   box-shadow: 0 24rpx 64rpx rgba(0, 0, 0, 0.5), inset 0 1rpx 0 rgba(255, 255, 255, 0.18);
   /* 位置由 JS 直接给 left/top：不能加 transition，否则拖动跟手有延迟 */
   overflow: hidden;
+}
+
+/* ── 底部暗花纹理（2026-12-04）────────────────────────────────────────
+   所有悬浮面板（含导航/控制卡）统一加一层 45° 细斜纹，极低透明度走主题色
+   rgba(var(--ac-rgb))，不写死颜色，跟随用户切换主题色；用 mask-image 做
+   「底部实、向上渐隐」，不侵入文字可读区；pointer-events:none 不挡点击；
+   z-index:0 贴在面板自身背景之上、内容之下（面板内容默认层叠顺序已足够高）。
+   伪元素自带与父级一致的底部圆角，不依赖父级 overflow:hidden（.panel/.ctrl
+   原本就没设，.dc-panel 明确注释过不能设——避免为了花纹改动这些既有行为）。
+   不补 position:relative——四个选择器本身已是 absolute/fixed/relative，
+   足够作为 ::after 的定位上下文，强行统一成 relative 会破坏 .ctrl(absolute)
+   / .bus-sheet(fixed) 原有的定位方式。 */
+.panel::after, .plan-side::after, .bus-sheet::after {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: 45%;
+  z-index: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(45deg,
+    rgba(var(--ac-rgb), 0.05) 0px, rgba(var(--ac-rgb), 0.05) 1px,
+    transparent 1px, transparent 9px);
+  mask-image: linear-gradient(to top, rgba(0,0,0,1), rgba(0,0,0,0));
+  -webkit-mask-image: linear-gradient(to top, rgba(0,0,0,1), rgba(0,0,0,0));
+}
+.panel::after, .plan-side::after, .bus-sheet::after { border-radius: 0 0 32rpx 32rpx; }
+/* .ctrl 内容比上面三个密实得多（没有大片留白），纹理矮一档（22%），避免叠在按钮文字上 */
+.ctrl::after {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: 22%;
+  z-index: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(45deg,
+    rgba(var(--ac-rgb), 0.05) 0px, rgba(var(--ac-rgb), 0.05) 1px,
+    transparent 1px, transparent 9px);
+  mask-image: linear-gradient(to top, rgba(0,0,0,1), rgba(0,0,0,0));
+  -webkit-mask-image: linear-gradient(to top, rgba(0,0,0,1), rgba(0,0,0,0));
+  border-radius: 0 0 16rpx 16rpx;
 }
 /* 顶缘方向光线：方向色渐变细线贴窗顶，与走向图配色同源（上行青 / 下行玫红 / 环线紫）。
    站点窗（stop-sheet）不挂方向类，::before 不渲染 */
@@ -7194,7 +7249,8 @@ export default {
 .city-legend {
   position: absolute;
   left: 24rpx;
-  bottom: 24rpx;
+  /* 让开底部快捷栏：移动端底栏通栏，不让位图例会被整块压住（z-index 9 < 24） */
+  bottom: calc(24rpx + var(--whbis-bar-h, 0px));
   z-index: 9;
   display: flex;
   flex-direction: column;

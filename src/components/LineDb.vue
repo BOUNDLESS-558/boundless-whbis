@@ -489,6 +489,23 @@ export default {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
+
+/* 底部暗花纹理（2026-12-04）：只在非 plain 模式画——plain 时外壳视觉整体清空，
+   纹理由外层 .float-win 统一提供，这里重复画会显得突兀 */
+.db-mod:not(.plain)::after {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: 40%;
+  z-index: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(45deg,
+    rgba(var(--ac-rgb), 0.05) 0px, rgba(var(--ac-rgb), 0.05) 1px,
+    transparent 1px, transparent 9px);
+  mask-image: linear-gradient(to top, rgba(0,0,0,1), rgba(0,0,0,0));
+  -webkit-mask-image: linear-gradient(to top, rgba(0,0,0,1), rgba(0,0,0,0));
+  border-radius: 0 0 28rpx 28rpx;
+}
 .db-mod.plain + .db-mod.plain {
   margin-top: 22rpx;
 }
@@ -856,6 +873,22 @@ export default {
   background: rgba(20, 26, 40, 0.97);
   border: 2rpx solid rgba(255, 255, 255, 0.12);
   box-shadow: 0 30rpx 80rpx rgba(0, 0, 0, 0.6);
+}
+
+/* 底部暗花纹理（2026-12-04）：与全站其他面板同一套参数 */
+.db-pop::after {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: 40%;
+  z-index: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(45deg,
+    rgba(var(--ac-rgb), 0.05) 0px, rgba(var(--ac-rgb), 0.05) 1px,
+    transparent 1px, transparent 9px);
+  mask-image: linear-gradient(to top, rgba(0,0,0,1), rgba(0,0,0,0));
+  -webkit-mask-image: linear-gradient(to top, rgba(0,0,0,1), rgba(0,0,0,0));
+  border-radius: 0 0 30rpx 30rpx;
 }
 .db-pop-head {
   display: flex;
