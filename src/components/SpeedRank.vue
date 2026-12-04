@@ -523,7 +523,7 @@ export default {
   position: absolute;
   left: 0; right: 0; bottom: 0;
   height: 40%;
-  z-index: 0;
+  z-index: -1;
   pointer-events: none;
   background: repeating-linear-gradient(45deg,
     rgba(var(--ac-rgb), 0.05) 0px, rgba(var(--ac-rgb), 0.05) 1px,
@@ -566,7 +566,7 @@ export default {
   display: flex;
   align-items: center;
   gap: 14rpx;
-  padding: 22rpx 24rpx 18rpx;
+  padding: 22rpx 32rpx 18rpx;
   border-bottom: 1rpx solid rgba(255, 255, 255, 0.06);
   cursor: pointer;
   user-select: none;
@@ -887,7 +887,7 @@ export default {
 /* PC + 移动端双端兼容：窄屏折行、截断长文本、禁止横向滚动条 */
 @media (max-width: 720px) {
   .rank-card.dc-panel { width: 100%; max-width: 100%; border-radius: 24rpx; }
-  .dc-head { gap: 10rpx; padding: 16rpx 14rpx 14rpx; }
+  .dc-head { gap: 10rpx; padding: 16rpx 24rpx 14rpx; }
   .dc-title { font-size: 28rpx; }
   .dc-sub { font-size: 17rpx; }
   .dc-icon { width: 48rpx; min-width: 48rpx; height: 48rpx; font-size: 22rpx; }

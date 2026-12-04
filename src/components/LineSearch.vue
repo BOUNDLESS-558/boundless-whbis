@@ -311,7 +311,7 @@ export default {
   position: absolute;
   left: 0; right: 0; bottom: 0;
   height: 40%;
-  z-index: 0;
+  z-index: -1;
   pointer-events: none;
   background: repeating-linear-gradient(45deg,
     rgba(var(--ac-rgb), 0.05) 0px, rgba(var(--ac-rgb), 0.05) 1px,

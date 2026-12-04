@@ -546,7 +546,7 @@
                 <text class="bus-dir" :class="g.loop ? 'loop' : 'd' + g.dir">{{ g.name }}</text>
                 <text class="bus-group-count">{{ g.buses.length }} 辆</text>
               </view>
-              <view class="bus-item" v-for="(bus, i) in g.buses" :key="bus.dir + '-' + i" @click="selectBus(bus)" :title="busTip(bus)">
+              <view class="bus-item" v-for="(bus, i) in g.buses" :key="bus.dir + '-' + i" @click="selectBus(bus)" @mouseenter="showBusTip($event, bus)" @mouseleave="hideBusTip">
                 <view class="bus-left">
                   <!-- ★ 自编号（由 MD5 加密值还原，补全车型字母，如 325F311） -->
                   <view class="bus-org" :title="bus.orgId ? (fmtNo(bus.orgId) + ' · ' + (busModel(bus.orgId) || '车型未知')) : '未知'">{{ bus.orgId ? fmtNo(bus.orgId) : '未知' }}</view>
@@ -568,6 +568,22 @@
           </view>
           <view class="empty" v-else>当前{{ dirFilterLabel === '全部' ? '' : dirFilterLabel }}没有在线车辆</view>
         </view>
+      </view>
+
+      <!-- 实时车辆行·自定义悬浮提示（2026-12-04）：替代原生 title（浏览器系统绘制，无法
+           定制颜色），改为跟方向色联动的自绘提示框。固定在触发行右侧，不跟手指针移动
+           （比跟随鼠标更稳定，不会因为鼠标微动而抖动位置）；内容复用 busTip() 已有的数据来源，
+           只是拆成结构化字段以便逐行上色，而不是一大段纯文本。 -->
+      <view class="bus-tip" v-if="busTipData" :style="busTipStyle" :class="busTipData.loop ? 'loop' : 'd' + busTipData.dir">
+        <view class="bt-head">
+          <text class="bt-dir">{{ busTipData.dirName }}</text>
+          <text class="bt-no">{{ busTipData.no }}</text>
+          <text class="bt-org">{{ busTipData.orgCompany }}</text>
+        </view>
+        <view class="bt-row"><text class="bt-k">车型</text><text class="bt-v">{{ busTipData.model }}</text></view>
+        <view class="bt-row"><text class="bt-k">所在站点</text><text class="bt-v">{{ busTipData.stop }}</text></view>
+        <view class="bt-row"><text class="bt-k">状态</text><text class="bt-v">{{ busTipData.time }} · {{ busTipData.speed }}km/h · {{ busTipData.state }}</text></view>
+        <view class="bt-row"><text class="bt-k">坐标</text><text class="bt-v bt-coord">{{ busTipData.coord }}</text></view>
       </view>
 
       <!-- 发车时刻表面板（原独立整屏视图移到这里）：上行与下行同屏各一组，不随控制卡视角二选一；
@@ -1175,6 +1191,11 @@ export default {
       busesByDir: { 0: [], 1: [] },
       // 当前选中查看详情的车辆（null=不显示详情窗）
       selectedBus: null,
+      // 实时车辆行·自定义悬浮提示（2026-12-04）：显示的数据（null=不显示）；
+      // _busTipPos 是鼠标进入那一刻量好的触发行视口坐标，不放进 busTipData 本身
+      // （busTipData 用于模板渲染内容，分开便于 showBusTip 独立更新位置）
+      busTipData: null,
+      _busTipPos: null,
       // 详情窗：拖动后的像素位置（null = 用 CSS 默认位置）/ 是否已固定（锁定拖动）/ 是否正在拖动
       sheetPos: null,
       sheetPinned: false,
@@ -1290,6 +1311,13 @@ export default {
     }
   },
   computed: {
+    // 实时车辆行自绘悬浮提示的定位样式：由 showBusTip 取触发行视口坐标写入 _busTipPos，
+    // 这里转成 top/left 内联样式；提示框固定挂在触发行右侧，不跟鼠标移动。
+    busTipStyle() {
+      const p = this._busTipPos
+      if (!p) return null
+      return { top: p.top + 'px', left: p.left + 'px' }
+    },
     // 数据中心已集成进全市视图：拖动手柄 `.rk-grip` 仍由 SpeedRank 绑定，
     // 但位置改由外层 dock 承担（卡片本体是流式布局，不能再写 left/top）。
     // 未拖动过时返回 null，走 CSS 默认贴右侧位置；拖动后用视口绝对坐标定位。
@@ -1485,6 +1513,18 @@ export default {
     // 详情窗标题：优先显示这辆车自己的线路号；只有「车辆确实属于当前线路」时才用
     // this.lineName（展示名更完整）。不能无条件用 lineName——线路态下车速榜/线路榜允许
     // 查询并直接点开「当前线路之外」的车（见上方修复说明），那时 lineName 是别的线路。
+    // 实时车辆行·自定义悬浮提示的定位样式（2026-12-04）：固定定位 + 视口边界保护，
+    // 贴在触发行右侧；如果右侧空间不够（贴近窄屏/控制卡右边缘），翻到左侧显示，
+    // 避免提示框被裁出屏幕看不全
+    busTipStyle() {
+      const pos = this._busTipPos
+      if (!pos) return {}
+      const vw = (typeof window !== 'undefined' && window.innerWidth) || 375
+      const tipW = 360 // 预估宽度（px），与 CSS 里 .bus-tip 的 width 对应
+      const overflowRight = pos.left + tipW > vw - 8
+      const left = overflowRight ? Math.max(8, pos.left - tipW - 20) : pos.left
+      return { top: pos.top + 'px', left: left + 'px' }
+    },
     sheetTitle() {
       const busNo = (this.selectedBus && this.selectedBus.no) || ''
       if (this.cityOn) return busNo
@@ -4791,6 +4831,38 @@ export default {
       return dNext <= dCur && dNext < dPrev ? (stops[bestI + 1].stopName || '未知站点') : (stops[bestI].stopName || '未知站点')
     },
     // 在线车辆悬浮提示：方向 / 编号 / 营运公司 / 所在站点 / 时间 / 速度 / 状态 / 经纬度
+
+    // 自定义悬浮提示（2026-12-04）：替代 busTip() 的原生 title——拆成结构化字段，
+    // 配色跟车辆方向联动（上行青 / 下行玫红 / 环线紫，与 DIR_STYLE/LOOP_STYLE 同源）。
+    // 固定挂在触发行右侧（不跟手指针移动），鼠标移开即清空。
+    showBusTip(evt, b) {
+      const dir = Number(b.dir)
+      const loop = this.isLoop || isLoopLine(b.no)
+      const coord = b.lat != null && b.lng != null ? `${b.lat}, ${b.lng}` : '经纬度未知'
+      this.busTipData = {
+        dir, loop,
+        dirName: loop ? '环形' : this.dirLabel(dir),
+        no: b.orgId ? this.fmtNo(b.orgId) : (b.busNo || '?'),
+        orgCompany: this.busCompanyText(b),
+        model: this.busModel(b.orgId) || '未知',
+        stop: this.nearStopOf(b),
+        time: String(b.time || '--').slice(0, 5),
+        speed: b.gpsSpeed,
+        state: busStateOf(b, this.stopsByDir[dir], this.routeByDir[dir]),
+        coord,
+      }
+      // 挂在触发行旁边：取行的位置，贴右侧（面板本身内容会滚动，用 getBoundingClientRect
+      // 拿当前视口坐标，而不是用行在列表里的相对偏移，避免滚动后位置算错）
+      const row = evt.currentTarget || evt.target
+      const rect = row && row.getBoundingClientRect ? row.getBoundingClientRect() : null
+      if (rect) {
+        this._busTipPos = { top: rect.top, left: rect.right + 10 }
+      }
+    },
+    hideBusTip() {
+      this.busTipData = null
+      this._busTipPos = null
+    },
     busTip(b) {
       const dir = this.dirLabel(b.dir)
       const state = busStateOf(b, this.stopsByDir[b.dir], this.routeByDir[b.dir])
@@ -5758,6 +5830,95 @@ export default {
   border-top: 2rpx solid rgba(255, 255, 255, 0.08);
   padding: 16rpx 0;
 }
+
+/* ── 实时车辆行·自定义悬浮提示（2026-12-04）──────────────────────────
+   替代原生 title（浏览器系统绘制，CSS 无法改色），改为跟车辆方向色联动的自绘提示框。
+   fixed 定位（视口坐标，JS 已经用 getBoundingClientRect 量好），不跟随页面滚动条重排。
+   配色复用全站「方向色」语言：上行青蓝 / 下行玫红 / 环线紫，与方向徽标、走向线同一套色。 */
+.bus-tip {
+  position: fixed;
+  z-index: 70;
+  width: 360px;
+  max-width: calc(100vw - 16px);
+  box-sizing: border-box;
+  padding: 18rpx 20rpx 16rpx;
+  border-radius: 20rpx;
+  background: rgba(11, 16, 32, 0.96);
+  backdrop-filter: blur(24px) saturate(170%);
+  -webkit-backdrop-filter: blur(24px) saturate(170%);
+  border: 2rpx solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 16rpx 40rpx rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+}
+/* 顶部发光条 + 整体描边随方向色变化，与 .sheet-head 的顶部强调条同一视觉语言 */
+.bus-tip::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 20rpx; right: 20rpx;
+  height: 4rpx;
+  border-radius: 0 0 6rpx 6rpx;
+}
+.bus-tip.d0::before { background: linear-gradient(90deg, rgba(6,182,212,0.1), rgba(34,211,238,0.9) 30%, rgba(34,211,238,0.9) 70%, rgba(6,182,212,0.1)); box-shadow: 0 0 12rpx rgba(34,211,238,0.5); }
+.bus-tip.d1::before { background: linear-gradient(90deg, rgba(244,63,94,0.1), rgba(251,113,133,0.9) 30%, rgba(251,113,133,0.9) 70%, rgba(244,63,94,0.1)); box-shadow: 0 0 12rpx rgba(251,113,133,0.5); }
+.bus-tip.loop::before { background: linear-gradient(90deg, rgba(139,92,246,0.1), rgba(167,139,250,0.9) 30%, rgba(167,139,250,0.9) 70%, rgba(139,92,246,0.1)); box-shadow: 0 0 12rpx rgba(167,139,250,0.5); }
+.bus-tip.d0 { border-color: rgba(34,211,238,0.35); }
+.bus-tip.d1 { border-color: rgba(251,113,133,0.35); }
+.bus-tip.loop { border-color: rgba(167,139,250,0.35); }
+.bt-head {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  padding-bottom: 10rpx;
+  margin-bottom: 10rpx;
+  border-bottom: 1rpx solid rgba(255, 255, 255, 0.08);
+}
+.bt-dir {
+  flex: 0 0 auto;
+  font-size: 20rpx;
+  font-weight: 700;
+  padding: 2rpx 12rpx;
+  border-radius: 999rpx;
+}
+.bus-tip.d0 .bt-dir { color: #0E7490; background: rgba(34,211,238,0.9); }
+.bus-tip.d1 .bt-dir { color: #BE185D; background: rgba(251,113,133,0.9); }
+.bus-tip.loop .bt-dir { color: #6D28D9; background: rgba(167,139,250,0.9); }
+.bt-no {
+  flex: 0 0 auto;
+  font-size: 24rpx;
+  font-weight: 800;
+  color: #fff;
+}
+.bt-org {
+  flex: 1;
+  min-width: 0;
+  text-align: right;
+  font-size: 19rpx;
+  color: rgba(255, 255, 255, 0.5);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bt-row {
+  display: flex;
+  align-items: baseline;
+  gap: 10rpx;
+  padding: 4rpx 0;
+  font-size: 21rpx;
+}
+.bt-k {
+  flex: 0 0 auto;
+  width: 110rpx;
+  color: rgba(255, 255, 255, 0.4);
+}
+.bt-v {
+  flex: 1;
+  min-width: 0;
+  color: rgba(255, 255, 255, 0.86);
+}
+.bt-coord {
+  font-variant-numeric: tabular-nums;
+  font-size: 19rpx;
+}
 .bus-left {
   display: flex;
   flex-direction: column;
@@ -5936,7 +6097,7 @@ export default {
   position: absolute;
   left: 0; right: 0; bottom: 0;
   height: 45%;
-  z-index: 0;
+  z-index: -1;
   pointer-events: none;
   background: repeating-linear-gradient(45deg,
     rgba(var(--ac-rgb), 0.05) 0px, rgba(var(--ac-rgb), 0.05) 1px,
@@ -5951,7 +6112,7 @@ export default {
   position: absolute;
   left: 0; right: 0; bottom: 0;
   height: 22%;
-  z-index: 0;
+  z-index: -1;
   pointer-events: none;
   background: repeating-linear-gradient(45deg,
     rgba(var(--ac-rgb), 0.05) 0px, rgba(var(--ac-rgb), 0.05) 1px,
