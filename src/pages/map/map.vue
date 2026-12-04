@@ -29,8 +29,6 @@
         :map-mode="mapMode"
         :view-key="view"
         :stops-open="stopsOpen"
-        :board-open="boardOpen"
-        :simboard-open="simboardOpen"
         :hide-panels="suggesting || isOverlayView"
         :embedded="true"
         :fs-enabled="false"
@@ -58,9 +56,9 @@
         </template>
       </LineMap>
 
-      <!-- 线路内容拆成三张独立面板（各自开合、各自记忆尺寸）：
-           🚏 实时线路（完整布局）/ 📋 极简站牌（站牌布局）/ 🪧 仿真站牌（站牌风格走向）。
-           由底栏「线路面板」组按钮或各面板窗头互切按钮开合；再点当前档收回。
+      <!-- 线路内容只有一张独立面板（各自开合、各自记忆尺寸）：
+           🚏 实时线路（完整/竖版布局可切换，窗头 toggle 按钮切；仿真站牌已撤销，
+           站牌风格走向通过「📷 走向图」导出呈现）。只由底栏「线路面板」组按钮开合；
            未选线路时不可开；搜索联想展开时自动收起（避免遮挡候选列表）。 -->
       <FloatWin
         v-if="stopsOpen && hasLine && !suggesting"
@@ -71,10 +69,12 @@
         resize-key="stops"
         @close="stopsOpen = false"
       >
-        <template #actions>
-          <view class="fw-act" :class="{ on: stopsOpen }" @click.stop="switchView('stops')" title="完整实时线路：站点序列 / 在线车辆 / 营运信息">🚏 完整线路</view>
-          <view class="fw-act" :class="{ on: boardOpen }" @click.stop="switchView('board')" title="极简站牌：线路头 + 候车信息 + 站点序列">📋 极简站牌</view>
-          <view class="fw-act" :class="{ on: simboardOpen }" @click.stop="switchView('simboard')" title="仿真站牌：线路走向改用公交站牌风格">🪧 仿真站牌</view>
+        <template v-slot:actions>
+          <!-- 布局切换：单个 toggle 按钮，点一次竖版、再点一次完整 -->
+          <view class="fw-layout-toggle" :class="{ on: minStopsMode }" @click="onToggleLayout(!minStopsMode)" :title="minStopsMode ? '点击切换到横版布局（横向线路带）' : '点击切换到竖版布局（每站一行）'">
+            <text class="fw-layout-ico">{{ minStopsMode ? '↑' : '▦' }}</text>
+            <text class="fw-layout-txt">{{ minStopsMode ? '竖版' : '横版' }}</text>
+          </view>
           <view class="fw-act" @click.stop="onCopyRouteImg" title="导出线路仿真走向图（按当前方向区分上下行）">📷 走向图</view>
         </template>
         <LineStops
@@ -85,59 +85,9 @@
           :direction="direction"
           :start-stop="startStop"
           :end-stop="endStop"
-          :min-mode="false"
+          :min-mode="minStopsMode"
           @set-dir="onSetDir"
         />
-      </FloatWin>
-
-      <FloatWin
-        v-if="boardOpen && hasLine && !suggesting"
-        :title="'极简站牌 · ' + displayLineName"
-        sub="候车站牌 · 站点序列 · 在线车辆"
-        :width-rpx="1120"
-        max-height="calc(72vh - var(--whbis-bar-h, 0px))"
-        resize-key="board"
-        @close="boardOpen = false"
-      >
-        <template #actions>
-          <view class="fw-act" :class="{ on: stopsOpen }" @click.stop="switchView('stops')" title="完整实时线路：站点序列 / 在线车辆 / 营运信息">🚏 完整线路</view>
-          <view class="fw-act" :class="{ on: boardOpen }" @click.stop="switchView('board')" title="极简站牌：线路头 + 候车信息 + 站点序列">📋 极简站牌</view>
-          <view class="fw-act" :class="{ on: simboardOpen }" @click.stop="switchView('simboard')" title="仿真站牌：线路走向改用公交站牌风格">🪧 仿真站牌</view>
-          <view class="fw-act" @click.stop="onCopyRouteImg" title="导出线路仿真走向图（按当前方向区分上下行）">📷 走向图</view>
-        </template>
-        <LineStops
-          ref="boardC"
-          plain
-          :line-no="lineNo"
-          :line-name="lineName"
-          :direction="direction"
-          :start-stop="startStop"
-          :end-stop="endStop"
-          :min-mode="true"
-          @set-dir="onSetDir"
-        />
-      </FloatWin>
-
-      <FloatWin
-        v-if="simboardOpen && hasLine && !suggesting"
-        :title="'仿真站牌 · ' + displayLineName"
-        sub="站牌风格走向 · 首末班 · 票价"
-        :width-rpx="1120"
-        max-height="calc(72vh - var(--whbis-bar-h, 0px))"
-        resize-key="simboard"
-        @close="simboardOpen = false"
-      >
-        <template #actions>
-          <view class="fw-act" :class="{ on: stopsOpen }" @click.stop="switchView('stops')" title="完整实时线路：站点序列 / 在线车辆 / 营运信息">🚏 完整线路</view>
-          <view class="fw-act" :class="{ on: boardOpen }" @click.stop="switchView('board')" title="极简站牌：线路头 + 候车信息 + 站点序列">📋 极简站牌</view>
-          <view class="fw-act" :class="{ on: simboardOpen }" @click.stop="switchView('simboard')" title="仿真站牌：线路走向改用公交站牌风格">🪧 仿真站牌</view>
-        </template>
-        <view class="simboard-host">
-          <Signboard
-            :line="signboardData ? signboardData.line : {}"
-            :groups="signboardData ? signboardData.groups : []"
-          />
-        </view>
       </FloatWin>
 
       <!-- 线路库：同样只在地图里开一扇窗，点一条直达该线路（窗宽留足长线路名 + 起讫站） -->
@@ -281,7 +231,7 @@
                 @click="onRefreshDefault(s)"
               >{{ s === 0 ? '手动' : s + ' 秒' }}</view>
             </view>
-            <view class="acct-tip">实时线路、地图页、极简站牌里的刷新按钮共用此设置；任意一处改动，其余按钮即时同步</view>
+            <view class="acct-tip">实时线路、地图页里的刷新按钮共用此设置；任意一处改动，其余按钮即时同步</view>
           </view>
 
           <view class="acct-div"></view>
@@ -524,7 +474,6 @@ import {
 import { getAvatar, removeAvatar, pickAvatar } from '../../utils/avatar.js'
 import { getMinStopsMode, setMinStopsMode } from '../../utils/settings.js'
 import FavPanel from '../../components/FavPanel.vue'
-import Signboard from '../../components/Signboard.vue'
 import { closeAllDropdowns } from '../../utils/dropdown.js'
 
 // 上次查过的线路：下次进来直接落在地图上，省掉「每次都要搜一遍」
@@ -535,10 +484,11 @@ const MAP_MODE_KEY = 'whbis:map-mode'
 // db / fav 是浮在地图上的窗。city 不再单列顶部档——它降级为「地图」内的第二种模式，
 // 仍保留为一个内部 view 值（URL ?view=city 兼容、cityMode prop 判据、enterCity/exitCity 全复用）。
 // 原 data 档已移除：数据能力统一收进「全市」模式内的数据中心。
-const VIEW_KEYS = ['map', 'city', 'stops', 'board', 'simboard', 'db', 'fav']
-// 顶部导航只暴露 3 档；实时线路 / 极简站牌 / 仿真站牌已拆成地图底座上的三张独立浮窗
-// （底栏「线路面板」组按钮或窗头互切按钮开合），不再占分段位。stops / board / simboard
-// 仍留在 VIEW_KEYS 里，只为旧链接 ?view=stops|board|simboard 兼容：落到地图底座并展开对应面板。
+const VIEW_KEYS = ['map', 'city', 'stops', 'board', 'db', 'fav']
+    // 顶部导航只暴露 3 档；实时线路（含竖版布局）是地图底座上的唯一浮窗。
+    // stops / board 仍留在 VIEW_KEYS 里，只为旧链接 ?view=stops|board 兼容：
+    // 落到地图底座并展开实时线路面板（board 等价展开并切竖版布局）。
+    // 仿真站牌面板已撤销（2026-12-04），其站牌风格走向通过实时线路窗头的「📷 走向图」导出呈现。
 // city 由地图内的模式按钮切换，不占分段位。
 const NAV_KEYS = ['map', 'db', 'fav']
 // 「账号与设置」各分区的展开态：本机记忆，避免每次开窗都要重新点开
@@ -552,7 +502,7 @@ const ACCT_SECTIONS_DEFAULT = {
 
 export default {
   name: 'HomePage',
-  components: { LineMap, LineSearch, LineStops, LineDb, FloatWin, FavPanel, Signboard },
+  components: { LineMap, LineSearch, LineStops, LineDb, FloatWin, FavPanel },
   data() {
     return {
       // 登录后默认进实时地图（旧版落地页是线路库，现仅在手动点「线路库」标签时才进）
@@ -595,11 +545,9 @@ export default {
       amapCookie: '',
       amapCookieInput: '',
       amapCookieShow: false,
-      // 线路内容三张独立面板（各自开合、各自记忆尺寸）：实时线路 / 极简站牌 / 仿真站牌。
-      // 由底栏「线路面板」组按钮或各面板窗头互切按钮开合；旧的聚合面板已拆分。
+      // 线路内容只有一张独立面板（各自开合、各自记忆尺寸）：实时线路（含完整/竖版布局切换）。
+      // 由底栏「线路面板」组按钮开合；旧的聚合面板已拆分。
       stopsOpen: false,
-      boardOpen: false,
-      simboardOpen: false,
       // 界面字体：当前生效档 + 档位列表（preview = 选项卡预览用的 family 串）
       uiFont: 'system',
       fontOpts: FONT_OPTS.map((o) => ({ ...o, preview: o.family ? o.family + ', sans-serif' : 'inherit' })),
@@ -609,7 +557,8 @@ export default {
       // 分页
       accentPage: 0,
       fontPage: 0,
-      // 极简站牌模式：只保留线路头 + 候车信息 + 站点序列，隐藏多余控件
+      // 实时线路面板的布局模式：false=完整（横向线路带）/ true=竖版（每站一行，原极简站牌）
+      // 本机记忆，刷新后恢复；窗头「完整 / 竖版」按钮切换
       minStopsMode: false,
       // 设置分区展开态（本机记忆，见 ACCT_SECTIONS_DEFAULT）
       acctSec: { ...ACCT_SECTIONS_DEFAULT },
@@ -632,8 +581,8 @@ export default {
       // 地图内部的两种模式（第 5 点）：线路走向 / 全市线网共用同一张画布，
       // 由控制卡里的模式按钮切换，不再占顶部视图档位。本机记忆，刷新后回到上次模式。
       mapMode: 'line',
-      // 顶部视图分段：只留地图 / 线路库 / 收藏夹三档；实时线路 / 极简站牌是
-      // 地图内的浮层面板（底栏「实时线路 / 极简站牌」按钮开合），每档带 Emoji + 明确名称 + 说明
+      // 顶部视图分段：只留地图 / 线路库 / 收藏夹三档；实时线路（含竖版布局）是
+      // 地图内的唯一浮层面板（底栏「线路面板」组按钮开合），每档带 Emoji + 明确名称 + 说明
       views: [
         { key: 'map', label: '🗺 实时地图', short: '🗺 地图', hint: '线路走向 / 全市线网，视图内一键切换模式' },
         { key: 'db', label: '📚 线路库', short: '📚 线路库', hint: '全量线路检索与筛选' },
@@ -651,8 +600,8 @@ export default {
     isCityMode() {
       return this.view === 'map' && this.mapMode === 'city'
     },
-    // 顶部导航高亮：city 归属「实时地图」档；实时线路 / 极简站牌 / 仿真站牌
-    // 已拆成地图底座上的独立浮窗，不再占分段位，故不参与高亮判定。
+    // 顶部导航高亮：city 归属「实时地图」档；实时线路（含竖版布局）
+    // 是地图底座上的唯一浮窗，不再占分段位，故不参与高亮判定。
     activeNav() {
       return this.view === 'city' ? 'map' : this.view
     },
@@ -661,22 +610,15 @@ export default {
     mapMount() {
       return this.view === 'map' || this.view === 'city' || this.hasLine
     },
-    // 线路库 / 收藏夹 / 三张线路面板以浮窗盖在地图上时，让出空间：
+    // 线路库 / 收藏夹 / 实时线路面板以浮窗盖在地图上时，让出空间：
     // 与搜索联想展开（suggesting）共用 LineMap 的 hide-panels 开关，隐藏右侧面板（双端统一）
     isOverlayView() {
       return this.view === 'db' || this.view === 'fav'
-        || this.stopsOpen || this.boardOpen || this.simboardOpen
+        || this.stopsOpen
     },
-    // 三张线路面板任一开着（且未在搜索联想展开）时为真，供 LineMap 底栏按钮高亮
+    // 实时线路面板开着（且未在搜索联想展开）时为真，供 LineMap 底栏按钮高亮
     lineWinOn() {
-      return this.hasLine && (this.stopsOpen || this.boardOpen || this.simboardOpen) && !this.suggesting
-    },
-    // 仿真站牌的数据取自 LineMap 的响应式计算（线路元数据 + 按方向分组的站点序列），
-    // 经 ref 读取即随方向 / 站点变化自动更新。
-    signboardData() {
-      const c = this.$refs.mapC
-      if (!c || !c.signboardLine) return null
-      return { line: c.signboardLine, groups: c.signboardGroups }
+      return this.hasLine && this.stopsOpen && !this.suggesting
     },
     // 线路展示名（带「路」单位，环线不追加）：顶栏 meta 与浮窗标题共用
     displayLineName() {
@@ -869,11 +811,12 @@ export default {
     // ?view=city 是旧链接 / 探针常用入口：全市已降级为地图内的模式，这里做等价映射
     if (v === 'city') { this.view = 'map'; this.mapMode = 'city' }
     else if (v === 'map') { this.view = 'map'; this.mapMode = 'line' }
-    // ?view=stops|board|simboard：旧链接兼容——落到地图底座并展开对应的线路内容面板，
-    // 强制线路走向模式，避免被本机 city 记忆带偏（未选线路时面板不会显示）
+    // ?view=stops|board：旧链接兼容——落到地图底座并展开对应的线路内容面板，
+    // 强制线路走向模式，避免被本机 city 记忆带偏（未选线路时面板不会显示）。
+    // board 已并入实时线路（竖版布局），这里等价展开实时线路并切到竖版。
+    // simboard（仿真站牌）面板已撤销：旧链接等价展开实时线路并切竖版。
     else if (v === 'stops') { this.stopsOpen = true; this.mapMode = 'line' }
-    else if (v === 'board') { this.boardOpen = true; this.mapMode = 'line' }
-    else if (v === 'simboard') { this.simboardOpen = true; this.mapMode = 'line' }
+    else if (v === 'board' || v === 'simboard') { this.stopsOpen = true; this.minStopsMode = true; this.mapMode = 'line' }
     else if (v && VIEW_KEYS.includes(v)) this.view = v
     else if (this.hasLine) this.view = 'map'
   },
@@ -972,7 +915,7 @@ export default {
       // 同线路重复查询：lineCode 不变时 LineMap 的 watch 不会触发，需手动强刷重发请求
       const sameLine = this.mapMount && code === this.lineCode
       this.applyPick(p)
-      // 换线路：实时线路 / 极简站牌 / 仿真站牌已是独立浮窗（不占 view 档），选线后留在地图底座，
+      // 换线路：实时线路（含竖版布局）是地图底座上的唯一浮窗（不占 view 档），选线后留在地图底座，
       // 已开的面板内容随 lineNo 变化自动重拉，无需切换 view。
       this.view = 'map'
       this.writeHomeLine()
@@ -982,14 +925,13 @@ export default {
         if (c) c.loadByLine(this.lineNo, this.direction, this.lineName)
       }
     },
-    // 分段切换：地图是主视图（不依赖选线路）；线路库 / 收藏夹任何时候可达。
-    // 实时线路 / 极简站牌 / 仿真站牌是「地图底座上的三张独立浮窗」：底栏按钮或窗头
-    // 互切按钮直接开合，再点当前档 = 收回该浮窗；三张互不排斥，可并存。
-    switchView(key) {
+// 分段切换：地图是主视图（不依赖选线路）；线路库 / 收藏夹任何时候可达。
+      // 实时线路是「地图底座上的唯一浮窗」：底栏按钮直接开合，再点当前档 = 收回。
+      switchView(key) {
       // 旧链接 / 旧调用里的 city：等价切到地图的全市模式
       if (key === 'city') { this.setMapMode('city'); return }
-      // 面板档：地图常驻底座，浮窗开合由 stopsOpen / boardOpen / simboardOpen 承担
-      if (key === 'stops' || key === 'board' || key === 'simboard') {
+      // 面板档：地图常驻底座，浮窗开合由 stopsOpen 承担
+      if (key === 'stops') {
         if (!this.hasLine) {
           uni.showToast({ title: '请先选择一条线路', icon: 'none' })
           return
@@ -1007,9 +949,9 @@ export default {
       if (key === this.activeNav) { this.view = 'map'; return }
       this.view = key
     },
-    // 线路内容面板开合：再点当前档收回（toggle）。三张互不排斥，可同时开着。
-    openLinePanel(key) {
-      const field = { stops: 'stopsOpen', board: 'boardOpen', simboard: 'simboardOpen' }[key]
+// 线路内容面板开合：再点当前档收回（toggle）。
+      openLinePanel(key) {
+      const field = { stops: 'stopsOpen' }[key]
       if (!field) return
       this[field] = !this[field]
     },
@@ -1220,22 +1162,20 @@ export default {
         fail: () => uni.showToast({ title: '复制失败，请手动复制', icon: 'none' }),
       })
     },
-    // 仿真站牌已拆成独立面板：此入口保留给旧调用，切换对应面板的开合
-    onSimSignboard(on) {
-      if (!this.hasLine) {
-        uni.showToast({ title: '请先选择一条线路', icon: 'none' })
-        return
-      }
-      this.simboardOpen = !!on
-      uni.showToast({ title: this.simboardOpen ? '已打开仿真站牌' : '已关闭仿真站牌', icon: 'none' })
-    },
-    // 极简站牌已拆成独立视图（board）：此入口保留给设置面板 / 旧调用，
-    // 落库偏好后直接切到对应视图，视图本身是 min-mode 的唯一判据。
-    onMinStopsMode(on) {
-      this.minStopsMode = setMinStopsMode(!!on)
-      if (this.hasLine) this.switchView(on ? 'board' : 'stops')
-      uni.showToast({ title: on ? '已切到极简站牌' : '已切到实时线路', icon: 'none' })
-    },
+// 布局模式切换：此入口保留给设置面板 / 旧调用，落库偏好后切到实时线路面板的布局。
+      // 若实时线路面板未开，先打开再切布局；已开则直接切换。
+      onMinStopsMode(on) {
+        this.minStopsMode = setMinStopsMode(!!on)
+        if (this.hasLine) {
+          if (!this.stopsOpen) this.stopsOpen = true
+        }
+        uni.showToast({ title: on ? '已切到竖版布局' : '已切到横版布局', icon: 'none' })
+      },
+      // 实时线路窗头的布局切换：完整（横向线路带）/ 竖版（每站一行，原极简站牌）
+      onToggleLayout(min) {
+        this.minStopsMode = setMinStopsMode(!!min)
+        uni.showToast({ title: min ? '已切换到竖版布局' : '已切换到横版布局', icon: 'none' })
+      },
     // 复制线路走向图（仿真）：按当前方向渲染路线图为 PNG 再写入剪贴板
     onCopyRouteImg() {
       const c = this.$refs.stopsC
@@ -1322,7 +1262,7 @@ export default {
       this.direction = Number(dir || 0)
       this.writeHomeLine()
     },
-  },
+    },
 }
 </script>
 
@@ -1353,14 +1293,6 @@ export default {
   flex: 1 1 auto;
   min-height: 0;
   width: 100%;
-}
-/* 仿真站牌面板的内容宿主：让 Signboard 的 absolute 铺满浮窗内容区（FloatWin 的
-   .fw-body 已是确定高度的 flex 项，这里撑满并相对定位，站牌层就不会跑出窗外地界） */
-.simboard-host {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  min-height: 0;
 }
 .home-scroll {
   position: absolute;
@@ -2120,5 +2052,36 @@ export default {
 }
 .fw-act:active {
   transform: scale(0.94);
+}
+/* 实时线路窗头的布局切换：单个 toggle 按钮，与 .fw-act 同高（56rpx）、同胶囊风格 */
+.fw-layout-toggle {
+  height: 56rpx;
+  line-height: 56rpx;
+  padding: 0 20rpx;
+  border-radius: 999rpx;
+  font-size: 22rpx;
+  font-weight: 700;
+  letter-spacing: 0.4rpx;
+  color: rgba(255, 255, 255, 0.72);
+  background: rgba(255, 255, 255, 0.08);
+  border: 2rpx solid rgba(255, 255, 255, 0.14);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6rpx;
+  transition: background 0.18s, color 0.18s, border-color 0.18s, transform 0.12s;
+}
+.fw-layout-toggle:hover {
+  background: rgba(255, 255, 255, 0.15);
+  color: #fff;
+}
+.fw-layout-toggle:active {
+  transform: scale(0.94);
+}
+.fw-layout-toggle.on {
+  color: #06121f;
+  background: linear-gradient(135deg, #67e8f9, #22d3ee);
+  border-color: transparent;
+  box-shadow: 0 6rpx 18rpx rgba(34, 211, 238, 0.4);
 }
 </style>

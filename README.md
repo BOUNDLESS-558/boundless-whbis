@@ -28,6 +28,12 @@
 - **实时车辆行自绘悬浮提示**：替代原生 `title`，悬停弹出方向色联动的结构化提示框（方向 / 编号 / 营运公司 / 车型 / 所在站点 / 状态 / 坐标），固定挂在触发行右侧、不跟鼠标抖动；补全 `busTipStyle` 计算属性定位。
 - **暗花纹理层叠修复**：各面板 `::after` 纹理 `z-index` 由 0 改为 -1，压到面板背景之上、内容之下，避免盖住文字；车速榜头卡与窄屏头部间距微调。
 - **实时线路车辆信息补全型号**：线路带车辆胶囊（`.bchip`）在自编号下方补「🚌 车型」小字，与发车时刻、实时车辆面板同一套显示语言，无数据不占位。
+- **三张线路面板移除内部互切按钮**：实时线路 / 极简站牌 / 仿真站牌各自的 `#actions` 窗头不再提供「完整线路 / 极简站牌 / 仿真站牌」切换按钮，每张面板只呈现自身内容——实时线路与极简站牌保留「📷 走向图」（内容操作），仿真站牌无操作按钮。面板间切换唯一入口是底栏「线路面板」组的三个按钮。
+- **仿真站牌面板补上下行切换 + 复制按钮**：窗头 `#actions` 提供方向分段（⬆️ 上行 / ⬇️ 下行，环线只留不可点的「🔄 环形」）与「📋 导出站牌信息」复制胶囊（走全站统一 `CopyPill` + `copyTable`，三档：纯文本 / Excel / 图片）。方向切换与地图视角独立（`simboardDir` 本地状态，切面板不改地图 `dirFilter`），分组直接读 `LineMap.stopsByDir` 重组，不走被地图方向过滤过的 `signboardGroups`。复制内容含线路号 / 方向 / 起讫站 / 首末班 / 票价 / 站点数 / 逐站序列。面板打开时自动把 `simboardDir` 同步到当前地图方向。
+- **实时线路与极简站牌合并，极简站牌面板移除**：原来「实时线路」（`LineStops` 完整布局）与「极简站牌」（同一组件的 `min-mode` 竖版布局）是两张独立浮窗，现合并为一张 🚏 **实时线路** 面板：窗头 `#actions` 新增「▦ 完整 / ↑ 竖版」布局分段（与方向分段同款胶囊风格，激活态青蓝渐变），切换 `minStopsMode` 即时改变 `LineStops` 的 `min-mode` prop，完整态走横向线路带 + 车辆浮层，竖版态走每站一行 + 车辆自编号。原极简站牌 FloatWin（`boardOpen` / `boardC` / `bb-board` 按钮）全量移除，底栏「线路面板」组只剩实时线路与仿真站牌两个按钮。`board` 视图键保留进 `VIEW_KEYS` 仅供旧链接 `?view=board` 兼容——等价展开实时线路并自动切到竖版布局。`onMinStopsMode` 改为直接切布局（面板未开时先打开），不再跳转独立视图。
+- **仿真站牌面板撤销，布局按钮合并为单个 toggle**：原 🪧 仿真站牌独立浮窗（`simboardOpen` / `Signboard` 组件 / 方向分段 + 复制胶囊）全量移除，其站牌风格走向通过实时线路窗头的「📷 走向图」导出呈现。实时线路窗头的「完整」「竖版」两个按钮合并为单个 toggle 按钮（`.fw-layout-toggle`），点一次竖版、再点一次完整，按钮文字与图标随当前状态联动。底栏「线路面板」组同步移除仿真站牌按钮，只剩实时线路与实时车辆。`simboardOpen` / `simboardDir` / `signboardData` / `isSimboardLoop` / `simboardGroupsFiltered` / `copySignboard` / `onSimboardDir` / `onSimSignboard` / `.fw-dir-seg` / `.fw-dir-btn` / `.simboard-host` 全量清理；`Signboard` 组件 import 与 components 注册一并移除（组件文件保留供「走向图」导出复用）。`?view=simboard` 旧链接等价展开实时线路并切竖版。
+- **底图瓦片与走向图 SVG 尺寸归零修复**：`.schematic` 内一个无属性的 `<template>` 标签在 uni-app H5 编译为 HTML `<template>` 元素（`display:none`），导致其内 `.tile-layer`、`.route-svg`、`.label-layer` 全部 `getBoundingClientRect()` 返回 0×0——底图瓦片不显示、走向线/站点/车辆不可见、全市线网空白，仅 `.bus-hover`（在 `</template>` 之外）可见。移除该多余 `<template>` 包裹后三层层级恢复全屏尺寸，瓦片正常加载、走向线与全市线网正常渲染。
+- **发车时刻表跟随方向按钮**：`LinePlan` 新增 `dirFilter` prop（2=双向同屏、0=仅上行、1=仅下行），`LineMap` 传入 `:dir-filter="dirFilter"`；方向按钮切换时时刻表只显示对应方向分组，提示文字同步切换为「N 上行」或「N 下行」。环形线不受过滤影响。
 
 ### 2026-12-01
 

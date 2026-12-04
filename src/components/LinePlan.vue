@@ -27,7 +27,9 @@
     <view class="plan-tools">
       <!-- 环形线没有上下行：不再拆上/下行计数，只报总班次 + 环形提示 -->
       <text class="ph-hint" v-if="isLoop">{{ totalCount }} 班 · 环形</text>
-      <text class="ph-hint" v-else>{{ sortedByDir[0].length }} 上行 · {{ sortedByDir[1].length }} 下行</text>
+      <text class="ph-hint" v-else-if="dirFilter === 2">{{ sortedByDir[0].length }} 上行 · {{ sortedByDir[1].length }} 下行</text>
+      <text class="ph-hint" v-else-if="dirFilter === 0">{{ sortedByDir[0].length }} 上行</text>
+      <text class="ph-hint" v-else-if="dirFilter === 1">{{ sortedByDir[1].length }} 下行</text>
       <CopyPill label="导出" :disabled="!totalCount" @copy="copyPlans" />
     </view>
 
@@ -95,6 +97,8 @@ export default {
     orgBadge: { type: Object, default: null },
     // 公司 Logo URL
     companyLogo: { type: String, default: '' },
+    // 方向过滤：2=双向同屏（默认），0=仅上行，1=仅下行；跟随地图控制卡方向按钮
+    dirFilter: { type: Number, default: 2 },
   },
   data() {
     return {
@@ -124,9 +128,11 @@ export default {
     },
     // 展示分组：普通线路分上行/下行两组；环形线合并为一组「环形」
     // （去重，避免两方向返回同一班次时重复列出）
+    // dirFilter 过滤：2=双向同屏，0=仅上行，1=仅下行；环形线不受过滤影响
     groups() {
       if (!this.isLoop) {
-        return DIRS.map((d) => ({
+        const dirs = this.dirFilter === 2 ? DIRS : [this.dirFilter]
+        return dirs.map((d) => ({
           key: 'd' + d,
           dir: d,
           name: d === 0 ? '上行' : '下行',

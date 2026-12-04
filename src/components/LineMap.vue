@@ -18,8 +18,7 @@
     <!-- 无地图 Key：自绘线路走向图（Web Mercator 投影，全屏可拖动缩放，不依赖任何 Key） -->
     <!-- 手势在 mounted 里用原生监听绑定（uni-app 对 view 的 wheel/mouse 事件支持不可靠） -->
     <view v-else class="schematic" :class="{ 'has-tiles': showBaseMap }">
-      <!-- 仿真站牌已拆成宿主侧的独立浮窗（Signboard 组件直接挂在那里），画布不再内嵌站牌层 -->
-      <template>
+      <!-- 仿真站牌面板已撤销（2026-12-04），站牌风格走向通过实时线路窗头的「📷 走向图」导出呈现 -->
       <!-- 底图：高德标准瓦片（免 Key；GCJ-02 与武汉接口同源，零纠偏） -->
       <view class="tile-layer" v-if="showBaseMap">
         <image
@@ -189,7 +188,6 @@
         </template>
         <text class="legend-item"><text class="dot stop"></text>站点 / 车辆</text>
       </view>
-      </template>
     </view>
 
     <!-- 鼠标悬停车辆图标的浮标：始终显示「线路号 · 自编号 · 营运方向」完整格式，
@@ -412,21 +410,13 @@
         </view>
       </view>
 
-      <!-- ③ 线路模式：方向筛选 -->
+      <!-- ③ 线路模式：方向单按钮，点一次循环 双向 → 仅上行 → 仅下行 -->
       <view class="bb-group bb-g-dir" v-if="!cityOn">
         <text class="bb-cap">🧭 车辆方向</text>
         <view class="bb-rows">
-          <view class="bb-item" :class="{ on: dirFilter === 0 }" @click="setDirView(0)" title="仅显示上行车辆">
-            <text class="bb-ico up">⬆️</text>
-            <text class="bb-label">仅上行</text>
-          </view>
-          <view class="bb-item" :class="{ on: dirFilter === 1 }" @click="setDirView(1)" title="仅显示下行车辆">
-            <text class="bb-ico down">⬇️</text>
-            <text class="bb-label">仅下行</text>
-          </view>
-          <view class="bb-item" :class="{ on: dirFilter === 2 }" @click="setDirView(2)" title="上下行同时显示">
-            <text class="bb-ico all">🔀</text>
-            <text class="bb-label">双向</text>
+          <view class="bb-item on" @click="cycleDirView" :title="'点击切换车辆方向（当前：' + dirModeText + '）'">
+            <text class="bb-ico">{{ dirFilter === 0 ? '⬆️' : dirFilter === 1 ? '⬇️' : '🔀' }}</text>
+            <text class="bb-label">{{ dirModeText }}</text>
           </view>
         </view>
       </view>
@@ -435,17 +425,9 @@
       <view class="bb-group bb-g-line" v-if="!cityOn && lineNo">
         <text class="bb-cap">🚏 线路面板</text>
         <view class="bb-rows">
-          <view class="bb-item bb-stops" :class="{ on: stopsOpen }" @click="$emit('view-change', 'stops')" title="实时线路视图：站点序列 · 在线车辆 · 营运信息">
+          <view class="bb-item bb-stops" :class="{ on: stopsOpen }" @click="$emit('view-change', 'stops')" title="实时线路视图：站点序列 · 在线车辆 · 营运信息（窗头可切完整/竖版布局）">
             <text class="bb-ico">🚏</text>
             <text class="bb-label">实时线路</text>
-          </view>
-          <view class="bb-item bb-board" :class="{ on: boardOpen }" @click="$emit('view-change', 'board')" title="极简站牌视图：线路头 + 候车信息 + 站点序列">
-            <text class="bb-ico">📋</text>
-            <text class="bb-label">极简站牌</text>
-          </view>
-          <view class="bb-item bb-simboard" :class="{ on: simboardOpen }" @click="$emit('view-change', 'simboard')" title="仿真站牌视图：线路走向改用公交站牌风格呈现">
-            <text class="bb-ico">🪧</text>
-            <text class="bb-label">仿真站牌</text>
           </view>
           <view class="bb-item bb-bus" :class="{ on: busPanelsOpen }" @click="toggleBusPanels" title="打开 / 关闭实时车辆与发车时刻面板">
             <text class="bb-ico">🚌</text>
@@ -588,8 +570,7 @@
         <view class="bt-row"><text class="bt-k">坐标</text><text class="bt-v bt-coord">{{ busTipData.coord }}</text></view>
       </view>
 
-      <!-- 发车时刻表面板（原独立整屏视图移到这里）：上行与下行同屏各一组，不随控制卡视角二选一；
-           自带折叠键（与车辆面板同一枚圆键），两张卡各自成块、各折各的 -->
+      <!-- 发车时刻表面板：跟随控制卡方向按钮切换上行/下行/双向；自带折叠键 -->
       <view class="plan-side" v-if="lineNo">
         <!-- 传在线车辆标识：发车时刻据此判断班次是否已实际发出，消除过点残留的「待发」 -->
         <LinePlan
@@ -600,6 +581,7 @@
         :operator-companies="operatorCompanies"
         :org-badge="orgBadge"
         :company-logo="companyLogo"
+        :dir-filter="dirFilter"
       />
       </view>
     </view>
@@ -874,7 +856,7 @@ const LOOP_STYLE = {
   name: '环形', casing: '#FFFFFF', inner: '#8B5CF6', svgStroke: '#A78BFA', bus: '#C4B5FD', labelText: '#6D28D9',
 }
 // 刷新间隔（秒）：0 = 手动。全站统一真源在 utils/settings.js，
-// 地图页与实时线路 / 极简站牌 / 账号与设置里的刷新控件共用一份值并即时同步。
+// 地图页与实时线路 / 账号与设置里的刷新控件共用一份值并即时同步。
 // —— 全市实时分布 ——
 // 自动跟随档位（分钟）：0 = 手动。一轮扫描 ≈ 1535 个请求（生产环境全部走 Worker 反代），
 // 所以不给 15/30 秒这种线路态档位，最低 5 分钟且默认关闭，配额代价写在按钮提示里。
@@ -1154,11 +1136,9 @@ export default {
     mapMode: { type: String, default: 'line' },
     // 宿主当前顶层视图档位（map / db / fav）：底栏据此决定显隐与高亮
     viewKey: { type: String, default: 'map' },
-    // 三张线路内容面板（实时线路 / 极简站牌 / 仿真站牌）的开合状态：窗本身由宿主渲染，
+    // 实时线路面板的开合状态：窗本身由宿主渲染，
     // 这里仅用于底部栏「线路面板」组按钮的高亮
     stopsOpen: { type: Boolean, default: false },
-    boardOpen: { type: Boolean, default: false },
-    simboardOpen: { type: Boolean, default: false },
     // 搜索联想下拉展开时隐藏右侧栏（实时车辆 + 发车时刻），避免遮挡候选列表
     hidePanels: { type: Boolean, default: false },
   },
@@ -1413,42 +1393,6 @@ export default {
         org: this.foreignCompany ? this.foreignCompany.full : '',
       }
     },
-    // 仿真站牌数据（已迁到宿主侧独立浮窗，这里经 ref 暴露给宿主读取）：
-    // 线路元数据（首末班 / 票价 / 终点优先取线路库索引，取不到回退站点序列）
-    signboardLine() {
-      const meta = findLine(this.lineNo) || {}
-      const stops = this.stopsByDir[this.direction] || []
-      return {
-        no: this.lineNo || meta.no || '',
-        name: this.lineName || meta.name || '',
-        early: meta.early || '',
-        last: meta.last || '',
-        price: meta.price || '',
-        start: meta.start || (stops[0] && stops[0].stopName) || '',
-        end: meta.end || (stops[stops.length - 1] && stops[stops.length - 1].stopName) || '',
-      }
-    },
-    // 仿真站牌：按当前视角方向分组（全部 = 上行 + 下行两组），空组不渲染；
-    // 环形线没有上下行，只出一组「环形」
-    signboardGroups() {
-      const dirs = this.isLoop ? [0] : (this.dirFilter === 2 ? [0, 1] : [this.dirFilter])
-      return dirs
-        .map((d) => {
-          const arr = this.stopsByDir[d] || []
-          const stops = arr.map((s, i) => ({
-            name: s.stopName || '',
-            terminal: i === 0 || i === arr.length - 1,
-          }))
-          return {
-            dir: d,
-            dirName: this.dirLabel(d),
-            from: (arr[0] && arr[0].stopName) || '',
-            to: (arr[arr.length - 1] && arr[arr.length - 1].stopName) || '',
-            stops,
-          }
-        })
-        .filter((g) => g.stops.length)
-    },
     // 宿主是否注入了 top 插槽
     hasTopSlot() {
       return !!this.$slots.top
@@ -1494,6 +1438,10 @@ export default {
     },
     dirFilterLabel() {
       return this.dirFilter === 2 ? '全部' : DIR_STYLE[this.dirFilter].name
+    },
+    // 方向单按钮上显示的当前模式：双向 / 仅上行 / 仅下行
+    dirModeText() {
+      return this.dirFilter === 0 ? '仅上行' : this.dirFilter === 1 ? '仅下行' : '双向'
     },
     // 刷新间隔按钮上的文字：手动 / 15秒 / 20秒 / 30秒
     refreshLabel() {
@@ -1858,7 +1806,7 @@ export default {
     mapKey() {
       this.$nextTick(() => this.bindHover())
     },
-    // 仿真站牌已迁出画布到宿主侧独立浮窗，画布不再有站牌层，无需手势切换
+    // 仿真站牌面板已撤销，画布不再有站牌层，无需手势切换
     // 侧栏（实时车辆 + 发车时刻）随「全市 / 单线路」视图切换而销毁重建，
     // 重建后必须重新挂缩放手柄并把记忆的尺寸（宽 + 高）还原，否则宽度记不住
     cityOn(v) {
@@ -1922,7 +1870,7 @@ export default {
       this.bindHover()
       this.setupPanelResize()
     })
-    // 订阅全站统一刷新设置：实时线路 / 极简站牌 / 设置面板任一处改动都会同步到地图页
+    // 订阅全站统一刷新设置：实时线路 / 设置面板任一处改动都会同步到地图页
     this._offRefresh = onRefreshSecChange((sec) => this.applyRefreshSec(sec))
     // 拉起自动刷新定时器（组件没有 onShow，这里统一兜底启动；
     // 独立页通过 wrapper 的 onShow 转发 restartAutoRefresh 会先停后起，重复调用无害）
@@ -2645,7 +2593,7 @@ export default {
     loadRefreshPref() {
       this.refreshSec = getRefreshSec()
     },
-    // 统一真源变化回调：本视图下拉 / 实时线路 / 极简站牌 / 设置面板任一处改动都会广播到这里
+    // 统一真源变化回调：本视图下拉 / 实时线路 / 设置面板任一处改动都会广播到这里
     applyRefreshSec(sec) {
       if (sec === this.refreshSec) return
       this.refreshSec = sec
@@ -3116,7 +3064,7 @@ export default {
           const bb = net && net.bbox
           if (!bb) return
           this._userMoved = false
-          this.fitPoints([{ lat: bb[1], lng: bb[0] }, { lat: bb[3], lng: bb[2] }])
+          this.fitPoints([{ lat: bb.minLat, lng: bb.minLng }, { lat: bb.maxLat, lng: bb.maxLng }])
           this.camInited = true
           return
         }
@@ -3657,7 +3605,7 @@ export default {
     bindGestures() {
       const el = document.querySelector('.schematic')
       if (!el) return
-      // 仿真站牌已迁出画布，手势绑定不受其影响
+      // 仿真站牌面板已撤销，手势绑定不受其影响
       if (this._boundEl === el) return
       this.unbindGestures()
       this._boundEl = el
@@ -5068,7 +5016,7 @@ export default {
 .schematic:active {
   cursor: grabbing;
 }
-/* 仿真站牌已迁出画布到宿主侧独立浮窗，画布不再有站牌层样式 */
+/* 仿真站牌面板已撤销，画布不再有站牌层样式 */
 /* 底图瓦片层（高德标准图，免 Key）：在 SVG 与站名层之下 */
 .tile-layer {
   position: absolute;
@@ -7159,17 +7107,15 @@ export default {
   letter-spacing: 0;
 }
 /* 线路视图 / 数据中心：主入口用强调色描边胶囊，与普通工具键拉开层级 */
-.bb-stops, .bb-board, .bb-simboard, .bb-bus, .bb-rank {
+.bb-stops, .bb-bus, .bb-rank {
   min-width: 104rpx;
   padding: 4rpx 12rpx;
   background: rgba(var(--ac-rgb), 0.16);
   border: 2rpx solid rgba(var(--ac-rgb), 0.4);
 }
-.bb-stops .bb-label, .bb-board .bb-label, .bb-simboard .bb-label, .bb-bus .bb-label, .bb-rank .bb-label { font-size: 19rpx; }
-.bb-stops.on, .bb-board.on, .bb-simboard.on, .bb-bus.on, .bb-rank.on { background: var(--ac); border-color: var(--ac); }
+.bb-stops .bb-label, .bb-bus .bb-label, .bb-rank .bb-label { font-size: 19rpx; }
+.bb-stops.on, .bb-bus.on, .bb-rank.on { background: var(--ac); border-color: var(--ac); }
 .bb-stops.on .bb-ico, .bb-stops.on .bb-label,
-.bb-board.on .bb-ico, .bb-board.on .bb-label,
-.bb-simboard.on .bb-ico, .bb-simboard.on .bb-label,
 .bb-bus.on .bb-ico, .bb-bus.on .bb-label,
 .bb-rank.on .bb-ico, .bb-rank.on .bb-label { color: #fff; }
 /* 兼容旧引用（.bb-sep / .bb-group-stops 已从模板移除） */
@@ -7183,7 +7129,7 @@ export default {
   .bb-item { min-width: 78rpx; height: 62rpx; padding: 3rpx 6rpx; border-radius: 14rpx; }
   .bb-ico { font-size: 28rpx; }
   .bb-label { font-size: 18rpx; }
-  .bb-stops, .bb-board, .bb-bus, .bb-rank { min-width: 88rpx; padding: 3rpx 8rpx; }
+  .bb-stops, .bb-bus, .bb-rank { min-width: 88rpx; padding: 3rpx 8rpx; }
   .ms-cap { font-size: 17rpx; }
   .ms-btn { padding: 8rpx 10rpx; }
   .ms-txt { font-size: 21rpx; }

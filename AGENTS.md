@@ -59,15 +59,15 @@ uni-app（Vue 3 + Vite 5）跨端应用：H5 网页版 + Android App，查询武
 - 桥梁：`scripts/amap-cookie.json`（cookie 字段），用户填入自己的 Cookie 提交后，Actions `daily-collect.yml`「加载用户免 Key Cookie」步骤优先读该文件注入 `AMAP_WEB_COOKIE`，留空则回退 Secrets。
 - 分区键：`ACCT_SECTION_KEYS` 已把「线路走向 map」与「免 Key Cookie cookie」合并为单一 `amap` 分区（标题「高德数据源」，Cookie 主 / KEY 辅）。此前 `map` 曾漏登记导致折叠失效，已一并修复。
 
-### 7. 线路内容面板（2026-12-04 拆分为三张独立浮窗）
+### 7. 线路内容面板（2026-12-04 起为单张实时线路浮窗，含完整/竖版布局切换）
 - 历史：曾把「实时线路面板」并入地图视图，用 `stopsWin` 开关 + 底栏「🚏 站点」按钮显式开合；后来又拆成 `stops` / `board` 两个顶层视图档；再后来把实时线路/极简站牌/仿真站牌合成一张聚合面板（窗头互切按钮 + `simSignboard` 画布开关）。**这些都已过期**——
-- **现在是三张各自独立的浮窗**（`map.vue` 内三个 `FloatWin`，各带自己的 `resize-key` / 标题 / 内容 / ✕）：
-  - 🚏 **实时线路**（`stopsOpen`）：`LineStops` 完整布局，含站点序列 / 在线车辆 / 营运信息 / 📷 走向图导出。
-  - 📋 **极简站牌**（`boardOpen`）：同一 `LineStops` 的 `min-mode` 布局（线路头 + 候车信息 + 站点序列）。
-  - 🪧 **仿真站牌**（`simboardOpen`）：`Signboard` 组件独立成窗（站牌风格走向 / 首末班 / 票价），数据经 `mapC.signboardLine` / `signboardGroups` 从 `LineMap` 的响应式计算读取，随方向 / 站点变化自动更新。
-- 三张**互不排斥**（可同时开着），各自 toggle：底栏「线路面板」组按钮（`bb-stops` / `bb-board` / `bb-simboard`，新增了仿真站牌按钮）或各面板窗头的互切按钮经 `switchView('stops'|'board'|'simboard')` → `openLinePanel()` 开合，再点当前档收回。未选线路时不可开；搜索联想展开时自动收起。
-- `stops` / `board` / `simboard` 仍留在 `VIEW_KEYS` 里，只为旧链接 `?view=stops|board|simboard` 兼容（落到地图底座并展开对应面板）；它们**不再占顶部分段**（`NAV_KEYS` 只有 map/db/fav）。`stopsWin`、`simSignboard` 数据字段与 `LineMap` 画布内嵌站牌层已移除。
-- 站点序列、在线车辆、营运信息、极简站牌、仿真站牌、复制走向图等功能完整保留，无缺失。
+- **现在只有一张浮窗**（`map.vue` 内一个 `FloatWin`，带自己的 `resize-key` / 标题 / 内容 / ✕）：
+  - 🚏 **实时线路**（`stopsOpen`）：`LineStops` 组件，窗头单个 toggle 按钮切换「完整 / 竖版」布局——完整态走横向线路带 + 车辆浮层，竖版态走每站一行 + 车辆自编号（原极简站牌已并入）。含站点序列 / 在线车辆 / 营运信息 / 📷 走向图导出。
+  - ~~🪧 仿真站牌~~（已撤销）：原 `Signboard` 独立浮窗全量移除，站牌风格走向通过实时线路窗头的「📷 走向图」导出呈现。
+- 底栏「线路面板」组只剩「实时线路」一个按钮（+ 同组的「实时车辆」），经 `switchView('stops')` → `openLinePanel()` 开合，再点当前档收回。未选线路时不可开；搜索联想展开时自动收起。`#actions` 窗头只保留布局 toggle +「📷 走向图」内容操作，不再提供任何面板间互切入口。
+- 布局切换：`minStopsMode`（本机记忆 `whbis:min-stops-mode`）经 `setMinStopsMode()` 写入，窗头 `onToggleLayout(min)` 与设置面板 `onMinStopsMode(on)` 两条入口都会落库并立即反映到 `LineStops` 的 `:min-mode` prop。`board` 视图键仍留在 `VIEW_KEYS` 里，只为旧链接 `?view=board` 兼容——等价展开实时线路并自动切到竖版布局；`?view=simboard` 同样等价处理。
+- `stops` / `board` 仍留在 `VIEW_KEYS` 里，只为旧链接兼容；它们**不再占顶部分段**（`NAV_KEYS` 只有 map/db/fav）。`stopsWin`、`simSignboard` 数据字段与 `LineMap` 画布内嵌站牌层已移除。`boardOpen` / `boardC` / `bb-board` / `simboardOpen` / `simboardDir` / `bb-simboard` / `signboardLine` / `signboardGroups` / `.fw-dir-seg` / `.fw-dir-btn` / `.simboard-host` 全量清理；`Signboard` 组件 import 与 components 注册一并移除（组件文件保留供「走向图」导出复用）。
+- 站点序列、在线车辆、营运信息、竖版布局、走向图导出等功能完整保留，无缺失。
 
 ### 8. 移动端响应式
 - `src/components/LineSearch.vue`：≤720px 时视图分段凹槽横向滚动（`seg-groove` overflow-x auto）、`seg-tab` 不压缩、隐藏 `vr-meta`、缩小 padding；PC 端不受影响。
@@ -260,6 +260,7 @@ CDP 驱动 Edge headless 真实浏览器实测，`node scripts/probe-xxx.mjs` �
 - H5 的 rpx 在宽屏（>960px）按 **375 基准**换算（1rpx = 0.5px），不是窗口宽/750。桌面面板约 280px，别拿桌面宽反推 rpx。
 - 右侧车辆面板约 280px：`.panel-tools` 独占一行；`.refresh-menu` 在 ≤720px 须 `top:auto; bottom:calc(100% + 14rpx)` 向上展开，否则被视口底边裁掉。
 - 深色主题，全局背景/导航 `#0b1020`（`pages.json`），卡片毛玻璃 + 靛蓝/青渐变。各页 `<style>` 各自定义，无统一样式文件。⚠ `#06b6d4` 已被征用为上行色，别当普通信息色。
+- **无属性的 `<template>` 标签在 H5 编译为 HTML `<template>` 元素（`display:none`）**：会把其内所有子元素的 `getBoundingClientRect()` 压成 0×0，导致底图瓦片层、走向 SVG、标签层全部不可见。模板里不要用无属性的 `<template>` 包裹内容；需要条件分组时用 `<template v-if>` / `<template v-else>`（有指令时 uni-app 编译为 fragment，不产生 DOM 节点）。
 
 ## 其他约定
 

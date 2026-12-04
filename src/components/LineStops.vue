@@ -303,7 +303,7 @@ import FavStar from './FavStar.vue'
 import CopyPill from './CopyPill.vue'
 
 // 自动刷新间隔（秒）：0 = 手动。全站统一真源在 utils/settings.js，
-// 实时线路 / 地图页 / 极简站牌 / 账号与设置里的刷新控件共用一份值并即时同步。
+// 实时线路 / 地图页 / 账号与设置里的刷新控件共用一份值并即时同步。
 
 export default {
   name: 'LineStops',
@@ -377,9 +377,10 @@ export default {
     maxBuses() {
       return this.activeCols.reduce((m, s) => Math.max(m, s.buses ? s.buses.length : 0), 0)
     },
-    // 车辆浮层区高度：按最多车辆数自适应（每辆约 108rpx，下限 170rpx，上限 6 辆）
+    // 车辆浮层区高度：固定上限为 3 辆的高度（每辆约 108rpx，下限 170rpx）；
+    // 超过 3 辆时在浮层内滚动，避免整条线路的站点行被撑得过高
     busZoneStyle() {
-      const count = Math.min(this.maxBuses, 6)
+      const count = Math.min(this.maxBuses, 3)
       const h = Math.max(170, count * 108 + 24)
       return { height: h + 'rpx' }
     },
@@ -501,7 +502,7 @@ export default {
       await this.loadLive()
       uni.showToast({ title: '实时数据已刷新', icon: 'none' })
     },
-    // 统一真源变化回调：无论是本视图下拉、极简站牌胶囊、地图页还是设置面板改的，
+    // 统一真源变化回调：无论是本视图下拉、竖版布局胶囊、地图页还是设置面板改的，
     // 都会经 settings.setRefreshSec 广播到这里，所有刷新控件显示同一个值。
     applyRefreshSec(sec) {
       if (sec === this.refreshSec) return
@@ -1334,7 +1335,16 @@ export default {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: flex-start;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.node-bus::-webkit-scrollbar {
+  display: none;
+}
+/* 车辆少时第一张卡贴底（靠近线路）；车辆多超出高度时 auto 外边距为 0，从顶部滚动，不会被裁掉 */
+.node-bus > .bchip:first-child {
+  margin-top: auto;
 }
 /* 连续线段 + 站点 */
 .node-mid {

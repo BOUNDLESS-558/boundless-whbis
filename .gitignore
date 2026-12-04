@@ -50,4 +50,11 @@ src/static/vehicle-ops/*
 !.env.example
 # Wrangler 本地缓存
 .wrangler/
+# 开发/诊断临时产物（dev server 错误流、SSH 探测输出、探针截图等，不入库）
+dev.err
+ssh_out.txt
+ssh_err.txt
+ssh_test_err.txt
+probe-map-blank.png
+scripts/probe-map-blank.tmp.mjs
 
