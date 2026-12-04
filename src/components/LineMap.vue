@@ -4812,13 +4812,11 @@ export default {
         state: busStateOf(b, this.stopsByDir[dir], this.routeByDir[dir]),
         coord,
       }
-      // 挂在触发行旁边：取行的位置，贴右侧（面板本身内容会滚动，用 getBoundingClientRect
-      // 拿当前视口坐标，而不是用行在列表里的相对偏移，避免滚动后位置算错）
-      const row = evt.currentTarget || evt.target
-      const rect = row && row.getBoundingClientRect ? row.getBoundingClientRect() : null
-      if (rect) {
-        this._busTipPos = { top: rect.top, left: rect.right + 10 }
-      }
+      // 用鼠标事件坐标定位（clientX/clientY 是视口坐标，与 position:fixed 同源），
+      // 比遍历 DOM 取 getBoundingClientRect 更可靠
+      const cx = typeof evt.clientX === 'number' ? evt.clientX : 0
+      const cy = typeof evt.clientY === 'number' ? evt.clientY : 0
+      this._busTipPos = { top: cy, left: cx + 12 }
     },
     hideBusTip() {
       this.busTipData = null

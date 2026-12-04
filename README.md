@@ -35,6 +35,7 @@
 - **底图瓦片与走向图 SVG 尺寸归零修复**：`.schematic` 内一个无属性的 `<template>` 标签在 uni-app H5 编译为 HTML `<template>` 元素（`display:none`），导致其内 `.tile-layer`、`.route-svg`、`.label-layer` 全部 `getBoundingClientRect()` 返回 0×0——底图瓦片不显示、走向线/站点/车辆不可见、全市线网空白，仅 `.bus-hover`（在 `</template>` 之外）可见。移除该多余 `<template>` 包裹后三层层级恢复全屏尺寸，瓦片正常加载、走向线与全市线网正常渲染。
 - **发车时刻表跟随方向按钮**：`LinePlan` 新增 `dirFilter` prop（2=双向同屏、0=仅上行、1=仅下行），`LineMap` 传入 `:dir-filter="dirFilter"`；方向按钮切换时时刻表只显示对应方向分组，提示文字同步切换为「N 上行」或「N 下行」。环形线不受过滤影响。
 - **发车时刻表行悬停提示**：每行班次加自绘悬停提示（`.plan-tip`），替代原生 `title`，与实时车辆面板 `.bus-tip` 同构——方向色联动（上行青蓝 / 下行玫红 / 环线紫）、顶部发光条、结构化字段（方向徽标 + 自编号 + 营运公司 + 车型 + 计划发车 + MD5 备查），固定挂在触发行右侧不跟鼠标移动，右侧空间不够时自动翻到左侧。因 `.plan-side` 有 `overflow:hidden` + `backdrop-filter` 会困住 `position:fixed`，提示框改由 `LinePlan` emit 上抛、`LineMap` 在 `.side-col` 外渲染。定位改用鼠标事件坐标 `clientX/clientY`（视口坐标，与 `position:fixed` 同源），比遍历 DOM 取 `getBoundingClientRect` 更可靠。
+- **实时车辆行悬停提示定位同法炮制**：`showBusTip` 也改为用 `evt.clientX/clientY` 定位，替代原 `evt.currentTarget` + `getBoundingClientRect` 方式，统一两套提示框的定位口径。
 
 ### 2026-12-01
 
