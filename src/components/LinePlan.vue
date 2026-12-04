@@ -262,13 +262,10 @@ export default {
       const no = p.bus ? this.fmtNo(p.bus) : (p.orgBusNo || '未知编号')
       const model = p.bus ? (this.busModel(p.bus) || '车型未知') : ''
       const company = p.bus ? orgCompanyOf({ orgId: p.bus }) : '未知公司'
-      // uni-app H5 子组件里 evt.currentTarget 可能不是 DOM 元素，
-      // 从 target 向上遍历找到有 getBoundingClientRect 的 DOM 节点
-      let row = evt.currentTarget || evt.target
-      while (row && (row.nodeType !== 1 || !row.getBoundingClientRect)) {
-        row = row.parentElement || row.parent || row.parentNode
-      }
-      const rect = row && row.getBoundingClientRect ? row.getBoundingClientRect() : null
+      // 用鼠标事件坐标定位（clientX/clientY 是视口坐标，与 position:fixed 同源），
+      // 比遍历 DOM 取 getBoundingClientRect 更可靠（uni-app H5 子组件里 currentTarget 可能不是 DOM 元素）
+      const cx = typeof evt.clientX === 'number' ? evt.clientX : 0
+      const cy = typeof evt.clientY === 'number' ? evt.clientY : 0
       this.$emit('show-plan-tip', {
         dir, loop,
         dirLabel: loop ? '环形' : (dir === 0 ? '↑ 上行' : '↓ 下行'),
@@ -277,7 +274,7 @@ export default {
         model,
         time: p.planStartTime || '--',
         hash: p.busId || '',
-        pos: rect ? { top: rect.top, left: rect.right + 10 } : null,
+        pos: { top: cy, left: cx + 12 },
       })
     },
     hidePlanTip() {
