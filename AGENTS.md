@@ -242,7 +242,8 @@ npm run build:h5       # 本地构建验证（部署由 Vercel 自动完成）
 ### 双击营运公司徽标 → 线路库定位（2026-12-04）
 - `LineMap.vue` / `LinePlan.vue` 的 `.org-tag` 绑定 `@dblclick="goCompany(badge)"`，非集团线路徽标 `foreign=true` 走 `org` 键，集团下属走 `{org:'JT', jtOrg:'三公司'}`。
 - `LineDb.vue` 新增 `companyFilter` prop（`{org, jtOrg}`），带 `immediate` watcher 消费后立即由宿主清空 `pendingCompanyFilter`；`org()` watcher 内通过 `_locateJt` 标记放行双击定位时紧跟着设置的 `jtOrg`，防止被异步重置冲掉。
-- `map.vue` 的 `onGoCompany(f)`：设 `pendingCompanyFilter` 后 `view='db'`；线路库 FloatWin 的 `LineDb` 挂载时 `immediate` watcher 一次性消费 prop。
+- `map.vue` 的 `onGoCompany(f)`：设 `pendingCompanyFilter` 后 `view='db'`（无线路时先切地图再提示，避免线路库 FloatWin 不挂载）；线路库 FloatWin 的 `LineDb` 挂载时 `immediate` watcher 一次性消费 prop。
+- **修复**（同 commit）：`LineDb.vue` 原有 props 后和 computed 后各一个 `watch: {` 块，JS 重复键后者覆盖前者，导致 `companyFilter` watcher 从未注册；已合并为唯一 watch 块。
 - 接线：`.ctrl`（`key:'ctrl'`，右边手柄只改宽、高度固定）、`.side-col`（`key:'side'`，左手柄只改宽）、`.panel`/`.plan-side`（`maxHeight`）在 `LineMap.setupPanelResize()` 挂；`FloatWin` 靠 `resize-key` prop（stops/db/account）自身 `mounted` 挂，默认 `resize-axis='x'`（只改宽）。
 - `.ctrl`/`.side-col` 缩放后必须回调 `measureUi()`，否则 `fitRect()` 不避让。`setupPanelResize()` 用 `el.__rs` 幂等，在 `measureUi` 末尾补挂（覆盖 `v-if` 重建），销毁函数进 `this._resizers`，`cleanup()` 里 `destroy`。
 - 键 `whbis:panel-size:v1:<key>` 存 `{w,h}`；`FloatWin` 记忆值经 `rsW/rsH` 回流 `winStyle`，否则位置重渲染会用 `widthPx` 刷回。

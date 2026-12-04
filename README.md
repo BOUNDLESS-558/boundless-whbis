@@ -15,7 +15,7 @@
 
 ### 2026-12-04
 
-- **双击营运公司徽标定位线路库**：实时车辆面板、时刻表面板、车辆详情窗里的营运公司徽标（集团下属一…九公司徽标 + 非集团公司徽标）均支持双击；双击后自动跳转到线路库并按对应公司筛选（集团线路落到 `JT` + `jtOrg` 如「三公司」，非集团线路按 `org` 键直接筛选）。
+- **双击营运公司徽标定位线路库**（修复）：`LineDb.vue` 重复 watch 块已合并，`companyFilter` watcher 生效；`map.vue` 的 `onGoCompany` 在无选中线路时先切地图再提示，避免线路库 FloatWin 不挂载。：实时车辆面板、时刻表面板、车辆详情窗里的营运公司徽标（集团下属一…九公司徽标 + 非集团公司徽标）均支持双击；双击后自动跳转到线路库并按对应公司筛选（集团线路落到 `JT` + `jtOrg` 如「三公司」，非集团线路按 `org` 键直接筛选）。
 - **线路库 `companyFilter` prop**：`LineDb.vue` 新增 `companyFilter` prop（`{org, jtOrg}`），带 `immediate` watcher 消费后立即清空宿主 `pendingCompanyFilter`，避免重复触发；`org()` watcher 内部通过 `_locateJt` 标记放行双击定位时紧跟着设置的 `jtOrg`，防止被异步重置冲掉。
 - **FloatWin 内 LineDb 组件初始化**：`companyFilter` watcher 加 `immediate`，确保随 `view==='db'` 新建的组件实例在创建瞬间就消费传入的筛选值。
 - **徽标交互增强**：`.org-tag` 加 `cursor: pointer`，`title` 补充「（双击定位到线路库）」语义提示。
