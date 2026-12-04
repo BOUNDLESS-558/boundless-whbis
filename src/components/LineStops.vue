@@ -121,6 +121,8 @@
                 :title="busTip(b, stop)"
               >
                 <text class="b-org">{{ b.orgId ? fmtNo(b.orgId) : '?' }}</text>
+                <!-- 车型：与发车时刻 / 实时车辆面板同一套显示（🚌 + 型号小字），无数据不占位 -->
+                <text class="b-model" v-if="busModel(b.orgId)">🚌 {{ busModel(b.orgId) }}</text>
                 <text class="b-meta">{{ b.time }} · {{ b.gpsSpeed }}km/h</text>
                 <text class="b-state">{{ busState(b) }}</text>
               </view>
@@ -1506,6 +1508,16 @@ export default {
   font-weight: 800;
   color: #fff;
   font-variant-numeric: tabular-nums;
+}
+/* 车型：自编号下方小字（与发车时刻 .plan-model / 实时车辆 .bus-model 同款语言），过长省略 */
+.b-model {
+  display: block;
+  font-size: 19rpx;
+  color: rgba(var(--ac-rgb), 0.85);
+  margin-top: 2rpx;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .b-meta {
   display: block;
