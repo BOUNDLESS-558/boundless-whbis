@@ -582,8 +582,23 @@
         :org-badge="orgBadge"
         :company-logo="companyLogo"
         :dir-filter="dirFilter"
+        @show-plan-tip="onShowPlanTip"
+        @hide-plan-tip="onHidePlanTip"
       />
       </view>
+    </view>
+
+    <!-- 发车时刻表行·自定义悬浮提示：渲染在 .side-col 外（.plan-side 有 overflow:hidden + backdrop-filter
+         会困住 fixed），数据由 LinePlan emit 上抛 -->
+    <view class="plan-tip" v-if="planTipData" :style="planTipStyle" :class="planTipData.loop ? 'loop' : 'd' + planTipData.dir">
+      <view class="pt-head">
+        <text class="pt-dir">{{ planTipData.dirLabel }}</text>
+        <text class="pt-no">{{ planTipData.no }}</text>
+        <text class="pt-org">{{ planTipData.orgCompany }}</text>
+      </view>
+      <view class="pt-row"><text class="pt-k">车型</text><text class="pt-v">{{ planTipData.model }}</text></view>
+      <view class="pt-row"><text class="pt-k">计划发车</text><text class="pt-v">{{ planTipData.time }}</text></view>
+      <view class="pt-row" v-if="planTipData.hash"><text class="pt-k">车辆编号</text><text class="pt-v pt-coord">{{ planTipData.hash }}</text></view>
     </view>
 
     <!-- 刷新间隔下拉的"点外部关闭"透明遮罩：面板带 backdrop-filter 会形成包含块，遮罩只能放在面板外 -->
@@ -1178,6 +1193,8 @@ export default {
       // （busTipData 用于模板渲染内容，分开便于 showBusTip 独立更新位置）
       busTipData: null,
       _busTipPos: null,
+      // 发车时刻表行·自定义悬浮提示数据（null=不显示），由 LinePlan emit 上抛
+      planTipData: null,
       // 详情窗：拖动后的像素位置（null = 用 CSS 默认位置）/ 是否已固定（锁定拖动）/ 是否正在拖动
       sheetPos: null,
       sheetPinned: false,
@@ -1475,6 +1492,16 @@ export default {
       const overflowRight = pos.left + tipW > vw - 8
       const left = overflowRight ? Math.max(8, pos.left - tipW - 20) : pos.left
       return { top: pos.top + 'px', left: left + 'px' }
+    },
+    // 发车时刻表行·悬停提示定位：同 busTipStyle 逻辑
+    planTipStyle() {
+      const d = this.planTipData
+      if (!d || !d.pos) return {}
+      const vw = (typeof window !== 'undefined' && window.innerWidth) || 375
+      const tipW = 360
+      const overflowRight = d.pos.left + tipW > vw - 8
+      const left = overflowRight ? Math.max(8, d.pos.left - tipW - 20) : d.pos.left
+      return { top: d.pos.top + 'px', left: left + 'px' }
     },
     sheetTitle() {
       const busNo = (this.selectedBus && this.selectedBus.no) || ''
@@ -4797,6 +4824,13 @@ export default {
       this.busTipData = null
       this._busTipPos = null
     },
+    // 发车时刻表行·悬停提示（由 LinePlan emit 上抛数据，在 LineMap 渲染避免被 .plan-side 困住）
+    onShowPlanTip(d) {
+      this.planTipData = d
+    },
+    onHidePlanTip() {
+      this.planTipData = null
+    },
     busTip(b) {
       const dir = this.dirLabel(b.dir)
       const state = busStateOf(b, this.stopsByDir[b.dir], this.routeByDir[b.dir])
@@ -5846,6 +5880,90 @@ export default {
   color: rgba(255, 255, 255, 0.86);
 }
 .bt-coord {
+  font-variant-numeric: tabular-nums;
+  font-size: 19rpx;
+}
+/* 发车时刻表行·悬停提示：与 .bus-tip 同构，渲染在 .side-col 外避免被 overflow:hidden 困住 */
+.plan-tip {
+  position: fixed;
+  z-index: 70;
+  width: 360px;
+  max-width: calc(100vw - 16px);
+  box-sizing: border-box;
+  padding: 18rpx 20rpx 16rpx;
+  border-radius: 20rpx;
+  background: rgba(11, 16, 32, 0.96);
+  backdrop-filter: blur(24px) saturate(170%);
+  -webkit-backdrop-filter: blur(24px) saturate(170%);
+  border: 2rpx solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 16rpx 40rpx rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+}
+.plan-tip::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 20rpx; right: 20rpx;
+  height: 4rpx;
+  border-radius: 0 0 6rpx 6rpx;
+}
+.plan-tip.d0::before { background: linear-gradient(90deg, rgba(6,182,212,0.1), rgba(34,211,238,0.9) 30%, rgba(34,211,238,0.9) 70%, rgba(6,182,212,0.1)); box-shadow: 0 0 12rpx rgba(34,211,238,0.5); }
+.plan-tip.d1::before { background: linear-gradient(90deg, rgba(244,63,94,0.1), rgba(251,113,133,0.9) 30%, rgba(251,113,133,0.9) 70%, rgba(244,63,94,0.1)); box-shadow: 0 0 12rpx rgba(251,113,133,0.5); }
+.plan-tip.loop::before { background: linear-gradient(90deg, rgba(139,92,246,0.1), rgba(167,139,250,0.9) 30%, rgba(167,139,250,0.9) 70%, rgba(139,92,246,0.1)); box-shadow: 0 0 12rpx rgba(167,139,250,0.5); }
+.plan-tip.d0 { border-color: rgba(34,211,238,0.35); }
+.plan-tip.d1 { border-color: rgba(251,113,133,0.35); }
+.plan-tip.loop { border-color: rgba(167,139,250,0.35); }
+.pt-head {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  padding-bottom: 10rpx;
+  margin-bottom: 10rpx;
+  border-bottom: 1rpx solid rgba(255, 255, 255, 0.08);
+}
+.pt-dir {
+  flex: 0 0 auto;
+  font-size: 20rpx;
+  font-weight: 700;
+  padding: 2rpx 12rpx;
+  border-radius: 999rpx;
+}
+.plan-tip.d0 .pt-dir { color: #0E7490; background: rgba(34,211,238,0.9); }
+.plan-tip.d1 .pt-dir { color: #BE185D; background: rgba(251,113,133,0.9); }
+.plan-tip.loop .pt-dir { color: #6D28D9; background: rgba(167,139,250,0.9); }
+.pt-no {
+  flex: 0 0 auto;
+  font-size: 24rpx;
+  font-weight: 800;
+  color: #fff;
+}
+.pt-org {
+  flex: 1;
+  min-width: 0;
+  text-align: right;
+  font-size: 19rpx;
+  color: rgba(255, 255, 255, 0.5);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pt-row {
+  display: flex;
+  align-items: baseline;
+  gap: 10rpx;
+  padding: 4rpx 0;
+  font-size: 21rpx;
+}
+.pt-k {
+  flex: 0 0 auto;
+  width: 110rpx;
+  color: rgba(255, 255, 255, 0.4);
+}
+.pt-v {
+  flex: 1;
+  min-width: 0;
+  color: rgba(255, 255, 255, 0.86);
+}
+.pt-coord {
   font-variant-numeric: tabular-nums;
   font-size: 19rpx;
 }

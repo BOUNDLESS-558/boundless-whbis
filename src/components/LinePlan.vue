@@ -46,7 +46,7 @@
           <text class="pg-count">{{ g.plans.length }} 班</text>
         </view>
 
-        <view class="plan-row" v-for="(p, i) in g.plans" :key="p.busId || i" :title="planTip(p, g)">
+        <view class="plan-row" v-for="(p, i) in g.plans" :key="p.busId || i" @mouseenter="showPlanTip($event, p, g)" @mouseleave="hidePlanTip">
           <!-- 左：自编号 + 车型（沿用车辆面板字体风格）；右：发车时间 -->
           <view class="plan-left">
             <text class="plan-org" v-if="p.bus">{{ fmtNo(p.bus) }}</text>
@@ -251,6 +251,32 @@ export default {
       const time = p.planStartTime || '--'
       const hash = p.busId ? `\n车辆编号：${p.busId}` : ''
       return `${dir} · ${no} · ${model} · ${company}\n计划发车：${time}${hash}`
+    },
+    // 班次行悬停提示（自绘，替代原生 title）：与实时车辆面板 .bus-tip 同构，
+    // 跟方向色联动，固定挂在触发行右侧不跟鼠标移动。
+    // 提示框渲染在 LineMap.vue（.plan-side 有 overflow:hidden + backdrop-filter 会困住 fixed），
+    // 数据经 emit 上抛，由宿主组件渲染。
+    showPlanTip(evt, p, g) {
+      const dir = Number(g && g.dir != null ? g.dir : p.dir)
+      const loop = !!(g && g.loop) || this.isLoop
+      const no = p.bus ? this.fmtNo(p.bus) : (p.orgBusNo || '未知编号')
+      const model = p.bus ? (this.busModel(p.bus) || '车型未知') : ''
+      const company = p.bus ? orgCompanyOf({ orgId: p.bus }) : '未知公司'
+      const row = evt.currentTarget || evt.target
+      const rect = row && row.getBoundingClientRect ? row.getBoundingClientRect() : null
+      this.$emit('show-plan-tip', {
+        dir, loop,
+        dirLabel: loop ? '环形' : (dir === 0 ? '↑ 上行' : '↓ 下行'),
+        no,
+        orgCompany: company,
+        model,
+        time: p.planStartTime || '--',
+        hash: p.busId || '',
+        pos: rect ? { top: rect.top, left: rect.right + 10 } : null,
+      })
+    },
+    hidePlanTip() {
+      this.$emit('hide-plan-tip')
     },
     // 单个方向的计划发车（/detailPlanTime 用 lineId，格式与 lineCode 相同）
     async fetchDir(no, dir) {
