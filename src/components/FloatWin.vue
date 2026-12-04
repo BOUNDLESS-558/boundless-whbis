@@ -297,6 +297,11 @@ export default {
   border: 2rpx solid rgba(255, 255, 255, 0.17);
   border-radius: 32rpx;
   box-shadow: 0 26rpx 70rpx rgba(0, 0, 0, 0.52), 0 2rpx 8rpx rgba(0, 0, 0, 0.28), inset 0 1rpx 0 rgba(255, 255, 255, 0.2);
+  /* 圆角裁切：标题栏右侧 padding 小于这里的 border-radius，72rpx 圆形关闭/固定按钮贴边时
+     会在圆弧处支出直角（2026-12-04 修复）。overflow:hidden 不影响 position:fixed 的
+     后代（线路库详情弹层 / 刷新下拉遮罩），与上面「不能有 transform/filter/backdrop-filter」
+     的警告是两套不同机制，可以安全叠加。 */
+  overflow: hidden;
   /* 量好位置前不画（否则首帧会从 left:50% 往左跳一下） */
   opacity: 0;
 }
@@ -310,7 +315,7 @@ export default {
   position: absolute;
   left: 0; right: 0; bottom: 0;
   height: 45%;
-  z-index: 0;
+  z-index: -1;
   pointer-events: none;
   background: repeating-linear-gradient(45deg,
     rgba(var(--ac-rgb), 0.05) 0px, rgba(var(--ac-rgb), 0.05) 1px,
@@ -340,7 +345,7 @@ export default {
   display: flex;
   align-items: center;
   gap: 14rpx;
-  padding: 22rpx 26rpx 18rpx;
+  padding: 22rpx 32rpx 18rpx;
   cursor: move;
   touch-action: none;
   -webkit-user-select: none;
