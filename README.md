@@ -14,6 +14,7 @@
 > 按日期倒序。
 
 ### 2026-12-04
+- **双击公司徽标定位功能验证通过**：用探针 probe-gocompany.tmp.mjs（Edge headless CDP 真实浏览器，707 路三公司徽标）端到端验证全链路——双击后宿主切「线路库」档、LineDb 应用 JT/三公司 筛选（101/1412 条，与 jtOrgOpts 统计口径一致）、二次双击幂等不叠加、时刻表徽标路径同样生效、pendingCompanyFilter 消费后即清空。探针验证完已按规约删除（临时探针不落库）。
 
 - **双击营运公司徽标定位线路库**（修复）：`LineDb.vue` 重复 watch 块已合并，`companyFilter` watcher 生效；`map.vue` 的 `onGoCompany` 在无选中线路时先切地图再提示，避免线路库 FloatWin 不挂载。：实时车辆面板、时刻表面板、车辆详情窗里的营运公司徽标（集团下属一…九公司徽标 + 非集团公司徽标）均支持双击；双击后自动跳转到线路库并按对应公司筛选（集团线路落到 `JT` + `jtOrg` 如「三公司」，非集团线路按 `org` 键直接筛选）。
 - **线路库 `companyFilter` prop**：`LineDb.vue` 新增 `companyFilter` prop（`{org, jtOrg}`），带 `immediate` watcher 消费后立即清空宿主 `pendingCompanyFilter`，避免重复触发；`org()` watcher 内部通过 `_locateJt` 标记放行双击定位时紧跟着设置的 `jtOrg`，防止被异步重置冲掉。
