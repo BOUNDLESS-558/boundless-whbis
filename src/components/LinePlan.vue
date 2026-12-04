@@ -65,19 +65,6 @@
         </view>
       </view>
     </view>
-
-    <!-- 班次行·自定义悬浮提示：与实时车辆面板 .bus-tip 同构（自绘替代原生 title），
-         跟方向色联动，固定挂在触发行右侧不跟鼠标移动 -->
-    <view class="plan-tip" v-if="planTipData" :style="planTipStyle" :class="planTipData.loop ? 'loop' : 'd' + planTipData.dir">
-      <view class="pt-head">
-        <text class="pt-dir">{{ planTipData.dirLabel }}</text>
-        <text class="pt-no">{{ planTipData.no }}</text>
-        <text class="pt-org">{{ planTipData.orgCompany }}</text>
-      </view>
-      <view class="pt-row"><text class="pt-k">车型</text><text class="pt-v">{{ planTipData.model }}</text></view>
-      <view class="pt-row"><text class="pt-k">计划发车</text><text class="pt-v">{{ planTipData.time }}</text></view>
-      <view class="pt-row" v-if="planTipData.hash"><text class="pt-k">车辆编号</text><text class="pt-v pt-coord">{{ planTipData.hash }}</text></view>
-    </view>
   </view>
 </template>
 
@@ -126,8 +113,6 @@ export default {
       departedIds: {},
       // 折叠只收班次列表，标题行常驻（与实时车辆面板的 ▾ 同一语义）
       collapsed: false,
-      // 班次行悬停提示数据（null=不显示）
-      planTipData: null,
     }
   },
   computed: {
@@ -170,16 +155,6 @@ export default {
     },
     totalCount() {
       return this.groups.reduce((n, g) => n + g.plans.length, 0)
-    },
-    // 班次行悬停提示定位：挂在触发行右侧，右侧空间不够时翻到左侧
-    planTipStyle() {
-      const pos = this._planTipPos
-      if (!pos) return {}
-      const vw = (typeof window !== 'undefined' && window.innerWidth) || 375
-      const tipW = 360
-      const overflowRight = pos.left + tipW > vw - 8
-      const left = overflowRight ? Math.max(8, pos.left - tipW - 20) : pos.left
-      return { top: pos.top + 'px', left: left + 'px' }
     },
   },
   watch: {
@@ -278,14 +253,18 @@ export default {
       return `${dir} · ${no} · ${model} · ${company}\n计划发车：${time}${hash}`
     },
     // 班次行悬停提示（自绘，替代原生 title）：与实时车辆面板 .bus-tip 同构，
-    // 跟方向色联动，固定挂在触发行右侧不跟鼠标移动
+    // 跟方向色联动，固定挂在触发行右侧不跟鼠标移动。
+    // 提示框渲染在 LineMap.vue（.plan-side 有 overflow:hidden + backdrop-filter 会困住 fixed），
+    // 数据经 emit 上抛，由宿主组件渲染。
     showPlanTip(evt, p, g) {
       const dir = Number(g && g.dir != null ? g.dir : p.dir)
       const loop = !!(g && g.loop) || this.isLoop
       const no = p.bus ? this.fmtNo(p.bus) : (p.orgBusNo || '未知编号')
       const model = p.bus ? (this.busModel(p.bus) || '车型未知') : ''
       const company = p.bus ? orgCompanyOf({ orgId: p.bus }) : '未知公司'
-      this.planTipData = {
+      const row = evt.currentTarget || evt.target
+      const rect = row && row.getBoundingClientRect ? row.getBoundingClientRect() : null
+      this.$emit('show-plan-tip', {
         dir, loop,
         dirLabel: loop ? '环形' : (dir === 0 ? '↑ 上行' : '↓ 下行'),
         no,
@@ -293,16 +272,11 @@ export default {
         model,
         time: p.planStartTime || '--',
         hash: p.busId || '',
-      }
-      const row = evt.currentTarget || evt.target
-      const rect = row && row.getBoundingClientRect ? row.getBoundingClientRect() : null
-      if (rect) {
-        this._planTipPos = { top: rect.top, left: rect.right + 10 }
-      }
+        pos: rect ? { top: rect.top, left: rect.right + 10 } : null,
+      })
     },
     hidePlanTip() {
-      this.planTipData = null
-      this._planTipPos = null
+      this.$emit('hide-plan-tip')
     },
     // 单个方向的计划发车（/detailPlanTime 用 lineId，格式与 lineCode 相同）
     async fetchDir(no, dir) {
@@ -686,90 +660,4 @@ export default {
 
 /* 统一面板风格：大号白色标题 + 细线分区 */
 .plan-title { font-size: 34rpx; font-weight: 800; letter-spacing: 0.5rpx; text-shadow: 0 2rpx 6rpx rgba(0, 0, 0, 0.3); }
-
-/* 班次行悬停提示：与实时车辆面板 .bus-tip 同构，自绘替代原生 title，
-   fixed 定位（视口坐标），不跟随鼠标移动；配色复用方向色语言 */
-.plan-tip {
-  position: fixed;
-  z-index: 70;
-  width: 360px;
-  max-width: calc(100vw - 16px);
-  box-sizing: border-box;
-  padding: 18rpx 20rpx 16rpx;
-  border-radius: 20rpx;
-  background: rgba(11, 16, 32, 0.96);
-  backdrop-filter: blur(24px) saturate(170%);
-  -webkit-backdrop-filter: blur(24px) saturate(170%);
-  border: 2rpx solid rgba(255, 255, 255, 0.14);
-  box-shadow: 0 16rpx 40rpx rgba(0, 0, 0, 0.5);
-  pointer-events: none;
-}
-.plan-tip::before {
-  content: '';
-  position: absolute;
-  top: 0; left: 20rpx; right: 20rpx;
-  height: 4rpx;
-  border-radius: 0 0 6rpx 6rpx;
-}
-.plan-tip.d0::before { background: linear-gradient(90deg, rgba(6,182,212,0.1), rgba(34,211,238,0.9) 30%, rgba(34,211,238,0.9) 70%, rgba(6,182,212,0.1)); box-shadow: 0 0 12rpx rgba(34,211,238,0.5); }
-.plan-tip.d1::before { background: linear-gradient(90deg, rgba(244,63,94,0.1), rgba(251,113,133,0.9) 30%, rgba(251,113,133,0.9) 70%, rgba(244,63,94,0.1)); box-shadow: 0 0 12rpx rgba(251,113,133,0.5); }
-.plan-tip.loop::before { background: linear-gradient(90deg, rgba(139,92,246,0.1), rgba(167,139,250,0.9) 30%, rgba(167,139,250,0.9) 70%, rgba(139,92,246,0.1)); box-shadow: 0 0 12rpx rgba(167,139,250,0.5); }
-.plan-tip.d0 { border-color: rgba(34,211,238,0.35); }
-.plan-tip.d1 { border-color: rgba(251,113,133,0.35); }
-.plan-tip.loop { border-color: rgba(167,139,250,0.35); }
-.pt-head {
-  display: flex;
-  align-items: center;
-  gap: 10rpx;
-  padding-bottom: 10rpx;
-  margin-bottom: 10rpx;
-  border-bottom: 1rpx solid rgba(255, 255, 255, 0.08);
-}
-.pt-dir {
-  flex: 0 0 auto;
-  font-size: 20rpx;
-  font-weight: 700;
-  padding: 2rpx 12rpx;
-  border-radius: 999rpx;
-}
-.plan-tip.d0 .pt-dir { color: #0E7490; background: rgba(34,211,238,0.9); }
-.plan-tip.d1 .pt-dir { color: #BE185D; background: rgba(251,113,133,0.9); }
-.plan-tip.loop .pt-dir { color: #6D28D9; background: rgba(167,139,250,0.9); }
-.pt-no {
-  flex: 0 0 auto;
-  font-size: 24rpx;
-  font-weight: 800;
-  color: #fff;
-}
-.pt-org {
-  flex: 1;
-  min-width: 0;
-  text-align: right;
-  font-size: 19rpx;
-  color: rgba(255, 255, 255, 0.5);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.pt-row {
-  display: flex;
-  align-items: baseline;
-  gap: 10rpx;
-  padding: 4rpx 0;
-  font-size: 21rpx;
-}
-.pt-k {
-  flex: 0 0 auto;
-  width: 110rpx;
-  color: rgba(255, 255, 255, 0.4);
-}
-.pt-v {
-  flex: 1;
-  min-width: 0;
-  color: rgba(255, 255, 255, 0.86);
-}
-.pt-coord {
-  font-variant-numeric: tabular-nums;
-  font-size: 19rpx;
-}
 </style>

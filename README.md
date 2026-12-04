@@ -34,7 +34,7 @@
 - **仿真站牌面板撤销，布局按钮合并为单个 toggle**：原 🪧 仿真站牌独立浮窗（`simboardOpen` / `Signboard` 组件 / 方向分段 + 复制胶囊）全量移除，其站牌风格走向通过实时线路窗头的「📷 走向图」导出呈现。实时线路窗头的「完整」「竖版」两个按钮合并为单个 toggle 按钮（`.fw-layout-toggle`），点一次竖版、再点一次完整，按钮文字与图标随当前状态联动。底栏「线路面板」组同步移除仿真站牌按钮，只剩实时线路与实时车辆。`simboardOpen` / `simboardDir` / `signboardData` / `isSimboardLoop` / `simboardGroupsFiltered` / `copySignboard` / `onSimboardDir` / `onSimSignboard` / `.fw-dir-seg` / `.fw-dir-btn` / `.simboard-host` 全量清理；`Signboard` 组件 import 与 components 注册一并移除（组件文件保留供「走向图」导出复用）。`?view=simboard` 旧链接等价展开实时线路并切竖版。
 - **底图瓦片与走向图 SVG 尺寸归零修复**：`.schematic` 内一个无属性的 `<template>` 标签在 uni-app H5 编译为 HTML `<template>` 元素（`display:none`），导致其内 `.tile-layer`、`.route-svg`、`.label-layer` 全部 `getBoundingClientRect()` 返回 0×0——底图瓦片不显示、走向线/站点/车辆不可见、全市线网空白，仅 `.bus-hover`（在 `</template>` 之外）可见。移除该多余 `<template>` 包裹后三层层级恢复全屏尺寸，瓦片正常加载、走向线与全市线网正常渲染。
 - **发车时刻表跟随方向按钮**：`LinePlan` 新增 `dirFilter` prop（2=双向同屏、0=仅上行、1=仅下行），`LineMap` 传入 `:dir-filter="dirFilter"`；方向按钮切换时时刻表只显示对应方向分组，提示文字同步切换为「N 上行」或「N 下行」。环形线不受过滤影响。
-- **发车时刻表行悬停提示**：每行班次加自绘悬停提示（`.plan-tip`），替代原生 `title`，与实时车辆面板 `.bus-tip` 同构——方向色联动（上行青蓝 / 下行玫红 / 环线紫）、顶部发光条、结构化字段（方向徽标 + 自编号 + 营运公司 + 车型 + 计划发车 + MD5 备查），固定挂在触发行右侧不跟鼠标移动，右侧空间不够时自动翻到左侧。
+- **发车时刻表行悬停提示**：每行班次加自绘悬停提示（`.plan-tip`），替代原生 `title`，与实时车辆面板 `.bus-tip` 同构——方向色联动（上行青蓝 / 下行玫红 / 环线紫）、顶部发光条、结构化字段（方向徽标 + 自编号 + 营运公司 + 车型 + 计划发车 + MD5 备查），固定挂在触发行右侧不跟鼠标移动，右侧空间不够时自动翻到左侧。因 `.plan-side` 有 `overflow:hidden` + `backdrop-filter` 会困住 `position:fixed`，提示框改由 `LinePlan` emit 上抛、`LineMap` 在 `.side-col` 外渲染。
 
 ### 2026-12-01
 
