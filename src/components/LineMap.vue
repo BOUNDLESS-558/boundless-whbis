@@ -5168,8 +5168,10 @@ export default {
 .schematic-legend {
   position: absolute;
   left: 24rpx;
-  /* 让开底部快捷栏（组名 + 按钮行）；栏高由 measureUi 实测写入 --whbis-bar-h */
-  bottom: calc(24rpx + var(--whbis-bar-h, 0px));
+  /* 与底部导航栏底端齐平：桌面端图例在左、导航栏居中，x 方向不重叠，
+     不需要也不应该抬高（抬高会让图例底边悬在导航栏上方，视觉上很突兀）。
+     窄屏本图例 display:none，无需避让通栏底栏。 */
+  bottom: 24rpx;
   display: flex;
   align-items: center;
   gap: 28rpx;
@@ -7249,8 +7251,9 @@ export default {
 .city-legend {
   position: absolute;
   left: 24rpx;
-  /* 让开底部快捷栏：移动端底栏通栏，不让位图例会被整块压住（z-index 9 < 24） */
-  bottom: calc(24rpx + var(--whbis-bar-h, 0px));
+  /* 与导航栏底端齐平（桌面底栏居中，图例在左，x 方向不重叠）。
+     窄屏底栏通栏会压住图例（z-index 9 < 24），在移动端媒体查询里再叠加 --whbis-bar-h。 */
+  bottom: 24rpx;
   z-index: 9;
   display: flex;
   flex-direction: column;
@@ -7351,6 +7354,8 @@ export default {
     align-items: center;
     gap: 6rpx 18rpx;
     max-width: calc(100vw - 48rpx);
+    /* 仅窄屏底栏通栏时抬高：让开底部快捷栏，否则图例（z=9）被整块压住 */
+    bottom: calc(24rpx + var(--whbis-bar-h, 0px));
   }
   .cl-tip {
     display: none;
