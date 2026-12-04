@@ -17,11 +17,9 @@
 
     <!-- 无地图 Key：自绘线路走向图（Web Mercator 投影，全屏可拖动缩放，不依赖任何 Key） -->
     <!-- 手势在 mounted 里用原生监听绑定（uni-app 对 view 的 wheel/mouse 事件支持不可靠） -->
-    <view v-else class="schematic" :class="{ 'has-tiles': showBaseMap, 'sim-board': simSignboard }">
-      <!-- 仿真站牌模式：线路走向改用公交站牌风格（不渲染地理走向 / 车辆点）；
-           全市视图不是单线路、无 lineNo 时回退原画布 -->
-      <Signboard v-if="simSignboard && !cityOn && lineNo" :line="signboardLine" :groups="signboardGroups" />
-      <template v-else>
+    <view v-else class="schematic" :class="{ 'has-tiles': showBaseMap }">
+      <!-- 仿真站牌已拆成宿主侧的独立浮窗（Signboard 组件直接挂在那里），画布不再内嵌站牌层 -->
+      <template>
       <!-- 底图：高德标准瓦片（免 Key；GCJ-02 与武汉接口同源，零纠偏） -->
       <view class="tile-layer" v-if="showBaseMap">
         <image
@@ -437,13 +435,17 @@
       <view class="bb-group bb-g-line" v-if="!cityOn && lineNo">
         <text class="bb-cap">🚏 线路面板</text>
         <view class="bb-rows">
-          <view class="bb-item bb-stops" :class="{ on: viewKey === 'stops' }" @click="$emit('view-change', 'stops')" title="实时线路视图：站点序列 · 在线车辆 · 营运信息">
+          <view class="bb-item bb-stops" :class="{ on: stopsOpen }" @click="$emit('view-change', 'stops')" title="实时线路视图：站点序列 · 在线车辆 · 营运信息">
             <text class="bb-ico">🚏</text>
             <text class="bb-label">实时线路</text>
           </view>
-          <view class="bb-item bb-board" :class="{ on: viewKey === 'board' }" @click="$emit('view-change', 'board')" title="极简站牌视图：线路头 + 候车信息 + 站点序列">
+          <view class="bb-item bb-board" :class="{ on: boardOpen }" @click="$emit('view-change', 'board')" title="极简站牌视图：线路头 + 候车信息 + 站点序列">
             <text class="bb-ico">📋</text>
             <text class="bb-label">极简站牌</text>
+          </view>
+          <view class="bb-item bb-simboard" :class="{ on: simboardOpen }" @click="$emit('view-change', 'simboard')" title="仿真站牌视图：线路走向改用公交站牌风格呈现">
+            <text class="bb-ico">🪧</text>
+            <text class="bb-label">仿真站牌</text>
           </view>
           <view class="bb-item bb-bus" :class="{ on: busPanelsOpen }" @click="toggleBusPanels" title="打开 / 关闭实时车辆与发车时刻面板">
             <text class="bb-ico">🚌</text>
@@ -836,7 +838,6 @@ import {
   cityWarned, markCityWarned, loadCityNet, netSearchLines, bboxIntersects,
 } from '../utils/cityBus.js'
 import LinePlan from './LinePlan.vue'
-import Signboard from './Signboard.vue'
 import SpeedRank from './SpeedRank.vue'
 import {
   getRefreshSec, setRefreshSec as saveRefreshSec, onRefreshSecChange, REFRESH_OPTS,
@@ -1139,7 +1140,7 @@ function snapToRoute(pts, x, y, maxDist = 40) {
 }
 
 export default {
-  components: { LinePlan, Signboard, SpeedRank, FavStar, CopyPill },
+  components: { LinePlan, SpeedRank, FavStar, CopyPill },
   props: {
     lineCodeProp: { type: String, default: '' },
     initDirection: { type: Number, default: 0 },
@@ -1151,12 +1152,13 @@ export default {
     cityMode: { type: Boolean, default: false },
     // 地图内部模式：'line' 线路走向 / 'city' 全市线网；仅用于模式按钮高亮
     mapMode: { type: String, default: 'line' },
-    // 宿主当前顶层视图档位（map / stops / board / db / fav）：底栏据此决定显隐与高亮
+    // 宿主当前顶层视图档位（map / db / fav）：底栏据此决定显隐与高亮
     viewKey: { type: String, default: 'map' },
-    // 仿真站牌设计：为真时线路走向改用站牌风格呈现（只影响自绘画布）
-    simSignboard: { type: Boolean, default: false },
-    // 实时线路站点窗是否打开（窗本身由宿主渲染）：仅用于底部栏按钮高亮
+    // 三张线路内容面板（实时线路 / 极简站牌 / 仿真站牌）的开合状态：窗本身由宿主渲染，
+    // 这里仅用于底部栏「线路面板」组按钮的高亮
     stopsOpen: { type: Boolean, default: false },
+    boardOpen: { type: Boolean, default: false },
+    simboardOpen: { type: Boolean, default: false },
     // 搜索联想下拉展开时隐藏右侧栏（实时车辆 + 发车时刻），避免遮挡候选列表
     hidePanels: { type: Boolean, default: false },
   },
@@ -1411,7 +1413,8 @@ export default {
         org: this.foreignCompany ? this.foreignCompany.full : '',
       }
     },
-    // 仿真站牌：线路元数据（首末班 / 票价 / 终点优先取线路库索引，取不到回退站点序列）
+    // 仿真站牌数据（已迁到宿主侧独立浮窗，这里经 ref 暴露给宿主读取）：
+    // 线路元数据（首末班 / 票价 / 终点优先取线路库索引，取不到回退站点序列）
     signboardLine() {
       const meta = findLine(this.lineNo) || {}
       const stops = this.stopsByDir[this.direction] || []
@@ -1855,19 +1858,7 @@ export default {
     mapKey() {
       this.$nextTick(() => this.bindHover())
     },
-    // 仿真站牌开关：切换时重新决定是否接管地图手势（站牌层自带横向滚动）
-    simSignboard(on) {
-      this.$nextTick(() => {
-        const el = document.querySelector('.schematic')
-        if (!el) return
-        if (on) {
-          this.unbindGestures()
-          el.style.touchAction = 'auto'
-        } else {
-          this.bindGestures()
-        }
-      })
-    },
+    // 仿真站牌已迁出画布到宿主侧独立浮窗，画布不再有站牌层，无需手势切换
     // 侧栏（实时车辆 + 发车时刻）随「全市 / 单线路」视图切换而销毁重建，
     // 重建后必须重新挂缩放手柄并把记忆的尺寸（宽 + 高）还原，否则宽度记不住
     cityOn(v) {
@@ -3666,12 +3657,7 @@ export default {
     bindGestures() {
       const el = document.querySelector('.schematic')
       if (!el) return
-      // 仿真站牌模式：站牌层自己滚动，不绑定地图手势（拖动 / 滚轮 / 触摸都不接管）
-      if (this.simSignboard) {
-        this.unbindGestures()
-        el.style.touchAction = 'auto'
-        return
-      }
+      // 仿真站牌已迁出画布，手势绑定不受其影响
       if (this._boundEl === el) return
       this.unbindGestures()
       this._boundEl = el
@@ -5082,11 +5068,7 @@ export default {
 .schematic:active {
   cursor: grabbing;
 }
-/* 仿真站牌模式：画布不再抓取拖动，触摸滚动交还给站牌层 */
-.schematic.sim-board {
-  cursor: default;
-  touch-action: auto;
-}
+/* 仿真站牌已迁出画布到宿主侧独立浮窗，画布不再有站牌层样式 */
 /* 底图瓦片层（高德标准图，免 Key）：在 SVG 与站名层之下 */
 .tile-layer {
   position: absolute;
@@ -7177,16 +7159,17 @@ export default {
   letter-spacing: 0;
 }
 /* 线路视图 / 数据中心：主入口用强调色描边胶囊，与普通工具键拉开层级 */
-.bb-stops, .bb-board, .bb-bus, .bb-rank {
+.bb-stops, .bb-board, .bb-simboard, .bb-bus, .bb-rank {
   min-width: 104rpx;
   padding: 4rpx 12rpx;
   background: rgba(var(--ac-rgb), 0.16);
   border: 2rpx solid rgba(var(--ac-rgb), 0.4);
 }
-.bb-stops .bb-label, .bb-board .bb-label, .bb-bus .bb-label, .bb-rank .bb-label { font-size: 19rpx; }
-.bb-stops.on, .bb-board.on, .bb-bus.on, .bb-rank.on { background: var(--ac); border-color: var(--ac); }
+.bb-stops .bb-label, .bb-board .bb-label, .bb-simboard .bb-label, .bb-bus .bb-label, .bb-rank .bb-label { font-size: 19rpx; }
+.bb-stops.on, .bb-board.on, .bb-simboard.on, .bb-bus.on, .bb-rank.on { background: var(--ac); border-color: var(--ac); }
 .bb-stops.on .bb-ico, .bb-stops.on .bb-label,
 .bb-board.on .bb-ico, .bb-board.on .bb-label,
+.bb-simboard.on .bb-ico, .bb-simboard.on .bb-label,
 .bb-bus.on .bb-ico, .bb-bus.on .bb-label,
 .bb-rank.on .bb-ico, .bb-rank.on .bb-label { color: #fff; }
 /* 兼容旧引用（.bb-sep / .bb-group-stops 已从模板移除） */
