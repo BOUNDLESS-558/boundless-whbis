@@ -238,6 +238,11 @@ npm run build:h5       # 本地构建验证（部署由 Vercel 自动完成）
 ### 面板自由缩放（`utils/panelResize.js`，仅 H5/桌面）
 
 所有浮层可拖改宽/高并记忆，双击手柄复位。纯 DOM 辅助 `createResizable(el, opts)`（不依赖 Vue 响应式）：挂 `.rs-grip` 手柄（`edge: right|left|bottom|corner`），Pointer Events 写 `el.style`，松手落库。
+
+### 双击营运公司徽标 → 线路库定位（2026-12-04）
+- `LineMap.vue` / `LinePlan.vue` 的 `.org-tag` 绑定 `@dblclick="goCompany(badge)"`，非集团线路徽标 `foreign=true` 走 `org` 键，集团下属走 `{org:'JT', jtOrg:'三公司'}`。
+- `LineDb.vue` 新增 `companyFilter` prop（`{org, jtOrg}`），带 `immediate` watcher 消费后立即由宿主清空 `pendingCompanyFilter`；`org()` watcher 内通过 `_locateJt` 标记放行双击定位时紧跟着设置的 `jtOrg`，防止被异步重置冲掉。
+- `map.vue` 的 `onGoCompany(f)`：设 `pendingCompanyFilter` 后 `view='db'`；线路库 FloatWin 的 `LineDb` 挂载时 `immediate` watcher 一次性消费 prop。
 - 接线：`.ctrl`（`key:'ctrl'`，右边手柄只改宽、高度固定）、`.side-col`（`key:'side'`，左手柄只改宽）、`.panel`/`.plan-side`（`maxHeight`）在 `LineMap.setupPanelResize()` 挂；`FloatWin` 靠 `resize-key` prop（stops/db/account）自身 `mounted` 挂，默认 `resize-axis='x'`（只改宽）。
 - `.ctrl`/`.side-col` 缩放后必须回调 `measureUi()`，否则 `fitRect()` 不避让。`setupPanelResize()` 用 `el.__rs` 幂等，在 `measureUi` 末尾补挂（覆盖 `v-if` 重建），销毁函数进 `this._resizers`，`cleanup()` 里 `destroy`。
 - 键 `whbis:panel-size:v1:<key>` 存 `{w,h}`；`FloatWin` 记忆值经 `rsW/rsH` 回流 `winStyle`，否则位置重渲染会用 `widthPx` 刷回。

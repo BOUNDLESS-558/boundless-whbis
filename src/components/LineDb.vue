@@ -210,6 +210,9 @@ export default {
   props: {
     // 裸形态：挂在地图悬浮窗（FloatWin）里时，窗壳只有一张，头卡与列表卡不再各自套玻璃卡
     plain: { type: Boolean, default: false },
+    // 外部定位筛选（地图页双击公司徽标跳入）：{org:'JT'|'CC'|'ML'|'HQ'|'全部', jtOrg:'三公司'|'全部'}。
+    // 只消费一次：应用后立即清空，避免停留期间其它值重复触发
+    companyFilter: { type: Object, default: null },
   },
   data() {
     return {
@@ -325,13 +328,34 @@ export default {
     },
   },
   watch: {
+    // 外部定位筛选（地图页双击公司徽标跳入）：immediate 覆盖 FloatWin 内组件随 view==='db' 新建、
+    // prop 初值就要消费的场景。只消费一次：应用后由宿主清空，避免重复触发
+    companyFilter: {
+      immediate: true,
+      handler(f) {
+        if (!f) return
+        const org = f.org && f.org !== '全部' ? f.org : '全部'
+        // 集团二级档仅在集团内生效；跳到非集团公司时 jtOrg 一并回落「全部」
+        const jt = org === 'JT' && f.jtOrg && f.jtOrg !== '全部' ? f.jtOrg : '全部'
+        // org() watcher 会异步执行并重置 jtOrg；先打标让放行本次定位值，再复位
+        this._locateJt = jt !== '全部'
+        this.org = org
+        this.jtOrg = jt
+        this.prefix = '全部'
+        this.page = 1
+        this.$emit('company-filter-consumed')
+      },
+    },
     // 换筛选条件回到第 1 页（避免停在越界页看到空列表）
     kw() { this.page = 1 },
     prefix() { this.page = 1 },
     status() { this.page = 1 },
     org() {
       this.prefix = '全部' // 换公司时清掉集团号段细分，避免回到「公交集团」时沿用旧条件
-      this.jtOrg = '全部' // 换公司时清掉营运公司细分
+      // 换公司时清掉营运公司细分；但外部双击定位到「公交集团+某公司」时（_locateJt）要放行，
+      // 否则本 watcher 会把紧跟着设置的 jtOrg 冲回「全部」
+      if (!this._locateJt) this.jtOrg = '全部'
+      this._locateJt = false
       this.page = 1
     },
     jtOrg() { this.page = 1 },

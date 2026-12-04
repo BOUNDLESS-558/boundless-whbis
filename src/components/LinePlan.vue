@@ -12,16 +12,16 @@
     <!-- 线路号徽章 + 所属营运公司徽标：紧跟在标题下方，仅在有线路号时显示 -->
     <view class="plan-line-info" v-if="lineName">
       <view class="pli-badge">{{ lineName }}{{ roadUnit ? '路' : '' }}</view>
-      <view class="pli-companies" v-if="operatorCompanies.length || orgBadge">
-        <view class="org-tag" v-for="c in operatorCompanies" :key="c.no" :title="c.label">
-          <text class="org-no">{{ c.no }}</text>
-          <text class="org-name">{{ c.short }}</text>
-        </view>
-        <view class="org-tag foreign" v-if="orgBadge" :title="orgBadge.full">
-          <image class="org-logo" :src="companyLogo" mode="aspectFit" />
-          <text class="org-name">{{ orgBadge.label }}</text>
-        </view>
-      </view>
+<view class="pli-companies" v-if="operatorCompanies.length || orgBadge">
+            <view class="org-tag" v-for="c in operatorCompanies" :key="c.no" :title="`${c.label}（双击定位到线路库）`" @dblclick="goCompany(c)">
+              <text class="org-no">{{ c.no }}</text>
+              <text class="org-name">{{ c.short }}</text>
+            </view>
+            <view class="org-tag foreign" v-if="orgBadge" :title="`${orgBadge.full}（双击定位到线路库）`" @dblclick="goCompany(orgBadge)">
+              <image class="org-logo" :src="companyLogo" mode="aspectFit" />
+              <text class="org-name">{{ orgBadge.label }}</text>
+            </view>
+          </view>
     </view>
     <!-- 工具行：与车辆面板 .panel-tools 同构（左提示，右复制按钮） -->
     <view class="plan-tools">
@@ -337,6 +337,18 @@ export default {
         excelToast: `已导出 ${rows.length} 班时刻 Excel 文件`,
       })
     },
+    // 双击营运公司徽标 → 跳转线路库并按该公司筛选（数据经 emit 上抛给 LineMap）
+    goCompany(badge) {
+      if (!badge) return
+      let f = null
+      if (badge.foreign || badge.key) {
+        const key = badge.key || (this.orgBadge ? this.orgBadge.key : '')
+        if (key) f = { org: key, jtOrg: '全部' }
+      } else if (badge.short) {
+        f = { org: 'JT', jtOrg: badge.short }
+      }
+      if (f) this.$emit('go-company', f)
+    },
   },
 }
 </script>
@@ -399,6 +411,7 @@ export default {
   align-items: center;
   max-width: 100%;
   min-width: 0;
+  cursor: pointer;
   background: linear-gradient(135deg, rgba(251, 191, 36, 0.18), rgba(251, 191, 36, 0.06));
   border: 2rpx solid rgba(251, 191, 36, 0.42);
   border-radius: 999rpx;

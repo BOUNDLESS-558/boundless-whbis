@@ -37,6 +37,7 @@
         @toggle-stops="onToggleStops"
         @mode-change="setMapMode"
         @view-change="switchView"
+        @go-company="onGoCompany"
       >
         <!-- 裸形态顶栏：视图分段 + 搜索联想并入地图左上控制卡 .ctrl，不再浮在地图外面 -->
         <template #top>
@@ -100,7 +101,7 @@
         resize-key="db"
         @close="view = 'map'"
       >
-        <LineDb plain @pick="onPickLine" />
+        <LineDb plain :company-filter="pendingCompanyFilter" @pick="onPickLine" @company-filter-consumed="pendingCompanyFilter = null" />
       </FloatWin>
 
       <!-- 线路收藏夹：分段导航里排在「线路库」之后的第五档。
@@ -548,6 +549,8 @@ export default {
       // 线路内容只有一张独立面板（各自开合、各自记忆尺寸）：实时线路（含完整/竖版布局切换）。
       // 由底栏「线路面板」组按钮开合；旧的聚合面板已拆分。
       stopsOpen: false,
+      // 双击徽标跳转线路库时携带的公司筛选（null=未触发），由 LineDb 读取后清空
+      pendingCompanyFilter: null,
       // 界面字体：当前生效档 + 档位列表（preview = 选项卡预览用的 family 串）
       uiFont: 'system',
       fontOpts: FONT_OPTS.map((o) => ({ ...o, preview: o.family ? o.family + ', sans-serif' : 'inherit' })),
@@ -962,6 +965,17 @@ export default {
       this.mapMode = mode
       if (this.view !== 'map') this.view = 'map'
       try { uni.setStorageSync(MAP_MODE_KEY, mode) } catch (e) { /* 存储不可用仅本次生效 */ }
+    },
+    // 双击营运公司徽标（实时车辆 / 时刻表 / 车辆详情里的公司徽标）：
+    // 定位到线路库并应用对应公司筛选。org='JT' 时落到集团二级档 jtOrg（如「三公司」）。
+    onGoCompany(f) {
+      if (!f || (!f.org && !f.jtOrg)) return
+      if (!this.hasLine) {
+        uni.showToast({ title: '请先选择一条线路', icon: 'none' })
+        return
+      }
+      this.pendingCompanyFilter = { org: f.org || '全部', jtOrg: f.jtOrg || '全部' }
+      this.view = 'db'
     },
     // 底部栏「实时线路」按钮：切到线路内容视图（显式开合，不再随选线自动弹出）
     onToggleStops() {

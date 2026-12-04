@@ -471,11 +471,11 @@
         <view class="panel-line-info" v-if="lineName">
           <view class="pli-badge">{{ lineName }}{{ roadUnit ? '路' : '' }}</view>
           <view class="pli-companies" v-if="operatorCompanies.length || orgBadge">
-            <view class="org-tag" v-for="c in operatorCompanies" :key="c.no" :title="c.label">
+            <view class="org-tag" v-for="c in operatorCompanies" :key="c.no" :title="`${c.label}（双击定位到线路库）`" @dblclick="goCompany(c)">
               <text class="org-no">{{ c.no }}</text>
               <text class="org-name">{{ c.short }}</text>
             </view>
-            <view class="org-tag foreign" v-if="orgBadge" :title="orgBadge.full">
+            <view class="org-tag foreign" v-if="orgBadge" :title="`${orgBadge.full}（双击定位到线路库）`" @dblclick="goCompany(orgBadge)">
               <image class="org-logo" :src="companyLogo" mode="aspectFit" />
               <text class="org-name">{{ orgBadge.label }}</text>
             </view>
@@ -584,6 +584,7 @@
         :dir-filter="dirFilter"
         @show-plan-tip="onShowPlanTip"
         @hide-plan-tip="onHidePlanTip"
+        @go-company="$emit('go-company', $event)"
       />
       </view>
     </view>
@@ -619,7 +620,7 @@
           <text class="sheet-grip">⣿</text>
           <text class="sheet-line" :title="sheetTitle">{{ sheetTitle }}</text>
           <text class="sheet-dir" :class="sheetIsLoop ? 'loop' : 'd' + selectedBus.dir">{{ dirLabel(selectedBus.dir, sheetIsLoop) }}</text>
-          <view class="org-tag" :class="{ foreign: selectedBusOrg && selectedBusOrg.foreign }" v-if="selectedBusOrg" :title="selectedBusOrg.label">
+          <view class="org-tag" :class="{ foreign: selectedBusOrg && selectedBusOrg.foreign }" v-if="selectedBusOrg" :title="`${selectedBusOrg.label}（双击定位到线路库）`" @dblclick="goCompany(selectedBusOrg)">
             <image v-if="selectedBusOrg.foreign" class="org-logo" :src="companyLogo" mode="aspectFit" />
             <text v-else class="org-no">{{ selectedBusOrg.no }}</text>
             <text class="org-name">{{ selectedBusOrg.short }}</text>
@@ -4829,6 +4830,24 @@ export default {
     onHidePlanTip() {
       this.planTipData = null
     },
+    // 把徽标数据映射成 LineDb 的公司筛选（org / jtOrg），供双击跳转线路库用
+    companyFilterOfBadge(badge) {
+      if (!badge) return null
+      // 非集团线路：orgBadge 有 key（CC/ML/HQ），直接按 key 筛
+      if (badge.foreign || badge.key) {
+        const key = badge.key || (this.orgBadge ? this.orgBadge.key : '')
+        return key ? { org: key, jtOrg: '全部' } : null
+      }
+      // 集团下属营运公司：short 如「三公司」，映射到 JT + jtOrg
+      if (badge.short) return { org: 'JT', jtOrg: badge.short }
+      return null
+    },
+    // 双击营运公司徽标 → 跳转线路库并按该公司筛选
+    goCompany(badge) {
+      const f = this.companyFilterOfBadge(badge)
+      if (!f) return
+      this.$emit('go-company', f)
+    },
     busTip(b) {
       const dir = this.dirLabel(b.dir)
       const state = busStateOf(b, this.stopsByDir[b.dir], this.routeByDir[b.dir])
@@ -5344,6 +5363,7 @@ export default {
   align-items: center;
   max-width: 100%;
   min-width: 0;
+  cursor: pointer;
   background: linear-gradient(135deg, rgba(251, 191, 36, 0.18), rgba(251, 191, 36, 0.06));
   border: 2rpx solid rgba(251, 191, 36, 0.42);
   border-radius: 999rpx;
