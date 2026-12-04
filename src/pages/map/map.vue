@@ -968,13 +968,15 @@ export default {
     },
     // 双击营运公司徽标（实时车辆 / 时刻表 / 车辆详情里的公司徽标）：
     // 定位到线路库并应用对应公司筛选。org='JT' 时落到集团二级档 jtOrg（如「三公司」）。
+    // 线路库 FloatWin 需 hasLine 才挂载；无选中线路时先切到地图再提示，避免用户迷失。
     onGoCompany(f) {
       if (!f || (!f.org && !f.jtOrg)) return
+      this.pendingCompanyFilter = { org: f.org || '全部', jtOrg: f.jtOrg || '全部' }
       if (!this.hasLine) {
+        this.view = 'map'
         uni.showToast({ title: '请先选择一条线路', icon: 'none' })
         return
       }
-      this.pendingCompanyFilter = { org: f.org || '全部', jtOrg: f.jtOrg || '全部' }
       this.view = 'db'
     },
     // 底部栏「实时线路」按钮：切到线路内容视图（显式开合，不再随选线自动弹出）
