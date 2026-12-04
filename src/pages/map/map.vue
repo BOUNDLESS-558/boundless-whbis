@@ -57,9 +57,9 @@
         </template>
       </LineMap>
 
-      <!-- 线路内容视图：实时线路（完整）/ 极简站牌（board）已拆成两个独立顶层视图，
-           共用同一张 LineStops 与同一扇窗。参考「地图」视图的模式切换，窗头提供两态按钮
-           一键互换；仿真线路走向图导出、仿真站牌设计开关全部保留。 -->
+      <!-- 线路内容浮窗：实时线路（完整）/ 极简站牌（board）两态共用同一张 LineStops 与同一扇窗。
+           它们是「地图底座上的面板」（底栏「实时线路 / 极简站牌」按钮开合，不再占顶部分段），
+           窗头提供两态按钮一键互换；仿真线路走向图导出、仿真站牌设计开关全部保留。 -->
       <FloatWin
         v-if="lineWinOn"
         :title="(isBoardView ? '极简站牌 · ' : '实时线路 · ') + displayLineName"
@@ -500,8 +500,11 @@ const MAP_MODE_KEY = 'whbis:map-mode'
 // 仍保留为一个内部 view 值（URL ?view=city 兼容、cityMode prop 判据、enterCity/exitCity 全复用）。
 // 原 data 档已移除：数据能力统一收进「全市」模式内的数据中心。
 const VIEW_KEYS = ['map', 'city', 'stops', 'board', 'db', 'fav']
-// 顶部导航只暴露这 5 档；city 由地图内的模式按钮切换，不占分段位
-const NAV_KEYS = ['map', 'stops', 'board', 'db', 'fav']
+// 顶部导航只暴露 3 档；实时线路 / 极简站牌已迁移为地图内的浮层面板（底栏按钮开合，
+// 见 switchView 的面板档分支），不再占分段位。stops / board 仍留在 VIEW_KEYS 里，
+// 只为旧链接 ?view=stops|board 兼容：落到地图底座并展开对应面板。
+// city 由地图内的模式按钮切换，不占分段位。
+const NAV_KEYS = ['map', 'db', 'fav']
 // 「账号与设置」各分区的展开态：本机记忆，避免每次开窗都要重新点开
 const ACCT_SECTIONS_KEY = 'whbis:acct-sections'
 const ACCT_SECTION_KEYS = ['session', 'pwd', 'refresh', 'accent', 'font', 'amap']
@@ -590,12 +593,10 @@ export default {
       // 地图内部的两种模式（第 5 点）：线路走向 / 全市线网共用同一张画布，
       // 由控制卡里的模式按钮切换，不再占顶部视图档位。本机记忆，刷新后回到上次模式。
       mapMode: 'line',
-      // 顶部视图分段：实时的线路类内容拆成独立视图（stops 完整 / board 站牌），
-      // 每档带 Emoji + 明确名称 + 说明，避免「看不出各选项是干什么的」。
+      // 顶部视图分段：只留地图 / 线路库 / 收藏夹三档；实时线路 / 极简站牌是
+      // 地图内的浮层面板（底栏「实时线路 / 极简站牌」按钮开合），每档带 Emoji + 明确名称 + 说明
       views: [
         { key: 'map', label: '🗺 实时地图', short: '🗺 地图', hint: '线路走向 / 全市线网，视图内一键切换模式' },
-        { key: 'stops', label: '🚏 实时线路', short: '🚏 线路', hint: '站点序列 · 在线车辆 · 营运信息' },
-        { key: 'board', label: '📋 极简站牌', short: '📋 站牌', hint: '候车站牌式线路视图' },
         { key: 'db', label: '📚 线路库', short: '📚 线路库', hint: '全量线路检索与筛选' },
         { key: 'fav', label: '⭐ 收藏夹', short: '⭐ 收藏', hint: '常用线路，最多 10 条' },
       ],
@@ -611,9 +612,10 @@ export default {
     isCityMode() {
       return this.view === 'map' && this.mapMode === 'city'
     },
-    // 顶部导航高亮：city 是内部模式，视觉上仍归属「实时地图」这一档
+    // 顶部导航高亮：city / stops / board 都视觉上归属「实时地图」这一档
+    //（后两者是地图底座上的线路内容浮窗，不占分段位）
     activeNav() {
-      return this.view === 'city' ? 'map' : this.view
+      return (this.view === 'city' || this.view === 'stops' || this.view === 'board') ? 'map' : this.view
     },
     // 地图要不要挂载：实时地图是默认底座（即使没选线路也铺地图 + 搜索框）。
     // stops / board 是挂在地图上的线路内容视图，同样需要画布常驻；city 为旧链接兼容。
@@ -824,6 +826,9 @@ export default {
     // ?view=city 是旧链接 / 探针常用入口：全市已降级为地图内的模式，这里做等价映射
     if (v === 'city') { this.view = 'map'; this.mapMode = 'city' }
     else if (v === 'map') { this.view = 'map'; this.mapMode = 'line' }
+    // ?view=stops|board：旧链接兼容——落到地图底座并展开对应的线路内容浮窗（面板档），
+    // 强制线路走向模式，避免被本机 city 记忆带偏
+    else if (v === 'stops' || v === 'board') { this.view = v; this.mapMode = 'line' }
     else if (v && VIEW_KEYS.includes(v)) this.view = v
     else if (this.hasLine) this.view = 'map'
   },
@@ -932,16 +937,23 @@ export default {
         if (c) c.loadByLine(this.lineNo, this.direction, this.lineName)
       }
     },
-    // 分段切换：地图是主视图（不依赖选线路）；实时线路 / 极简站牌是线路内容视图，
-    // 需要已选线路；线路库 / 收藏夹任何时候可达。再点当前档 = 收回该档、回到地图底座。
+    // 分段切换：地图是主视图（不依赖选线路）；线路库 / 收藏夹任何时候可达。
+    // 实时线路 / 极简站牌是「地图底座上的线路内容浮窗」（面板档）：底栏按钮或窗头
+    // 互切按钮直接开合，再点当前档 = 收回浮窗、回到地图底座。
     switchView(key) {
       // 旧链接 / 旧调用里的 city：等价切到地图的全市模式
       if (key === 'city') { this.setMapMode('city'); return }
-      if (!NAV_KEYS.includes(key)) return
-      if ((key === 'stops' || key === 'board') && !this.hasLine) {
-        uni.showToast({ title: '请先选择一条线路', icon: 'none' })
+      // 面板档：地图常驻底座，浮窗开合由 view 的 stops / board 两值承担
+      if (key === 'stops' || key === 'board') {
+        if (!this.hasLine) {
+          uni.showToast({ title: '请先选择一条线路', icon: 'none' })
+          return
+        }
+        if (key === this.view) { this.view = 'map'; return }
+        this.view = key
         return
       }
+      if (!NAV_KEYS.includes(key)) return
       if (key === 'map') {
         // 已在地图：再点一次回到「线路走向」模式；从其它档回来则保留上次模式
         if (this.view === 'map') this.setMapMode('line')

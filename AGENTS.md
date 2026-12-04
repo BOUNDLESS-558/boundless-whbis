@@ -40,8 +40,8 @@ uni-app（Vue 3 + Vite 5）跨端应用：H5 网页版 + Android App，查询武
 - 搜索联想下拉展开时（`LineSearch` 上抛 `suggest-change`）宿主自动隐藏「实时线路」浮窗与 `LineMap` 右侧栏（`hide-panels` prop），搜索完毕恢复，避免遮挡候选列表。
 
 ### 5. 数据中心（`SpeedRank.vue` 承载，2026-12-04 起为全市视图内集成区）
-- **视图体系（2026-12-04 重构，务必按新规则）**：顶层分段 `NAV_KEYS = ['map','stops','board','db','fav']`（`VIEW_KEYS` 另含 `city` 仅作 URL 兼容）。`实时地图` 与 `全市公交` **已合并为同一视图**：`map.vue` 的 `mapMode: 'line'|'city'`（键 `whbis:map-mode`）是唯一判据，`isCityMode` 计算后传给 `LineMap` 的 `:city-mode`；控制卡 `.mode-switch` 两档按钮 `$emit('mode-change')`。`?view=city` 等价映射到「地图 + 全市模式」，`?view=map` 强制线路模式（显式 URL 不被本机记忆带偏）。别再给顶部分段加回独立的 `city` 档。
-- **实时线路 / 极简站牌是独立顶层视图**：`stops` / `board` 共用 `map.vue` 里的同一扇 `FloatWin` + `LineStops`，`isBoardView` 是 `:min-mode` 的唯一判据；窗头 `#actions` 提供「完整线路 / 极简站牌」互切，并保留「🪧 站牌设计」(`onSimSignboard`) 与「📷 走向图」(`onCopyRouteImg` → `copyRouteImage()`）。`onMinStopsMode()` 保留为兼容入口，落库偏好后直接切视图。仿真站牌 `Signboard.vue`、自绘走向图、PNG 走向图导出三套实现互不相同，别混为一谈。
+- **视图体系（2026-12-04 重构，务必按新规则）**：顶层分段 `NAV_KEYS = ['map','db','fav']`（`VIEW_KEYS` 另含 `city`/`stops`/`board` 仅作 URL 兼容）。`实时地图` 与 `全市公交` **已合并为同一视图**：`map.vue` 的 `mapMode: 'line'|'city'`（键 `whbis:map-mode`）是唯一判据，`isCityMode` 计算后传给 `LineMap` 的 `:city-mode`；控制卡 `.mode-switch` 两档按钮 `$emit('mode-change')`。`?view=city` 等价映射到「地图 + 全市模式」，`?view=map` 强制线路模式（显式 URL 不被本机记忆带偏）。别再给顶部分段加回独立的 `city` 档。
+- **实时线路 / 极简站牌是地图底座上的浮层面板（2026-12-04 迁移完成）**：不再占顶部分段，`stops` / `board` 两个 `view` 值只作为「地图 + 面板开合」的状态（`mapMount` 恒真、地图常驻）。入口是底栏「🚏 实时线路 / 📋 极简站牌」按钮（`LineMap` 的 `bb-stops`/`bb-board` → `$emit('view-change')` → `switchView` 面板档分支）与 `LineSearch` 分段之外的一切既有入口；窗头 `#actions` 提供「完整线路 / 极简站牌」互切，并保留「🪧 站牌设计」(`onSimSignboard`) 与「📷 走向图」(`onCopyRouteImg` → `copyRouteImage()`）。`?view=stops|board` 旧链接落到地图并展开对应面板（强制线路模式）。`onMinStopsMode()` 保留为兼容入口。仿真站牌 `Signboard.vue`、自绘走向图、PNG 走向图导出三套实现互不相同，别混为一谈。
 - **数据中心仅全市模式可见并就地集成**：`LineMap.vue` 的 `v-if="cityOn && rankOpen"` 外层 `.city-data-dock` 承担定位，`SpeedRank` 根节点 `.rank-card.dc-panel` 已是 `position:relative` 的流式布局（不再是贴右上浮窗）。位置记忆键已从 `rank-card` 换成 `city-data-dock`（旧浮窗坐标会把集成区拉离布局位）；高度缩放仍走 `resize-key="rank-card"` / `resize-axis="y"`，`_setupResize()` 定义在 `SpeedRank.vue` 的 methods 里（2026-12-04 补齐，之前只有调用会报错）。
 - **底栏按语义分组**：`.bb-group` 为「组名 `.bb-cap` + 按钮行 `.bb-rows`」的纵向结构，五组按模式互斥显示：🔄 数据刷新 / 🎯 地图视野 / 🧭 车辆方向（线路）/ 🚏 线路面板（线路）/ 📊 全市数据（全市）。「📊 数据中心」入口**只在全市组**，别再加回线路组。层叠顺序：`.bottom-bar`(24) > `.ctrl`(22) > `.city-data-dock`(21) > `.side-col`(20)，但 `.side-col.menu-open`(28) 必须最高，改 z-index 时别破坏刷新下拉命中。
 - **底部栏避让（2026-12-04）**：底栏两行结构实高随视口变（桌面 ~57px / 手机 ~72px），`measureUi()` 量 `.bottom-bar` 后写全局 CSS 变量 `--whbis-bar-h`（文档根，非组件根——FloatWin 是 map 页兄弟节点）并同步 `barReserve` 供 `fitRect()` 扣可绘区。**只在真正重叠时叠加变量，别一律抬高**：桌面底栏居中、图例在左（x 不重叠），`.schematic-legend` / `.city-legend` 保持 `bottom:24rpx` 与底栏底端齐平（抬高反而让图例底边悬空、很突兀）；仅 ≤720px 底栏通栏时 `.city-legend` 叠加变量（z=9 低于底栏 24，不让位会被整块压住）。`.bus-sheet`（拖动后走 `sheetPos` 不受影响）、`FloatWin`（`map.vue` 各窗 `max-height` 同步扣减，否则上移后顶到控制卡）、移动端 `.side-col` 仍叠加变量。新增贴底面板先按视口判断是否真重叠，再决定避让。
@@ -60,7 +60,7 @@ uni-app（Vue 3 + Vite 5）跨端应用：H5 网页版 + Android App，查询武
 - 分区键：`ACCT_SECTION_KEYS` 已把「线路走向 map」与「免 Key Cookie cookie」合并为单一 `amap` 分区（标题「高德数据源」，Cookie 主 / KEY 辅）。此前 `map` 曾漏登记导致折叠失效，已一并修复。
 
 ### 7. 面板整合（2026-12-04 起以第 5 节为准）
-- 历史：曾把「实时线路面板」并入地图视图，用 `stopsWin` 开关 + 底栏「🚏 站点」按钮显式开合。**该状态已过期**——现在 `stops` / `board` 是顶层视图档位，由 `switchView()` 驱动，`stopsWin` 仅作兼容残留不再决定显隐。别按旧描述加回「🚏 站点」开合按钮。
+- 历史：曾把「实时线路面板」并入地图视图，用 `stopsWin` 开关 + 底栏「🚏 站点」按钮显式开合；后来又拆成 `stops` / `board` 两个顶层视图档。**两者都已过期**——现在 `stops` / `board` 是地图底座上的浮层面板状态（底栏「实时线路 / 极简站牌」按钮经 `switchView` 面板档分支开合），`stopsWin` 仅作兼容残留不再决定显隐。别按旧描述加回「🚏 站点」开合按钮，也别把 stops/board 加回顶部分段。
 - 站点序列、在线车辆、营运信息、极简站牌、复制走向图等功能完整保留在 `LineStops` 内，无缺失。
 
 ### 8. 移动端响应式
@@ -160,7 +160,7 @@ npm run build:h5       # 本地构建验证（部署由 Vercel 自动完成）
 
 ## 架构要点
 
-- **页面只有 `login` 和 `map` 两个**（`/pages/login/login`、`/pages/map/map`）。旧 `index`/`line`/`settings` 页已删除，别再引用。`map` 页靠 URL query `view` 切档位：当前 `NAV_KEYS = ['map','stops','board','db','fav']`（地图 / 实时线路 / 极简站牌 / 线路库 / 收藏），`VIEW_KEYS` 另含 `city` 仅用于旧 URL 兼容；全市已降级为地图内部模式，详见第 5 节。`data` 档已移除。改跳转要同步改对端 `onLoad`。
+- **页面只有 `login` 和 `map` 两个**（`/pages/login/login`、`/pages/map/map`）。旧 `index`/`line`/`settings` 页已删除，别再引用。`map` 页靠 URL query `view` 切档位：当前 `NAV_KEYS = ['map','db','fav']`（地图 / 线路库 / 收藏），`VIEW_KEYS` 另含 `city`/`stops`/`board` 仅用于旧 URL 兼容（stops/board 落到地图并展开浮层面板）；全市与实时线路/极简站牌都已降级为地图内部模式/浮层面板，详见第 5 节。`data` 档已移除。改跳转要同步改对端 `onLoad`。
 - **请求 base 三段切换**（`api.js`）：H5 dev → `/api` 代理；H5 prod → `APP_CONFIG.apiProxy`（Cloudflare Worker 反代，`deploy/cloudflare-worker.js`，上游 `OPTIONS` 无 CORS 头）；App → 直连。
 - **`busId.js`**：`busId = MD5(自编号)`，枚举 0~200000 建反查字典。分片异步（每片 8000 + `setTimeout`）防卡 UI；**就绪前 `decryptBusId()` 返回 null**，页面必须用 `onBusIdReady(cb)` 二次刷新。终止条件必须 `end >= DICT_MAX`，写 `n <= DICT_MAX` 会在 `n == DICT_MAX` 死循环。
 - **`geo.js`**：Haversine + 车辆最近站点。⚠️ 接口坐标**已是 GCJ-02**，直接上高德；`wgs84ToGcj02()` 只用于确实持有 WGS-84 的场景，误用整体偏数百米。
