@@ -562,7 +562,8 @@
       <!-- 实时车辆行·自定义悬浮提示（2026-12-04）：替代原生 title（浏览器系统绘制，无法
            定制颜色），改为跟方向色联动的自绘提示框。固定在触发行右侧，不跟手指针移动
            （比跟随鼠标更稳定，不会因为鼠标微动而抖动位置）；内容复用 busTip() 已有的数据来源，
-           只是拆成结构化字段以便逐行上色，而不是一大段纯文本。 -->
+           只是拆成结构化字段以便逐行上色，而不是一大段纯文本。
+           复用 .bus-sheet 的深色玻璃底 + 方向色顶缘 + 圆角面板风格，与详情浮窗同源。 -->
       <view class="bus-tip" v-if="busTipData" :style="busTipStyle" :class="busTipData.loop ? 'loop' : 'd' + busTipData.dir">
         <view class="bt-head">
           <text class="bt-dir">{{ busTipData.dirName }}</text>
@@ -5960,9 +5961,10 @@ export default {
 }
 
 /* ── 实时车辆行·自定义悬浮提示（2026-12-04）──────────────────────────
-   替代原生 title（浏览器系统绘制，CSS 无法改色），改为跟车辆方向色联动的自绘提示框。
+   替代原生 title（浏览器系统绘制，CSS 无法改色），改为跟方向色联动的自绘提示框。
    fixed 定位（视口坐标，JS 已经用 getBoundingClientRect 量好），不跟随页面滚动条重排。
-   配色复用全站「方向色」语言：上行青蓝 / 下行玫红 / 环线紫，与方向徽标、走向线同一套色。 */
+   配色复用全站「方向色」语言：上行青蓝 / 下行玫红 / 环线紫，与方向徽标、走向线同一套色。
+   视觉复用 .bus-sheet 的深色玻璃底 + 方向色顶缘发光条 + 圆角面板风格。 */
 .bus-tip {
   position: fixed;
   z-index: 70;
@@ -5970,25 +5972,26 @@ export default {
   max-width: calc(100vw - 16px);
   box-sizing: border-box;
   padding: 18rpx 20rpx 16rpx;
-  border-radius: 20rpx;
-  background: rgba(11, 16, 32, 0.96);
-  backdrop-filter: blur(24px) saturate(170%);
-  -webkit-backdrop-filter: blur(24px) saturate(170%);
-  border: 2rpx solid rgba(255, 255, 255, 0.14);
-  box-shadow: 0 16rpx 40rpx rgba(0, 0, 0, 0.5);
+  border-radius: 32rpx;
+  background: rgba(11, 16, 32, 0.86);
+  backdrop-filter: blur(30px) saturate(180%);
+  -webkit-backdrop-filter: blur(30px) saturate(180%);
+  border: 2rpx solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 24rpx 64rpx rgba(0, 0, 0, 0.5), inset 0 1rpx 0 rgba(255, 255, 255, 0.18);
   pointer-events: none;
 }
-/* 顶部发光条 + 整体描边随方向色变化，与 .sheet-head 的顶部强调条同一视觉语言 */
+/* 方向色顶缘发光条，与 .bus-sheet.dir-0/1/loop::before 同源 */
 .bus-tip::before {
   content: '';
   position: absolute;
-  top: 0; left: 20rpx; right: 20rpx;
+  top: 0; left: 24rpx; right: 24rpx;
   height: 4rpx;
   border-radius: 0 0 6rpx 6rpx;
+  pointer-events: none;
 }
-.bus-tip.d0::before { background: linear-gradient(90deg, rgba(6,182,212,0.1), rgba(34,211,238,0.9) 30%, rgba(34,211,238,0.9) 70%, rgba(6,182,212,0.1)); box-shadow: 0 0 12rpx rgba(34,211,238,0.5); }
-.bus-tip.d1::before { background: linear-gradient(90deg, rgba(244,63,94,0.1), rgba(251,113,133,0.9) 30%, rgba(251,113,133,0.9) 70%, rgba(244,63,94,0.1)); box-shadow: 0 0 12rpx rgba(251,113,133,0.5); }
-.bus-tip.loop::before { background: linear-gradient(90deg, rgba(139,92,246,0.1), rgba(167,139,250,0.9) 30%, rgba(167,139,250,0.9) 70%, rgba(139,92,246,0.1)); box-shadow: 0 0 12rpx rgba(167,139,250,0.5); }
+.bus-tip.d0::before { background: linear-gradient(90deg, rgba(34, 211, 238, 0.1), rgba(34, 211, 238, 0.9) 30%, rgba(6, 182, 212, 0.9) 70%, rgba(34, 211, 238, 0.1)); box-shadow: 0 0 12rpx rgba(34, 211, 238, 0.4); }
+.bus-tip.d1::before { background: linear-gradient(90deg, rgba(251, 113, 133, 0.1), rgba(251, 113, 133, 0.9) 30%, rgba(244, 63, 94, 0.9) 70%, rgba(251, 113, 133, 0.1)); box-shadow: 0 0 12rpx rgba(251, 113, 133, 0.4); }
+.bus-tip.loop::before { background: linear-gradient(90deg, rgba(167, 139, 250, 0.1), rgba(167, 139, 250, 0.9) 30%, rgba(139, 92, 246, 0.9) 70%, rgba(167, 139, 250, 0.1)); box-shadow: 0 0 12rpx rgba(167, 139, 250, 0.4); }
 .bus-tip.d0 { border-color: rgba(34,211,238,0.35); }
 .bus-tip.d1 { border-color: rgba(251,113,133,0.35); }
 .bus-tip.loop { border-color: rgba(167,139,250,0.35); }
@@ -6047,7 +6050,8 @@ export default {
   font-variant-numeric: tabular-nums;
   font-size: 19rpx;
 }
-/* 发车时刻表行·悬停提示：与 .bus-tip 同构，渲染在 .side-col 外避免被 overflow:hidden 困住 */
+/* 发车时刻表行·悬停提示：与 .bus-tip 同构，复用 .bus-sheet 的深色玻璃底 + 方向色顶缘 + 圆角面板风格。
+   渲染在 .side-col 外避免被 overflow:hidden 困住。 */
 .plan-tip {
   position: fixed;
   z-index: 70;
@@ -6055,24 +6059,25 @@ export default {
   max-width: calc(100vw - 16px);
   box-sizing: border-box;
   padding: 18rpx 20rpx 16rpx;
-  border-radius: 20rpx;
-  background: rgba(11, 16, 32, 0.96);
-  backdrop-filter: blur(24px) saturate(170%);
-  -webkit-backdrop-filter: blur(24px) saturate(170%);
-  border: 2rpx solid rgba(255, 255, 255, 0.14);
-  box-shadow: 0 16rpx 40rpx rgba(0, 0, 0, 0.5);
+  border-radius: 32rpx;
+  background: rgba(11, 16, 32, 0.86);
+  backdrop-filter: blur(30px) saturate(180%);
+  -webkit-backdrop-filter: blur(30px) saturate(180%);
+  border: 2rpx solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 24rpx 64rpx rgba(0, 0, 0, 0.5), inset 0 1rpx 0 rgba(255, 255, 255, 0.18);
   pointer-events: none;
 }
 .plan-tip::before {
   content: '';
   position: absolute;
-  top: 0; left: 20rpx; right: 20rpx;
+  top: 0; left: 24rpx; right: 24rpx;
   height: 4rpx;
   border-radius: 0 0 6rpx 6rpx;
+  pointer-events: none;
 }
-.plan-tip.d0::before { background: linear-gradient(90deg, rgba(6,182,212,0.1), rgba(34,211,238,0.9) 30%, rgba(34,211,238,0.9) 70%, rgba(6,182,212,0.1)); box-shadow: 0 0 12rpx rgba(34,211,238,0.5); }
-.plan-tip.d1::before { background: linear-gradient(90deg, rgba(244,63,94,0.1), rgba(251,113,133,0.9) 30%, rgba(251,113,133,0.9) 70%, rgba(244,63,94,0.1)); box-shadow: 0 0 12rpx rgba(251,113,133,0.5); }
-.plan-tip.loop::before { background: linear-gradient(90deg, rgba(139,92,246,0.1), rgba(167,139,250,0.9) 30%, rgba(167,139,250,0.9) 70%, rgba(139,92,246,0.1)); box-shadow: 0 0 12rpx rgba(167,139,250,0.5); }
+.plan-tip.d0::before { background: linear-gradient(90deg, rgba(34, 211, 238, 0.1), rgba(34, 211, 238, 0.9) 30%, rgba(6, 182, 212, 0.9) 70%, rgba(34, 211, 238, 0.1)); box-shadow: 0 0 12rpx rgba(34, 211, 238, 0.4); }
+.plan-tip.d1::before { background: linear-gradient(90deg, rgba(251, 113, 133, 0.1), rgba(251, 113, 133, 0.9) 30%, rgba(244, 63, 94, 0.9) 70%, rgba(251, 113, 133, 0.1)); box-shadow: 0 0 12rpx rgba(251, 113, 133, 0.4); }
+.plan-tip.loop::before { background: linear-gradient(90deg, rgba(167, 139, 250, 0.1), rgba(167, 139, 250, 0.9) 30%, rgba(139, 92, 246, 0.9) 70%, rgba(167, 139, 250, 0.1)); box-shadow: 0 0 12rpx rgba(167, 139, 250, 0.4); }
 .plan-tip.d0 { border-color: rgba(34,211,238,0.35); }
 .plan-tip.d1 { border-color: rgba(251,113,133,0.35); }
 .plan-tip.loop { border-color: rgba(167,139,250,0.35); }
