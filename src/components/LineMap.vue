@@ -6380,6 +6380,37 @@ export default {
 .bus-sheet.pinned .sheet-head {
   cursor: default;
 }
+/* ── 车辆详情窗 / 实时悬浮提示 / 发车时刻悬停提示：统一深色玻璃面板 + 方向色顶缘 ── */
+.bus-sheet,
+.bus-tip,
+.plan-tip {
+  background: rgba(11, 16, 32, 0.86);
+  backdrop-filter: blur(30px) saturate(180%);
+  -webkit-backdrop-filter: blur(30px) saturate(180%);
+  border: 2rpx solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 24rpx 64rpx rgba(0, 0, 0, 0.5), inset 0 1rpx 0 rgba(255, 255, 255, 0.18);
+}
+.bus-sheet::before,
+.bus-tip::before,
+.plan-tip::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 24rpx;
+  right: 24rpx;
+  height: 4rpx;
+  border-radius: 0 0 6rpx 6rpx;
+  pointer-events: none;
+}
+.bus-sheet.dir-0::before,
+.bus-tip.d0::before,
+.plan-tip.d0::before { background: linear-gradient(90deg, rgba(34, 211, 238, 0.1), rgba(34, 211, 238, 0.9) 30%, rgba(6, 182, 212, 0.9) 70%, rgba(34, 211, 238, 0.1)); box-shadow: 0 0 12rpx rgba(34, 211, 238, 0.4); }
+.bus-sheet.dir-1::before,
+.bus-tip.d1::before,
+.plan-tip.d1::before { background: linear-gradient(90deg, rgba(251, 113, 133, 0.1), rgba(251, 113, 133, 0.9) 30%, rgba(244, 63, 94, 0.9) 70%, rgba(251, 113, 133, 0.1)); box-shadow: 0 0 12rpx rgba(251, 113, 133, 0.4); }
+.bus-sheet.dir-loop::before,
+.bus-tip.loop::before,
+.plan-tip.loop::before { background: linear-gradient(90deg, rgba(167, 139, 250, 0.1), rgba(167, 139, 250, 0.9) 30%, rgba(139, 92, 246, 0.9) 70%, rgba(167, 139, 250, 0.1)); box-shadow: 0 0 12rpx rgba(167, 139, 250, 0.4); }
 .sheet-title {
   display: flex;
   align-items: center;
