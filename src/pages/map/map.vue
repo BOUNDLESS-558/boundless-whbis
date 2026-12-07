@@ -1465,8 +1465,37 @@ export default {
     border-bottom: none;
     align-items: center;
   }
-  .plan-side .plan-line-info .pli-companies { margin-left: 12rpx; }
-  .plan-side .plan-tools { margin-top: 52rpx; }
+  /* 与车辆卡同款：线路号 + 公司徽标一枚胶囊，班次摘要 + 导出一枚胶囊 */
+  .plan-side .plan-line-info {
+    background: rgba(255, 255, 255, 0.055);
+    border: 1rpx solid rgba(255, 255, 255, 0.12);
+    border-radius: 999rpx;
+    padding: 0 14rpx;
+    gap: 10rpx;
+  }
+  .plan-side .plan-line-info .pli-badge {
+    background: transparent;
+    border: none;
+    padding: 0 6rpx;
+    height: auto;
+    min-width: 0;
+  }
+  .plan-side .plan-line-info .org-tag {
+    background: transparent;
+    border: none;
+    padding: 0 6rpx;
+  }
+  .plan-side .plan-line-info .pli-companies { margin-left: 0; }
+  .plan-side .plan-tools {
+    margin-top: 52rpx;
+    background: rgba(255, 255, 255, 0.045);
+    border: 1rpx solid rgba(255, 255, 255, 0.1);
+    border-radius: 999rpx;
+    padding: 6rpx 12rpx;
+    gap: 10rpx;
+  }
+  .plan-side .ph-hint { flex: 0 0 auto; }
+  .plan-side .plan-tools .copy-pill { margin-left: auto; }
   /* 数据中心整页：SpeedRank 桌面记住的 inline 高度在手机上不再适用 */
   .city-data-dock .rank-card.dc-panel {
     height: 100% !important;
