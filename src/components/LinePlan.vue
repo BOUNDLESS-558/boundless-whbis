@@ -371,6 +371,7 @@ export default {
 .plan-head {
   flex-shrink: 0;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 10rpx;
@@ -380,14 +381,20 @@ export default {
 .plans.folded .plan-head {
   margin-bottom: 0;
 }
-/* 身份组：线路号徽章 + 营运公司徽标，与标题同排（手机端在左、PC 端在标题左侧） */
-  .plan-identity {
-    display: flex;
-    align-items: center;
-    gap: 8rpx;
-    flex: 0 0 auto;
-    min-width: 0;
-  }
+/* 身份组：线路号徽章 + 营运公司徽标。PC 端独占标题下方整行；
+   手机端由 media query 收回标题行内同排 */
+.plan-identity {
+  order: 2;
+  flex: 0 0 100%;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  min-width: 0;
+  padding: 10rpx 4rpx 14rpx;
+  border-bottom: 1rpx solid rgba(255, 255, 255, 0.06);
+}
+.plan-identity .pli-companies { margin-left: auto; }
 .pli-badge {
   flex-shrink: 0;
   height: 32rpx;
@@ -687,14 +694,19 @@ export default {
   .plan-head {
     justify-content: space-between;
     align-items: center;
+    flex-wrap: nowrap;
     min-height: 48rpx;
     margin-bottom: 4rpx;
     gap: 8rpx;
   }
   .plan-title { display: none; }
   .plan-identity {
+    order: 0;
     flex: 1 1 auto;
+    width: auto;
     min-width: 0;
+    padding: 0;
+    border-bottom: none;
     overflow: hidden;
   }
   .plan-identity .pli-badge { flex-shrink: 0; }
@@ -711,7 +723,7 @@ export default {
   }
   .ph-hint { flex: 0 0 auto; }
   /* ---- 移动端字号统一放大（1rpx≈0.5px，原 18~22rpx 在手机上仅 9~11px 偏小） ---- */
-  .pli-badge { font-size: 26rpx; }
+  .pli-badge { font-size: 26rpx; height: 36rpx; padding: 0 16rpx; }
   .org-no { font-size: 28rpx; }
   .org-name { font-size: 22rpx; }
   .pg-dir { font-size: 24rpx; }

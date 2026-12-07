@@ -5575,6 +5575,7 @@ export default {
   .side-col .panel-header {
     justify-content: space-between;
     align-items: center;
+    flex-wrap: nowrap;
     min-height: 48rpx;
     margin-bottom: 4rpx;
     gap: 8rpx;
@@ -5583,9 +5584,13 @@ export default {
   .side-col .panel-identity {
     display: flex;
     align-items: center;
-    gap: 8rpx;
+    order: 0;
     flex: 1 1 auto;
+    width: auto;
+    gap: 8rpx;
     min-width: 0;
+    padding: 0;
+    border-bottom: none;
     overflow: hidden;
   }
   .side-col .panel-identity .pli-badge { flex-shrink: 0; }
@@ -5612,7 +5617,7 @@ export default {
      不再需要在此单独覆盖——重复定义曾因源码顺序导致互相覆盖，是上次移动端按钮点不到的根因 */
   /* ---- 移动端字号统一放大（1rpx≈0.5px，原 18~22rpx 在手机上仅 9~11px 偏小） ---- */
   .st-n { font-size: 24rpx; }
-  .bus-org { font-size: 38rpx; }
+  .side-col .bus-org { font-size: 38rpx; }
   .bus-model { font-size: 26rpx; }
   .bus-stop { font-size: 24rpx; }
   .bus-hash { font-size: 22rpx; }
@@ -5621,17 +5626,33 @@ export default {
   .bus-dir { font-size: 24rpx; }
   .bus-group-count { font-size: 24rpx; }
   .empty { font-size: 28rpx; }
+  .side-col .pli-badge { font-size: 26rpx; height: 36rpx; padding: 0 16rpx; }
   .org-no { font-size: 28rpx; }
   .org-name { font-size: 22rpx; }
 }
 .panel-header {
   flex-shrink: 0;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 10rpx;
   margin-bottom: 18rpx;
 }
+/* 线路号 + 营运公司身份组：桌面端独占标题下方整行（与改造前一致）；
+   手机端由 media query 收回标题行内同排。order/flex-basis 负责换行定位 */
+.panel-identity {
+  order: 2;
+  flex: 0 0 100%;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  min-width: 0;
+  padding: 10rpx 4rpx 14rpx;
+  border-bottom: 1rpx solid rgba(255, 255, 255, 0.06);
+}
+.panel-identity .pli-companies { margin-left: auto; }
 /* 非集团线路的数据来源说明条 */
 .foreign-note {
   flex-shrink: 0;
