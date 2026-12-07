@@ -469,23 +469,22 @@
       <!-- 实时车辆面板（可折叠，列表随视角方向过滤） -->
       <view class="panel" :class="{ collapsed: panelCollapsed, 'menu-open': refreshMenu }">
         <view class="panel-header">
+          <view class="panel-identity" v-if="lineName">
+            <view class="pli-badge">{{ lineName }}{{ roadUnit ? '路' : '' }}</view>
+            <view class="pli-companies" v-if="operatorCompanies.length || orgBadge">
+              <view class="org-tag" v-for="c in operatorCompanies" :key="c.no" :title="`${c.label}（双击定位到线路库）`" @dblclick="goCompany(c)">
+                <text class="org-no">{{ c.no }}</text>
+                <text class="org-name">{{ c.short }}</text>
+              </view>
+              <view class="org-tag foreign" v-if="orgBadge" :title="`${orgBadge.full}（双击定位到线路库）`" @dblclick="goCompany(orgBadge)">
+                <image class="org-logo" :src="companyLogo" mode="aspectFit" />
+                <text class="org-name">{{ orgBadge.label }}</text>
+              </view>
+            </view>
+          </view>
           <view class="panel-title">实时车辆（{{ shownBuses.length }}辆）</view>
           <FavStar v-if="lineNo && !cityOn" :line="favLine" small />
           <view class="collapse-btn" :class="{ folded: panelCollapsed }" @click="panelCollapsed = !panelCollapsed" :title="panelCollapsed ? '展开' : '折叠'">▾</view>
-        </view>
-        <!-- 线路号徽章 + 所属营运公司徽标：紧跟在标题下方，仅在有线路号时显示 -->
-        <view class="panel-line-info" v-if="lineName">
-          <view class="pli-badge">{{ lineName }}{{ roadUnit ? '路' : '' }}</view>
-          <view class="pli-companies" v-if="operatorCompanies.length || orgBadge">
-            <view class="org-tag" v-for="c in operatorCompanies" :key="c.no" :title="`${c.label}（双击定位到线路库）`" @dblclick="goCompany(c)">
-              <text class="org-no">{{ c.no }}</text>
-              <text class="org-name">{{ c.short }}</text>
-            </view>
-            <view class="org-tag foreign" v-if="orgBadge" :title="`${orgBadge.full}（双击定位到线路库）`" @dblclick="goCompany(orgBadge)">
-              <image class="org-logo" :src="companyLogo" mode="aspectFit" />
-              <text class="org-name">{{ orgBadge.label }}</text>
-            </view>
-          </view>
         </view>
         <!-- 非集团线路：高德只提供静态站点与走向，没有实时车辆，明确标注避免误以为是故障 -->
         <view class="foreign-note" v-if="isForeignLine && !cityOn">
@@ -5571,49 +5570,59 @@ export default {
   }
   .side-col:not(.plan-on) .plan-side,
   .side-col.plan-on .panel { display: none; }
-  /* 分档已经带数量，卡内「实时车辆（N辆）」标题重复，手机端只留收藏与折叠键 */
+  /* 手机端：线路号 / 营运公司徽标并入标题行左侧，与收藏 + 折叠同排，
+     工具栏紧跟其后——三块内容在一个连续的顶栏里，不再用绝对定位浮着 */
   .side-col .panel-header {
-    justify-content: flex-end;
-    min-height: 56rpx;
-    margin-bottom: 8rpx;
-  }
-  .side-col .panel-header .panel-title { display: none; }
-  /* 线路号 / 营运公司徽标并入标题行左侧（右侧仍是收藏 + 折叠），
-     原来独占一行，现在与工具栏之间只留一行间距；DOM 与所有交互都不变。 */
-  .side-col .panel { position: relative; }
-  .side-col .panel-line-info {
-    position: absolute;
-    top: 16rpx;
-    left: 20rpx;
-    right: 150rpx;
-    height: 56rpx;
-    padding: 0;
-    border-bottom: none;
+    justify-content: space-between;
     align-items: center;
-  }
-  /* 徽标只占内容宽度，紧贴成一组；不要拉成整条空胶囊（视觉上是一大片空白） */
-  .side-col .panel-line-info {
-    right: auto;
-    width: auto;
-    max-width: calc(100% - 160rpx);
+    min-height: 48rpx;
+    margin-bottom: 4rpx;
     gap: 8rpx;
   }
-  .side-col .panel-line-info .pli-companies { margin-left: 0; }
-  /* 工具栏同样只包住控件本身：刷新与导出紧挨，状态文字跟在后面，不再两端拉开 */
+  .side-col .panel-header .panel-title { display: none; }
+  .side-col .panel-identity {
+    display: flex;
+    align-items: center;
+    gap: 8rpx;
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .side-col .panel-identity .pli-badge { flex-shrink: 0; }
+  .side-col .panel-identity .pli-companies {
+    margin-left: 0;
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+  }
+  /* 工具栏：紧贴身份行下方，不再用 margin-top:56rpx 去清绝对定位 */
   .side-col .panel-tools {
-    margin-top: 56rpx;
+    margin-top: 10rpx;
     gap: 10rpx;
     justify-content: flex-start;
   }
   .side-col .pt-hint {
     flex: 0 0 auto;
     margin-left: 4rpx;
-    font-size: 18rpx;
+    font-size: 22rpx;
   }
   /* 分档栏已有的顶部发光条与卡片连成一体，不再额外画分隔线 */
   .side-col.plan-on .plan-side { border-top: none; }
   /* 底部工具条的 z-index 已在基础规则里统一定为 24（高于本断点内 side-col 的 18），
      不再需要在此单独覆盖——重复定义曾因源码顺序导致互相覆盖，是上次移动端按钮点不到的根因 */
+  /* ---- 移动端字号统一放大（1rpx≈0.5px，原 18~22rpx 在手机上仅 9~11px 偏小） ---- */
+  .st-n { font-size: 24rpx; }
+  .bus-org { font-size: 38rpx; }
+  .bus-model { font-size: 26rpx; }
+  .bus-stop { font-size: 24rpx; }
+  .bus-hash { font-size: 22rpx; }
+  .bus-right { font-size: 28rpx; }
+  .bus-state { font-size: 22rpx; }
+  .bus-dir { font-size: 24rpx; }
+  .bus-group-count { font-size: 24rpx; }
+  .empty { font-size: 28rpx; }
+  .org-no { font-size: 28rpx; }
+  .org-name { font-size: 22rpx; }
 }
 .panel-header {
   flex-shrink: 0;
@@ -5642,16 +5651,6 @@ export default {
 /* 折叠态：只收车辆列表，高度自然收缩 */
 .panel.collapsed .panel-header {
   margin-bottom: 0;
-}
-/* 线路号徽章 + 营运公司徽标行：紧跟在面板标题下方，仅在有线路号时显示 */
-.panel-line-info {
-  display: flex;
-  align-items: center;
-  gap: 8rpx;
-  padding: 10rpx 4rpx 14rpx;
-  flex-wrap: nowrap;
-  min-width: 0;
-  border-bottom: 1rpx solid rgba(255, 255, 255, 0.06);
 }
 .pli-badge {
   flex-shrink: 0;

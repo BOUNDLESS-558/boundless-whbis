@@ -4,24 +4,23 @@
        版式与车辆面板同出一辙（标题行 + 折叠键 + 列表），字号完全对齐：
        标题 30rpx / 方向徽标 20rpx / 主数据 34rpx / 次要 24rpx / 提示 20rpx / 空态 26rpx -->
   <view class="plans" :class="{ folded: collapsed }">
-    <!-- 标题栏：与车辆面板 .panel-header 同构（左标题含计数，右折叠键） -->
+    <!-- 标题栏：与车辆面板 .panel-header 同构（左身份组 + 标题，右折叠键） -->
     <view class="plan-head">
+      <view class="plan-identity" v-if="lineName">
+        <view class="pli-badge">{{ lineName }}{{ roadUnit ? '路' : '' }}</view>
+        <view class="pli-companies" v-if="operatorCompanies.length || orgBadge">
+          <view class="org-tag" v-for="c in operatorCompanies" :key="c.no" :title="`${c.label}（双击定位到线路库）`" @dblclick="goCompany(c)">
+            <text class="org-no">{{ c.no }}</text>
+            <text class="org-name">{{ c.short }}</text>
+          </view>
+          <view class="org-tag foreign" v-if="orgBadge" :title="`${orgBadge.full}（双击定位到线路库）`" @dblclick="goCompany(orgBadge)">
+            <image class="org-logo" :src="companyLogo" mode="aspectFit" />
+            <text class="org-name">{{ orgBadge.label }}</text>
+          </view>
+        </view>
+      </view>
       <view class="plan-title">🕐 发车时刻（共 {{ totalCount }} 班）</view>
       <view class="ph-fold" :class="{ folded: collapsed }" @click="collapsed = !collapsed" :title="collapsed ? '展开' : '折叠'">▾</view>
-    </view>
-    <!-- 线路号徽章 + 所属营运公司徽标：紧跟在标题下方，仅在有线路号时显示 -->
-    <view class="plan-line-info" v-if="lineName">
-      <view class="pli-badge">{{ lineName }}{{ roadUnit ? '路' : '' }}</view>
-<view class="pli-companies" v-if="operatorCompanies.length || orgBadge">
-            <view class="org-tag" v-for="c in operatorCompanies" :key="c.no" :title="`${c.label}（双击定位到线路库）`" @dblclick="goCompany(c)">
-              <text class="org-no">{{ c.no }}</text>
-              <text class="org-name">{{ c.short }}</text>
-            </view>
-            <view class="org-tag foreign" v-if="orgBadge" :title="`${orgBadge.full}（双击定位到线路库）`" @dblclick="goCompany(orgBadge)">
-              <image class="org-logo" :src="companyLogo" mode="aspectFit" />
-              <text class="org-name">{{ orgBadge.label }}</text>
-            </view>
-          </view>
     </view>
     <!-- 工具行：与车辆面板 .panel-tools 同构（左提示，右复制按钮） -->
     <view class="plan-tools">
@@ -381,16 +380,14 @@ export default {
 .plans.folded .plan-head {
   margin-bottom: 0;
 }
-/* 线路号徽章 + 营运公司徽标行：紧跟在面板标题下方，仅在有线路号时显示 */
-.plan-line-info {
-  display: flex;
-  align-items: center;
-  gap: 8rpx;
-  padding: 10rpx 4rpx 14rpx;
-  flex-wrap: nowrap;
-  min-width: 0;
-  border-bottom: 1rpx solid rgba(255, 255, 255, 0.06);
-}
+/* 身份组：线路号徽章 + 营运公司徽标，与标题同排（手机端在左、PC 端在标题左侧） */
+  .plan-identity {
+    display: flex;
+    align-items: center;
+    gap: 8rpx;
+    flex: 0 0 auto;
+    min-width: 0;
+  }
 .pli-badge {
   flex-shrink: 0;
   height: 32rpx;
@@ -682,4 +679,47 @@ export default {
 
 /* 统一面板风格：大号白色标题 + 细线分区 */
 .plan-title { font-size: 34rpx; font-weight: 800; letter-spacing: 0.5rpx; text-shadow: 0 2rpx 6rpx rgba(0, 0, 0, 0.3); }
+
+/* ---- 手机端（≤720px）：与车辆面板同一套顶栏结构 ----
+   注意：本组件是 <style scoped>，手机端样式必须写在这里，
+   宿主 map.vue 的 .plan-side .plan-title { display:none } 作用不到组件内部。 */
+@media (max-width: 720px) {
+  .plan-head {
+    justify-content: space-between;
+    align-items: center;
+    min-height: 48rpx;
+    margin-bottom: 4rpx;
+    gap: 8rpx;
+  }
+  .plan-title { display: none; }
+  .plan-identity {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .plan-identity .pli-badge { flex-shrink: 0; }
+  .plan-identity .pli-companies {
+    margin-left: 0;
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .plan-tools {
+    margin-top: 10rpx;
+    gap: 10rpx;
+    justify-content: flex-start;
+  }
+  .ph-hint { flex: 0 0 auto; }
+  /* ---- 移动端字号统一放大（1rpx≈0.5px，原 18~22rpx 在手机上仅 9~11px 偏小） ---- */
+  .pli-badge { font-size: 26rpx; }
+  .org-no { font-size: 28rpx; }
+  .org-name { font-size: 22rpx; }
+  .pg-dir { font-size: 24rpx; }
+  .pg-count { font-size: 24rpx; }
+  .plan-org { font-size: 38rpx; }
+  .plan-model { font-size: 26rpx; }
+  .plan-time { font-size: 46rpx; }
+  .plan-badge { font-size: 22rpx; }
+  .empty-text { font-size: 28rpx; }
+}
 </style>

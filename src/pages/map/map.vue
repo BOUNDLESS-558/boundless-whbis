@@ -1446,39 +1446,7 @@ export default {
     line-height: 1;
   }
   .app-tab.on .at-txt { font-weight: 800; }
-  /* 发车时刻卡：分档上已写「班次 N」，卡内「发车时刻（共 N 班）」重复，手机端收起；
-     线路号 + 公司徽标并入标题行左侧，右侧留折叠键，省掉原来的一整行 */
-  .plan-side { position: relative; }
-  .plan-side .plan-head {
-    justify-content: flex-end;
-    min-height: 56rpx;
-    margin-bottom: 8rpx;
-  }
-  .plan-side .plan-title { display: none; }
-  .plan-side .plan-line-info {
-    position: absolute;
-    top: 16rpx;
-    left: 20rpx;
-    right: 90rpx;
-    height: 56rpx;
-    padding: 0;
-    border-bottom: none;
-    align-items: center;
-  }
-  /* 与车辆卡同款：徽标只占内容宽度、彼此紧贴；工具栏按内容左对齐，不再拉成空壳 */
-  .plan-side .plan-line-info {
-    right: auto;
-    width: auto;
-    max-width: calc(100% - 100rpx);
-    gap: 8rpx;
-  }
-  .plan-side .plan-line-info .pli-companies { margin-left: 0; }
-  .plan-side .plan-tools {
-    margin-top: 52rpx;
-    gap: 10rpx;
-    justify-content: flex-start;
-  }
-  .plan-side .ph-hint { flex: 0 0 auto; }
+  /* 发车时刻卡：分档上已写「班次 N」，手机端样式由 LinePlan.vue scoped 自带 */
   .plan-side .plan-tools .copy-pill { margin-left: 4rpx; }
   /* 数据中心整页：SpeedRank 桌面记住的 inline 高度在手机上不再适用 */
   .city-data-dock .rank-card.dc-panel {
