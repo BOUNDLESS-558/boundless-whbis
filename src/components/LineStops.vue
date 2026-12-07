@@ -118,7 +118,8 @@
                 :class="busState(b) === '到站' ? 'arrived' : busState(b) === '离站' ? 'departed' : 'running'"
                 v-for="b in stop.buses"
                 :key="b.busId"
-                :title="busTip(b, stop)"
+                @mouseenter="showBusTip($event, b, stop)"
+                @mouseleave="hideBusTip"
               >
                 <text class="b-org">{{ b.orgId ? fmtNo(b.orgId) : '?' }}</text>
                 <!-- 车型：与发车时刻 / 实时车辆面板同一套显示（🚌 + 型号小字），无数据不占位 -->
@@ -263,7 +264,8 @@
               class="min-bus-chip"
               v-for="b in stop.buses.slice(0, 3)"
               :key="b.busId"
-              :title="busTip(b, stop)"
+              @mouseenter="showBusTip($event, b, stop)"
+              @mouseleave="hideBusTip"
             >{{ b.orgId ? fmtNo(b.orgId) : (b.busNo || '?') }}</text>
             <text class="min-bus-more" v-if="stop.buses.length > 3">+{{ stop.buses.length - 3 }}</text>
           </view>
@@ -280,6 +282,27 @@
     <!-- 完整 / 极简两种模式共用的「点外部关闭」遮罩：放在 v-if / v-else 之外，
          否则会打断模板配对；两种模式的下拉同一时刻只会渲染一个 -->
     <view class="rm-mask" v-if="refreshMenu" @click="closeRefreshMenu"></view>
+
+    <!-- 车辆行·自定义悬浮提示（横版 .bchip / 竖版 .min-bus-chip 共用）：与实时车辆
+         （待发车辆）面板的 .bus-tip 完全同构 —— 方向色徽标 + 编号 + 公司，车型/所在站点/
+         状态/坐标逐行对齐。渲染在组件根节点（与 .rm-mask 同级），避免被 .mod 的毛玻璃
+         包含块锁住；定位用鼠标的视口坐标 clientX/clientY + position:fixed，不跟手指针微动。 -->
+    <view
+      class="bus-tip"
+      v-if="busTipData"
+      :style="busTipStyle"
+      :class="busTipData.loop ? 'loop' : 'd' + busTipData.dir"
+    >
+      <view class="bt-head">
+        <text class="bt-dir">{{ busTipData.dirName }}</text>
+        <text class="bt-no">{{ busTipData.no }}</text>
+        <text class="bt-org">{{ busTipData.orgCompany }}</text>
+      </view>
+      <view class="bt-row"><text class="bt-k">车型</text><text class="bt-v">{{ busTipData.model }}</text></view>
+      <view class="bt-row"><text class="bt-k">所在站点</text><text class="bt-v">{{ busTipData.stop }}</text></view>
+      <view class="bt-row"><text class="bt-k">状态</text><text class="bt-v">{{ busTipData.time }} · {{ busTipData.speed }}km/h · {{ busTipData.state }}</text></view>
+      <view class="bt-row"><text class="bt-k">坐标</text><text class="bt-v bt-coord">{{ busTipData.coord }}</text></view>
+    </view>
   </view>
 </template>
 
@@ -333,6 +356,9 @@ export default {
       loading: false,
       refreshSec: 15,
       refreshMenu: false,
+      // 车辆行自定义悬浮提示：数据 + 触发点的视口坐标（clientX/clientY，与 position:fixed 同源）
+      busTipData: null,
+      _busTipPos: null,
       _timer: null,
     }
   },
@@ -418,6 +444,20 @@ export default {
     },
     refreshOptions() {
       return REFRESH_OPTS
+    },
+    // 车辆悬浮提示定位：视口坐标定 fixed，右侧不够翻到左侧，底部不够翻到光标上方；
+    // 绝不依赖 transform/backdrop-filter 祖先，避免提示框被「锁在左上角」。
+    busTipStyle() {
+      const pos = this._busTipPos
+      if (!pos) return {}
+      const vw = (typeof window !== 'undefined' && window.innerWidth) || 375
+      const vh = (typeof window !== 'undefined' && window.innerHeight) || 667
+      const tipW = 360 // 与 CSS .bus-tip 的 width 对应
+      const tipH = 300 // 提示框预估高度（4 行 + 头部），用于底部翻转保护
+      const overflowRight = pos.left + tipW > vw - 8
+      const left = overflowRight ? Math.max(8, pos.left - tipW - 20) : pos.left
+      const top = pos.top + tipH > vh - 8 ? Math.max(8, pos.top - tipH - 12) : pos.top
+      return { top: top + 'px', left: left + 'px' }
     },
     // 所属营运公司：由车辆自编号（orgId）首位数字推断，1 → 武汉公交集团第一营运公司，以此类推
     operatorCompanies() {
@@ -560,6 +600,36 @@ export default {
         `${b.time || '--'} · ${b.gpsSpeed != null ? b.gpsSpeed + 'km/h' : '--'} · ${state}\n` +
         coord
       )
+    },
+    // 车辆行·自定义悬浮提示：复用 busTip() 同一份数据口径，拆成结构化字段逐行上色，
+    // 与实时车辆（待发车辆）面板的 .bus-tip 视觉完全一致。
+    showBusTip(evt, b, stop) {
+      if (!b) return
+      const dir = Number(b.dir != null ? b.dir : this.dir)
+      const loop = this.isLoop || isLoopLine(this.lineName || this.lineNo)
+      const coord = b.lat != null && b.lng != null ? `${b.lat}, ${b.lng}` : '经纬度未知'
+      this.busTipData = {
+        dir,
+        loop,
+        dirName: loop ? '环形' : (dir === 0 ? '上行' : '下行'),
+        no: b.orgId ? this.fmtNo(b.orgId) : (b.busNo || '?'),
+        orgCompany: this.companyOf(b.orgId || b.busNo),
+        model: this.busModel(b.orgId) || '未知',
+        stop: (stop && stop.stopName) || '未知站点',
+        time: String(b.time || '--').slice(0, 5),
+        speed: b.gpsSpeed,
+        state: this.busState(b),
+        coord,
+      }
+      // 视口坐标（clientX/clientY 与 position:fixed 同源），不取 getBoundingClientRect：
+      // 后者会从 transform/backdrop-filter 祖先算起，导致提示框被锁在窗口左上角。
+      const cx = typeof evt.clientX === 'number' ? evt.clientX : 0
+      const cy = typeof evt.clientY === 'number' ? evt.clientY : 0
+      this._busTipPos = { top: cy, left: cx + 12 }
+    },
+    hideBusTip() {
+      this.busTipData = null
+      this._busTipPos = null
     },
     // 一键复制当前方向在线车辆信息（编号 / 营运公司 / 所在站点 / 时间 / 速度 / 状态 / 经纬度），多辆车逐行换行
     copyOnlineBuses() {
@@ -1279,6 +1349,93 @@ export default {
   width: 100vw;
   height: 100vh;
   z-index: 29;
+}
+/* ── 车辆行·自定义悬浮提示：与实时车辆（待发车辆）面板 .bus-tip 完全同构 ──
+   深色玻璃底 + 方向色顶缘发光条 + 圆角面板；固定在触发行的鼠标视口坐标旁，
+   pointer-events:none 保证鼠标离开车辆 chip 时立即消失且不挡交互。 */
+.bus-tip {
+  position: fixed;
+  z-index: 80;
+  width: 360px;
+  max-width: calc(100vw - 16px);
+  box-sizing: border-box;
+  padding: 18rpx 20rpx 16rpx;
+  border-radius: 32rpx;
+  background: rgba(11, 16, 32, 0.86);
+  backdrop-filter: blur(30px) saturate(180%);
+  -webkit-backdrop-filter: blur(30px) saturate(180%);
+  border: 2rpx solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 24rpx 64rpx rgba(0, 0, 0, 0.5), inset 0 1rpx 0 rgba(255, 255, 255, 0.18);
+  pointer-events: none;
+}
+.bus-tip::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 24rpx; right: 24rpx;
+  height: 4rpx;
+  border-radius: 0 0 6rpx 6rpx;
+  pointer-events: none;
+}
+.bus-tip.d0::before { background: linear-gradient(90deg, rgba(34, 211, 238, 0.1), rgba(34, 211, 238, 0.9) 30%, rgba(6, 182, 212, 0.9) 70%, rgba(34, 211, 238, 0.1)); box-shadow: 0 0 12rpx rgba(34, 211, 238, 0.4); }
+.bus-tip.d1::before { background: linear-gradient(90deg, rgba(251, 113, 133, 0.1), rgba(251, 113, 133, 0.9) 30%, rgba(244, 63, 94, 0.9) 70%, rgba(251, 113, 133, 0.1)); box-shadow: 0 0 12rpx rgba(251, 113, 133, 0.4); }
+.bus-tip.loop::before { background: linear-gradient(90deg, rgba(167, 139, 250, 0.1), rgba(167, 139, 250, 0.9) 30%, rgba(139, 92, 246, 0.9) 70%, rgba(167, 139, 250, 0.1)); box-shadow: 0 0 12rpx rgba(167, 139, 250, 0.4); }
+.bus-tip.d0 { border-color: rgba(34, 211, 238, 0.35); }
+.bus-tip.d1 { border-color: rgba(251, 113, 133, 0.35); }
+.bus-tip.loop { border-color: rgba(167, 139, 250, 0.35); }
+.bt-head {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  padding-bottom: 10rpx;
+  margin-bottom: 10rpx;
+  border-bottom: 1rpx solid rgba(255, 255, 255, 0.08);
+}
+.bt-dir {
+  flex: 0 0 auto;
+  font-size: 20rpx;
+  font-weight: 700;
+  padding: 2rpx 12rpx;
+  border-radius: 999rpx;
+}
+.bus-tip.d0 .bt-dir { color: #0E7490; background: rgba(34, 211, 238, 0.9); }
+.bus-tip.d1 .bt-dir { color: #BE185D; background: rgba(251, 113, 133, 0.9); }
+.bus-tip.loop .bt-dir { color: #6D28D9; background: rgba(167, 139, 250, 0.9); }
+.bt-no {
+  flex: 0 0 auto;
+  font-size: 24rpx;
+  font-weight: 800;
+  color: #fff;
+}
+.bt-org {
+  flex: 1;
+  min-width: 0;
+  text-align: right;
+  font-size: 19rpx;
+  color: rgba(255, 255, 255, 0.5);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bt-row {
+  display: flex;
+  align-items: baseline;
+  gap: 10rpx;
+  padding: 4rpx 0;
+  font-size: 21rpx;
+}
+.bt-k {
+  flex: 0 0 auto;
+  width: 110rpx;
+  color: rgba(255, 255, 255, 0.4);
+}
+.bt-v {
+  flex: 1;
+  min-width: 0;
+  color: rgba(255, 255, 255, 0.86);
+}
+.bt-coord {
+  font-variant-numeric: tabular-nums;
+  font-size: 19rpx;
 }
 /* 窄屏浮窗贴底：下拉向上展开，避免被视口底边 / .fw-body 滚动容器裁掉 */
 @media (max-width: 720px) {
