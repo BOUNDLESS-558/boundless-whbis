@@ -83,6 +83,8 @@ const DIRS = [0, 1]
 export default {
   name: 'LinePlan',
   components: { CopyPill },
+  // count：把剩余班次数上抛给宿主，供手机端合并卡的分档直接显示「班次 N」
+  emits: ['show-plan-tip', 'hide-plan-tip', 'go-company', 'count'],
   props: {
     lineNo: { type: String, default: '' },
     // 当前在线车辆标识（busId MD5 + 纯数字自编号），用于判定班次是否已实际发出
@@ -158,6 +160,11 @@ export default {
     },
   },
   watch: {
+    // 班次数变化即上抛（首次也抛一次），手机端分档据此显示数量
+    totalCount: {
+      immediate: true,
+      handler(v) { this.$emit('count', v) },
+    },
     // 换线路：丢弃上一条的班次与已发记录再拉
     lineNo(v) {
       if (!v) return
