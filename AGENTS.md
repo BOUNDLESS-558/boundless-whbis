@@ -309,12 +309,13 @@ boundless-whbis/
 ```
 
 ### TS 迁移进度（截至 2026-12-07）
-- ✅ `api/` 下全部 `.ts`（`auth.ts`, `vehicle-ops.ts`）
-- ✅ `src/utils/` 下大部分 `.ts`（`api.ts`, `asset.ts`, `auth.ts`, `busArrival.ts`, `busId.ts`, `busNumber.ts`, `cityBus.ts`, `clipboard.ts`, `companies.ts`, `dropdown.ts`, `favorites.ts`, `geo.ts`, `kdtree.ts`, `lineAsset.ts`, `lineIndex.ts`, `md5.ts`, `osrm.ts`, `pagination.ts`, `panelPos.ts`, `panelResize.ts`, `routeClean.ts`, `settings.ts`, `speedRank.ts`, `xlsx.ts`）
-- ✅ `src/App.vue` 中 JS 逻辑
-- ✅ 主要业务组件的 TypeScript 类型声明（`types/` 目录，未落地）
-- ⚠️ Vue 单文件组件（`.vue`）仍为省略号（因 uni-app 对 TS 组件支持有限）
-- 🔄 持续进行中
+- ✅ `api/` 下全部 `.ts`（`auth.ts`, `vehicle-ops.ts`），旧 `.js` 已移除
+- ✅ `src/utils/` 下全部 28 个模块为 `.ts`（`// @ts-nocheck` 兜底，保留纯 JS 语义）
+- ✅ 13 个 Vue 单文件组件（`src/App.vue` + `src/components/*.vue`）导入路径全部切到 `.ts`
+- ✅ `scripts/*.mjs` 中 5 个脚本的 import 路径已切到 `.ts`
+- ⚠️ `src/utils/*.js` 保留（部分脚本以源码方式 readFileSync 读取，逐步迁移中）
+- ⚠️ Vue 单文件组件仍用 `<script>`（无 TS），因 uni-app 对 TS 组件支持有限
+- ✅ 构建 `npm run build:h5` 验证通过
 
 ---
 
