@@ -826,39 +826,39 @@
 
 <script>
 import { markRaw as _markRaw } from 'vue'
-import { fetchRealTime, fetchLine, decryptBusId, onBusIdReady } from '../utils/api.js'
-import { fetchRoadRoute } from '../utils/osrm.js'
+import { fetchRealTime, fetchLine, decryptBusId, onBusIdReady } from "../utils/api.ts"
+import { fetchRoadRoute } from "../utils/osrm.ts"
 import { APP_CONFIG, buildLineCode, useNativeMap } from '../config.js'
-import { getAmapKey, bumpAmapUsage } from '../utils/settings.js'
-import { assetUrl } from '../utils/asset.js'
-import { distance } from '../utils/geo.js'
-import { annotateArrival } from '../utils/busArrival.js'
-import { allLines, findLine, isLoopLine } from '../utils/lineIndex.js'
-import { createResizable } from '../utils/panelResize.js'
-import { readPanelPos, writePanelPos, clampPanelPos } from '../utils/panelPos.js'
+import { getAmapKey, bumpAmapUsage } from "../utils/settings.ts"
+import { assetUrl } from "../utils/asset.ts"
+import { distance } from "../utils/geo.ts"
+import { annotateArrival } from "../utils/busArrival.ts"
+import { allLines, findLine, isLoopLine } from "../utils/lineIndex.ts"
+import { createResizable } from "../utils/panelResize.ts"
+import { readPanelPos, writePanelPos, clampPanelPos } from "../utils/panelPos.ts"
 import {
   citySweepCost, sweepCity, loadSnapshot, loadLastSnapshot, snapshotAge,
   findBusByOrgId, searchBusesByOrgSuffix, refreshOrgIds, clusterPoints, SPEED_BANDS, speedBandOf, CITY_FRESH_MS,
   cityWarned, markCityWarned, loadCityNet, netSearchLines, bboxIntersects,
-} from '../utils/cityBus.js'
+} from "../utils/cityBus.ts"
 import LinePlan from './LinePlan.vue'
 import SpeedRank from './SpeedRank.vue'
 import {
   getRefreshSec, setRefreshSec as saveRefreshSec, onRefreshSecChange, REFRESH_OPTS,
   accentRgba, getAccent,
-} from '../utils/settings.js'
-import { cleanStops, dedupLegacyStops, pointsOf, fromFlat } from '../utils/routeClean.js'
-import { loadLineAsset, assetDir } from '../utils/lineAsset.js'
+} from "../utils/settings.ts"
+import { cleanStops, dedupLegacyStops, pointsOf, fromFlat } from "../utils/routeClean.ts"
+import { loadLineAsset, assetDir } from "../utils/lineAsset.ts"
 // 渲染层数组每次整体替换、从不就地修改：跳过 Vue 深度代理，减少大数组的响应式开销（卡顿主因之一）。
 // 冻结/不可扩展对象无法打标记，原样返回。
 const markRaw = (v) => (v && typeof v === 'object' && Object.isExtensible(v) ? _markRaw(v) : v)
-import { orgCompanyOf, routeOf } from '../utils/speedRank.js'
-import { formatBusNo, getBusModel, onBusNumberReady } from '../utils/busNumber.js'
-import { copyTable } from '../utils/clipboard.js'
-import { attachDropdown, closeAllDropdowns } from '../utils/dropdown.js'
-import { orgInfo, COMPANIES, companyKeyOfNo, companyOf } from '../utils/companies.js'
-import { build as kdtreeBuild, nearest as kdtreeNearest } from '../utils/kdtree.js'
-import { estimateDirection, heading } from '../utils/busDir.js'
+import { orgCompanyOf, routeOf } from "../utils/speedRank.ts"
+import { formatBusNo, getBusModel, onBusNumberReady } from "../utils/busNumber.ts"
+import { copyTable } from "../utils/clipboard.ts"
+import { attachDropdown, closeAllDropdowns } from "../utils/dropdown.ts"
+import { orgInfo, COMPANIES, companyKeyOfNo, companyOf } from "../utils/companies.ts"
+import { build as kdtreeBuild, nearest as kdtreeNearest } from "../utils/kdtree.ts"
+import { estimateDirection, heading } from "../utils/busDir.ts"
 import FavStar from './FavStar.vue'
 import CopyPill from './CopyPill.vue'
 

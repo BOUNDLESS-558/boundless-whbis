@@ -1,0 +1,139 @@
+// @ts-nocheck — 纯 JS 语义（无类型标注）：Vite 与 CI/Node 20 均可直接 import
+const STORE_PREFIX = "whbis:panel-pos:v1:";
+function clamp(v, lo, hi) {
+  if (hi < lo)
+    hi = lo;
+  return Math.min(Math.max(v, lo), hi);
+}
+function readPanelPos(key) {
+  if (!key)
+    return null;
+  let v;
+  try {
+    v = uni.getStorageSync(STORE_PREFIX + key);
+  } catch (e) {
+    return null;
+  }
+  if (!v)
+    return null;
+  if (typeof v === "string") {
+    try {
+      v = JSON.parse(v);
+    } catch (e) {
+      return null;
+    }
+  }
+  if (!v || typeof v !== "object")
+    return null;
+  const x = Number(v.x);
+  const y = Number(v.y);
+  if (!isFinite(x) || !isFinite(y))
+    return null;
+  return { x, y };
+}
+function writePanelPos(key, pos) {
+  if (!key || !pos)
+    return;
+  try {
+    uni.setStorageSync(STORE_PREFIX + key, { x: Math.round(pos.x), y: Math.round(pos.y) });
+  } catch (e) {
+  }
+}
+function clearPanelPos(key) {
+  if (!key)
+    return;
+  try {
+    uni.removeStorageSync(STORE_PREFIX + key);
+  } catch (e) {
+  }
+}
+const SIDE_FOLD_KEY = "whbis:side-fold";
+function readSideFold() {
+  try {
+    const v = uni.getStorageSync(SIDE_FOLD_KEY);
+    return v === "1" || v === 1 || v === true || v && v.data === "1";
+  } catch (e) {
+    return false;
+  }
+}
+function saveSideFold(collapsed) {
+  try {
+    if (collapsed)
+      uni.setStorageSync(SIDE_FOLD_KEY, "1");
+    else
+      uni.removeStorageSync(SIDE_FOLD_KEY);
+  } catch (e) {
+  }
+}
+function clampPanelPos(pos, w, h, pad = 6) {
+  if (!pos)
+    return null;
+  const vw = typeof window !== "undefined" && window.innerWidth || 375;
+  const vh = typeof window !== "undefined" && window.innerHeight || 667;
+  const ww = Number(w) > 0 ? Number(w) : 320;
+  const hh = Number(h) > 0 ? Number(h) : 360;
+  return {
+    x: clamp(Number(pos.x) || 0, pad, Math.max(pad, vw - ww - pad)),
+    y: clamp(Number(pos.y) || 0, pad, Math.max(pad, vh - hh - pad))
+  };
+}
+function bindFloatDrag(handle, panel, onDrag) {
+  if (!handle || !panel || typeof document === "undefined")
+    return () => {
+    };
+  let d = null;
+  const pt = (e) => e.touches && e.touches[0] ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : { x: e.clientX, y: e.clientY };
+  const down = (e) => {
+    if (e.target && e.target.closest && e.target.closest(".fd-nodrag"))
+      return;
+    const p = pt(e);
+    const r = panel.getBoundingClientRect();
+    d = { ox: p.x - r.left, oy: p.y - r.top, x0: p.x, y0: p.y, w: r.width, h: r.height, moved: false, last: null };
+    if (e.type === "mousedown") {
+      document.addEventListener("mousemove", move);
+      document.addEventListener("mouseup", up);
+    }
+  };
+  const move = (e) => {
+    if (!d)
+      return;
+    if (e.cancelable)
+      e.preventDefault();
+    const p = pt(e);
+    if (!d.moved && Math.abs(p.x - d.x0) + Math.abs(p.y - d.y0) < 3)
+      return;
+    d.moved = true;
+    d.last = clampPanelPos({ x: p.x - d.ox, y: p.y - d.oy }, d.w, d.h);
+    onDrag(d.last, "move");
+  };
+  const up = () => {
+    if (d && d.moved && d.last)
+      onDrag(d.last, "end");
+    d = null;
+    document.removeEventListener("mousemove", move);
+    document.removeEventListener("mouseup", up);
+  };
+  handle.addEventListener("mousedown", down);
+  handle.addEventListener("touchstart", down, { passive: true });
+  handle.addEventListener("touchmove", move, { passive: false });
+  handle.addEventListener("touchend", up);
+  handle.addEventListener("touchcancel", up);
+  return () => {
+    handle.removeEventListener("mousedown", down);
+    handle.removeEventListener("touchstart", down);
+    handle.removeEventListener("touchmove", move);
+    handle.removeEventListener("touchend", up);
+    handle.removeEventListener("touchcancel", up);
+    document.removeEventListener("mousemove", move);
+    document.removeEventListener("mouseup", up);
+  };
+}
+export {
+  bindFloatDrag,
+  clampPanelPos,
+  clearPanelPos,
+  readPanelPos,
+  readSideFold,
+  saveSideFold,
+  writePanelPos
+};

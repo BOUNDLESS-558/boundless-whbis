@@ -182,15 +182,15 @@
 </template>
 
 <script>
-import { allLines, linePrefix, lineStatus } from '../utils/lineIndex.js'
-import { companyOf, orgInfo } from '../utils/companies.js'
+import { allLines, linePrefix, lineStatus } from "../utils/lineIndex.ts"
+import { companyOf, orgInfo } from "../utils/companies.ts"
 import { buildLineCode } from '../config.js'
-import { copyTable } from '../utils/clipboard.js'
-import { assetUrl } from '../utils/asset.js'
+import { copyTable } from "../utils/clipboard.ts"
+import { assetUrl } from "../utils/asset.ts"
 import FavStar from './FavStar.vue'
 import CopyPill from './CopyPill.vue'
-import { closeAllDropdowns } from '../utils/dropdown.js'
-import { PAGE_SIZE_OPTS, getPageSize, setPageSize, pageCount as calcPageCount, pageList as calcPageList, clampPage } from '../utils/pagination.js'
+import { closeAllDropdowns } from "../utils/dropdown.ts"
+import { PAGE_SIZE_OPTS, getPageSize, setPageSize, pageCount as calcPageCount, pageList as calcPageList, clampPage } from "../utils/pagination.ts"
 
 // 页码记忆：本地保存上次停留的页（用户要求下次打开仍从第 N 页开始）
 const PAGE_KEY = 'whbis:linedb-page'

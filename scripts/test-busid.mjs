@@ -1,8 +1,8 @@
 /**
- * 验证分片字典构建逻辑（终止性 + 正确性 + 性能）
+ * 验证分片字典构建逻辑（终止�?+ 正确�?+ 性能�?
  * 运行：node scripts/test-busid.mjs
  */
-import { decryptBusId, onBusIdReady, isBusIdReady, warmUp } from '../src/utils/busId.js'
+import { decryptBusId, onBusIdReady, isBusIdReady, warmUp } from '../src/utils/busId.ts'
 
 const CASES = [
   ['3228', '040a99f23e8960763e680041c601acab'],
@@ -37,7 +37,7 @@ onBusIdReady(() => {
     console.log(`${ok ? 'PASS' : 'FAIL'}  decryptBusId(${hash.slice(0, 12)}...) = ${got}${ok ? '' : `  (expected ${plain})`}`)
   }
 
-  // 终止性检查：构建完成后不应再有定时任务堆积
+  // 终止性检查：构建完成后不应再有定时任务堆�?
   console.log(`\nisBusIdReady() = ${isBusIdReady()}`)
   console.log(failed === 0 ? '\nALL TESTS PASSED' : `\n${failed} TEST(S) FAILED`)
   process.exit(failed === 0 ? 0 : 1)
@@ -45,6 +45,6 @@ onBusIdReady(() => {
 
 // 超时保护：若 30 秒仍未完成则判定为死循环
 setTimeout(() => {
-  console.error('超时 30s：字典构建未完成（可能存在死循环）')
+  console.error('超时 30s：字典构建未完成（可能存在死循环�?)
   process.exit(1)
 }, 30000)

@@ -37,8 +37,8 @@
 </template>
 
 <script>
-import { COPY_MODE_OPTS, getCopyMode, setCopyMode, onCopyModeChange } from '../utils/settings.js'
-import { attachDropdown } from '../utils/dropdown.js'
+import { COPY_MODE_OPTS, getCopyMode, setCopyMode, onCopyModeChange } from "../utils/settings.ts"
+import { attachDropdown } from "../utils/dropdown.ts"
 
 export default {
   name: 'CopyPill',

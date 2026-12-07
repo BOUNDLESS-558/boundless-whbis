@@ -151,14 +151,14 @@
 </template>
 
 <script>
-import { RANK_LIMITS, DEFAULT_RANK_LIMIT, DRIFT_SPEED, rankBySpeed, rankByLine } from '../utils/speedRank.js'
-import { bindFloatDrag } from '../utils/panelPos.js'
-import { createResizable } from '../utils/panelResize.js'
-import { SPEED_BANDS, fetchLineVehicles } from '../utils/cityBus.js'
-import { formatBusNo, getBusModel, onBusNumberReady } from '../utils/busNumber.js'
-import { loadLineAsset, assetDir } from '../utils/lineAsset.js'
-import { distance } from '../utils/geo.js'
-import { copyTable } from '../utils/clipboard.js'
+import { RANK_LIMITS, DEFAULT_RANK_LIMIT, DRIFT_SPEED, rankBySpeed, rankByLine } from "../utils/speedRank.ts"
+import { bindFloatDrag } from "../utils/panelPos.ts"
+import { createResizable } from "../utils/panelResize.ts"
+import { SPEED_BANDS, fetchLineVehicles } from "../utils/cityBus.ts"
+import { formatBusNo, getBusModel, onBusNumberReady } from "../utils/busNumber.ts"
+import { loadLineAsset, assetDir } from "../utils/lineAsset.ts"
+import { distance } from "../utils/geo.ts"
+import { copyTable } from "../utils/clipboard.ts"
 import CopyPill from './CopyPill.vue'
 import DataPanel from './DataPanel.vue'
 import OpsArchive from './OpsArchive.vue'

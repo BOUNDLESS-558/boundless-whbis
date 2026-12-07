@@ -1,0 +1,125 @@
+// @ts-nocheck — 纯 JS 语义（无类型标注）：Vite 与 CI/Node 20 均可直接 import
+const R = 6371e3;
+function distM(p1, p2) {
+  const toRad = (d) => d * Math.PI / 180;
+  const dLat = toRad(p2.lat - p1.lat);
+  const dLng = toRad(p2.lng - p1.lng);
+  const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(toRad(p1.lat)) * Math.cos(toRad(p2.lat)) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+class Node {
+  constructor(point, axis) {
+    this.point = point;
+    this.axis = axis;
+    this.left = null;
+    this.right = null;
+  }
+  left = null;
+  right = null;
+}
+const AXIS_KEY = ["lat", "lng"];
+function selectK(arr, k, axis) {
+  let lo = 0;
+  let hi = arr.length - 1;
+  while (lo <= hi) {
+    const pivotIdx = partition(arr, lo, hi, k, axis);
+    if (pivotIdx === k)
+      return arr[k];
+    if (pivotIdx < k)
+      lo = pivotIdx + 1;
+    else
+      hi = pivotIdx - 1;
+  }
+  return arr[k];
+}
+function partition(arr, lo, hi, pivotVal, axis) {
+  const key = AXIS_KEY[axis];
+  const pivot = arr[pivotVal];
+  let store = lo;
+  for (let i = lo; i < hi; i++) {
+    if (arr[i][key] <= pivot[key]) {
+      ;
+      [arr[store], arr[i]] = [arr[i], arr[store]];
+      store++;
+    }
+  }
+  ;
+  [arr[store], arr[hi]] = [arr[hi], arr[store]];
+  return store;
+}
+function buildTree(points, depth) {
+  if (!points || points.length === 0)
+    return null;
+  const pts = Array.from(points);
+  const axis = depth % 2;
+  const mid = selectK(pts, Math.floor(pts.length / 2), axis);
+  const root = new Node({ lat: mid.lat, lng: mid.lng, _i: mid._i }, axis);
+  root.left = buildTree(pts.slice(0, Math.floor(pts.length / 2)), depth + 1);
+  root.right = buildTree(pts.slice(Math.floor(pts.length / 2) + 1), depth + 1);
+  return root;
+}
+function diffMeters(diff, axis, baseLat) {
+  const toRad = (d) => d * Math.PI / 180;
+  return axis === 0 ? toRad(diff) * R : toRad(diff) * R * Math.cos(toRad(baseLat));
+}
+function searchNearest(node, target, bestSoFar) {
+  if (!node)
+    return bestSoFar;
+  const dist = distM(target, node.point);
+  if (dist < bestSoFar.dist) {
+    bestSoFar = { point: node.point, dist, index: node.point._i ?? -1 };
+  }
+  const axKey = AXIS_KEY[node.axis];
+  const diff = target[axKey] - node.point[axKey];
+  const next = diff <= 0 ? node.left : node.right;
+  const other = diff <= 0 ? node.right : node.left;
+  bestSoFar = searchNearest(next, target, bestSoFar);
+  const d = diffMeters(diff, node.axis, target.lat);
+  if (d * d < bestSoFar.dist * bestSoFar.dist) {
+    bestSoFar = searchNearest(other, target, bestSoFar);
+  }
+  return bestSoFar;
+}
+function build(points) {
+  if (!Array.isArray(points) || points.length < 2)
+    return { tree: null, points };
+  const pts = points.map((p, i) => ({ lat: p.lat, lng: p.lng, _i: i }));
+  return { tree: buildTree(pts, 0), points: pts };
+}
+function nearest(tree, query) {
+  if (!tree)
+    return null;
+  return searchNearest(tree, query, { point: query, dist: Infinity, index: -1 });
+}
+function nearby(tree, center, radius, maxCount = 999) {
+  if (!tree)
+    return [];
+  const out = [];
+  function walk(node) {
+    if (!node || out.length >= maxCount)
+      return;
+    const d = distM(center, node.point);
+    if (d <= radius)
+      out.push({ point: node.point, dist: d });
+    const axKey = AXIS_KEY[node.axis];
+    const diff = center[axKey] - node.point[axKey];
+    const closer = diff <= 0 ? node.left : node.right;
+    const farther = diff <= 0 ? node.right : node.left;
+    const md = diffMeters(diff, node.axis, center.lat);
+    if (md * md < radius * radius) {
+      walk(farther);
+    }
+    walk(closer);
+    if (out.length >= maxCount)
+      out.sort((a, b) => a.dist - b.dist);
+  }
+  walk(tree);
+  return out;
+}
+var stdin_default = { build, nearest, nearby };
+export {
+  build,
+  stdin_default as default,
+  nearby,
+  nearest
+};

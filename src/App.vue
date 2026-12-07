@@ -1,9 +1,9 @@
 <script>
-import { warmUp } from './utils/api.js'
-import { warmUpBusNumber } from './utils/busNumber.js'
-import { applySkin, applyAccent, applyFont } from './utils/settings.js'
+import { warmUp } from './utils/api.ts'
+import { warmUpBusNumber } from './utils/busNumber.ts'
+import { applySkin, applyAccent, applyFont } from './utils/settings.ts'
 // #ifdef H5
-import { assetUrl } from './utils/asset.js'
+import { assetUrl } from './utils/asset.ts'
 // #endif
 
 export default {

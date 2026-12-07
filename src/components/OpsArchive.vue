@@ -97,9 +97,9 @@
 </template>
 
 <script>
-import { assetUrl } from '../utils/asset.js'
-import { copyTable } from '../utils/clipboard.js'
-import { formatBusNo, getBusModel } from '../utils/busNumber.js'
+import { assetUrl } from "../utils/asset.ts"
+import { copyTable } from "../utils/clipboard.ts"
+import { formatBusNo, getBusModel } from "../utils/busNumber.ts"
 import CopyPill from './CopyPill.vue'
 
 const INDEX_URL = assetUrl('/static/vehicle-ops/archive/index.json')

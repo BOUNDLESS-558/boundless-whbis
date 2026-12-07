@@ -284,21 +284,21 @@
 </template>
 
 <script>
-import { fetchLine, fetchRealTime, decryptBusId, onBusIdReady } from '../utils/api.js'
-import { matchBusesToStops } from '../utils/geo.js'
-import { annotateArrival } from '../utils/busArrival.js'
+import { fetchLine, fetchRealTime, decryptBusId, onBusIdReady } from "../utils/api.ts"
+import { matchBusesToStops } from "../utils/geo.ts"
+import { annotateArrival } from "../utils/busArrival.ts"
 import { buildLineCode } from '../config.js'
 import {
   getRefreshSec, setRefreshSec as saveRefreshSec, onRefreshSecChange, REFRESH_OPTS,
-} from '../utils/settings.js'
-import { cleanStops } from '../utils/routeClean.js'
-import { loadLineAsset, assetDir } from '../utils/lineAsset.js'
-import { copyTable, renderRoutePng } from '../utils/clipboard.js'
-import { attachDropdown } from '../utils/dropdown.js'
-import { companyKeyOfNo, orgInfo } from '../utils/companies.js'
-import { isLoopLine } from '../utils/lineIndex.js'
-import { assetUrl } from '../utils/asset.js'
-import { formatBusNo, getBusModel, onBusNumberReady } from '../utils/busNumber.js'
+} from "../utils/settings.ts"
+import { cleanStops } from "../utils/routeClean.ts"
+import { loadLineAsset, assetDir } from "../utils/lineAsset.ts"
+import { copyTable, renderRoutePng } from "../utils/clipboard.ts"
+import { attachDropdown } from "../utils/dropdown.ts"
+import { companyKeyOfNo, orgInfo } from "../utils/companies.ts"
+import { isLoopLine } from "../utils/lineIndex.ts"
+import { assetUrl } from "../utils/asset.ts"
+import { formatBusNo, getBusModel, onBusNumberReady } from "../utils/busNumber.ts"
 import FavStar from './FavStar.vue'
 import CopyPill from './CopyPill.vue'
 

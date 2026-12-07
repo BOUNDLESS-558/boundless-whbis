@@ -63,9 +63,9 @@
 </template>
 
 <script>
-import { getFavorites, removeFavorite, clearFavorites, onFavoritesChange, toPick, FAV_MAX } from '../utils/favorites.js'
-import { companyOf } from '../utils/companies.js'
-import { assetUrl } from '../utils/asset.js'
+import { getFavorites, removeFavorite, clearFavorites, onFavoritesChange, toPick, FAV_MAX } from "../utils/favorites.ts"
+import { companyOf } from "../utils/companies.ts"
+import { assetUrl } from "../utils/asset.ts"
 
 export default {
   name: 'FavPanel',

@@ -1,194 +1,235 @@
-# 武汉公交信息实时查询
+# 武汉公交信息实时查询（WuhanBus）
 
-面向武汉市民的跨平台公交信息查询应用，覆盖武汉公交集团、蔡城、木兰、汉奇等全线营运主体，提供线路检索、站点查询、实时车辆追踪、走向图绘制、时刻表查询与全市线网视图等一站式服务。
+面向武汉市民的跨平台公交信息查询应用，覆盖公交集团、蔡城（C 线）、木兰（P 线）、汉奇等全线营运主体，提供线路检索、站点查询、实时车辆追踪、走向图绘制、时刻表查询、全市线网与营运数据面板等一站式服务。
 
 **平台**：Android App + Web（H5）
 **技术栈**：uni-app / Vue 3 / Vite 5
-**部署**：Vercel（`main` 推送自动构建部署）
+**部署**：H5 主站在 Vercel（`main` 推送自动构建部署）→ https://boundless-whbis.vercel.app/
 **仓库**：`https://github.com/BOUNDLESS-558/boundless-whbis.git`
 
 ---
 
-## 更新日志
+## 功能总览
 
-> 按日期倒序。
-
-### 2026-12-07
-- **手机端 APP 化重构（仅 ≤720px，PC 布局不变）**：新增底部四档导航（地图 / 线路库 / 收藏 / 我的），选中档用顶部强调色指示条 + 渐变图标胶囊；`FloatWin` 在手机上默认变底部抽屉（拖动把柄、标题精简、避让地图工具条），传 `page-mode` 的线路库 / 收藏 / 账号三窗与全市数据中心改为整页；顶部控制卡收起重复的视图分段与账号胶囊，假搜索入口仍保留。旧链接 `?view=map|db|fav|city|stops|board|simboard` 全部等价兼容。
-- **地图工具条单行化**：手机端 `.bottom-bar` 去掉组名、图标与文字并排、横向滚动，高度由 ~50px 压到 ~39px；`--whbis-bar-h` 实测值包含底部标签栏，地图可绘区与所有贴底面板统一避让，抽屉不再盖住「刷新 / 视野 / 实时车辆」入口。
-- **实时车辆 / 发车时刻合并工作台**：手机端 `.side-col` 顶部增加「🚌 实时车辆 / 🕐 发车时刻」分档，两卡互斥显示、共用一张卡壳与把柄，整卡高度 52vh（原两卡 34vh+28vh），同屏可见车辆数明显增加；PC 端仍保持原来的两张独立卡。新增 `busTab` 仅为纯 UI 态，业务请求 / 筛选 / 导出 / 折叠 / 刷新下拉全部沿用原逻辑。
-- **面板视觉收口**：实时线路抽屉的标题 / 概览 / 工具栏统一收紧，竖版模式把「上下行切换 + 刷新」排进同一行、复制按钮独占下一行，消掉刷新胶囊单独占一行的空白；实时车辆 / 发车时刻的合并卡取消分档栏与卡片之间的 gap 和上内边距，两张贴成一张整卡，消除截图里那条明显的深色空带；分档直接显示数量「🚌 车辆 N / 🕐 班次 N」（班次由 `LinePlan` 的 `count` 事件上抛，数字用独立胶囊徽标强调），手机端隐藏卡内重复的「实时车辆（N辆）/ 发车时刻（共N班）」标题，只保留收藏与折叠键；工具栏紧跟分档栏排列，手机端按内容左对齐（刷新→导出→状态、班次摘要→导出），不再拉成大片空白的胶囊壳。
-- **顶栏身份组：移动端同排、PC 保持原「独立一行」**：线路号徽章 + 营运公司徽标收进 `.panel-header` / `.plan-head` 内的 `.panel-identity` / `.plan-identity`（`v-if="lineName"` 条件渲染，无选线时自动消失）。手机端（≤720px）标题隐藏、身份组与右侧收藏 / 折叠同排（`nowrap` + `order:0; flex:1 1 auto`），工具栏紧随其下；**PC 端通过 `flex-wrap:wrap` + `order:2; flex:0 0 100%` 让身份组独占标题下方整行**（与改造前视觉一致，不再挤压标题行），底部细分隔线沿用。`LinePlan.vue` 的移动端样式写在组件自身 scoped `@media` 块内（宿主 `map.vue` 穿透不到）。
-- **发车时刻卡顶栏修复（折叠键位置）**：`LinePlan.vue` 的模板从「标题行 + 独立线路徽标行」重构为「身份组 + 标题 + 折叠键」同排（`.plan-head` 内 `.plan-identity` + `.plan-title` + `.ph-fold`），手机端折叠键不再被绝对定位的线路徽标挤到错位。手机端样式从宿主 `map.vue` 移入 `LinePlan.vue` 的 scoped `@media (max-width:720px)` 块（宿主穿透不到子组件内部）。
-- **移动端字号统一放大**：车辆面板与发车时刻卡的辅助文字（18~22rpx 仅 9~11px）统一提到 22~28rpx——自编号 34→38rpx、车型 22→26rpx、站点 21→24rpx、MD5 18→22rpx、状态徽标 19→22rpx、方向徽标 20→24rpx、分档计数 20→24rpx、线路号徽标 22→26rpx、公司圆标 24→28rpx、公司名 18→22rpx、提示文字 18→22rpx、空态文字 26→28rpx。PC 端字号不变。
-
-### 2026-12-04
-- **双击公司徽标定位功能验证通过**：用探针 probe-gocompany.tmp.mjs（Edge headless CDP 真实浏览器，707 路三公司徽标）端到端验证全链路——双击后宿主切「线路库」档、LineDb 应用 JT/三公司 筛选（101/1412 条，与 jtOrgOpts 统计口径一致）、二次双击幂等不叠加、时刻表徽标路径同样生效、pendingCompanyFilter 消费后即清空。探针验证完已按规约删除（临时探针不落库）。
-
-- **双击营运公司徽标定位线路库**（修复）：`LineDb.vue` 重复 watch 块已合并，`companyFilter` watcher 生效；`map.vue` 的 `onGoCompany` 在无选中线路时先切地图再提示，避免线路库 FloatWin 不挂载。：实时车辆面板、时刻表面板、车辆详情窗里的营运公司徽标（集团下属一…九公司徽标 + 非集团公司徽标）均支持双击；双击后自动跳转到线路库并按对应公司筛选（集团线路落到 `JT` + `jtOrg` 如「三公司」，非集团线路按 `org` 键直接筛选）。
-- **线路库 `companyFilter` prop**：`LineDb.vue` 新增 `companyFilter` prop（`{org, jtOrg}`），带 `immediate` watcher 消费后立即清空宿主 `pendingCompanyFilter`，避免重复触发；`org()` watcher 内部通过 `_locateJt` 标记放行双击定位时紧跟着设置的 `jtOrg`，防止被异步重置冲掉。
-- **FloatWin 内 LineDb 组件初始化**：`companyFilter` watcher 加 `immediate`，确保随 `view==='db'` 新建的组件实例在创建瞬间就消费传入的筛选值。
-- **徽标交互增强**：`.org-tag` 加 `cursor: pointer`，`title` 补充「（双击定位到线路库）」语义提示。
-- **地图 / 全市视图合并**：两者本就是同一张 `LineMap` 画布（差别仅 `:city-mode` 一个布尔 prop），现合并为「实时地图」主视图，控制卡内提供「🛣 线路走向 / 🌐 全市线网」双档模式按钮切换；模式本机记忆，`?view=city` 旧链接与探针等价映射到全市模式，渲染内核零改动。
-- **数据中心 UI 完全重写并集成进全市视图**：不再是浮动小窗，改为全市模式内的常驻数据区；结构重排为「概览条 + 大号档位胶囊卡 + 分组控制行 + 卡片化榜单 + 分区标题」，车速榜（含营运明细）、月度归档、自编号查车、导出、筛选、折叠、高度缩放全部保留，「仅 UI 层修改」不动业务逻辑。补齐了此前缺失的 `_setupResize` 定义。
-- **数据中心仅全市模式可见**：底栏「📊 数据中心」入口收进「全市数据」组，线路模式不再出现；面板本身也只在 `cityOn` 时渲染。
-- **底部导航栏按语义分组**：从一排含义模糊的小图标改为「🔄 数据刷新 / 🎯 地图视野 / 🧭 车辆方向 / 🚏 线路面板 / 📊 全市数据」五组，每组带组名与区分色，图标配全称文字（如「刷新线路」「全览线路」「站名标签」「仅上行」），当前模式只显示对应分组。
-- **实时线路 / 极简站牌 / 仿真站牌拆成三张独立浮窗**：不再占顶部分段，也不再是同一扇窗内互切——改为「实时地图」底座上的三张各自独立的 `FloatWin`（各带自己的标题 / 内容 / 尺寸记忆 / ✕）：🚏 **实时线路**（`LineStops` 完整布局）、📋 **极简站牌**（同一 `LineStops` 的 `min-mode` 布局）、🪧 **仿真站牌**（`Signboard` 组件独立成窗，数据经 `LineMap` 的响应式计算读取，随方向 / 站点自动更新）。底栏「线路面板」组新增仿真站牌按钮，三张互不排斥、可同时开着，再点当前档收回；各面板窗头也提供互切按钮。`LineMap` 画布内嵌的站牌层、`simSignboard` 开关与 `stopsWin` 字段一并移除。`?view=stops|board|simboard` 旧链接落到地图并展开对应面板。功能零缺失，顶部分段只留「🗺 地图 / 📚 线路库 / ⭐ 收藏夹」三档。
-- **顶部视图分段辨识度**：三档各自带 Emoji + 明确名称 + 悬停说明；`?view=map` 强制落线路模式，不被本机 city 记忆带偏。
-- **双端兼容与层叠修复**：中等宽度下 `.ctrl` 被 `.side-col` 覆盖导致模式按钮点不到，调整两者与集成区的 z-index 顺序；集成区在宽屏贴右侧、721~960px 排到控制卡下沿、≤720px 通栏，三种视口实测无横向溢出、按钮均可命中。
-- **底部栏遮挡面板修复**：底部快捷栏改两行后高度增加，实测写入 `--whbis-bar-h`，仅让真正重叠的元素避让——实时线路/极简站牌浮窗、车辆详情窗、右侧车辆面板、地图可绘区据此上移，移动端通栏底栏下的车速图例单独抬高；桌面端图例与底栏底端齐平（不抬高）。移动端实测重叠归零，桌面端视觉对齐。
-- **面板底部暗花纹理**：控制卡、车辆面板、实时车辆/发车时刻、车辆详情、FloatWin 系（实时线路/线路库/收藏夹/账号）、车速榜统一加 45° 细斜纹（主题色极低透明度、向上渐隐、不挡点击），所有面板视觉语言一致。
-- **FloatWin 圆角裁切**：根节点加 `overflow: hidden`，标题栏右侧 72rpx 圆形关闭/固定按钮贴边时不再在圆弧处支出直角；不影响内部 fixed 弹层（线路库详情 / 刷新下拉遮罩）的定位与显示。
-- **实时车辆行自绘悬浮提示**：替代原生 `title`，悬停弹出方向色联动的结构化提示框（方向 / 编号 / 营运公司 / 车型 / 所在站点 / 状态 / 坐标），固定挂在触发行右侧、不跟鼠标抖动；补全 `busTipStyle` 计算属性定位。
-- **暗花纹理层叠修复**：各面板 `::after` 纹理 `z-index` 由 0 改为 -1，压到面板背景之上、内容之下，避免盖住文字；车速榜头卡与窄屏头部间距微调。
-- **实时线路车辆信息补全型号**：线路带车辆胶囊（`.bchip`）在自编号下方补「🚌 车型」小字，与发车时刻、实时车辆面板同一套显示语言，无数据不占位。
-- **三张线路面板移除内部互切按钮**：实时线路 / 极简站牌 / 仿真站牌各自的 `#actions` 窗头不再提供「完整线路 / 极简站牌 / 仿真站牌」切换按钮，每张面板只呈现自身内容——实时线路与极简站牌保留「📷 走向图」（内容操作），仿真站牌无操作按钮。面板间切换唯一入口是底栏「线路面板」组的三个按钮。
-- **仿真站牌面板补上下行切换 + 复制按钮**：窗头 `#actions` 提供方向分段（⬆️ 上行 / ⬇️ 下行，环线只留不可点的「🔄 环形」）与「📋 导出站牌信息」复制胶囊（走全站统一 `CopyPill` + `copyTable`，三档：纯文本 / Excel / 图片）。方向切换与地图视角独立（`simboardDir` 本地状态，切面板不改地图 `dirFilter`），分组直接读 `LineMap.stopsByDir` 重组，不走被地图方向过滤过的 `signboardGroups`。复制内容含线路号 / 方向 / 起讫站 / 首末班 / 票价 / 站点数 / 逐站序列。面板打开时自动把 `simboardDir` 同步到当前地图方向。
-- **实时线路与极简站牌合并，极简站牌面板移除**：原来「实时线路」（`LineStops` 完整布局）与「极简站牌」（同一组件的 `min-mode` 竖版布局）是两张独立浮窗，现合并为一张 🚏 **实时线路** 面板：窗头 `#actions` 新增「▦ 完整 / ↑ 竖版」布局分段（与方向分段同款胶囊风格，激活态青蓝渐变），切换 `minStopsMode` 即时改变 `LineStops` 的 `min-mode` prop，完整态走横向线路带 + 车辆浮层，竖版态走每站一行 + 车辆自编号。原极简站牌 FloatWin（`boardOpen` / `boardC` / `bb-board` 按钮）全量移除，底栏「线路面板」组只剩实时线路与仿真站牌两个按钮。`board` 视图键保留进 `VIEW_KEYS` 仅供旧链接 `?view=board` 兼容——等价展开实时线路并自动切到竖版布局。`onMinStopsMode` 改为直接切布局（面板未开时先打开），不再跳转独立视图。
-- **仿真站牌面板撤销，布局按钮合并为单个 toggle**：原 🪧 仿真站牌独立浮窗（`simboardOpen` / `Signboard` 组件 / 方向分段 + 复制胶囊）全量移除，其站牌风格走向通过实时线路窗头的「📷 走向图」导出呈现。实时线路窗头的「完整」「竖版」两个按钮合并为单个 toggle 按钮（`.fw-layout-toggle`），点一次竖版、再点一次完整，按钮文字与图标随当前状态联动。底栏「线路面板」组同步移除仿真站牌按钮，只剩实时线路与实时车辆。`simboardOpen` / `simboardDir` / `signboardData` / `isSimboardLoop` / `simboardGroupsFiltered` / `copySignboard` / `onSimboardDir` / `onSimSignboard` / `.fw-dir-seg` / `.fw-dir-btn` / `.simboard-host` 全量清理；`Signboard` 组件 import 与 components 注册一并移除（组件文件保留供「走向图」导出复用）。`?view=simboard` 旧链接等价展开实时线路并切竖版。
-- **底图瓦片与走向图 SVG 尺寸归零修复**：`.schematic` 内一个无属性的 `<template>` 标签在 uni-app H5 编译为 HTML `<template>` 元素（`display:none`），导致其内 `.tile-layer`、`.route-svg`、`.label-layer` 全部 `getBoundingClientRect()` 返回 0×0——底图瓦片不显示、走向线/站点/车辆不可见、全市线网空白，仅 `.bus-hover`（在 `</template>` 之外）可见。移除该多余 `<template>` 包裹后三层层级恢复全屏尺寸，瓦片正常加载、走向线与全市线网正常渲染。
-- **发车时刻表跟随方向按钮**：`LinePlan` 新增 `dirFilter` prop（2=双向同屏、0=仅上行、1=仅下行），`LineMap` 传入 `:dir-filter="dirFilter"`；方向按钮切换时时刻表只显示对应方向分组，提示文字同步切换为「N 上行」或「N 下行」。环形线不受过滤影响。
-- **发车时刻表行悬停提示**：每行班次加自绘悬停提示（`.plan-tip`），替代原生 `title`，与实时车辆面板 `.bus-tip` 同构——方向色联动（上行青蓝 / 下行玫红 / 环线紫）、顶部发光条、结构化字段（方向徽标 + 自编号 + 营运公司 + 车型 + 计划发车 + MD5 备查），固定挂在触发行右侧不跟鼠标移动，右侧空间不够时自动翻到左侧。因 `.plan-side` 有 `overflow:hidden` + `backdrop-filter` 会困住 `position:fixed`，提示框改由 `LinePlan` emit 上抛、`LineMap` 在 `.side-col` 外渲染。定位改用鼠标事件坐标 `clientX/clientY`（视口坐标，与 `position:fixed` 同源），比遍历 DOM 取 `getBoundingClientRect` 更可靠。
-- **实时车辆行悬停提示定位同法炮制**：`showBusTip` 也改为用 `evt.clientX/clientY` 定位，替代原 `evt.currentTarget` + `getBoundingClientRect` 方式，统一两套提示框的定位口径。
-
-### 2026-12-01
-
-- 数据面板全面升级：原「车速榜」与「营运明细」合并为统一面板，筛选快捷档常驻、表格直接嵌入车速榜标签，月度归档独立保留；面板加宽适配多列表格，窄屏自动适配。
-- 数据面板支持自由缩放：底部拖拽手柄可改高（仅高度，宽度固定），尺寸记忆在 localStorage，双击手柄复位。
-- 移动端刷新间隔选项修复：展开下拉后选项可正常点击选中，窄屏下拉改为向上展开避免被遮罩拦截。
-- 清理过期探针脚本，同步更新工作规约。
-
-### 2026-11-30
-
-- 数据面板整合：单车档案并入按日列表，详情展开可直接查看完整档案；线路筛选扩展至全量线路库，无采样线路同样可见。
-- 官方计划发车时间接入：车辆列表与详情头部展示计划发车时刻。
-- 车辆调配记录完善：跨轮次调配历史不再被覆盖，列表新增调配次数徽标，详情集中展示调配记录。
-- 采集链路修复：直连上游解决 Cloudflare 限速导致的数据空写问题；采集调度升级为编排器模式，支持健康对账与自动重试。
-- 到站 / 离站判定优化：统一以官方 `arrived` 字段为权威判据，地图、站牌、车速榜、悬浮提示与复制文本全部同步。
-- 车辆营运采集间隔调整为 5 分钟。
-- 面板与按钮细节统一：空状态、分页、样式微调。
-- 地铁换乘标识改为 M 徽章，与公交车辆图标明确区分。
-- 走向图主线加粗，双轨更清晰。
-
-### 2026-11-27
-
-- 悬浮面板 UI 全站统一：深色玻璃底、顶部发光条、大号标题、圆形图标按钮、胶囊输入框，所有面板风格一致。
-- 顶部控制卡重设计：分段页签与账号胶囊同轨，查询键嵌入搜索胶囊，窄屏响应式塌缩。
-- 线路详情弹层与数据面板 UI 统一，按钮统一「Emoji + 文字」风格。
-- 线路编号徽标主题色化，新代码一律使用主题渐变。
-- 车辆详情窗重设计：新增遥测主带（车速分档数字 + 速度刻度尺 + 呼吸状态灯），走向行简化为起讫点行程。
-- 地图渲染性能优化，大数组跳过 Vue 深度响应式代理。
-- 部署凭据 `.env` / `.wrangler/` 加入 `.gitignore`。
-
-### 2026-11-26
-
-- 数据面板新增按日记录与历史回填，支持年/月/日/公司/线路筛选、记录时间列、车速配色、公司徽标、分页与导出。
-- 导出功能支持真实 Excel / 图片文件（手机可用）。
-- 账号存储改为数据库 + 本地兜底。
-- 移动端三栏对齐、浮窗避让输入卡、线网由站点资产生成。
-- 线路库翻页修复，分页条两行布局。
-- 数据面板筛选区改「汇总条 + 可折叠分组」，表格改紧凑概览行 + 点按展开详情。
-- 面板徽标与超速标签美化，营运公司改金色圆形序号徽标。
-- 常驻采集守护进程支持。
-- 数据面板字段精简与优化，展开详情两两成对排布。
-
-### 2026-11-24
-
-- 数据面板接入云端数据库，静态数据兜底。
-- 网站部署平台由 GitHub Pages 迁至 Vercel。
-- 新增 15 分钟车辆营运采集与数据面板。
-- 数据面板字段补全、新增营运线路号，修复界面重叠与搜索框字体。
-- 高德采集主辅方案调整；免 Key Cookie 改为每人使用自己的账号。
-- 实时线路并入地图（默认不弹出），移动端响应式适配。
-- 皮肤仅保留黑色。
-
-### 2026-11-23
-
-- 底部栏合并视图工具、新增「重扫」统一分发；修复重扫丢快照问题；编号标签升级三档。
-- 全市线网视觉分层优化，修复飞线、远景补主干。
-- 全市两浮窗常驻并记忆位置；查车多结果面板内滚动；拖动 / 重绘卡顿优化。
-- 车速榜支持输入线路号单线查询，失败回退保留上次结果；查无此线给明确提示。
-- 高德 KEY 拆双输入框；采集日志标注站点来源；修复 646 路走向。
-- 主题色与字体大幅扩充；按当前代码重写工作规约。
-- 自动采集改每 2 小时 + 高德全量重拉。
-
-### 2026-11-20
-
-- 采集频率 6 小时 → 2 小时；收录 18 条 H 系惠民公交。
-- 自编号补全：采集全量自编号映射，修复映射规则与年份冲突。
-- 全市面板重构：工具移入浮动条、控制卡变矮；车速榜界面重设计并接入复制。
-- 自编号查车支持尾号模糊匹配，查车面板加入复制。
-- 复制图片字体跟随界面字体；修复在线车辆复制「所在站点」问题。
-
-### 2026-11-15
-
-- 营运公司采集双链路，全库营运公司 570 → 604。
-- 931 路标记停运；站点换乘卡加公司徽标；环形线路界面补齐。
-- 算路优化：站点最近邻、公交方向判定、包围盒过滤、路线评分。
-- 构建修复。
-
-### 2026-11-14
-
-- 自动采集修复缺失路径过滤与推送；POI 采集对齐目标站点，高德 Key 解耦。
-
-### 2026-11-13
-
-- 新增「记住我」、地图走向改进、每日自动采集流水线。
-- 408 内外环漏采与闭环退化修复；POI 采集兼容模式与高德 ID 回填。
-
-### 2026-11-12
-
-- 就地下拉全局互斥；复制菜单改到胶囊正下方。
-- 「更新」按钮贴边隐藏，新增「更新信息」入口；修复停运线路状态与走向偏离。
-
-### 2026-11-11
-
-- 新增高德网页端站点采集器，补全 60 个线路方向；远端自动补 9 个走向方向。
-
-### 2026-11-10
-
-- 自动采集定时窗口改北京时间 03:20 / 周一 04:40。
-- 自动采集失败也记录台账、每周重试未命中、台账自检、全量拉取。
-- 采集器支持限量参数与日志输出，清单生成幂等。
-
-### 2026-11-09
-
-- 高德 Key 明文移除，改环境变量 / 密钥注入。
-- 新增 turbo 账号、面板标题优化、高德断点续跑与备用链路，补 371 个方向；站点详情标题加宽。
-
-### 2026-11-08
-
-- 公交站牌仿真图与交互增强；统一滚动条风格；修复面板尺寸记忆持久化。
+- **实时地图**：线路走向图（自绘双轨渲染，上行青蓝 / 下行玫红 / 环线紫罗兰，色盲友好）+ 实时车辆定位 + 悬停自编号 + 车辆详情浮窗（遥测主带、调配记录）；原生 `<map>`（高德底图）仅在 App 端配置 Key 后启用，判据 `useNativeMap()`。
+- **全市线网**：与实时地图同一画布、同一视图（`mapMode` 双档切换），静态线网底图不占 API 配额；集成数据中心（车速榜 / 营运明细 / 月度归档 / 自编号查车）。
+- **实时线路面板**：站点序列、在线车辆、营运信息、完整 / 竖版布局切换、📷 走向图导出（自绘 SVG / PNG 两种实现）。
+- **发车时刻**：计划发车时间分组展示、随方向过滤、行悬停提示。
+- **线路库**：全量线路检索（号段 / 公司筛选），双击营运公司徽标反向定位筛选。
+- **收藏夹**：最多 10 条（`whbis:fav-lines:v1`）。
+- **数据面板**：每车营运公司 / 线路号 / 自编号 / 记录时间 / 最高车速 / 超速次数 / 展开详情（上线时间 / 下线时间 / 调配记录）；「全部 / 仅超速 / 仅调配」快捷档；表格列头排序；导出（文本 / Excel / 图片三档，全站统一 `CopyPill`）。
+- **设置**：账号与口令（仅黑色皮肤）、刷新间隔（0/15/20/30 秒，全站唯一真源）、主题色自定义、界面字体、用户自填高德 Web 端 JS API Key（用于拉官方公交轨迹）。
 
 ---
 
 ## 快速开始
 
-### 网页版（H5）
-
 ```bash
 npm install
-npm run dev:h5
+npm run dev:h5        # http://localhost:5173/boundless-whbis/，自带 /api 跨域代理
+npm run build:h5      # → dist/build/h5（本地构建验证；部署由 Vercel 自动完成）
+npm run build:app     # → dist/build/app（之后必须 HBuilderX 云打包）
 ```
 
-浏览器打开终端打印的地址（默认 `http://localhost:5173`），`dev:h5` 自带跨域代理。
-
-### Android App
+### 单元测试（`node scripts/*.mjs`，失败退出码非 0，可当 CI）
 
 ```bash
-npm run build:app
+npm run test:md5        # MD5 单测（RFC 1321 向量 + 实测）
+npm run test:busid      # 车辆编号还原（全量建字典约 400ms，30s 超时）
+npm run test:routeclean # 站点序列清洗回归（离线读 network.json，不发请求/不写文件）
+npm run test:ops        # 营运信息写库回归
 ```
 
-产物在 `dist/build/app`，用 HBuilderX 云打包为 Android 安装包。
+> 改 `md5.js` / `busId.js` 必跑前两个；改走向清洗规则必跑 `test:routeclean`。
+> 别给 `package.json` 加 `"type":"module"`，会破坏 uni-app 工具链（`MODULE_TYPELESS_PACKAGE_JSON` 警告无害）。
 
-### 单元测试
+---
 
-```bash
-npm run test:md5
-npm run test:busid
-npm run test:routeclean
-npm run test:ops
-```
+## 架构要点
+
+### 页面与视图
+
+- 页面只有 `login` 和 `map` 两个（`/pages/login/login`、`/pages/map/map`）。
+- `map` 页靠 URL query `view` 切档：`NAV_KEYS = ['map','db','fav']`（地图 / 线路库 / 收藏）为顶部分段；`VIEW_KEYS` 另含 `city/stops/board` 仅作旧 URL 兼容（落到地图底座并展开对应面板 / 模式）。
+- 实时地图与全市线网已合并为同一视图：`mapMode: 'line'|'city'`（键 `whbis:map-mode`）是唯一判据，`?view=city` 等价映射，`?view=map` 强制线路模式。
+
+### 请求与接口协议（三条铁律）
+
+后端 `https://customized.wuhanbus.com/gps-resapi/wechat/bus`，完整文档见根目录 **`武汉公交实时API接口文档.md`**。
+
+1. 必须 `POST + application/json`，GET 不支持。
+2. **`openId` 必须放请求头**；放 query/body 返回 `90001`。值不校验——`src/config.js` 任意非空字符串即可。
+3. `/line` 传 `lineCode`，`/detailPlanTime`、`/detailData` 传 `lineId`（用错报 `3014`）。格式 `{cityCode}-{线路号}-{方向0|1}`，由 `buildLineCode()` 生成。
+
+响应判据 `payload.success === true && payload.msg.code === '20000'`（`api.js` 的 `post()`）。后端怪癖：响应 `direction` 与请求方向相反，一律以请求编码 / `stopDetailList` 顺序为准。
+
+**请求 base 三段切换**（`api.js`）：H5 dev → `/api` 代理；H5 prod → 主线路 `/bus-api`（Vercel 同域转发，`vercel.json` rewrites），失败 / 429 / 5xx 自动切换备用线路 Cloudflare Worker（`deploy/cloudflare-worker.js`，上游 `OPTIONS` 无 CORS 头）；App → 直连。
+
+**到站 / 离站判定**：`/detailData.arrived` 是快照状态（`'1'` 在站 / `'0'` 行驶）而非事件，统一走 `src/utils/busArrival.js` 的 `annotateArrival()`——按「线路 + 方向 + 车辆ID」跨轮比较，`0→1` 标 `arrive`、`1→0` 标 `depart`，带 GPS 时间乱序保护。`LineMap` / `LineStops` / `SpeedRank` / 悬浮提示 / 复制文本全部以 `arrivalEvent` 为权威。
+
+### 地图双模式（判据 `useNativeMap()`）
+
+- **App 端**：Key 随安装包内置（`manifest.json` 的 `sdkConfigs.maps.amap.key`），`APP_CONFIG.mapKey` 非空 → 原生地图。
+- **H5 端**：`APP_CONFIG.mapKey` 留空 → 一律自绘走向图。
+- **用户自填高德 Key 的用途边界**：**不会**把 H5 切成原生地图；只让自绘走向图通过 JS API 2.0 的 `AMap.LineSearch` 拉官方公交轨迹替换 OSRM 贴路。设置面板「账号与设置」有 `Key（Web端 JS API）` + `安全密钥` 两个独立输入框（`settings.js` 的 `getAmapKeyPair()`/`setAmapKeyPair()`，存储 `whbis:amap-key` = `key,secret`）。官方轨迹由 `routeMatchesStops()` 校验（平均偏离 <900m 且远离站点 >1.5km 占比 <25%）才采纳，否则回退资产 / OSRM。采集脚本用的 `AMAP_KEY` 是服务端 Web 服务 Key（环境变量、CI secrets，不入仓库），与界面对话框的 Web端 JS API Key 不是一回事。
+
+**走向图底座**：
+- 底图：`.tile-layer` 用 `<image>` 拼高德标准瓦片（免 Key、GCJ-02、256px），叠 `.tile-shade` 暗蒙版。
+- 走向：静态资产优先（`src/static/lines/**`，`utils/lineAsset.js` 懒加载，不进 bundle），无资产时 `utils/osrm.js` 调 OSRM（WGS-84，需与 GCJ-02 互转）吸附站点序列；接口坐标已是 GCJ-02，`wgs84ToGcj02()` 只用于确实持有 WGS-84 的场景。
+- 清洗规则 `utils/routeClean.js` 唯一真源（运行时与两生成器共用），回归 `npm run test:routeclean`。
+- 走向未贴路时画站间直连（细虚线 + `routeAlert`）。
+
+### 车辆编号还原
+
+`busId.js`：`busId = MD5(自编号)`，枚举 0~200000 建反查字典。分片异步（每片 8000 + `setTimeout`）防卡 UI；**就绪前 `decryptBusId()` 返回 null**，页面必须用 `onBusIdReady(cb)` 二次刷新。终止条件必须 `end >= DICT_MAX`。
+
+### 本地账号（`auth.js`）
+
+预置账号制，默认口令 = `genPass(账号)`（确定性 md5 派生，不落地）。用户改密只把 `hashPass(账号,新密码)` 写进 `whbis:pass-override`，仍不存明文。**登录 / 校验一律走 `verifyPass()`**。H5 生产环境账号 / 会话走 Vercel Serverless + Neon（`api/auth.js`，POST `/api/auth`），本地 dev 回退预置逻辑。
+
+### 数据库（Vercel Serverless + Neon）
+
+- `api/vehicle-ops.js`：GET 读 / POST 写（`x-api-key` 鉴权），按日明细保留 `VEHICLE_OPS_KEEP_DAYS`（默认 31）天，累计表不清。`DATABASE_URL` 由 Vercel 注入，写库环境变量 `VEHICLE_OPS_API` / `VEHICLE_OPS_TOKEN` 存 GitHub Secrets。
+- `api/init.sql`：建表留档（首次请求自动 `CREATE TABLE IF NOT EXISTS`）。
+- `src/static/vehicle-ops/` 已 gitignore（直写数据库，不落静态 JSON）；月度归档子目录 `archive/` 在 `.gitignore` 中显式例外，需入库。
+
+---
+
+## 数据采集与 CI
+
+### GitHub Actions
+
+| workflow | 触发 | 作用 |
+| --- | --- | --- |
+| `daily-collect.yml` | 每 12 小时（`0 */12 * * *`）+ 周日全量重枚举（`23 4 * * 0`）+ push main | 采集线路 / 站点 / 走向，提交数据资产到 `origin/main`，Vercel 随之自动重建部署 |
+| `vehicle-ops.yml` | **Cloudflare Worker Cron 每 5 分钟经 `workflow_dispatch` API 触发**（GitHub 自带 schedule 高峰延迟数小时且丢任务，已停用；schedule 仅留每 12 小时兜底） | 全库线路 × 方向拉 `detailData`（并发 16），过滤低于 `OPS_MIN_SPEED`（默认 40km/h）的车辆，直写 Neon 数据库 |
+| `vehicle-ops-archive.yml` | 每月 28-31 日 UTC 15:50（北京 23:50） | 归档上月按日明细 + 超速事件 + 累计档案到 `src/static/vehicle-ops/archive/YYYY-MM.json` + `index.json`，前端只读静态文件 |
+
+所有采集 / 归档 commit 都带 `[skip ci]`，避免数据 push main 反触发 daily-collect 全量采集循环。
+
+**推送前处理 CI 采集分叉**：`git fetch origin`，若 `origin/main` 有新的「数据: 自动采集更新」提交，先 `git merge origin/main`；资产文件冲突一律保留本地手工修复版本（`git checkout --ours -- <file>` 后 `git add`），再推送。
+
+### 高德采集（SSR 为主、linename 为辅）
+
+- **主方案 = SSR**（`scan-poi-newbus.mjs`，`ditu.amap.com/ssr/api`，免 Web 服务 Key、仅需 Cookie）：`--overwrite` 覆盖 `route + stops`，是最终落盘权威数据源。覆盖时写 `source:'amap'` + `row.amap.primary='newbus'`，站点 stopId 是高德 POI id（poiid2）而非 BV 前缀。
+- **辅助方案 = linename**（`scan-routes-amap.mjs`，需 `AMAP_KEY`）：`auto-collect.mjs` 用 `--retry-unmatched`（不带 `--force`），只补台账未完成 / SSR 未命中的线路，不再全量覆盖 SSR 数据。
+- 前置：SSR 需要资产里有 `amap.id`，由「POI id 回填」（`scan-amap-ids.mjs`，需 Key+Cookie）写入；执行顺序为 ① id 回填 → ② SSR 主方案 → ③ 主链路辅助 → ④ 站点补齐。
+- 限流：`--batch-size` 默认 3（每 3 条线暂停 3×DELAY）；`queryAmap()` 内 3 次重试 + 退避。
+
+### 其它公交公司
+
+武汉公交不止公交集团，还有蔡城（C 线）/ 木兰（P 线）/ 汉奇等独立营运主体，统一通过高德获取（`scripts/scan-foreign.mjs`，`npm run scan:foreign`）：
+- 蔡城 `C*` / 木兰 `P*` 走 `/v3/bus/linename?keywords=`；汉奇线路号是中文前缀，必须 `/v3/assistant/inputtips?datatype=busline` 拿 POI id → `/v3/bus/lineid?id=` 取完整站点 / 走向。
+- 分片命名：集团 `jt/bNN.json`（64 桶哈希），非集团 `cc/CCB*`、`ml/MLB*`、`hq/HQB*`，由 `utils/companies.js` 的 `foreignShardOf()` 与 `utils/lineAsset.js` 的 `shardName()` 定位。高德站点原 `BV...` id 落盘改写为 `${abbr}B${序号}`，原值存 `originId`。
+- 高德只给静态站点 / polyline / 首末班 / 票价，**无实时车辆**。非集团线路 `realtime:false`，`loadLive()` 跳过 `/detailData`，UI 标注「静态数据」。
+- `scripts/build-foreign-net.mjs` → `src/static/net/network-foreign.json`，单独文件，不并进 `network.json`。
+- **不设「其它公交公司」开关**（用户明确要求）：非集团线路恒定并入检索池、全市线网、线路库、搜索联想、实时视图。历史键 `whbis:show-foreign` 已移除。
+
+### 线路库与联想
+
+后端只有「按 lineCode 查单条」的 `/line`，**无线路列表接口**，线路库靠枚举探测生成：`scripts/scan-lines.mjs` → `src/static/lines/lines.json`（`utils/lineIndex.js` 直接 import，构建期进 bundle，联想 0 请求）。**只补强不降级**。
+
+- 判据是 `lineName` 有值，不是站点非空。
+- **`lineCode` ≠ 线路号**：后端 lineCode 是内部编码（`1001`=电1、`2001`=J1、`81`=H81）。JSON 的 `no` = 归一后的真实线路号（展示 / 联想），`code` = lineCode（查询）。
+- 前缀白名单只有 `电 / BRT / K / D`。
+- 联想检索池与全量库分离：`suggestLines`/`countMatches` 走 `SEARCH_INDEX`（武汉公交全量），`allLines()` 也只回武汉公交。
+- 线路库筛选按营运主体归并：公司行只有「全部 / 公交集团 / 蔡城公交 / 木兰公交 / 汉奇公交」。集团下属各营运公司、`org` 未收录的历史线、`数字/电/BRT/K/D` 等号段全归「公交集团」；号段细分是选中「公交集团」后的二级行。`companyOf(line).label` 对集团一律「公交集团」，分公司全名在 `.full`。
+
+---
+
+## 组件与工具
+
+### 核心组件（`src/components/`）
+
+| 组件 | 职责 |
+| --- | --- |
+| `LineMap.vue` | 地图画布主组件：自绘 / 原生双模式、走向投影、车辆实时刷新、全市线网、方向配色（`DIR_STYLE` 全站唯一真源）、数据中心集成区定位 |
+| `LineStops.vue` | 实时线路面板内容：站点序列 / 在线车辆 / 营运信息，完整 + 竖版双布局（`min-mode`） |
+| `LinePlan.vue` | 发车时刻面板：方向分组、折叠、行悬停提示（emit 上抛，宿主渲染） |
+| `LineSearch.vue` | 顶部线路搜索胶囊 + 联想下拉（`suggest-change` 上抛） |
+| `LineDb.vue` | 线路库：全量列表、公司归并筛选、翻页、详情弹层 |
+| `SpeedRank.vue` | 数据中心：车速榜（单车榜 / 线路榜）+ 营运明细表格 + 月度归档 + 自编号查车 |
+| `DataPanel.vue` | 营运明细表格（并入 SpeedRank 第一档，`.rk-ops-sep` 分区） |
+| `OpsArchive.vue` | 月度归档视图 |
+| `FloatWin.vue` | 通用悬浮窗（标题栏拖动 / 📌 固定 / ✕ 关闭 / 尺寸记忆） |
+| `CopyPill.vue` | 统一复制按钮（文本 / Excel / 图片三档，右半下拉切换） |
+| `FavStar.vue` / `FavPanel.vue` | 收藏星标 / 收藏夹面板（挂设置窗分区） |
+| `Signboard.vue` | 仿真站牌组件（保留供「📷 走向图」导出复用） |
+
+### 核心工具（`src/utils/`）
+
+| 工具 | 职责 |
+| --- | --- |
+| `api.js` | 上游接口封装：POST 协议、base 三段切换、`post()` 判据 |
+| `busId.js` / `busNumber.js` | 车辆 MD5 编号还原字典 / 完整自编号映射（含车型字母） |
+| `busArrival.js` | 到站 / 离站事件判定（全站唯一权威口径） |
+| `geo.js` | Haversine + 车辆最近站点 |
+| `osrm.js` | 免 Key OSRM 贴路（WGS-84 / GCJ-02 互转） |
+| `routeClean.js` | 站点序列清洗规则唯一真源 |
+| `lineIndex.js` | 线路库索引（`lines.json` import 进 bundle） |
+| `lineAsset.js` | 线路静态资产懒加载（内存缓存 + Promise 去重，404 回退原链路） |
+| `cityBus.js` | 全市车辆快照（90 秒新鲜期，一轮扫描 1500+ 请求、并发 8） |
+| `companies.js` | 公司字典唯一真源（缩写 / Logo / 颜色 / 号段正则 / 分片名），`companyOf()` 永不返回 null |
+| `speedRank.js` | 车速榜计算（`rankByLine()` 与 `fetchLineVehicles()` 匹配口径一致） |
+| `settings.js` | 全局设置中心（皮肤 / 刷新间隔 / 主题色 / 字体 / 高德 Key 对 / Cookie） |
+| `auth.js` | 本地账号（预置 + `whbis:pass-override`） |
+| `favorites.js` | 收藏夹（上限 10 条） |
+| `clipboard.js` | 统一复制出口 `copyTable({title, columns, rows, text})`，别直接调 `uni.setClipboardData` |
+| `dropdown.js` | 就地下拉全局互斥唯一仲裁器（`attachDropdown(vm, stateKey, prefix)`） |
+| `panelPos.js` / `panelResize.js` | 浮窗拖动定位（`bindFloatDrag` / `clampPanelPos`）/ 面板自由缩放（`createResizable`，仅 H5/桌面） |
+| `asset.js` | `assetUrl()` 基址拼接（适配 `h5.router.base`） |
+| `pagination.js` / `xlsx.js` / `kdtree.js` | 分页 / Excel 导出 / 空间索引 |
+
+### 方向配色（全站唯一真源 `LineMap.vue` 的 `DIR_STYLE`）
+
+上行青蓝 `#06B6D4`/`#22D3EE`，下行玫红 `#F43F5E`/`#FB7185`（色盲友好），环线紫罗兰。上下行同屏必须分轨（SVG 投影各偏 3.5px，原生 `offsetPolyline()` 各偏 14m）。⚠️ `#06b6d4` 已被征用为上行色，别当普通信息色。
+
+---
+
+## 交付约定（每次改完自动执行）
+
+1. **同步 `README.md`**：在「更新日志」顶部新增当天日期条目（当天已有就合并），写明本次改动要点。README 与代码冲突时以代码为准，但 README 不能落后。
+2. **提交并推送两分支**：`main` 提交 → 合并到 `BETA` → `git push origin main` 和 `git push origin BETA`。Vercel 监听 `main` push 自动构建部署（配置见 `vercel.json`），不再需要手动部署。
+3. **推送前处理 CI 采集分叉**（见上文 CI 节）。
+4. **收尾验证**：`main`/`BETA` 的 `git rev-parse` 与 `origin/<branch>` 一致、工作区干净；临时探针 / `%TEMP%` 下的 Edge profile 全部清理。
+
+**分支约定**：`main` 是稳定主干（日常改动直接提交于此）；`BETA` 是开发分支（`main` 验证通过后合并至此，保持同步）；`pages` 已删除（GitHub Pages 已关闭）。
+
+**部署不依赖本地构建**：推 `main` 即触发 Vercel 构建部署；本地 `build:h5` 只用于验证产物能否编译。日常验证**不要主动构建**，用 `dev:h5` + 探针 / 单测。
+
+**提交前注意**：`src/config.js` 的 openId 是占位值、`apiProxy`（Cloudflare Worker 地址）不涉密，可入库；用户自填的高德 KEY / 安全密钥只存浏览器 localStorage（`whbis:amap-key`），不入源码。
+
+---
+
+## 地图回归探针（先 `npm run dev:h5`，端口可能顺延 5174/5175）
+
+端口不确定用 `PROBE_BASE` 传真实地址。默认 base `http://localhost:5173/boundless-whbis/`——**必须带子路径**（`manifest.json` 的 `h5.router.base`），写 `/` 会 404。
+
+**探针不产出任何文件**：不截图、不写日志；要断言就 `Runtime.evaluate` 取量测值打控制台。临时排查用的 CDP 脚本命名 `scripts/probe-*.tmp.mjs`，**用完即删**；`%TEMP%/edge-*-prof` profile 目录异常中断会残留，定期清。合法写文件例外：`probe-osrm-visual.mjs` 导出 `.openchamber/geom-*.json` 给 `probe-roadfit.mjs`（用完即删）、数据生成器落盘数据资产。**绝不把密钥、Cookie、token 写进探针输出或仓库。**
+
+| 命令 | 作用 |
+| --- | --- |
+| `probe-osrm-visual.mjs 337 40 [--mobile]` | 清缓存→等吸附→导出走向几何。`FOCUS="站A\|站B"` 拉近段 |
+| `probe-roadfit.mjs .openchamber/geom-337.json 80` | 贴路体检：中位数 0~2m、P90 ≤5m、unmatched 0 点 |
+| `probe-nearest.mjs 337 0` | 坏段诊断：每端点最近 3 条路 + 两两规划，识别吸到高架 / 对向车道 |
+| `probe-label-overlap.mjs "<url>" 30 [--mobile]` | 站名 / 车号 / 圆点两两重叠，四类全空才算过 |
+| `probe-line-colors.mjs 337` | 实时线路视图方向配色，读 `.seg`/圆点 / 页签计算样式 |
+| `probe-hover-focus.mjs` | 悬停浮标 + 「在地图上定位」落点；**改布局后必跑** |
+| `probe-ctrl-row.mjs 337` | 左上控制卡版式：整卡包裹 / 四块左缘对齐 / 单行方向行 / tab 居中 / 徽标紧邻线路号，跑 1440·390·360·320。**改 `.ctrl` 内版式后必跑** |
+| `probe-refresh.mjs 337 [PROBE_MOBILE=1]` | 刷新控件体检：结构 / 下拉真实命中（`elementFromPoint`）/ 选档写入 / 请求节奏；移动端会先点底栏「实时车辆」露出胶囊，再验向上展开与存储 |
+| `probe-osrm-legs.mjs 337 0` | 逐段垂距明细，调 OSRM 阈值时用 |
+| `probe-line-suggest.mjs` | 地图页线路号联想：面板定位 / 排序 / 命中总数 / 白名单（J1、G73 必须"未收录"）。**改 `lineIndex.js` 或搜索区后必跑** |
+
+---
+
+## 已知约束与坑
+
+- **横向滚动容器**：内容行会被默认 `display:flex` 压到容器宽，内容裁切而非滚动——`.route-strip` 内层 `.strip-inner` 用 `display:inline-flex + min-width:100%` 做 shrink-to-fit。
+- **H5 的 rpx 在宽屏（>960px）按 375 基准换算**（1rpx = 0.5px），不是窗口宽 /750。
+- **无属性的 `<template>` 标签在 H5 编译为 HTML `<template>` 元素（`display:none`）**：会把其内子元素的 `getBoundingClientRect()` 压成 0×0。模板里不要用无属性的 `<template>` 包裹内容；需要条件分组用 `<template v-if>` / `<template v-else>`。
+- **uni-h5 事件**：`markertap` 参数在 `e.detail` 里（`e.markerId` 恒 undefined）；marker 绝不能传 `title`（会建隐藏 callout 每点冒白框），站名用 `label`；折线 `color` 只吃十六进制，callout `bgColor` 反过来只认 `rgba()`。
+- **中文源文件 UTF-8**；PowerShell `Get-Content`/`Select-String` 输出控制台会乱码，读文件用编辑器工具。
+- **`lines.json` 不要合并线路站点明细分片**：`jt/bNN.json` 等是运行时按需 HTTP 加载（`lineAsset.js`），合并会把几万条站点明细塞进首屏 bundle。
 
 ---
 
@@ -197,27 +238,22 @@ npm run test:ops
 ```
 boundless-whbis/
 ├── package.json               # npm 命令
-├── scripts/                   # 采集、构建、测试脚本
-├── deploy/                    # Cloudflare Worker 反向代理
+├── scripts/                   # 采集、构建、测试、探针脚本
+├── api/                       # Vercel Serverless（vehicle-ops / auth）+ init.sql
+├── deploy/                    # Cloudflare Worker 反向代理 + Cron 调度
+├── .github/workflows/         # daily-collect / vehicle-ops / vehicle-ops-archive
+├── reports/                   # 采集来源报告（osrm-lines.json 等，随提交入库）
 ├── src/
 │   ├── pages/                 # 登录页 / 地图页
 │   ├── components/            # 地图、线路、站点、车速榜、数据面板等
 │   ├── utils/                 # 接口、编号还原、geo、缓存、收藏等
-│   └── static/                # 线路资产、网络数据、映射表、图片
+│   └── static/                # 线路资产（jt/cc/ml/hq 分片）、线网、映射表、图片
+├── src/static/vehicle-ops/    # gitignore（直写数据库）；archive/ 子目录例外入库
 ├── README.md
 ├── AGENTS.md                  # 工作规约
-└── TODO.md                    # 待办清单
+├── TODO.md                    # 待办清单
+└── 武汉公交实时API接口文档.md   # 上游接口完整文档
 ```
-
----
-
-## 分支约定
-
-- **`main`**：稳定主干，日常改动提交于此。
-- **`BETA`**：开发分支，`main` 验证通过后合并至此，保持同步。
-- **`pages`**：已删除（GitHub Pages 已关闭）。
-
-工作流：在 `main` 提交 → 合并到 `BETA` → `git push origin main` 与 `git push origin BETA`。推送 `main` 即触发 Vercel 自动构建部署。
 
 ---
 
@@ -228,7 +264,79 @@ boundless-whbis/
 - [x] H5 生产部署（Vercel）
 - [x] 线路收藏 + 多档复制
 - [x] 蔡城 / 木兰 / 汉奇非集团线路统一纳入
-- [x] 本地账号制
+- [x] 本地账号制 + 数据库账号存储
+- [x] 数据中心（车速榜 / 营运明细 / 月度归档 / 自编号查车）
 - [ ] 配置高德 Key，验证 Android 真机原生地图
 - [ ] 公交到站距离估算
 - [ ] 评估 nvue / uni-app x 原生渲染路线
+
+---
+
+## 更新日志
+
+> 按日期倒序。更早、更细的逐条历史见 git log。
+
+### 2026-12-07
+- **面板顶栏身份组双端定型**：线路号徽章 + 营运公司徽标收进 `.panel-header` / `.plan-head` 内的 `.panel-identity` / `.plan-identity`（`v-if="lineName"` 条件渲染）。手机端（≤720px）标题隐藏、身份组与收藏 / 折叠同排（`nowrap` + `order:0; flex:1 1 auto`），工具栏紧随其下；PC 端通过 `flex-wrap:wrap` + `order:2; flex:0 0 100%` 让身份组独占标题下方整行（恢复改造前视觉，不再挤压标题行）。`LinePlan.vue` 的移动端样式写在组件自身 scoped `@media` 块内。
+- **移动端字号统一放大**：车辆面板与发车时刻卡的辅助文字（18~22rpx 仅 9~11px）统一提到 22~38rpx——自编号 34→38rpx、线路号徽标 22→26rpx、公司圆标 24→28rpx 等（PC 端字号不变）；修复移动端字号规则源码顺序靠后被基础规则覆盖的问题（`.side-col` 前缀提升优先级），车辆 / 班次两档徽标字号实测一致。
+- **手机端 APP 化重构（仅 ≤720px，PC 布局不变）**：新增底部四档导航（地图 / 线路库 / 收藏 / 我的），选中档用顶部强调色指示条 + 渐变图标胶囊；`FloatWin` 在手机上默认变底部抽屉（拖动把柄、标题精简、避让地图工具条），传 `page-mode` 的线路库 / 收藏 / 账号三窗与全市数据中心改为整页；顶部控制卡收起重复的视图分段与账号胶囊。旧链接 `?view=map|db|fav|city|stops|board|simboard` 全部等价兼容。
+- **地图工具条单行化**：手机端 `.bottom-bar` 去掉组名、图标与文字并排、横向滚动，高度由 ~50px 压到 ~39px；`--whbis-bar-h` 实测值包含底部标签栏，地图可绘区与所有贴底面板统一避让。
+- **实时车辆 / 发车时刻合并工作台**：手机端 `.side-col` 顶部增加「🚌 实时车辆 / 🕐 发车时刻」分档，两卡互斥显示、共用一张卡壳与把柄，整卡高度 52vh（原两卡 34vh+28vh）；PC 端仍保持原来的两张独立卡。新增 `busTab` 仅为纯 UI 态，业务请求 / 筛选 / 导出 / 刷新下拉全部沿用原逻辑。
+- **面板折叠功能**：PC 端实时车辆面板和发车时刻面板各自提供「▾」折叠按钮（PC 独有），单击后只收起该面板的内容区（`.panel-body` / `.plan-body`），标题栏和工具栏保持可见，让出画面看走向图。移动端不显示 PC 端折叠按钮，改为在面板标题行内提供「📥」收起按钮（移动端独有设计，收起整个侧栏）。底栏不再提供显示/隐藏按钮。`.sheet-tabs`（车辆/班次分档）仅移动端显示，PC 端由基础 `display: none` 隐藏。
+
+### 2026-12-04
+- **双击营运公司徽标定位线路库**：`LineMap` / `LinePlan` 的 `.org-tag` 支持双击；`LineDb.vue` 新增 `companyFilter` prop（`{org, jtOrg}`）带 `immediate` watcher 一次性消费；`map.vue` 的 `onGoCompany` 无选中线路时先切地图再提示。修复 `LineDb.vue` 重复 watch 块导致 `companyFilter` watcher 从未注册的问题（已合并为唯一 watch 块）。
+- **地图 / 全市视图合并**：合并为「实时地图」主视图，控制卡内「🛣 线路走向 / 🌐 全市线网」双档按钮切换（`mapMode` 本机记忆），渲染内核零改动。
+- **数据中心 UI 重写并集成进全市视图**：改为全市模式内的常驻数据区（概览条 + 档位胶囊卡 + 分组控制行 + 卡片化榜单 + 分区标题），车速榜（含营运明细）、月度归档、自编号查车、导出、筛选、折叠、高度缩放全部保留；补齐 `_setupResize` 定义；仅 UI 层修改不动业务逻辑。
+- **底栏按语义分组**：「🔄 数据刷新 / 🎯 地图视野 / 🧭 车辆方向 / 🚏 线路面板 / 📊 全市数据」五组，当前模式只显示对应分组。
+- **实时线路 / 仿真站牌面板调整**：仿真站牌独立浮窗撤销，站牌风格走向通过实时线路窗头的「📷 走向图」导出呈现；「完整 / 竖版」两按钮合并为单个 toggle；`?view=simboard` 旧链接等价展开实时线路并切竖版。
+- **底图瓦片与走向图 SVG 尺寸归零修复**：移除 `.schematic` 内无属性 `<template>` 包裹（H5 编译为 `display:none` 元素导致三层尺寸 0×0）。
+- **发车时刻表跟随方向按钮**：`LinePlan` 新增 `dirFilter` prop（2=双向同屏 / 0=仅上行 / 1=仅下行）。
+- **悬停提示重构**：车辆行 `.bus-tip` 与时刻表行 `.plan-tip` 改为自绘结构化提示（替代原生 `title`），方向色联动，定位改用鼠标事件坐标 `clientX/clientY`；`.plan-side` 的 `overflow:hidden + backdrop-filter` 会困住 `position:fixed`，提示框由 `LinePlan` emit 上抛、`LineMap` 在 `.side-col` 外渲染。
+
+### 2026-12-01
+- 数据面板全面升级：原「车速榜」与「营运明细」合并为统一面板，筛选快捷档常驻、表格直接嵌入车速榜标签，月度归档独立保留；面板加宽适配多列表格，窄屏自动适配。
+- 数据面板支持自由缩放：底部拖拽手柄可改高（仅高度，宽度固定），尺寸记忆在 localStorage，双击手柄复位。
+- 移动端刷新间隔选项修复：展开下拉后选项可正常点击选中，窄屏下拉改为向上展开避免被遮罩拦截。
+
+### 2026-11-30
+- 数据面板整合：单车档案并入按日列表，详情展开可查看完整档案；线路筛选扩展至全量线路库。
+- 官方计划发车时间接入：车辆列表与详情头部展示计划发车时刻。
+- 车辆调配记录完善：跨轮次调配历史不再被覆盖，列表新增调配次数徽标。
+- 采集链路修复：直连上游解决 Cloudflare 限速导致的数据空写问题；采集调度升级为编排器模式，支持健康对账与自动重试。
+- 到站 / 离站判定优化：统一以官方 `arrived` 字段为权威判据（跨轮跃变），地图、站牌、车速榜、悬浮提示与复制文本全部同步。
+- 车辆营运采集间隔调整为 5 分钟（Cloudflare Worker Cron 触发）。
+- 地铁换乘标识改为 M 徽章；走向图主线加粗，双轨更清晰。
+
+### 2026-11-27
+- 悬浮面板 UI 全站统一：深色玻璃底、顶部发光条、大号标题、圆形图标按钮、胶囊输入框。
+- 顶部控制卡重设计：分段页签与账号胶囊同轨，查询键嵌入搜索胶囊，窄屏响应式塌缩。
+- 线路详情弹层与数据面板 UI 统一，按钮统一「Emoji + 文字」风格；线路编号徽标主题色化。
+- 车辆详情窗重设计：新增遥测主带（车速分档数字 + 速度刻度尺 + 呼吸状态灯），走向行简化为起讫点行程。
+- 地图渲染性能优化，大数组跳过 Vue 深度响应式代理。
+
+### 2026-11-26
+- 数据面板新增按日记录与历史回填，支持年 / 月 / 日 / 公司 / 线路筛选、记录时间列、车速配色、公司徽标、分页与导出。
+- 导出功能支持真实 Excel / 图片文件（手机可用）。
+- 账号存储改为数据库 + 本地兜底。
+- 移动端三栏对齐、浮窗避让输入卡、线网由站点资产生成；线路库翻页修复。
+
+### 2026-11-24
+- 数据面板接入云端数据库（Neon），静态数据兜底。
+- 网站部署平台由 GitHub Pages 迁至 Vercel。
+- 新增 15 分钟车辆营运采集与数据面板（后调整为 5 分钟）。
+- 高德采集主辅方案调整（SSR 为主、linename 为辅）；免 Key Cookie 改为每人使用自己的账号。
+- 实时线路并入地图（默认不弹出），移动端响应式适配；皮肤仅保留黑色。
+
+### 2026-11-23
+- 底部栏合并视图工具、新增「重扫」统一分发；全市线网视觉分层优化。
+- 车速榜支持输入线路号单线查询，失败回退保留上次结果；查无此线给明确提示。
+- 高德 KEY 拆双输入框（Web端 JS API Key + 安全密钥）；采集日志标注站点来源；修复 646 路走向。
+
+### 2026-11-09
+- 高德 Key 明文移除，改环境变量 / 密钥注入；新增蔡城 / 木兰 / 汉奇非集团线路统一纳入。
+
+### 2026-11-08 及更早
+- 公交站牌仿真图与交互增强；统一滚动条风格；修复面板尺寸记忆持久化。
+- 高德网页端站点采集器、POI 采集对齐、自动采集流水线（每日 / 每 12 小时）、断点续跑与备用链路。
+- 线路收藏、多档复制、本地账号制、自编号补全与映射修复。

@@ -1,9 +1,9 @@
 /**
  * MD5 实现单元测试
- * 运行： node scripts/test-md5.mjs
- * 验证手写 MD5 与已知标准值一致（RFC 1321 测试向量 + 接口实测数据）
+ * 运行�?node scripts/test-md5.mjs
+ * 验证手写 MD5 与已知标准值一致（RFC 1321 测试向量 + 接口实测数据�?
  */
-import { md5, md5Reverse } from '../src/utils/md5.js'
+import { md5, md5Reverse } from '../src/utils/md5.ts'
 
 const cases = [
   // RFC 1321 官方测试向量
@@ -14,7 +14,7 @@ const cases = [
   ['abcdefghijklmnopqrstuvwxyz', 'c3fcd3d76192e4007dfb496cca67e13b'],
   ['ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789', 'd174ab98d277d9f5a5611c2c9f419d9f'],
   ['12345678901234567890123456789012345678901234567890123456789012345678901234567890', '57edf4a22be3c955ac49da2e2107b67a'],
-  // 接口实测数据（busId = MD5(orgBusId)）
+  // 接口实测数据（busId = MD5(orgBusId)�?
   ['32379', '2f9fb60d8cd21c36765ffb4c04a86f35'],
   ['3240', 'd15426b9c324676610fbb01360473ed8'],
   ['32426', 'fac99c77695b5655eefadf78498b8430'],
@@ -41,7 +41,7 @@ for (const [plain, hash] of cases.slice(7)) {
   console.log(`${ok ? 'PASS' : 'FAIL'}  md5Reverse(${hash.slice(0, 12)}...) = ${rev}${ok ? '' : `  (expected ${plain})`}`)
 }
 
-// 实测线上车辆编号（覆盖 5千~8万 区间，验证枚举范围足够）
+// 实测线上车辆编号（覆�?5千~8�?区间，验证枚举范围足够）
 console.log('\n--- 线上车辆编号还原 ---')
 const liveCases = [
   ['5263', 'cc638784cf213986ec75983a4aa08cdb'],

@@ -375,13 +375,13 @@
 </template>
 
 <script>
-import { copyTable } from '../utils/clipboard.js'
-import { formatBusNo, getBusModel, getAllVehicles, parseBusNo, onBusNumberReady } from '../utils/busNumber.js'
+import { copyTable } from "../utils/clipboard.ts"
+import { formatBusNo, getBusModel, getAllVehicles, parseBusNo, onBusNumberReady } from "../utils/busNumber.ts"
 import { APP_CONFIG } from '../config.js'
-import { assetUrl } from '../utils/asset.js'
-import { SPEED_BANDS, speedBandOf } from '../utils/cityBus.js'
-import { companyOf } from '../utils/companies.js'
-import { PAGE_SIZE_OPTS, getPageSize, setPageSize, pageCount as calcPageCount, pageList as calcPageList, clampPage } from '../utils/pagination.js'
+import { assetUrl } from "../utils/asset.ts"
+import { SPEED_BANDS, speedBandOf } from "../utils/cityBus.ts"
+import { companyOf } from "../utils/companies.ts"
+import { PAGE_SIZE_OPTS, getPageSize, setPageSize, pageCount as calcPageCount, pageList as calcPageList, clampPage } from "../utils/pagination.ts"
 import CopyPill from './CopyPill.vue'
 
 // 必须以 / 开头：assetUrl() 用 BASE_URL 去尾部斜杠后直接拼接，缺前导 / 会拼成

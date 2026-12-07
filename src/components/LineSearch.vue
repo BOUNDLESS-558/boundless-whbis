@@ -109,11 +109,11 @@
 
 <script>
 import { buildLineCode } from '../config.js'
-import { assetUrl } from '../utils/asset.js'
-import { suggestLines, countMatches, normNo, lineStatus, lineCount as getLineCount, findLine, isValidLineNo } from '../utils/lineIndex.js'
-import { companyOf } from '../utils/companies.js'
+import { assetUrl } from "../utils/asset.ts"
+import { suggestLines, countMatches, normNo, lineStatus, lineCount as getLineCount, findLine, isValidLineNo } from "../utils/lineIndex.ts"
+import { companyOf } from "../utils/companies.ts"
 import FavStar from './FavStar.vue'
-import { attachDropdown } from '../utils/dropdown.js'
+import { attachDropdown } from "../utils/dropdown.ts"
 
 export default {
   name: 'LineSearch',

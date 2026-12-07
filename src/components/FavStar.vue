@@ -10,7 +10,7 @@
 </template>
 
 <script>
-import { isFavorite, toggleFavorite, onFavoritesChange } from '../utils/favorites.js'
+import { isFavorite, toggleFavorite, onFavoritesChange } from "../utils/favorites.ts"
 
 export default {
   name: 'FavStar',

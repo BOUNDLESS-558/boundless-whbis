@@ -33,8 +33,8 @@
 </template>
 
 <script>
-import { createResizable } from '../utils/panelResize.js'
-import { readPanelPos, writePanelPos, clampPanelPos } from '../utils/panelPos.js'
+import { createResizable } from "../utils/panelResize.ts"
+import { readPanelPos, writePanelPos, clampPanelPos } from "../utils/panelPos.ts"
 
 // 夹在视口内的最小边距（px），免得拖远后窗口找不回来
 const PAD = 6
