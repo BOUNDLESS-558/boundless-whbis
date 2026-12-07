@@ -459,7 +459,12 @@
 
     <!-- 右侧栏：实时车辆面板在上，发车时刻表面板独立挂在它下方（两张卡各自成块，不共用一个面板壳）。
          全市态整栏隐藏：这里的内容属于「当前这一条线」，与全市分布不是一个作用域，且要把画面让给车点 -->
-    <view class="side-col" :class="{ 'menu-open': refreshMenu }" v-if="!cityOn && busPanelsOpen" v-show="!hidePanels">
+    <view class="side-col" :class="{ 'menu-open': refreshMenu, 'plan-on': busTab === 'plan' }" v-if="!cityOn && busPanelsOpen" v-show="!hidePanels">
+      <!-- 手机端：实时车辆与发车时刻共用一张卡，顶部分档切换；PC 隐藏本行，仍保持两卡独立 -->
+      <view class="sheet-tabs">
+        <view class="st-tab" :class="{ on: busTab === 'bus' }" @click="busTab = 'bus'">🚌 实时车辆</view>
+        <view class="st-tab" :class="{ on: busTab === 'plan' }" @click="busTab = 'plan'">🕐 发车时刻</view>
+      </view>
       <!-- 实时车辆面板（可折叠，列表随视角方向过滤） -->
       <view class="panel" :class="{ collapsed: panelCollapsed, 'menu-open': refreshMenu }">
         <view class="panel-header">
@@ -1171,6 +1176,8 @@ export default {
       searchNo: '',
       // 车辆视角方向：0 上行 / 1 下行 / 2 全部（默认双方向同屏）
       dirFilter: 2,
+      // 手机端「实时车辆 / 发车时刻」合用一张卡的分档（纯 UI 态；PC 仍两张卡上下排列）
+      busTab: 'bus',
       // 双方向数据缓存：站点 / 道路吸附轨迹 / 实时车辆
       stopsByDir: { 0: [], 1: [] },
       // 本线路站点加载是否已结束（含「查无此线」的空结果）：用于区分「正在加载」与「线路不存在」
@@ -3448,7 +3455,14 @@ export default {
         // 写在 documentElement 上而非组件根：FloatWin 是 map 页的兄弟节点，继承不到组件根变量。
         const bar = arr[7]
         if (bar && bar.height && typeof document !== 'undefined' && document.documentElement) {
-          this.barReserve = Math.round(bar.height + 8)
+          // 手机端多了一层 APP 底部标签栏：可绘区与贴底浮窗要连它一起避让。
+          // PC 端 --whbis-tab-h 不存在，取 0，原有口径完全不变。
+          let tabH = 0
+          if (typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(max-width: 720px)').matches) {
+            const host = document.querySelector('.home') || document.documentElement
+            tabH = parseFloat(getComputedStyle(host).getPropertyValue('--whbis-tab-h')) || 0
+          }
+          this.barReserve = Math.round(bar.height + 8 + tabH)
           document.documentElement.style.setProperty('--whbis-bar-h', this.barReserve + 'px')
         }
         // H5 有原生标题栏（--window-top），窗口高度不等于画布高度，以实际画布矩形为准
@@ -5434,6 +5448,8 @@ export default {
 .side-col.menu-open {
   z-index: 28;
 }
+/* 手机端两卡合一的分档：PC 不渲染这张条，布局与以前完全一致 */
+.sheet-tabs { display: none; }
 /* 实时车辆面板（毛玻璃，右侧栏的第一块）
    不写 overflow: hidden —— 刷新间隔下拉是绝对定位挂在卡内的，一剪裁就被卡底截断；
    高度由 max-height 顶住，列内溢出全部交给 .bus-list 自己滚 */
@@ -5473,7 +5489,7 @@ export default {
     bottom: calc(42rpx + var(--whbis-bar-h, 90rpx));
     width: calc(100vw - 40rpx);
     max-width: calc(100vw - 40rpx);
-    max-height: 46vh;
+    max-height: 52vh;
     z-index: 18;
     box-sizing: border-box;
   }
@@ -5481,6 +5497,63 @@ export default {
   .side-col.menu-open {
     z-index: 28;
   }
+  /* 手机端：两张卡合成一张「车辆工作台」。顶部分档常驻，列表互斥显示，
+     原本两卡各占 34vh + 28vh 的空间现在整卡只占 52vh，地图看得见更多。 */
+  /* 分档与卡片贴成一张整卡：取消 side-col 的 gap / 卡片上内边距，
+     否则视觉上会出现一条明显的深色空带（用户截图里那条空白） */
+  .side-col { gap: 0; }
+  .sheet-tabs {
+    position: relative;
+    flex: 0 0 auto;
+    display: flex;
+    gap: 8rpx;
+    padding: 24rpx 16rpx 10rpx;
+    border-radius: 30rpx 30rpx 0 0;
+    background: rgba(11, 16, 32, 0.94);
+    border: 2rpx solid rgba(255, 255, 255, 0.16);
+    border-bottom: none;
+  }
+  .sheet-tabs::before {
+    content: '';
+    position: absolute;
+    top: 8rpx;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 68rpx;
+    height: 6rpx;
+    border-radius: 999rpx;
+    background: rgba(255, 255, 255, 0.28);
+  }
+  .st-tab {
+    flex: 1;
+    height: 60rpx;
+    line-height: 60rpx;
+    text-align: center;
+    border-radius: 999rpx;
+    font-size: 23rpx;
+    font-weight: 700;
+    color: rgba(255, 255, 255, 0.58);
+    background: rgba(255, 255, 255, 0.06);
+    cursor: pointer;
+  }
+  .st-tab.on {
+    color: #fff;
+    background: linear-gradient(135deg, var(--ac), var(--ac-2));
+    box-shadow: 0 6rpx 18rpx rgba(var(--ac-rgb), 0.4);
+  }
+  .side-col .panel,
+  .side-col .plan-side {
+    max-height: none;
+    flex: 1 1 auto;
+    padding: 16rpx 20rpx 20rpx;
+    border-radius: 0 0 30rpx 30rpx;
+    border: 2rpx solid rgba(255, 255, 255, 0.16);
+    border-top: none;
+  }
+  .side-col:not(.plan-on) .plan-side,
+  .side-col.plan-on .panel { display: none; }
+  /* 分档栏已有的顶部发光条与卡片连成一体，不再额外画分隔线 */
+  .side-col.plan-on .plan-side { border-top: none; }
   /* 底部工具条的 z-index 已在基础规则里统一定为 24（高于本断点内 side-col 的 18），
      不再需要在此单独覆盖——重复定义曾因源码顺序导致互相覆盖，是上次移动端按钮点不到的根因 */
 }
@@ -5790,16 +5863,11 @@ export default {
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
 }
-/* 窄屏（手机）：整列只有 62vh，两张卡对半分，各自滚各自 */
+/* 窄屏（手机）：两卡已合并为一张工作台，高度由 .side-col 统一卡住，
+   这里不再各自限高（旧规则会把合并后的卡压成半截） */
 @media (max-width: 720px) {
   .panel.collapsed {
     max-height: none;
-  }
-  .panel {
-    max-height: 34vh;
-  }
-  .plan-side {
-    max-height: 28vh;
   }
 }
 /* 排版对齐优化（2026-11-30）：原来 align-items: center 让右栏（状态速度 + 时间，2行）
@@ -7259,26 +7327,47 @@ export default {
 .bb-sep { display: none; }
 /* #ifdef H5 */
 @media (max-width: 720px) {
-  .bottom-bar { padding: 6rpx 8rpx; border-radius: 22rpx; }
-  .bb-group { padding: 0 8rpx; gap: 2rpx; }
-  .bb-cap { font-size: 16rpx; }
-  .bb-item { min-width: 78rpx; height: 62rpx; padding: 3rpx 6rpx; border-radius: 14rpx; }
-  .bb-ico { font-size: 28rpx; }
-  .bb-label { font-size: 18rpx; }
-  .bb-stops, .bb-bus, .bb-rank { min-width: 88rpx; padding: 3rpx 8rpx; }
+  /* 页面底部改由 APP 标签栏占据，地图快捷栏整体上移到它上面 */
+  .bottom-bar {
+    padding: 6rpx 8rpx;
+    border-radius: 22rpx;
+    bottom: calc(12rpx + var(--whbis-tab-h, 0px));
+  }
+  /* 单行工具条：去掉组名、图标与文字并排，整条高度压到 ~44px。
+     各组仍全部保留，靠横向滚动到达；不再让两层栏吃掉有限的手机屏幕。 */
+  .bb-group { flex-direction: row; align-items: center; padding: 0 10rpx; gap: 0; }
+  .bb-cap { display: none; }
+  .bb-rows { gap: 4rpx; }
+  .bb-item {
+    flex-direction: row;
+    min-width: 0;
+    height: 60rpx;
+    padding: 0 12rpx;
+    border-radius: 999rpx;
+    gap: 6rpx;
+  }
+  .bb-ico { font-size: 26rpx; margin-bottom: 0; }
+  .bb-label { font-size: 20rpx; }
+  .bb-stops, .bb-bus, .bb-rank { min-width: 0; padding: 0 14rpx; }
   .ms-cap { font-size: 17rpx; }
   .ms-btn { padding: 8rpx 10rpx; }
   .ms-txt { font-size: 21rpx; }
   .ms-sub { font-size: 16rpx; }
   .city-data-dock {
-    left: 12rpx;
-    right: 12rpx;
-    width: auto;
+    /* 手机端数据中心升级为整页：覆盖控制卡与地图，只给底部标签栏让位。
+       rankDockStyle 的 inline left/top 用 !important 盖掉，拖动记忆不影响手机布局。 */
+    left: 0 !important;
+    right: 0 !important;
+    top: 0 !important;
+    bottom: var(--whbis-tab-h, 0px);
+    width: 100vw;
     max-width: none;
-    /* 窄屏控制卡通栏，数据区排到它下沿；高度给确定值让内部可滚动 */
-    top: var(--whbis-float-top, 24rpx);
-    height: calc(100% - var(--whbis-float-top, 24rpx) - 150rpx);
+    height: auto;
     max-height: none;
+    z-index: 30;
+    padding: calc(var(--whbis-float-top, 24rpx) + 8rpx) 12rpx 12rpx;
+    box-sizing: border-box;
+    background: rgba(11, 16, 32, 0.98);
   }
 }
 /* #endif */

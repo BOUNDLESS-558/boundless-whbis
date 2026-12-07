@@ -492,6 +492,10 @@ export default {
 /* 移动端（≤720px）：分段凹槽改为横向滚动，5 档不被压扁；隐藏状态文案腾出宽度 */
 /* #ifdef H5 */
 @media (max-width: 720px) {
+  /* 手机端导航统一交给 APP 底部标签栏：顶部控制卡只留搜索框，
+     不再重复一排分段页签和账号胶囊（账号入口已变成「我的」档） */
+  .view-row { display: none; }
+  .mod-main.is-plain .search-row { padding: 10rpx 12rpx; }
   .seg-groove {
     overflow-x: auto;
     overflow-y: hidden;

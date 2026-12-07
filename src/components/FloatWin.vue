@@ -2,7 +2,7 @@
   <!-- 地图上的通用悬浮窗：与车辆详情窗（.bus-sheet）同一套视觉与交互 ——
        标题栏是拖动手柄（触摸走模板事件、鼠标走原生监听），📌 固定/解锁位置、✕ 关闭由宿主决定；按钮统一 Emoji + 文字；
        不带遮罩 —— 窗口开着时地图照样能拖拽缩放 -->
-  <view class="float-win" :class="{ dragging, pinned, ready: !!pos }" :style="winStyle" :id="domId">
+  <view class="float-win" :class="{ dragging, pinned, ready: !!pos, 'fw-page': pageMode }" :style="winStyle" :id="domId">
     <view
       class="fw-head"
       :title="pinned ? '已固定，点 📌 解锁后可拖动' : '按住标题栏拖动窗口'"
@@ -53,6 +53,9 @@ export default {
     // 缩放轴：'both'（右下角同时改宽+高，默认；拖动后尺寸固定，刷新内容不改变面板大小）/
     //         'x'（右边手柄只改宽、高度随内容）/ 'y'（底边手柄只改高、宽度固定）
     resizeAxis: { type: String, default: 'both' },
+    // 手机端整页态：≤720px 时不做底部抽屉，而是铺满视口当独立页面（线路库 / 收藏 / 账号）。
+    // PC 端无影响，仍按 winStyle 的浮窗口径渲染。
+    pageMode: { type: Boolean, default: false },
   },
   emits: ['close'],
   data() {
@@ -144,6 +147,9 @@ export default {
     // 开始拖动：记住指针相对窗口左上角的偏移，之后按绝对位置移动（窗口不会跳）
     down(e) {
       if (this.pinned) return
+      // 手机端窗口改由 CSS 固定为底部抽屉 / 整页，拖动没有意义：直接忽略，
+      // 否则 inline top/left 会被写入（CSS 靠 !important 盖住，但存储会留下脏位置）
+      if (typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(max-width: 720px)').matches) return
       // 按在右侧动作键上不算拖动起手，否则一点 ✕ 就顺手把窗推走了
       if (e.target && e.target.closest && e.target.closest('.fw-actions')) return
       if (e.type === 'mousedown' && Date.now() - (this._lastTouch || 0) < 700) return
@@ -450,4 +456,78 @@ export default {
 .fw-title { font-size: 34rpx; text-shadow: 0 2rpx 6rpx rgba(0, 0, 0, 0.3); }
 .fw-pin,
 .fw-close { width: 72rpx; height: 72rpx; padding: 0; border-radius: 50%; font-size: 28rpx; }
+
+/* ── 手机端（≤720px）：浮窗改造成 APP 化的底部抽屉 / 整页 ──
+   PC 完全保持原有浮窗口径；这里全部靠 !important 盖住 winStyle 的 inline 定位，
+   不碰任何业务状态，窗体的开合 / 尺寸记忆逻辑照旧。 */
+/* #ifdef H5 */
+@media (max-width: 720px) {
+  /* 默认：底部抽屉。贴着底部标签栏上沿展开，顶部留控制卡的空间 */
+  .float-win {
+    left: 0 !important;
+    right: 0 !important;
+    top: auto !important;
+    /* --whbis-bar-h 已由 LineMap.measureUi 实测为「标签栏 + 地图工具条」总预留，
+       这里直接用它：抽屉一开仍看得见并点得到「刷新 / 视野 / 实时车辆」，功能不被挡住 */
+    bottom: calc(var(--whbis-bar-h, 0px)) !important;
+    width: 100vw !important;
+    max-width: none !important;
+    height: auto !important;
+    max-height: calc(100dvh - var(--whbis-bar-h, 0px) - 220rpx) !important;
+    z-index: 30;
+    border-radius: 30rpx 30rpx 0 0;
+    border-left: none;
+    border-right: none;
+    border-bottom: none;
+    box-shadow: 0 -18rpx 60rpx rgba(0, 0, 0, 0.6), inset 0 1rpx 0 rgba(255, 255, 255, 0.2);
+  }
+  .float-win::after { border-radius: 0 0 0 0; }
+  /* 抽屉不需要拖动把柄与固定键（位置固定），只留标题和关闭 */
+  .fw-grip, .fw-pin { display: none; }
+  .fw-head {
+    position: relative;
+    justify-content: flex-start;
+    padding: 36rpx 28rpx 18rpx;
+    cursor: default;
+  }
+  /* 抽屉把柄：统一 APP _bottom sheet_ 语言，告诉用户这是一层可收起的面板 */
+  .float-win:not(.fw-page) .fw-head::before {
+    content: '';
+    position: absolute;
+    top: 12rpx;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 68rpx;
+    height: 6rpx;
+    border-radius: 999rpx;
+    background: rgba(255, 255, 255, 0.28);
+  }
+  /* 窄屏标题与动作键已经很挤，副标题只会把「走向图」挤成半个字 */
+  .fw-sub { display: none; }
+  .fw-title { font-size: 32rpx; }
+  .fw-body { padding: 12rpx 20rpx 20rpx; }
+
+  /* 整页态：线路库 / 收藏 / 账号。顶部让出状态栏，底部让出标签栏 */
+  .float-win.fw-page {
+    top: 0 !important;
+    bottom: 0 !important;
+    height: 100dvh !important;
+    max-height: none !important;
+    z-index: 45;
+    border-radius: 0;
+    border: none;
+    box-shadow: none;
+  }
+  .fw-page::after { display: none; }
+  .fw-page::before { left: 0; right: 0; border-radius: 0; }
+  .fw-page .fw-head {
+    padding: calc(20rpx + var(--status-bar-height, 0px)) 28rpx 22rpx;
+    background: rgba(11, 16, 32, 0.96);
+  }
+  .fw-page .fw-title { font-size: 38rpx; }
+  .fw-page .fw-body {
+    padding: 0 0 calc(24rpx + var(--whbis-tab-h, 0px) + env(safe-area-inset-bottom, 0px));
+  }
+}
+/* #endif */
 </style>

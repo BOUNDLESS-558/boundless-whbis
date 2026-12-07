@@ -99,6 +99,7 @@
         :width-rpx="1200"
         max-height="calc(56vh - var(--whbis-bar-h, 0px))"
         resize-key="db"
+        page-mode
         @close="view = 'map'"
       >
         <LineDb plain :company-filter="pendingCompanyFilter" @pick="onPickLine" @company-filter-consumed="pendingCompanyFilter = null" />
@@ -113,6 +114,7 @@
         :width-rpx="720"
         max-height="calc(68vh - var(--whbis-bar-h, 0px))"
         resize-key="fav"
+        page-mode
         @close="view = 'map'"
       >
         <FavPanel plain @pick="onPickLine" />
@@ -127,6 +129,7 @@
         :width-rpx="720"
         max-height="calc(68vh - var(--whbis-bar-h, 0px))"
         resize-key="account"
+        page-mode
         @close="accountShow = false"
       >
         <view class="acct" v-if="!acctConfirm">
@@ -436,6 +439,23 @@
       </view>
     </view>
 
+    <!-- 手机端底部导航（≤720px）：地图 / 线路库 / 收藏 / 我的。
+         PC 端由 CSS 隐藏，仍用原来的顶部分段 + 浮窗，布局完全不动。
+         这里只复用已有的 view / accountShow 状态与 switchView / onAccount 方法，不引入新的业务逻辑。 -->
+    <view class="app-tabs">
+      <view class="app-tab" :class="{ on: !accountShow && activeNav === 'map' }" @click="accountShow = false; switchView('map')">
+        <text class="at-ico">🗺</text><text class="at-txt">地图</text>
+      </view>
+      <view class="app-tab" :class="{ on: !accountShow && activeNav === 'db' }" @click="accountShow = false; switchView('db')">
+        <text class="at-ico">📚</text><text class="at-txt">线路库</text>
+      </view>
+      <view class="app-tab" :class="{ on: !accountShow && activeNav === 'fav' }" @click="accountShow = false; switchView('fav')">
+        <text class="at-ico">⭐</text><text class="at-txt">收藏</text>
+      </view>
+      <view class="app-tab" :class="{ on: accountShow }" @click="onAccount">
+        <text class="at-ico">👤</text><text class="at-txt">我的</text>
+      </view>
+    </view>
   </view>
 </template>
 
@@ -1333,6 +1353,108 @@ export default {
 .home--map .home-stage {
   padding: 0;
 }
+
+/* ── 手机端 APP 化底部导航 ──
+   PC 端彻底隐藏（display:none），保持原有顶部分段 + 浮窗布局不变。
+   PC 与手机统一定义 --whbis-tab-h：手机端由 CSS 赋实际高度，地图里的快捷栏 /
+   浮窗据此避让；PC 端保持 0，线宽计算口径不变。 */
+.app-tabs { display: none; }
+.home { --whbis-tab-h: 0px; }
+/* #ifdef H5 */
+@media (max-width: 720px) {
+  /* 用 px 定义，LineMap.measureUi 读它来扣可绘区；rpx 读出来会失真。
+     挂在 .home 上，浮窗 / 底栏 / 数据中心都是它的后代，统一继承。 */
+  .home { --whbis-tab-h: 62px; }
+  .home-top { display: none; }
+  .home-inner { padding-bottom: calc(48rpx + var(--whbis-tab-h) + env(safe-area-inset-bottom, 0px)); }
+  .app-tabs {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: calc(var(--whbis-tab-h) + env(safe-area-inset-bottom, 0px));
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    box-sizing: border-box;
+    display: flex;
+    align-items: stretch;
+    z-index: 60;
+    background: rgba(11, 16, 32, 0.94);
+    backdrop-filter: blur(24px) saturate(160%);
+    -webkit-backdrop-filter: blur(24px) saturate(160%);
+    border-top: 2rpx solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 -10rpx 36rpx rgba(0, 0, 0, 0.45), inset 0 1rpx 0 rgba(255, 255, 255, 0.12);
+  }
+  .app-tabs::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 18%; right: 18%;
+    height: 4rpx;
+    border-radius: 0 0 6rpx 6rpx;
+    background: linear-gradient(90deg, rgba(var(--ac-rgb), 0.05), rgba(var(--ac-rgb), 0.85) 30%, rgba(var(--ac-rgb), 0.85) 70%, rgba(var(--ac-rgb), 0.05));
+    box-shadow: 0 0 12rpx rgba(var(--ac-rgb), 0.35);
+  }
+  .app-tab {
+    position: relative;
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6rpx;
+    color: rgba(255, 255, 255, 0.5);
+    cursor: pointer;
+    transition: color 0.16s, transform 0.12s;
+  }
+  /* 选中档：顶部一小段强调色指示条，比整块标签染色更像原生 APP 的 tab */
+  .app-tab.on::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 44rpx;
+    height: 4rpx;
+    border-radius: 0 0 999rpx 999rpx;
+    background: linear-gradient(90deg, var(--ac), var(--ac-2));
+    box-shadow: 0 0 10rpx rgba(var(--ac-rgb), 0.6);
+  }
+  .app-tab.on { color: #fff; }
+  .app-tab:active { transform: scale(0.94); }
+  .at-ico {
+    width: 64rpx;
+    height: 46rpx;
+    line-height: 46rpx;
+    text-align: center;
+    border-radius: 16rpx;
+    font-size: 30rpx;
+    background: rgba(255, 255, 255, 0.06);
+    filter: grayscale(0.45);
+    opacity: 0.72;
+    transition: background 0.18s, opacity 0.18s;
+  }
+  .app-tab.on .at-ico {
+    filter: none;
+    opacity: 1;
+    background: linear-gradient(135deg, var(--ac), var(--ac-2));
+    box-shadow: 0 6rpx 18rpx rgba(var(--ac-rgb), 0.45), inset 0 1rpx 0 rgba(255, 255, 255, 0.28);
+  }
+  .at-txt {
+    font-size: 20rpx;
+    font-weight: 600;
+    letter-spacing: 1rpx;
+    line-height: 1;
+  }
+  .app-tab.on .at-txt { font-weight: 800; }
+  /* 数据中心整页：SpeedRank 桌面记住的 inline 高度在手机上不再适用 */
+  .city-data-dock .rank-card.dc-panel {
+    height: 100% !important;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+  }
+}
+/* #endif */
 
 /* ── 账号窗（FloatWin 内）：信息行 + 注销键，同款玻璃口径 ── */
 .acct {

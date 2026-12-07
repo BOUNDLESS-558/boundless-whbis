@@ -1884,4 +1884,30 @@ export default {
   color: rgba(103, 232, 249, 0.6);
 }
 
+/* ── 手机端抽屉里的紧凑排版 ──
+   标题 / 概览 / 工具栏统一收紧，竖版模式把「方向 + 刷新」放同一行、
+   复制按钮独占下一行，消掉原先刷新胶囊孤零零占一整行的空白。 */
+/* #ifdef H5 */
+@media (max-width: 720px) {
+  .stops.plain .mod-row { padding: 14rpx 20rpx; }
+  .stops.plain .mod-div { margin: 0 20rpx; }
+  .head-row { padding: 16rpx 20rpx 14rpx; }
+  .ops-row { gap: 8rpx; }
+  .ops-item { padding: 6rpx 0; }
+  .dir-row { gap: 10rpx; }
+  .mod-min-head { padding: 18rpx 20rpx 14rpx; gap: 12rpx; }
+  .min-tools {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 10rpx 12rpx;
+    padding-top: 14rpx;
+  }
+  .min-dir-seg { grid-column: 1; grid-row: 1; }
+  .min-refresh { grid-column: 2; grid-row: 1; justify-self: end; }
+  .min-copy-group { grid-column: 1 / -1; grid-row: 2; }
+  .min-stop { padding: 14rpx 20rpx; }
+}
+/* #endif */
+
 </style>
