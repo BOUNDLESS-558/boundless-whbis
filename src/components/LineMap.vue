@@ -463,8 +463,8 @@
       <!-- 手机端：实时车辆与发车时刻共用一张卡，顶部分档切换；PC 隐藏本行，仍保持两卡独立 -->
       <view class="sheet-tabs">
         <!-- 分档直接带数量；卡内重复的「实时车辆（N辆）/ 发车时刻（共N班）」标题在手机端隐藏 -->
-        <view class="st-tab" :class="{ on: busTab === 'bus' }" @click="busTab = 'bus'">🚌 车辆 {{ shownBuses.length }}</view>
-        <view class="st-tab" :class="{ on: busTab === 'plan' }" @click="busTab = 'plan'">🕐 班次 {{ planCount }}</view>
+        <view class="st-tab" :class="{ on: busTab === 'bus' }" @click="busTab = 'bus'">🚌 车辆 <text class="st-n">{{ shownBuses.length }}</text></view>
+        <view class="st-tab" :class="{ on: busTab === 'plan' }" @click="busTab = 'plan'">🕐 班次 <text class="st-n">{{ planCount }}</text></view>
       </view>
       <!-- 实时车辆面板（可折叠，列表随视角方向过滤） -->
       <view class="panel" :class="{ collapsed: panelCollapsed, 'menu-open': refreshMenu }">
@@ -5545,6 +5545,21 @@ export default {
     background: linear-gradient(135deg, var(--ac), var(--ac-2));
     box-shadow: 0 6rpx 18rpx rgba(var(--ac-rgb), 0.4);
   }
+  /* 数量做成独立徽标：刷新后数字跳动一眼可见，不和标签文字糊在一起 */
+  .st-n {
+    display: inline-block;
+    min-width: 34rpx;
+    height: 34rpx;
+    line-height: 34rpx;
+    margin-left: 4rpx;
+    padding: 0 8rpx;
+    box-sizing: border-box;
+    border-radius: 999rpx;
+    font-size: 20rpx;
+    font-variant-numeric: tabular-nums;
+    background: rgba(255, 255, 255, 0.14);
+  }
+  .st-tab.on .st-n { background: rgba(255, 255, 255, 0.3); }
   .side-col .panel,
   .side-col .plan-side {
     max-height: none;
@@ -5576,9 +5591,25 @@ export default {
     border-bottom: none;
     align-items: center;
   }
-  .side-col .panel-line-info .pli-companies { margin-left: 12rpx; }
-  .side-col .panel-tools { margin-top: 56rpx; }
-  .side-col .pt-hint { font-size: 18rpx; }
+  /* 徽标只占内容宽度，紧贴成一组；不要拉成整条空胶囊（视觉上是一大片空白） */
+  .side-col .panel-line-info {
+    right: auto;
+    width: auto;
+    max-width: calc(100% - 160rpx);
+    gap: 8rpx;
+  }
+  .side-col .panel-line-info .pli-companies { margin-left: 0; }
+  /* 工具栏同样只包住控件本身：刷新与导出紧挨，状态文字跟在后面，不再两端拉开 */
+  .side-col .panel-tools {
+    margin-top: 56rpx;
+    gap: 10rpx;
+    justify-content: flex-start;
+  }
+  .side-col .pt-hint {
+    flex: 0 0 auto;
+    margin-left: 4rpx;
+    font-size: 18rpx;
+  }
   /* 分档栏已有的顶部发光条与卡片连成一体，不再额外画分隔线 */
   .side-col.plan-on .plan-side { border-top: none; }
   /* 底部工具条的 z-index 已在基础规则里统一定为 24（高于本断点内 side-col 的 18），

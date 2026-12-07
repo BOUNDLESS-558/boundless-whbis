@@ -1465,8 +1465,21 @@ export default {
     border-bottom: none;
     align-items: center;
   }
-  .plan-side .plan-line-info .pli-companies { margin-left: 12rpx; }
-  .plan-side .plan-tools { margin-top: 52rpx; }
+  /* 与车辆卡同款：徽标只占内容宽度、彼此紧贴；工具栏按内容左对齐，不再拉成空壳 */
+  .plan-side .plan-line-info {
+    right: auto;
+    width: auto;
+    max-width: calc(100% - 100rpx);
+    gap: 8rpx;
+  }
+  .plan-side .plan-line-info .pli-companies { margin-left: 0; }
+  .plan-side .plan-tools {
+    margin-top: 52rpx;
+    gap: 10rpx;
+    justify-content: flex-start;
+  }
+  .plan-side .ph-hint { flex: 0 0 auto; }
+  .plan-side .plan-tools .copy-pill { margin-left: 4rpx; }
   /* 数据中心整页：SpeedRank 桌面记住的 inline 高度在手机上不再适用 */
   .city-data-dock .rank-card.dc-panel {
     height: 100% !important;
