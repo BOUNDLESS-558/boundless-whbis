@@ -5591,39 +5591,23 @@ export default {
     border-bottom: none;
     align-items: center;
   }
-  /* 身份区做成一枚胶囊：线路号 + 公司徽标是同一组信息，不再是两个散着的徽标 */
+  /* 徽标只占内容宽度，紧贴成一组；不要拉成整条空胶囊（视觉上是一大片空白） */
   .side-col .panel-line-info {
-    background: rgba(255, 255, 255, 0.055);
-    border: 1rpx solid rgba(255, 255, 255, 0.12);
-    border-radius: 999rpx;
-    padding: 0 14rpx;
-    gap: 10rpx;
-  }
-  .side-col .panel-line-info .pli-badge {
-    background: transparent;
-    border: none;
-    padding: 0 6rpx;
-    height: auto;
-    min-width: 0;
-  }
-  .side-col .panel-line-info .org-tag {
-    background: transparent;
-    border: none;
-    padding: 0 6rpx;
+    right: auto;
+    width: auto;
+    max-width: calc(100% - 160rpx);
+    gap: 8rpx;
   }
   .side-col .panel-line-info .pli-companies { margin-left: 0; }
-  /* 工具区同样收成一根胶囊条：刷新 + 导出 + 状态提示同组，状态贴右 */
+  /* 工具栏同样只包住控件本身：刷新与导出紧挨，状态文字跟在后面，不再两端拉开 */
   .side-col .panel-tools {
     margin-top: 56rpx;
-    background: rgba(255, 255, 255, 0.045);
-    border: 1rpx solid rgba(255, 255, 255, 0.1);
-    border-radius: 999rpx;
-    padding: 6rpx 12rpx;
     gap: 10rpx;
+    justify-content: flex-start;
   }
   .side-col .pt-hint {
     flex: 0 0 auto;
-    margin-left: auto;
+    margin-left: 4rpx;
     font-size: 18rpx;
   }
   /* 分档栏已有的顶部发光条与卡片连成一体，不再额外画分隔线 */
