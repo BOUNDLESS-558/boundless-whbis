@@ -284,6 +284,8 @@ boundless-whbis/
 - **实时车辆 / 发车时刻合并工作台**：手机端 `.side-col` 顶部增加「🚌 实时车辆 / 🕐 发车时刻」分档，两卡互斥显示、共用一张卡壳与把柄，整卡高度 52vh（原两卡 34vh+28vh）；PC 端仍保持原来的两张独立卡。新增 `busTab` 仅为纯 UI 态，业务请求 / 筛选 / 导出 / 刷新下拉全部沿用原逻辑。
 - **面板折叠功能**：PC 端实时车辆面板和发车时刻面板各自提供「▾」折叠按钮（PC 独有），单击后只收起该面板的内容区（`.panel-body` / `.plan-body`），标题栏和工具栏保持可见，让出画面看走向图。移动端不显示 PC 端折叠按钮，改为在面板标题行内提供「📥」收起按钮（移动端独有设计，收起整个侧栏）。底栏不再提供显示/隐藏按钮。`.sheet-tabs`（车辆/班次分档）仅移动端显示，PC 端由基础 `display: none` 隐藏。
 
+- **TS 迁移收尾**：`src/utils/` 下 28 个工具模块全部迁移为 `.ts`（`// @ts-nocheck` 兜底，保留纯 JS 语义），`api/` 下 `auth.ts` / `vehicle-ops.ts` 同步上线；12 个 Vue 组件与 `src/App.vue` 的导入路径统一从 `.js` 切到 `.ts`，旧 `.js` 文件从 `api/` 移除（`src/utils/*.js` 保留作逐步迁移）。构建 `npm run build:h5` 验证通过。
+
 ### 2026-12-04
 - **双击营运公司徽标定位线路库**：`LineMap` / `LinePlan` 的 `.org-tag` 支持双击；`LineDb.vue` 新增 `companyFilter` prop（`{org, jtOrg}`）带 `immediate` watcher 一次性消费；`map.vue` 的 `onGoCompany` 无选中线路时先切地图再提示。修复 `LineDb.vue` 重复 watch 块导致 `companyFilter` watcher 从未注册的问题（已合并为唯一 watch 块）。
 - **地图 / 全市视图合并**：合并为「实时地图」主视图，控制卡内「🛣 线路走向 / 🌐 全市线网」双档按钮切换（`mapMode` 本机记忆），渲染内核零改动。
