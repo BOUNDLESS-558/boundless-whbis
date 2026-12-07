@@ -463,8 +463,8 @@
       <!-- 手机端：实时车辆与发车时刻共用一张卡，顶部分档切换；PC 隐藏本行，仍保持两卡独立 -->
       <view class="sheet-tabs">
         <!-- 分档直接带数量；卡内重复的「实时车辆（N辆）/ 发车时刻（共N班）」标题在手机端隐藏 -->
-        <view class="st-tab" :class="{ on: busTab === 'bus' }" @click="busTab = 'bus'">🚌 车辆 {{ shownBuses.length }}</view>
-        <view class="st-tab" :class="{ on: busTab === 'plan' }" @click="busTab = 'plan'">🕐 班次 {{ planCount }}</view>
+        <view class="st-tab" :class="{ on: busTab === 'bus' }" @click="busTab = 'bus'">🚌 车辆 <text class="st-n">{{ shownBuses.length }}</text></view>
+        <view class="st-tab" :class="{ on: busTab === 'plan' }" @click="busTab = 'plan'">🕐 班次 <text class="st-n">{{ planCount }}</text></view>
       </view>
       <!-- 实时车辆面板（可折叠，列表随视角方向过滤） -->
       <view class="panel" :class="{ collapsed: panelCollapsed, 'menu-open': refreshMenu }">
@@ -5545,6 +5545,21 @@ export default {
     background: linear-gradient(135deg, var(--ac), var(--ac-2));
     box-shadow: 0 6rpx 18rpx rgba(var(--ac-rgb), 0.4);
   }
+  /* 数量做成独立徽标：刷新后数字跳动一眼可见，不和标签文字糊在一起 */
+  .st-n {
+    display: inline-block;
+    min-width: 34rpx;
+    height: 34rpx;
+    line-height: 34rpx;
+    margin-left: 4rpx;
+    padding: 0 8rpx;
+    box-sizing: border-box;
+    border-radius: 999rpx;
+    font-size: 20rpx;
+    font-variant-numeric: tabular-nums;
+    background: rgba(255, 255, 255, 0.14);
+  }
+  .st-tab.on .st-n { background: rgba(255, 255, 255, 0.3); }
   .side-col .panel,
   .side-col .plan-side {
     max-height: none;
