@@ -759,7 +759,8 @@ export default {
         rounded: ['nunito', 'nunito-sans', 'quicksand', 'varela-round', 'comfortaa', 'baloo-2', 'fredoka-one', 'bubblegum-sans', 'chewy', 'chakra-petch', 'hind', 'mada', 'tajawal', 'almarai', 'boogaloo', 'bungee', 'passion-one', 'cabin-sketch', 'patrick-hand', 'jua', 'single-day', 'do-hyeon'],
       }
       const keys = map[this.fontCat] || []
-      return this.fontOpts.filter((o) => keys.includes(o.key))
+      // 扩充档位带 cat 标签，按标签自动归入分类（原 106 档仍走 key 白名单）
+      return this.fontOpts.filter((o) => keys.includes(o.key) || o.cat === this.fontCat)
     },
     paginatedAccentPresets() {
       const size = 36
@@ -867,6 +868,10 @@ export default {
     },
     fontCat() {
       this.fontPage = 0
+      this.$nextTick(() => this.preloadVisibleFonts())
+    },
+    fontPage() {
+      this.$nextTick(() => this.preloadVisibleFonts())
     },
   },
   methods: {
@@ -1079,8 +1084,8 @@ export default {
       this.uiFont = getFont()
       this.minStopsMode = getMinStopsMode()
       this.loadAcctSections()
-      // 预载各档 CSS：让「界面字体」选项卡用真字体渲染当预览
-      ensureFontPreviews()
+      // 预载当前页可见档位 CSS：让字体选项卡用真字体渲染当预览（300 档按页加载，避免 600+ 请求）
+      this.preloadVisibleFonts()
       this.refreshSessionText()
       // 密码表单每次开窗都清空，并回填「是否已自定义」
       this.pwdNew = ''
@@ -1220,6 +1225,10 @@ export default {
       } else {
         uni.showToast({ title: '走向图不可用', icon: 'none' })
       }
+    },
+    // 预载当前分页可见字体的 CSS（300 档不全量预载，避免首屏 600+ 个请求）
+    preloadVisibleFonts() {
+      ensureFontPreviews(this.paginatedFontOpts)
     },
     // 界面字体：写 <html> --app-font 全站即时跟随；本机持久化，启动自动恢复
     onFont(key) {
