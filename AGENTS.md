@@ -308,9 +308,9 @@ boundless-whbis/
 └── 武汉公交实时API接口文档.md   # 上游接口完整文档
 ```
 
-### TS 迁移进度（截至 2026-12-07）
+### TS 迁移进度（截至 2026-12-11）
 - ✅ `api/` 下全部 `.ts`（`auth.ts`, `vehicle-ops.ts`），旧 `.js` 已移除
-- ✅ `src/utils/` 下全部 28 个模块为 `.ts`（`// @ts-nocheck` 兜底，保留纯 JS 语义）
+- ✅ `src/utils/` 下全部 26 个模块为 `.ts`（`// @ts-nocheck` 兜底，保留纯 JS 语义）
 - ✅ 13 个 Vue 单文件组件（`src/App.vue` + `src/components/*.vue`）导入路径全部切到 `.ts`
 - ✅ `scripts/*.mjs` 中 5 个脚本的 import 路径已切到 `.ts`
 - ⚠️ `src/utils/*.js` 保留（部分脚本以源码方式 readFileSync 读取，逐步迁移中）
@@ -322,6 +322,10 @@ boundless-whbis/
 ## 更新日志
 
 > 按日期倒序。更早的历史见 git log。
+
+### 2026-12-11
+- **界面字体扩充至 300 档 + 按页预载**：`settings.js` / `settings.ts` 的 `FONT_OPTS` 从 106 档扩到 300 档（新增 194 档均为真实开源字体包名，走 `@fontsource` CDN 无版本路径 `/400.css`，加载失败回退系统字体）。新增档带 `cat` 标签，`map.vue` 的 `filteredFontOpts` 按标签归入原分类；每页 20 档共 15 页。`ensureFontPreviews(opts)` 改为按页预载（原全量 300 档会注入 600+ `<link>` 拖慢首屏），翻页/切分类由 `fontPage`/`fontCat` watcher 传当前页可见档位预载。主题色本就有 1500 档（`fillAccentTo1500` 自动生成），保持不变。
+- **移动端字号全局大幅提升（PC 端不变）**：对全部 15 个 Vue 组件 `<style>` 末尾追加统一 `@media (max-width: 720px)` 覆盖块（`MOBILE-FONT-BOOST-20261211` 标记，共 419 条规则），把 ≤28rpx 小字按 +9rpx 提升档映射（18→27、20→29、22→31、24→33、26→35、28→38rpx 等），用 `!important` 覆盖基础规则与既有媒体查询；目标值取 `max(放大值, 源码已有最大值)` 避免误降。浏览器实测 390×844 视口 `.bus-hash` 9→14px、`.org-no` 12→17px、`.seg-tab` ~16.6px，布局未溢出；1440 宽屏字号回落原值，PC 端零影响。
 
 ### 2026-12-07
 - **面板折叠功能（PC 端专用）**：实时车辆与发车时刻面板各自提供 ▾ 折叠按钮，只收起内容区，标题栏保持可见；移动端改为 📥 收起按钮收起整张侧栏
