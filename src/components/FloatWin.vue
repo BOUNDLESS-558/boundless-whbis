@@ -530,4 +530,13 @@ export default {
   }
 }
 /* #endif */
+
+
+/* ==== MOBILE-FONT-BOOST-20261211 ==== */
+@media (max-width: 720px) {
+  .fw-grip { font-size: 33rpx !important; }
+  .fw-sub { font-size: 30rpx !important; }
+  .fw-pin, .fw-close { font-size: 33rpx !important; }
+}
+/* ==== /MOBILE-FONT-BOOST-20261211 ==== */
 </style>

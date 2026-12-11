@@ -1061,4 +1061,38 @@ export default {
   box-shadow: 0 4rpx 14rpx rgba(var(--ac-rgb), 0.35), inset 0 1rpx 0 rgba(255, 255, 255, 0.28);
   text-shadow: 0 1rpx 3rpx rgba(0, 0, 0, 0.25);
 }
+
+
+/* ==== MOBILE-FONT-BOOST-20261211 ==== */
+@media (max-width: 720px) {
+  .db-sub { font-size: 31rpx !important; }
+  .db-count { font-size: 33rpx !important; }
+  .db-st-l { font-size: 31rpx !important; }
+  .db-search-icon { font-size: 35rpx !important; }
+  .db-search-input { font-size: 36rpx !important; }
+  .db-search-clear { font-size: 35rpx !important; }
+  .db-fl { font-size: 31rpx !important; }
+  .db-chip { font-size: 32rpx !important; }
+  .db-chip-n { font-size: 27rpx !important; }
+  .db-lh-t { font-size: 33rpx !important; }
+  .db-lh-s { font-size: 29rpx !important; }
+  .db-no { font-size: 35rpx !important; }
+  .db-route { font-size: 34rpx !important; }
+  .rt-tag { font-size: 27rpx !important; }
+  .db-meta { font-size: 29rpx !important; }
+  .db-none-t { font-size: 35rpx !important; }
+  .db-pg-size { font-size: 29rpx !important; }
+  .db-pg-arrow { font-size: 31rpx !important; }
+  .db-pg-num { font-size: 29rpx !important; }
+  .db-badge { font-size: 29rpx !important; }
+  .db-k { font-size: 29rpx !important; }
+  .db-v { font-size: 38rpx !important; }
+  .db-pop-note { font-size: 31rpx !important; }
+  .db-pbtn { font-size: 35rpx !important; }
+  .db-pop-close { font-size: 38rpx !important; }
+  .db-pop-route { font-size: 35rpx !important; }
+  .db-pop-grid .db-k { font-size: 28rpx !important; }
+  .db-pop-btns .db-pbtn { font-size: 35rpx !important; }
+}
+/* ==== /MOBILE-FONT-BOOST-20261211 ==== */
 </style>

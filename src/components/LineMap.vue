@@ -7829,4 +7829,118 @@ export default {
 
 /* 顶部控制卡：内边距加大、圆角与面板一致，内部两行由 LineSearch 自排 */
 .ctrl { padding: 16rpx 16rpx 14rpx; border-radius: 30rpx; }
+
+
+/* ==== MOBILE-FONT-BOOST-20261211 ==== */
+@media (max-width: 720px) {
+  .fs-ico { font-size: 35rpx !important; }
+  .fs-txt { font-size: 33rpx !important; }
+  .cs-desc { font-size: 35rpx !important; }
+  .cs-btn { font-size: 35rpx !important; }
+  .bh-no { font-size: 33rpx !important; }
+  .empty-txt { font-size: 33rpx !important; }
+  .schematic-legend { font-size: 31rpx !important; }
+  .ctrl-icon { font-size: 31rpx !important; }
+  .ctrl-input { font-size: 31rpx !important; }
+  .ctrl-go { font-size: 31rpx !important; }
+  .org-no { font-size: 33rpx !important; }
+  .org-name { font-size: 27rpx !important; }
+  .st-tab { font-size: 32rpx !important; }
+  .st-n { font-size: 29rpx !important; }
+  .side-col .pt-hint { font-size: 31rpx !important; }
+  .bus-model { font-size: 31rpx !important; }
+  .bus-stop { font-size: 30rpx !important; }
+  .bus-hash { font-size: 27rpx !important; }
+  .bus-right { font-size: 33rpx !important; }
+  .bus-state { font-size: 28rpx !important; }
+  .bus-dir { font-size: 29rpx !important; }
+  .bus-group-count { font-size: 29rpx !important; }
+  .empty { font-size: 35rpx !important; }
+  .side-col .pli-badge { font-size: 35rpx !important; }
+  .foreign-note { font-size: 29rpx !important; }
+  .pli-badge { font-size: 31rpx !important; }
+  .pt-hint { font-size: 29rpx !important; }
+  .pft-text { font-size: 33rpx !important; }
+  .rp-ico { font-size: 35rpx !important; }
+  .rp-txt { font-size: 33rpx !important; }
+  .rp-caret { font-size: 27rpx !important; }
+  .rm-label { font-size: 33rpx !important; }
+  .rm-tip { font-size: 28rpx !important; }
+  .rm-check { font-size: 31rpx !important; }
+  .bt-dir { font-size: 29rpx !important; }
+  .bt-no { font-size: 33rpx !important; }
+  .bt-org { font-size: 28rpx !important; }
+  .bt-row { font-size: 30rpx !important; }
+  .bt-coord { font-size: 28rpx !important; }
+  .pt-dir { font-size: 29rpx !important; }
+  .pt-no { font-size: 33rpx !important; }
+  .pt-org { font-size: 28rpx !important; }
+  .pt-row { font-size: 30rpx !important; }
+  .pt-coord { font-size: 28rpx !important; }
+  .view-alert { font-size: 26rpx !important; }
+  .sheet-grip { font-size: 33rpx !important; }
+  .sheet-pin, .sheet-close { font-size: 38rpx !important; }
+  .st-no { font-size: 35rpx !important; }
+  .st-to { font-size: 27rpx !important; }
+  .st-dest { font-size: 31rpx !important; }
+  .st-cur { font-size: 27rpx !important; }
+  .st-go { font-size: 33rpx !important; }
+  .st-none { font-size: 31rpx !important; }
+  .sheet-dir { font-size: 29rpx !important; }
+  .ss-tag { font-size: 29rpx !important; }
+  .ss-org { font-size: 27rpx !important; }
+  .sr-k { font-size: 27rpx !important; }
+  .sr-v { font-size: 35rpx !important; }
+  .sr-link-ico { font-size: 29rpx !important; }
+  .stx-unit { font-size: 29rpx !important; }
+  .stx-band-label { font-size: 27rpx !important; }
+  .sn-arrow { font-size: 33rpx !important; }
+  .stx-state-k { font-size: 27rpx !important; }
+  .sg-coord { font-size: 28rpx !important; }
+  .sg-model { font-size: 33rpx !important; }
+  .sg-stop { font-size: 33rpx !important; }
+  .sg-time { font-size: 33rpx !important; }
+  .sg-k { font-size: 28rpx !important; }
+  .sheet-btn { font-size: 35rpx !important; }
+  .sn-label { font-size: 29rpx !important; }
+  .f-sub { font-size: 27rpx !important; }
+  .f-lab { font-size: 27rpx !important; }
+  .chip-txt { font-size: 27rpx !important; }
+  .chip-x { font-size: 27rpx !important; }
+  .cm-item { font-size: 26rpx !important; }
+  .cc-warn { font-size: 26rpx !important; }
+  .ms-cap { font-size: 26rpx !important; }
+  .ms-txt { font-size: 30rpx !important; }
+  .ms-sub { font-size: 25rpx !important; }
+  .ms-ico { font-size: 33rpx !important; }
+  .bb-cap { font-size: 27rpx !important; }
+  .bb-label { font-size: 29rpx !important; }
+  .bb-stops .bb-label, .bb-bus .bb-label, .bb-rank .bb-label { font-size: 28rpx !important; }
+  .bb-ico { font-size: 35rpx !important; }
+  .cc-btn { font-size: 28rpx !important; }
+  .os-input { font-size: 32rpx !important; }
+  .os-go { font-size: 32rpx !important; }
+  .os-tip { font-size: 28rpx !important; }
+  .os-count { font-size: 29rpx !important; }
+  .os-count-n { font-size: 35rpx !important; }
+  .os-count-key { font-size: 27rpx !important; }
+  .osr-no { font-size: 34rpx !important; }
+  .osr-dir { font-size: 27rpx !important; }
+  .osr-org { font-size: 29rpx !important; }
+  .osr-locate { font-size: 27rpx !important; }
+  .osr-route { font-size: 31rpx !important; }
+  .osr-speed { font-size: 31rpx !important; }
+  .osr-foot { font-size: 26rpx !important; }
+  .os-miss { font-size: 29rpx !important; }
+  .city-legend { font-size: 29rpx !important; }
+  .cl-head { font-size: 29rpx !important; }
+  .cl-tip { font-size: 27rpx !important; }
+  .city-count { font-size: 29rpx !important; }
+  .city-tag { font-size: 27rpx !important; }
+  .bh-line { font-size: 29rpx !important; }
+  .stop-sheet .ss-tag { font-size: 31rpx !important; }
+  .stop-sheet .st-to { font-size: 28rpx !important; }
+  .stop-sheet .st-dest { font-size: 33rpx !important; }
+}
+/* ==== /MOBILE-FONT-BOOST-20261211 ==== */
 </style>

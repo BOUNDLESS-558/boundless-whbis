@@ -218,4 +218,17 @@ export default {
 }
 .sb-empty-ico { font-size: 64rpx; opacity: 0.8; }
 .sb-empty-txt { font-size: 26rpx; }
+
+
+/* ==== MOBILE-FONT-BOOST-20261211 ==== */
+@media (max-width: 720px) {
+  .sb-to-k { font-size: 27rpx !important; }
+  .sb-to-v { font-size: 29rpx !important; }
+  .sb-time { font-size: 27rpx !important; }
+  .sb-name { font-size: 31rpx !important; }
+  .sb-price-k { font-size: 27rpx !important; }
+  .sb-price-v { font-size: 33rpx !important; }
+  .sb-empty-txt { font-size: 35rpx !important; }
+}
+/* ==== /MOBILE-FONT-BOOST-20261211 ==== */
 </style>

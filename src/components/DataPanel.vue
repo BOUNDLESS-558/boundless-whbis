@@ -1497,4 +1497,97 @@ export default {
 .dp-pg-num.gap { border-color: transparent; background: transparent; }
 .dp-pg-size-opt.on, .dp-pg-num.on { font-weight: 700; color: #fff; background: linear-gradient(135deg, var(--ac), var(--ac-2)); border-color: transparent; box-shadow: 0 4rpx 12rpx rgba(var(--ac-rgb), 0.35); }
 .dp-pg-arrow:hover, .dp-pg-num:hover { background: rgba(var(--ac-rgb), 0.16); }
+
+
+/* ==== MOBILE-FONT-BOOST-20261211 ==== */
+@media (max-width: 720px) {
+  .dp-stat-lbl { font-size: 29rpx !important; }
+  .dp-stat-unit { font-size: 29rpx !important; }
+  .dp-stamp { font-size: 28rpx !important; }
+  .dp-mode-tab { font-size: 31rpx !important; }
+  .dp-sync { font-size: 30rpx !important; }
+  .dp-sync-ico { font-size: 33rpx !important; }
+  .dv-btn { font-size: 31rpx !important; }
+  .dv-empty, .dv-loading { font-size: 31rpx !important; }
+  .dv-empty-sub { font-size: 28rpx !important; }
+  .dv-list-head { font-size: 28rpx !important; }
+  .dv-grp-arrow { font-size: 29rpx !important; }
+  .dv-grp-name { font-size: 31rpx !important; }
+  .dv-grp-count { font-size: 27rpx !important; }
+  .dv-op-ico { font-size: 31rpx !important; }
+  .dv-op-txt { font-size: 28rpx !important; }
+  .dv-pick-no { font-size: 33rpx !important; }
+  .dv-pick-model { font-size: 29rpx !important; }
+  .dv-pick-line { font-size: 29rpx !important; }
+  .dv-pick-company { font-size: 29rpx !important; }
+  .dv-pick-arrow { font-size: 35rpx !important; }
+  .dv-back { font-size: 28rpx !important; }
+  .dv-back-ico { font-size: 33rpx !important; }
+  .dv-new-badge { font-size: 27rpx !important; }
+  .dv-transfer-badge { font-size: 27rpx !important; }
+  .dv-tl-title { font-size: 28rpx !important; }
+  .dv-tl-date { font-size: 27rpx !important; }
+  .dv-tl-desc { font-size: 30rpx !important; }
+  .dv-meta { font-size: 29rpx !important; }
+  .dv-line-tag { font-size: 27rpx !important; }
+  .dv-plan-tag { font-size: 27rpx !important; }
+  .dv-pick-plan { font-size: 27rpx !important; }
+  .dv-stats { font-size: 28rpx !important; }
+  .dv-date2 { font-size: 35rpx !important; }
+  .dv-line-badge { font-size: 31rpx !important; }
+  .dv-dir-badge { font-size: 28rpx !important; }
+  .dv-online-range { font-size: 29rpx !important; }
+  .dv-stat-badge { font-size: 31rpx !important; }
+  .dv-sb-unit { font-size: 27rpx !important; }
+  .dv-sb-ico { font-size: 29rpx !important; }
+  .dv-sb-caret { font-size: 25rpx !important; }
+  .dv-day-head { font-size: 29rpx !important; }
+  .dv-transfer { font-size: 29rpx !important; }
+  .dv-se-time { font-size: 31rpx !important; }
+  .dv-se-speed { font-size: 35rpx !important; }
+  .dv-se-unit { font-size: 27rpx !important; }
+  .dv-se-line-badge { font-size: 28rpx !important; }
+  .dp-mini { font-size: 29rpx !important; }
+  .dp-q { font-size: 30rpx !important; }
+  .dp-q-hint { font-size: 27rpx !important; }
+  .dp-ft-ico { font-size: 31rpx !important; }
+  .dp-ft-label { font-size: 31rpx !important; }
+  .dp-ft-sum { font-size: 28rpx !important; }
+  .dp-ft-arrow { font-size: 29rpx !important; }
+  .dp-filter-reset { font-size: 29rpx !important; }
+  .dp-fg-head { font-size: 30rpx !important; }
+  .dp-fg-val { font-size: 28rpx !important; }
+  .dp-fg-arrow { font-size: 27rpx !important; }
+  .dp-chip { font-size: 29rpx !important; }
+  .dp-search { font-size: 33rpx !important; }
+  .dp-search-ph { font-size: 33rpx !important; }
+  .dp-cell { font-size: 31rpx !important; }
+  .dp-cell.record { font-size: 28rpx !important; }
+  .dp-cell.arrow { font-size: 29rpx !important; }
+  .dp-head .dp-cell { font-size: 28rpx !important; }
+  .org-no { font-size: 33rpx !important; }
+  .org-name { font-size: 27rpx !important; }
+  .dp-unit { font-size: 26rpx !important; }
+  .dp-badge { font-size: 28rpx !important; }
+  .dp-driver-tag { font-size: 26rpx !important; }
+  .dp-open-profile { font-size: 29rpx !important; }
+  .dp-open-arrow { font-size: 35rpx !important; }
+  .dp-dk { font-size: 27rpx !important; }
+  .dp-dv { font-size: 31rpx !important; }
+  .dp-dir { font-size: 29rpx !important; }
+  .dp-empty-txt { font-size: 33rpx !important; }
+  .dp-pg-info { font-size: 29rpx !important; }
+  .dp-pg-size { font-size: 28rpx !important; }
+  .dp-pg-jump { font-size: 28rpx !important; }
+  .dp-pg-jump-input { font-size: 28rpx !important; }
+  .dp-pg-arrow { font-size: 28rpx !important; }
+  .dp-pg-num { font-size: 29rpx !important; }
+  .dp-cell.line { font-size: 35rpx !important; }
+  .dp-cell.org::before { font-size: 27rpx !important; }
+  .dp-cell.record::before { font-size: 27rpx !important; }
+  .dp-cell.speed::before { font-size: 27rpx !important; }
+  .dp-cell.over::before { font-size: 27rpx !important; }
+  .dp-sort-chip { font-size: 30rpx !important; }
+}
+/* ==== /MOBILE-FONT-BOOST-20261211 ==== */
 </style>

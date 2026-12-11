@@ -2067,4 +2067,55 @@ export default {
 }
 /* #endif */
 
+
+
+/* ==== MOBILE-FONT-BOOST-20261211 ==== */
+@media (max-width: 720px) {
+  .st-foreign { font-size: 30rpx !important; }
+  .hd-route { font-size: 36rpx !important; }
+  .hd-tag { font-size: 28rpx !important; }
+  .org-no { font-size: 33rpx !important; }
+  .org-name { font-size: 27rpx !important; }
+  .ops-label { font-size: 27rpx !important; }
+  .seg-tab { font-size: 33rpx !important; }
+  .lt-count { font-size: 30rpx !important; }
+  .rp-ico { font-size: 38rpx !important; }
+  .rp-txt { font-size: 33rpx !important; }
+  .rp-caret { font-size: 27rpx !important; }
+  .rm-label { font-size: 33rpx !important; }
+  .rm-tip { font-size: 28rpx !important; }
+  .rm-check { font-size: 31rpx !important; }
+  .bt-dir { font-size: 29rpx !important; }
+  .bt-no { font-size: 33rpx !important; }
+  .bt-org { font-size: 28rpx !important; }
+  .bt-row { font-size: 30rpx !important; }
+  .bt-coord { font-size: 28rpx !important; }
+  .dot-no { font-size: 27rpx !important; }
+  .dot .dot-end { font-size: 29rpx !important; }
+  .nb { font-size: 27rpx !important; }
+  .node-name { font-size: 33rpx !important; }
+  .ttag { font-size: 27rpx !important; }
+  .ttag-m { font-size: 24rpx !important; }
+  .b-org { font-size: 35rpx !important; }
+  .b-model { font-size: 28rpx !important; }
+  .b-meta { font-size: 31rpx !important; }
+  .b-state { font-size: 26rpx !important; }
+  .empty-text { font-size: 38rpx !important; }
+  .min-dir-label { font-size: 31rpx !important; }
+  .min-head-route { font-size: 35rpx !important; }
+  .min-terminal-tag { font-size: 27rpx !important; }
+  .min-arrow { font-size: 33rpx !important; }
+  .min-time-tag, .min-price-tag { font-size: 29rpx !important; }
+  .min-dir-btn { font-size: 32rpx !important; }
+  .min-copy-group .copy-pill .cp-main { font-size: 31rpx !important; }
+  .min-copy-group .copy-pill .cp-ico { font-size: 29rpx !important; }
+  .min-copy-group .copy-pill .cp-mode-txt { font-size: 28rpx !important; }
+  .min-stop-name { font-size: 36rpx !important; }
+  .min-metro-tag { font-size: 27rpx !important; }
+  .min-metro-m { font-size: 24rpx !important; }
+  .min-stop-no { font-size: 29rpx !important; }
+  .min-bus-chip { font-size: 31rpx !important; }
+  .min-bus-more { font-size: 27rpx !important; }
+}
+/* ==== /MOBILE-FONT-BOOST-20261211 ==== */
 </style>

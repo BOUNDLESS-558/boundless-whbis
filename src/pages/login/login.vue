@@ -403,4 +403,17 @@ export default {
   line-height: 1.6;
   color: rgba(255, 255, 255, 0.3);
 }
+
+
+/* ==== MOBILE-FONT-BOOST-20261211 ==== */
+@media (max-width: 720px) {
+  .lc-sub { font-size: 31rpx !important; }
+  .lc-icon { font-size: 38rpx !important; }
+  .lc-input { font-size: 38rpx !important; }
+  .lc-check-ic { font-size: 31rpx !important; }
+  .lc-remember-t { font-size: 31rpx !important; }
+  .lc-foot-t { font-size: 32rpx !important; }
+  .lc-note { font-size: 29rpx !important; }
+}
+/* ==== /MOBILE-FONT-BOOST-20261211 ==== */
 </style>

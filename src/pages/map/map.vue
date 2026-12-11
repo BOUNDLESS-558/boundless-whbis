@@ -2224,4 +2224,51 @@ export default {
   border-color: transparent;
   box-shadow: 0 6rpx 18rpx rgba(34, 211, 238, 0.4);
 }
+
+
+/* ==== MOBILE-FONT-BOOST-20261211 ==== */
+@media (max-width: 720px) {
+  .at-txt { font-size: 29rpx !important; }
+  .acct-label { font-size: 33rpx !important; }
+  .acct-value { font-size: 35rpx !important; }
+  .acct-tip { font-size: 30rpx !important; }
+  .ac-pager-btn { font-size: 31rpx !important; }
+  .ac-pager-info { font-size: 31rpx !important; }
+  .acct-logout { font-size: 36rpx !important; }
+  .acct-avatar-cam { font-size: 35rpx !important; }
+  .acct-name-input { font-size: 36rpx !important; }
+  .acct-name-save { font-size: 33rpx !important; }
+  .acct-id-sub { font-size: 31rpx !important; }
+  .acct-mini { font-size: 31rpx !important; }
+  .acct-mini-hint { font-size: 29rpx !important; }
+  .acct-sec-title { font-size: 33rpx !important; }
+  .acct-sec-sum { font-size: 30rpx !important; }
+  .acct-sec-chev { font-size: 31rpx !important; }
+  .acct-fold-hint { font-size: 29rpx !important; }
+  .acct-fold-btn { font-size: 29rpx !important; }
+  .acct-seg-item { font-size: 32rpx !important; }
+  .amap-apply-txt { font-size: 30rpx !important; }
+  .amap-apply-link { font-size: 31rpx !important; }
+  .amap-input { font-size: 32rpx !important; }
+  .amap-btn { font-size: 31rpx !important; }
+  .amap-sub-label { font-size: 32rpx !important; }
+  .amap-role-main, .amap-role-sub { font-size: 26rpx !important; }
+  .amap-field-label { font-size: 28rpx !important; }
+  .amap-sub-hint { font-size: 29rpx !important; }
+  .amap-quota-title { font-size: 30rpx !important; }
+  .amap-quota-unit { font-size: 29rpx !important; }
+  .amap-quota-k { font-size: 30rpx !important; }
+  .amap-quota-v { font-size: 31rpx !important; }
+  .amap-quota-v.dim { font-size: 29rpx !important; }
+  .amap-quota-link { font-size: 29rpx !important; }
+  .amap-note { font-size: 29rpx !important; }
+  .ac-cat-chip { font-size: 31rpx !important; }
+  .font-chip-name { font-size: 38rpx !important; }
+  .font-chip-note { font-size: 29rpx !important; }
+  .acct-q { font-size: 36rpx !important; }
+  .acct-btn { font-size: 38rpx !important; }
+  .fw-act { font-size: 31rpx !important; }
+  .fw-layout-toggle { font-size: 31rpx !important; }
+}
+/* ==== /MOBILE-FONT-BOOST-20261211 ==== */
 </style>

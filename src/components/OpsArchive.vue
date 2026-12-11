@@ -305,4 +305,23 @@ export default {
   .oa-cell.date { width: 140rpx; }
   .oa-cell.time { width: 170rpx; }
 }
+
+
+/* ==== MOBILE-FONT-BOOST-20261211 ==== */
+@media (max-width: 720px) {
+  .oa-label { font-size: 31rpx !important; }
+  .oa-month { font-size: 32rpx !important; }
+  .oa-stat-item { font-size: 31rpx !important; }
+  .oa-stat-item b { font-size: 38rpx !important; }
+  .oa-gen { font-size: 28rpx !important; }
+  .oa-search { font-size: 33rpx !important; }
+  .oa-chip { font-size: 30rpx !important; }
+  .oa-chip small { font-size: 27rpx !important; }
+  .oa-q { font-size: 31rpx !important; }
+  .oa-cell { font-size: 30rpx !important; }
+  .oa-transfer { font-size: 29rpx !important; }
+  .oa-foot { font-size: 29rpx !important; }
+  .oa-empty-txt { font-size: 33rpx !important; }
+}
+/* ==== /MOBILE-FONT-BOOST-20261211 ==== */
 </style>

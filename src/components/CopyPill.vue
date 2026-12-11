@@ -271,4 +271,17 @@ export default {
   color: var(--ac-text);
   flex-shrink: 0;
 }
+
+
+/* ==== MOBILE-FONT-BOOST-20261211 ==== */
+@media (max-width: 720px) {
+  .cp-main { font-size: 33rpx !important; }
+  .cp-ico { font-size: 31rpx !important; }
+  .cp-mode-txt { font-size: 30rpx !important; }
+  .cp-caret { font-size: 27rpx !important; }
+  .cp-opt-label { font-size: 32rpx !important; }
+  .cp-opt-note { font-size: 27rpx !important; }
+  .cp-check { font-size: 31rpx !important; }
+}
+/* ==== /MOBILE-FONT-BOOST-20261211 ==== */
 </style>

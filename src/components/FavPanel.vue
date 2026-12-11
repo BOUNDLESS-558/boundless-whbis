@@ -271,4 +271,25 @@ export default {
   border-radius: 50%; font-size: 18rpx; font-style: normal;
   color: rgba(255, 255, 255, 0.6); border: 2rpx solid rgba(255, 255, 255, 0.24);
 }
+
+
+/* ==== MOBILE-FONT-BOOST-20261211 ==== */
+@media (max-width: 720px) {
+  .fp-sub { font-size: 30rpx !important; }
+  .fp-count-d { font-size: 29rpx !important; }
+  .fp-hint { font-size: 30rpx !important; }
+  .fp-clear { font-size: 30rpx !important; }
+  .fp-idx { font-size: 29rpx !important; }
+  .fp-logo-t { font-size: 29rpx !important; }
+  .fp-org { font-size: 28rpx !important; }
+  .fp-route { font-size: 31rpx !important; }
+  .fp-rm { font-size: 31rpx !important; }
+  .fp-empty-s { font-size: 31rpx !important; }
+  .fp-where { font-size: 30rpx !important; }
+  .fp-where-i { font-size: 31rpx !important; }
+  .fp-empty-tip { font-size: 29rpx !important; }
+  .fp-foot { font-size: 29rpx !important; }
+  .fp-foot-i { font-size: 27rpx !important; }
+}
+/* ==== /MOBILE-FONT-BOOST-20261211 ==== */
 </style>

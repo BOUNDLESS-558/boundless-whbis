@@ -853,4 +853,34 @@ export default {
 .mod-main.is-plain .search-groove { height: 64rpx; padding: 0 6rpx 0 20rpx; border-radius: 999rpx; }
 .mod-main.is-plain .search-input { height: 60rpx; line-height: 60rpx; }
 .mod-main.is-plain .search-btn { height: 52rpx; line-height: normal; padding: 0 26rpx; border-radius: 999rpx; letter-spacing: 1rpx; }
+
+
+/* ==== MOBILE-FONT-BOOST-20261211 ==== */
+@media (max-width: 720px) {
+  .mod-main.is-plain .vr-acct-t { font-size: 30rpx !important; }
+  .mod-main.is-plain .seg-tab { font-size: 32rpx !important; }
+  .mod-main.is-plain .search-icon { font-size: 33rpx !important; }
+  .mod-main.is-plain .search-input { font-size: 35rpx !important; }
+  .mod-main.is-plain .search-btn { font-size: 33rpx !important; }
+  .brand-sub { font-size: 31rpx !important; }
+  .brand-count { font-size: 28rpx !important; }
+  .seg-tab { font-size: 31rpx !important; }
+  .vr-meta { font-size: 29rpx !important; }
+  .vr-acct-ico { font-size: 31rpx !important; }
+  .vr-acct-t { font-size: 30rpx !important; }
+  .search-icon { font-size: 35rpx !important; }
+  .search-input { font-size: 38rpx !important; }
+  .search-btn { font-size: 35rpx !important; }
+  .sug-head-t { font-size: 30rpx !important; }
+  .sug-head-s { font-size: 28rpx !important; }
+  .sug-no { font-size: 32rpx !important; }
+  .sug-route { font-size: 32rpx !important; }
+  .sug-foot { font-size: 28rpx !important; }
+  .sug-empty { font-size: 30rpx !important; }
+  .quick-label { font-size: 31rpx !important; }
+  .quick-tag { font-size: 33rpx !important; }
+  .st-badge { font-size: 28rpx !important; }
+  .search-clear { font-size: 29rpx !important; }
+}
+/* ==== /MOBILE-FONT-BOOST-20261211 ==== */
 </style>

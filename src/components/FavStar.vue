@@ -77,4 +77,11 @@ export default {
 }
 .fav-star.on:active { transform: scale(0.88); }
 .fav-star.small { width: 36rpx; height: 36rpx; line-height: 36rpx; font-size: 26rpx; }
+
+
+/* ==== MOBILE-FONT-BOOST-20261211 ==== */
+@media (max-width: 720px) {
+  .fav-star.small { font-size: 35rpx !important; }
+}
+/* ==== /MOBILE-FONT-BOOST-20261211 ==== */
 </style>

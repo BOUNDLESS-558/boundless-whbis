@@ -734,4 +734,20 @@ export default {
   .plan-badge { font-size: 22rpx; }
   .empty-text { font-size: 28rpx; }
 }
+
+
+/* ==== MOBILE-FONT-BOOST-20261211 ==== */
+@media (max-width: 720px) {
+  .pli-badge { font-size: 31rpx !important; }
+  .org-no { font-size: 33rpx !important; }
+  .org-name { font-size: 27rpx !important; }
+  .ph-hint { font-size: 29rpx !important; }
+  .pft-text { font-size: 33rpx !important; }
+  .pg-dir { font-size: 29rpx !important; }
+  .pg-count { font-size: 29rpx !important; }
+  .plan-badge { font-size: 28rpx !important; }
+  .plan-model { font-size: 31rpx !important; }
+  .empty-text { font-size: 35rpx !important; }
+}
+/* ==== /MOBILE-FONT-BOOST-20261211 ==== */
 </style>

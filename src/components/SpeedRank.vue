@@ -912,4 +912,33 @@ export default {
   .rank-foot.dc-foot { font-size: 17rpx; }
   .rank-org.dc-org { padding: 4rpx 12rpx 16rpx; }
 }
+
+
+/* ==== MOBILE-FONT-BOOST-20261211 ==== */
+@media (max-width: 720px) {
+  .rk-grip.dc-grip { font-size: 35rpx !important; }
+  .dc-sub { font-size: 26rpx !important; }
+  .dc-icon { font-size: 31rpx !important; }
+  .dc-icon.fold-btn { font-size: 31rpx !important; }
+  .dc-tab-txt { font-size: 27rpx !important; }
+  .dc-group-label { font-size: 28rpx !important; }
+  .dc-seg-btn { font-size: 28rpx !important; }
+  .dc-seg-limits .dc-seg-btn { font-size: 28rpx !important; }
+  .dc-line-input { font-size: 31rpx !important; }
+  .rk-line-go.dc-line-go { font-size: 28rpx !important; }
+  .dc-empty-txt { font-size: 30rpx !important; }
+  .dc-rank-no { font-size: 33rpx !important; }
+  .rank-row.top1 .dc-rank-no { font-size: 38rpx !important; }
+  .dc-line-unit { font-size: 27rpx !important; }
+  .dc-dir { font-size: 27rpx !important; }
+  .dc-org { font-size: 28rpx !important; }
+  .dc-line2 { font-size: 27rpx !important; }
+  .dc-unit { font-size: 27rpx !important; }
+  .dc-drift { font-size: 27rpx !important; }
+  .rank-foot.dc-foot { font-size: 26rpx !important; }
+  .rk-ops-sep.dc-section text { font-size: 30rpx !important; }
+  .dc-title { font-size: 38rpx !important; }
+  .dc-tab-ico { font-size: 38rpx !important; }
+}
+/* ==== /MOBILE-FONT-BOOST-20261211 ==== */
 </style>
