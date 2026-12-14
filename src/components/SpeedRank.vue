@@ -5,12 +5,12 @@
   <view class="rank-card dc-panel" :class="{ folded: folded, stacked: stacked }" :style="cardStyle" :resize-axis="resizeAxis" :resize-key="resizeKey">
     <!-- ① 概览条：拖柄 + 大标题 + 副标题 + 导出 / 折叠 / 关闭 -->
     <view class="dc-head" :title="folded ? '展开数据中心' : '折叠数据中心'" @click="toggleFold">
-      <text class="rk-grip dc-grip" title="按住拖动面板（位置由宿主记忆）" @click.stop>⣿</text>
+      <text class="rk-grip dc-grip" title="按住标题栏任意位置拖动面板（位置自动记忆）" @click.stop>⣿</text>
       <view class="dc-head-main">
         <text class="dc-title">📊 数据中心</text>
         <text class="dc-sub">{{ subText }}</text>
       </view>
-      <view class="dc-head-ops" @click.stop>
+      <view class="dc-head-ops fd-nodrag" @click.stop>
         <!-- 导出：档位（文字 / Excel / 图片）与全站共享，仅实时榜档可用 -->
         <CopyPill label="导出" :disabled="tab !== 'live' || !hasData" @copy="copyRank" />
         <view class="dc-icon fold-btn" :class="{ folded: folded }" :title="folded ? '展开' : '折叠'" @click="toggleFold">▾</view>
@@ -280,12 +280,13 @@ export default {
     this.$emit('fold', !!this.folded)
     // 完整编号映射加载完成后刷新显示
     onBusNumberReady(() => { this.mapVersion++ })
-    // 标题栏 grip 拖动：位置交给父组件持久化
+    // 整条标题栏拖动（不再只靠那个 16px 的小 grip）：位置交给父组件持久化。
+    // bindFloatDrag 内部已在窄屏直接忽略，移动端整页布局不受影响。
     this.$nextTick(() => {
       const root = this.$el
-      const grip = root && root.querySelector('.rk-grip')
-      if (grip && root) {
-        this._unbindDrag = bindFloatDrag(grip, root, (pos, phase) => {
+      const head = root && root.querySelector('.dc-head')
+      if (head && root) {
+        this._unbindDrag = bindFloatDrag(head, root, (pos, phase) => {
           this.$emit('move', pos, phase)
         })
       }

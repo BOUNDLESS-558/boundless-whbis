@@ -84,6 +84,9 @@ function bindFloatDrag(handle, panel, onDrag) {
   let d = null;
   const pt = (e) => e.touches && e.touches[0] ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : { x: e.clientX, y: e.clientY };
   const down = (e) => {
+    // 移动端为整页/抽屉布局，整条标题栏都可点（点击=折叠），拖动没有意义；
+    // 忽略以免写脏位置、破坏全页样式（与 FloatWin 的移动端策略一致）
+    if (typeof window !== "undefined" && window.matchMedia && window.matchMedia("(max-width: 720px)").matches) return;
     if (e.target && e.target.closest && e.target.closest(".fd-nodrag"))
       return;
     const p = pt(e);
@@ -107,11 +110,19 @@ function bindFloatDrag(handle, panel, onDrag) {
     onDrag(d.last, "move");
   };
   const up = () => {
+    const moved = d && d.moved;
     if (d && d.moved && d.last)
       onDrag(d.last, "end");
     d = null;
     document.removeEventListener("mousemove", move);
     document.removeEventListener("mouseup", up);
+    // 整条标题栏可拖后，松手那一下浏览器仍会派发 click 到标题栏（fold），
+    // 这里补一次捕获阶段的 click 拦截，避免"拖完顺手把面板折叠了"
+    if (moved && typeof document !== "undefined") {
+      const swallow = (ev) => { ev.stopPropagation(); ev.preventDefault(); };
+      document.addEventListener("click", swallow, true);
+      setTimeout(() => document.removeEventListener("click", swallow, true), 0);
+    }
   };
   handle.addEventListener("mousedown", down);
   handle.addEventListener("touchstart", down, { passive: true });

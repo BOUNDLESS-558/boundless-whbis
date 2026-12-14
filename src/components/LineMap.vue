@@ -1285,7 +1285,9 @@ export default {
       // 榜单是否折叠（由 SpeedRank 抛回）：折叠后只剩标题一条，不该继续占用右侧绘制区
       rankFolded: false,
       // 数据中心拖动后的位置（{x,y} 视口绝对坐标，null=用 CSS 默认定位）
-      rankPos: clampPanelPos(readPanelPos(RANK_POS_KEY), 720, 460),
+      // 夹取尺寸按 dock 实际宽度（760rpx≈380px）给，别用旧的 720 ——
+      // 否则 1440 宽屏下 x 上界被算成 1440-720-6=714，拖到右边的面板 reload 后会被拽回来
+      rankPos: clampPanelPos(readPanelPos(RANK_POS_KEY), 380, 600),
       // 自编号查车（数据中心第 4 档）：输入 / 结果 / 提示均为本组件状态
       orgSearchInput: (() => {
         try { return String(uni.getStorageSync(ORG_INPUT_KEY) || '') } catch (e) { return '' }
