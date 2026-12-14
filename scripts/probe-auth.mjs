@@ -17,7 +17,7 @@
  *
  * 自包含：不依赖调用方�?evalV（部分探针没有它），自己�?Runtime.evaluate�?
  */
-import { EMBEDDED_ACCOUNTS } from '../src/utils/auth.ts'
+import { EMBEDDED_ACCOUNTS } from '../src/utils/auth.js'
 
 const SESSION_KEY = 'whbis:session'
 // 取预置表首个账号（normAccount 后仍在表内即可过守卫�?

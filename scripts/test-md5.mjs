@@ -3,7 +3,7 @@
  * 运行�?node scripts/test-md5.mjs
  * 验证手写 MD5 与已知标准值一致（RFC 1321 测试向量 + 接口实测数据�?
  */
-import { md5, md5Reverse } from '../src/utils/md5.ts'
+import { md5, md5Reverse } from '../src/utils/md5.js'
 
 const cases = [
   // RFC 1321 官方测试向量
