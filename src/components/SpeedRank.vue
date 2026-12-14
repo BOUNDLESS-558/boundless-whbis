@@ -995,14 +995,17 @@ export default {
    展开时表格与标题同排、折叠时残留半截高度——这就是「折叠存在问题」的根因。 */
 .rk-ops-sep.dc-section { display: flex; flex-direction: column; align-items: stretch; gap: 0; }
 .rk-ops-sep.dc-section .dc-sec-head { flex: 0 0 auto; width: 100%; min-width: 0; display: flex; align-items: center; gap: 10rpx; cursor: pointer; user-select: none; }
-.rk-ops-sep.dc-section .dc-sec-head:hover { color: #fff; }
-/* 两层折叠标题的内容字号/箭头共用（榜单设置 .dc-ctl-head 与营运明细 .rk-ops-sep 同款） */
-.dc-sec-ico { font-size: 20rpx; }
+/* 两层折叠标题的文字配色彻底统一：
+   - 标题/图标：强调色 var(--ac-text)（两行显式同值，不靠继承）
+   - 摘要/箭头：统一 rgba(255,255,255,0.55)
+   去掉原先只作用于营运明细的 hover 改色（会造成两行 hover 与静态态颜色不一致）。 */
+.dc-ctl-head, .rk-ops-sep.dc-section .dc-sec-head { color: var(--ac-text); }
+.dc-sec-ico { font-size: 20rpx; color: var(--ac-text); }
 .dc-sec-title { font-size: 20rpx; font-weight: 800; color: var(--ac-text); letter-spacing: 0.5rpx; white-space: nowrap; }
-.dc-sec-sum { flex: 1 1 auto; min-width: 0; font-size: 18rpx; color: rgba(255,255,255,0.45); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dc-sec-sum { flex: 1 1 auto; min-width: 0; font-size: 18rpx; color: rgba(255,255,255,0.55); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* 箭头恒靠右：榜单设置行有 .dc-sec-sum 撑开，营运明细行无摘要，
    靠 margin-left:auto 统一把箭头推到最右 */
-.dc-sec-arrow { flex: 0 0 auto; margin-left: auto; font-size: 20rpx; color: rgba(255,255,255,0.5); transition: transform 0.18s ease; }
+.dc-sec-arrow { flex: 0 0 auto; margin-left: auto; font-size: 20rpx; color: rgba(255,255,255,0.55); transition: transform 0.18s ease; }
 .dc-ctl.folded .dc-ctl-head .dc-sec-arrow,
 .rk-ops-sep.dc-section.folded .dc-sec-arrow { transform: rotate(-90deg); }
 /* 折叠后只留标题条：去掉展开态的上下留白与底部分割线，避免残留空白 */
