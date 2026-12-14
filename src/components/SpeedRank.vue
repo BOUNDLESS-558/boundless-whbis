@@ -38,15 +38,10 @@
              标题行常驻并显示当前选择摘要，折叠后只留这一行，随时可再展开 -->
         <view class="dc-ctl" :class="{ folded: ctlFolded }">
           <view class="dc-ctl-head fd-nodrag" :title="ctlFolded ? '展开榜单设置' : '折叠榜单设置'" @click="toggleCtl">
-            <text class="dc-ctl-ico">🎛</text>
-            <text class="dc-ctl-title">榜单设置</text>
-            <text class="dc-ctl-sum">{{ ctlSummary }}</text>
-            <!-- 导出：从标题栏移入本行，档位（文字 / Excel / 图片）与全站共享，
-                 仅实时榜档可用；点胶囊本身不触发榜单设置折叠 -->
-            <view class="dc-ctl-export" @click.stop>
-              <CopyPill label="导出" :disabled="!hasData" @copy="copyRank" />
-            </view>
-            <text class="dc-ctl-arrow">{{ ctlFolded ? '▸' : '▾' }}</text>
+            <text class="dc-sec-ico">🎛</text>
+            <text class="dc-sec-title">榜单设置</text>
+            <text class="dc-sec-sum">{{ ctlSummary }}</text>
+            <text class="dc-sec-arrow">{{ ctlFolded ? '▸' : '▾' }}</text>
           </view>
           <!-- ③ 控制行：分组标签 + 胶囊控件，窄屏可折行 -->
           <view v-show="!ctlFolded" class="dc-controls">
@@ -83,6 +78,12 @@
                 @click="onLimit(n)"
               >🏅 前 {{ n }} 名</view>
             </view>
+          </view>
+          <!-- 导出：放在榜单设置的展开内容里，与控件同属一层；档位（文字 / Excel / 图片）
+               与全站共享，仅实时榜档可用。点胶囊不触发榜单设置折叠。 -->
+          <view class="dc-ctl-export-row" @click.stop>
+            <text class="dc-ctl-export-tip">导出当前榜单</text>
+            <CopyPill label="导出" :disabled="!hasData" @copy="copyRank" />
           </view>
           </view>
         </view>
@@ -740,27 +741,47 @@ export default {
 
 /* ③-0 榜单设置折叠头：常驻摘要行，折叠后只留这一行，随时可再展开 */
 .dc-ctl { flex: 0 0 auto; }
+/* 两层折叠标题条共用一套 UI：左侧强调竖条 + 同色底 + 同字号/间距/圆角。
+   与下方 .rk-ops-sep.dc-section 的视觉语言完全一致（用户反馈两行不统一）。 */
 .dc-ctl-head {
   display: flex;
   align-items: center;
   gap: 10rpx;
-  margin: 16rpx 20rpx 0;
-  padding: 12rpx 16rpx;
-  border-radius: 14rpx;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1rpx solid rgba(255, 255, 255, 0.08);
+  margin: 20rpx 20rpx 14rpx;
+  padding: 14rpx 18rpx;
+  border-radius: 16rpx;
+  border-top: 1rpx solid rgba(255, 255, 255, 0.06);
+  border-left: 4rpx solid var(--ac);
+  border-bottom: 1rpx solid rgba(255, 255, 255, 0.04);
+  background: rgba(var(--ac-rgb), 0.08);
+  position: relative;
   cursor: pointer;
   user-select: none;
   transition: background 0.15s, border-color 0.15s;
 }
-.dc-ctl-head:hover { background: rgba(var(--ac-rgb), 0.12); border-color: rgba(var(--ac-rgb), 0.4); }
-.dc-ctl-ico { font-size: 20rpx; }
-.dc-ctl-title { font-size: 20rpx; font-weight: 800; color: var(--ac-text); white-space: nowrap; }
-.dc-ctl-sum { flex: 1 1 auto; min-width: 0; font-size: 18rpx; color: rgba(255,255,255,0.45); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* 导出胶囊移入本行：固定不压缩，菜单向下溢出不能被行裁掉（行本身无 overflow:hidden） */
-.dc-ctl-export { flex: 0 0 auto; }
-.dc-ctl-arrow { flex: 0 0 auto; font-size: 20rpx; color: rgba(255,255,255,0.5); transition: transform 0.18s ease; }
-.dc-ctl.folded .dc-ctl-arrow { transform: rotate(-90deg); }
+.dc-ctl-head::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 3rpx;
+  background: var(--ac);
+  border-radius: 0 3rpx 3rpx 0;
+}
+.dc-ctl-head:hover { background: rgba(var(--ac-rgb), 0.12); }
+/* 折叠态收紧留白、去掉底部分割线（与营运明细一致） */
+.dc-ctl.folded .dc-ctl-head { margin-bottom: 0; padding-top: 10rpx; padding-bottom: 10rpx; border-bottom-color: transparent; }
+/* 展开内容里的导出行：右对齐，提示文字轻，胶囊不被压缩 */
+.dc-ctl-export-row {
+  flex: 1 1 100%;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12rpx;
+  padding: 4rpx 2rpx 0;
+}
+.dc-ctl-export-tip { font-size: 17rpx; color: rgba(255,255,255,0.4); }
+/* 共享的 dc-sec-* 字号/箭头（同时供 .dc-ctl-head 与 .rk-ops-sep 使用，见下方统一定义） */
 
 /* ③ 控制行：分组标签（上）+ 胶囊控件（下） */
 .dc-controls {
@@ -983,10 +1004,12 @@ export default {
 .rk-ops-sep.dc-section { display: flex; flex-direction: column; align-items: stretch; gap: 0; }
 .rk-ops-sep.dc-section .dc-sec-head { flex: 0 0 auto; width: 100%; min-width: 0; display: flex; align-items: center; gap: 10rpx; cursor: pointer; user-select: none; }
 .rk-ops-sep.dc-section .dc-sec-head:hover { color: #fff; }
-.rk-ops-sep.dc-section .dc-sec-ico { font-size: 20rpx; }
-.rk-ops-sep.dc-section .dc-sec-title { font-size: 20rpx; font-weight: 800; color: var(--ac-text); letter-spacing: 0.5rpx; white-space: nowrap; }
-.rk-ops-sep.dc-section .dc-sec-sum { flex: 1 1 auto; min-width: 0; font-size: 18rpx; color: rgba(255,255,255,0.45); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rk-ops-sep.dc-section .dc-sec-arrow { flex: 0 0 auto; font-size: 20rpx; color: rgba(255,255,255,0.5); transition: transform 0.18s ease; }
+/* 两层折叠标题的内容字号/箭头共用（榜单设置 .dc-ctl-head 与营运明细 .rk-ops-sep 同款） */
+.dc-sec-ico { font-size: 20rpx; }
+.dc-sec-title { font-size: 20rpx; font-weight: 800; color: var(--ac-text); letter-spacing: 0.5rpx; white-space: nowrap; }
+.dc-sec-sum { flex: 1 1 auto; min-width: 0; font-size: 18rpx; color: rgba(255,255,255,0.45); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dc-sec-arrow { flex: 0 0 auto; font-size: 20rpx; color: rgba(255,255,255,0.5); transition: transform 0.18s ease; }
+.dc-ctl.folded .dc-ctl-head .dc-sec-arrow,
 .rk-ops-sep.dc-section.folded .dc-sec-arrow { transform: rotate(-90deg); }
 /* 折叠后只留标题条：去掉展开态的上下留白与底部分割线，避免残留空白 */
 .rk-ops-sep.dc-section.folded { margin-bottom: 0; padding-top: 10rpx; padding-bottom: 10rpx; border-bottom-color: transparent; }
@@ -1034,13 +1057,12 @@ export default {
   .rk-ops-sep.dc-section { margin: 20rpx 20rpx 14rpx; }
   .rank-foot.dc-foot { font-size: 18rpx; }
   .rank-org.dc-org { padding: 4rpx 12rpx 16rpx; }
-  /* 两层折叠标题行窄屏适配：留白收紧，避免与上下内容抢空间 */
-  .dc-ctl-head { margin: 12rpx 12rpx 0; padding: 10rpx 12rpx; }
-  .dc-ctl-title { font-size: 20rpx !important; }
-  .dc-ctl-sum { font-size: 17rpx !important; }
-  .dc-ctl-arrow { font-size: 20rpx !important; }
+  /* 两层折叠标题行窄屏适配：两行同款留白/字号， tighten 但保持一致 */
+  .dc-ctl-head, .rk-ops-sep.dc-section { margin: 12rpx 12rpx 8rpx; padding: 10rpx 12rpx; }
   .dc-sec-title { font-size: 20rpx !important; }
   .dc-sec-sum { font-size: 17rpx !important; }
+  .dc-ctl-export-row { flex: 1 1 100%; justify-content: flex-end; padding-top: 2rpx; }
+  .dc-ctl-export-tip { font-size: 16rpx !important; }
 }
 
 
@@ -1070,15 +1092,12 @@ export default {
      盖过下面 .dc-sec-*.important，造成与「榜单设置」行一大一小。 */
   .dc-title { font-size: 38rpx !important; }
   .dc-tab-ico { font-size: 38rpx !important; }
-  /* 两层折叠标题行的移动端字号（同 MOBILE-FONT-BOOST 档位） */
-  .dc-ctl-ico { font-size: 24rpx !important; }
-  .dc-ctl-title { font-size: 24rpx !important; }
-  .dc-ctl-sum { font-size: 22rpx !important; }
-  .dc-ctl-arrow { font-size: 24rpx !important; }
+  /* 两层折叠标题行的移动端字号：两行共用同一套 dc-sec-*，完全一致 */
   .dc-sec-ico { font-size: 24rpx !important; }
   .dc-sec-title { font-size: 24rpx !important; }
   .dc-sec-sum { font-size: 22rpx !important; }
   .dc-sec-arrow { font-size: 24rpx !important; }
+  .dc-ctl-export-tip { font-size: 24rpx !important; }
 }
 /* ==== /MOBILE-FONT-BOOST-20261211 ==== */
 </style>
