@@ -970,15 +970,16 @@ export default {
   background: var(--ac);
   border-radius: 0 3rpx 3rpx 0;
 }
-.rk-ops-sep.dc-section text { font-size: 21rpx; font-weight: 800; color: var(--ac-text); letter-spacing: 0.5rpx; }
+/* 不再用 `.dc-section text` 一刀切：它会把摘要文字也顶成标题字号，
+   与「榜单设置」那行一大一小。每个子类各自控字号（见下方 .dc-sec-*）。 */
 /* 营运明细分区标题条：整条可点击折叠，右侧箭头常驻，折叠态只留标题条。
    必须 column 布局：标题行在上、明细表在下；若用 row，.dc-sec-body 会被挤到标题旁边，
    展开时表格与标题同排、折叠时残留半截高度——这就是「折叠存在问题」的根因。 */
 .rk-ops-sep.dc-section { display: flex; flex-direction: column; align-items: stretch; gap: 0; }
 .rk-ops-sep.dc-section .dc-sec-head { flex: 0 0 auto; width: 100%; min-width: 0; display: flex; align-items: center; gap: 10rpx; cursor: pointer; user-select: none; }
 .rk-ops-sep.dc-section .dc-sec-head:hover { color: #fff; }
-.rk-ops-sep.dc-section .dc-sec-ico { font-size: 21rpx; }
-.rk-ops-sep.dc-section .dc-sec-title { font-size: 21rpx; font-weight: 800; color: var(--ac-text); letter-spacing: 0.5rpx; white-space: nowrap; }
+.rk-ops-sep.dc-section .dc-sec-ico { font-size: 20rpx; }
+.rk-ops-sep.dc-section .dc-sec-title { font-size: 20rpx; font-weight: 800; color: var(--ac-text); letter-spacing: 0.5rpx; white-space: nowrap; }
 .rk-ops-sep.dc-section .dc-sec-sum { flex: 1 1 auto; min-width: 0; font-size: 18rpx; color: rgba(255,255,255,0.45); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rk-ops-sep.dc-section .dc-sec-arrow { flex: 0 0 auto; font-size: 20rpx; color: rgba(255,255,255,0.5); transition: transform 0.18s ease; }
 .rk-ops-sep.dc-section.folded .dc-sec-arrow { transform: rotate(-90deg); }
@@ -1060,7 +1061,8 @@ export default {
   .dc-unit { font-size: 27rpx !important; }
   .dc-drift { font-size: 27rpx !important; }
   .rank-foot.dc-foot { font-size: 27rpx !important; }
-  .rk-ops-sep.dc-section text { font-size: 30rpx !important; }
+  /* 去掉原先 `.dc-section text{30rpx!important}` 的一刀切：它把摘要也顶成 30rpx，
+     盖过下面 .dc-sec-*.important，造成与「榜单设置」行一大一小。 */
   .dc-title { font-size: 38rpx !important; }
   .dc-tab-ico { font-size: 38rpx !important; }
   /* 两层折叠标题行的移动端字号（同 MOBILE-FONT-BOOST 档位） */
