@@ -2940,45 +2940,30 @@ export default {
       this.cityBusy = true
       this.cityProgress = 0
       try {
-        if (force) {
-          // 强制模式：清除本地缓存，重新从服务器获取
-          const STORAGE_KEY = 'whbis:city-snapshot:v1'
-          try { uni.removeStorageSync(STORAGE_KEY) } catch (e) {}
-          await new Promise(resolve => setTimeout(resolve, 500))
-          
-          let snap = null
-          let errMsg = ''
-          try {
-            snap = await loadServerSnapshot()
-          } catch (e) {
-            errMsg = String((e && e.message) || e)
-          }
-          
-          if (snap) {
-            this.applyCity(snap)
-            saveSnapshot(snap)
-            if (!this.cityOn) return
-            this.fitCity()
-            const ageStr = snapshotAge(snap) < 60000
-              ? '刚刚'
-              : Math.round(snapshotAge(snap) / 60000) + '分钟前'
-            uni.showToast({ title: `全市快照：${snap.count} 辆在运（${ageStr}）`, icon: 'none' })
-          } else {
-            uni.showToast({ title: '服务器无可用快照，请检查网络连接', icon: 'none' })
-          }
+        // 强制模式：清除本地缓存，重新从服务器获取
+        const STORAGE_KEY = 'whbis:city-snapshot:v1'
+        try { uni.removeStorageSync(STORAGE_KEY) } catch (e) {}
+        await new Promise(resolve => setTimeout(resolve, 500))
+        
+        let snap = null
+        let errMsg = ''
+        try {
+          snap = await loadServerSnapshot()
+        } catch (e) {
+          errMsg = String((e && e.message) || e)
+        }
+        
+        if (snap) {
+          this.applyCity(snap)
+          saveSnapshot(snap)
+          if (!this.cityOn) return
+          this.fitCity()
+          const ageStr = snapshotAge(snap) < 60000
+            ? '刚刚'
+            : Math.round(snapshotAge(snap) / 60000) + '分钟前'
+          uni.showToast({ title: `全市快照：${snap.count} 辆在运（${ageStr}）`, icon: 'none' })
         } else {
-          // 默认模式：只显示本地缓存，不请求服务器
-          const local = loadLastSnapshot()
-          if (local) {
-            this.applyCity(local)
-            if (this.cityOn) this.fitCity()
-            const ageStr = snapshotAge(local) < 60000
-              ? '刚刚'
-              : Math.round(snapshotAge(local) / 60000) + '分钟前'
-            uni.showToast({ title: `本地快照：${local.count} 辆在运（${ageStr}）`, icon: 'none' })
-          } else {
-            uni.showToast({ title: '暂无缓存数据，请点击刷新', icon: 'none' })
-          }
+          uni.showToast({ title: '服务器无可用快照，请检查网络连接', icon: 'none' })
         }
       } finally {
         this.cityBusy = false
