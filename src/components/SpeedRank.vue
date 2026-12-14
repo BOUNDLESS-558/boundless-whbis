@@ -3,7 +3,7 @@
        标题行整行可折叠；grip 单独拖动、操作区 stop 避免误触；
        三档：车速榜（内含营运明细）/ 月度归档 / 查车（由宿主页具名插槽提供） -->
   <view class="rank-card dc-panel" :class="{ folded: folded, stacked: stacked }" :style="cardStyle" :resize-axis="resizeAxis" :resize-key="resizeKey">
-    <!-- ① 概览条：拖柄 + 大标题 + 副标题 + 导出 / 折叠 / 关闭 -->
+    <!-- ① 概览条：拖柄 + 大标题 + 副标题 + 折叠 / 关闭（导出已移入「榜单设置」行） -->
     <view class="dc-head" :title="folded ? '展开数据中心' : '折叠数据中心'" @click="toggleFold">
       <text class="rk-grip dc-grip" title="按住标题栏任意位置拖动面板（位置自动记忆）" @click.stop>⣿</text>
       <view class="dc-head-main">
@@ -11,8 +11,6 @@
         <text class="dc-sub">{{ subText }}</text>
       </view>
       <view class="dc-head-ops fd-nodrag" @click.stop>
-        <!-- 导出：档位（文字 / Excel / 图片）与全站共享，仅实时榜档可用 -->
-        <CopyPill label="导出" :disabled="tab !== 'live' || !hasData" @copy="copyRank" />
         <view class="dc-icon fold-btn" :class="{ folded: folded }" :title="folded ? '展开' : '折叠'" @click="toggleFold">▾</view>
         <view class="dc-icon" title="关闭" @click="$emit('close')">✕</view>
       </view>
@@ -43,6 +41,11 @@
             <text class="dc-ctl-ico">🎛</text>
             <text class="dc-ctl-title">榜单设置</text>
             <text class="dc-ctl-sum">{{ ctlSummary }}</text>
+            <!-- 导出：从标题栏移入本行，档位（文字 / Excel / 图片）与全站共享，
+                 仅实时榜档可用；点胶囊本身不触发榜单设置折叠 -->
+            <view class="dc-ctl-export" @click.stop>
+              <CopyPill label="导出" :disabled="!hasData" @copy="copyRank" />
+            </view>
             <text class="dc-ctl-arrow">{{ ctlFolded ? '▸' : '▾' }}</text>
           </view>
           <!-- ③ 控制行：分组标签 + 胶囊控件，窄屏可折行 -->
@@ -84,10 +87,9 @@
           </view>
         </view>
 
-        <!-- 内容区：榜单设置折叠时连车速榜列表 + 营运明细一起收起，只留摘要行。
-             v-show 直接挂真实节点（<block> 虚拟容器在 H5 上 display:none 不稳定），
-             保留内部状态（不销毁重建），折叠后不残留任何内容。 -->
-        <!-- 内容区：四个空态与榜单构成连续的 v-if / v-else-if 链，不可拆开 -->
+        <!-- 内容区：榜单设置折叠时连车速榜列表一起收起（截图里红框这块榜单选行）；
+             营运明细仍是独立的一层，只受自己标题条控制，不受这里影响。
+             四个空态与榜单构成连续的 v-if / v-else-if 链，不可拆开 -->
         <view v-show="!ctlFolded" class="dc-content">
           <view class="rank-empty dc-empty" v-if="mode === 'line' && !lineNo.trim()">
             <text class="dc-empty-ico">🔢</text>
@@ -150,7 +152,7 @@
         </view>
 
         <!-- ④ 分区标题条 + 营运明细：整条可点击折叠，可单独收起明细表格 -->
-        <view v-show="!ctlFolded" class="rk-ops-sep dc-section" :class="{ folded: opsFolded }" :title="opsFolded ? '展开营运明细' : '折叠营运明细'" @click="toggleOps">
+        <view class="rk-ops-sep dc-section" :class="{ folded: opsFolded }" :title="opsFolded ? '展开营运明细' : '折叠营运明细'" @click="toggleOps">
           <view class="dc-sec-head fd-nodrag">
             <text class="dc-sec-ico">📋</text>
             <text class="dc-sec-title">营运明细 · 按日 / 按车辆</text>
@@ -376,7 +378,7 @@ export default {
     },
   },
   methods: {
-    // 折叠榜单设置（榜单维度 / 线路号 / 榜单容量）：常驻摘要行，可随时再展开
+    // 折叠榜单设置：收起三组控件 + 车速榜列表；营运明细独立，不受影响
     toggleCtl() {
       this.ctlFolded = !this.ctlFolded
     },
@@ -755,6 +757,8 @@ export default {
 .dc-ctl-ico { font-size: 20rpx; }
 .dc-ctl-title { font-size: 20rpx; font-weight: 800; color: var(--ac-text); white-space: nowrap; }
 .dc-ctl-sum { flex: 1 1 auto; min-width: 0; font-size: 18rpx; color: rgba(255,255,255,0.45); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 导出胶囊移入本行：固定不压缩，菜单向下溢出不能被行裁掉（行本身无 overflow:hidden） */
+.dc-ctl-export { flex: 0 0 auto; }
 .dc-ctl-arrow { flex: 0 0 auto; font-size: 20rpx; color: rgba(255,255,255,0.5); transition: transform 0.18s ease; }
 .dc-ctl.folded .dc-ctl-arrow { transform: rotate(-90deg); }
 
@@ -971,15 +975,16 @@ export default {
   background: var(--ac);
   border-radius: 0 3rpx 3rpx 0;
 }
-.rk-ops-sep.dc-section text { font-size: 21rpx; font-weight: 800; color: var(--ac-text); letter-spacing: 0.5rpx; }
+/* 不再用 `.dc-section text` 一刀切：它会把摘要文字也顶成标题字号，
+   与「榜单设置」那行一大一小。每个子类各自控字号（见下方 .dc-sec-*）。 */
 /* 营运明细分区标题条：整条可点击折叠，右侧箭头常驻，折叠态只留标题条。
    必须 column 布局：标题行在上、明细表在下；若用 row，.dc-sec-body 会被挤到标题旁边，
    展开时表格与标题同排、折叠时残留半截高度——这就是「折叠存在问题」的根因。 */
 .rk-ops-sep.dc-section { display: flex; flex-direction: column; align-items: stretch; gap: 0; }
 .rk-ops-sep.dc-section .dc-sec-head { flex: 0 0 auto; width: 100%; min-width: 0; display: flex; align-items: center; gap: 10rpx; cursor: pointer; user-select: none; }
 .rk-ops-sep.dc-section .dc-sec-head:hover { color: #fff; }
-.rk-ops-sep.dc-section .dc-sec-ico { font-size: 21rpx; }
-.rk-ops-sep.dc-section .dc-sec-title { font-size: 21rpx; font-weight: 800; color: var(--ac-text); letter-spacing: 0.5rpx; white-space: nowrap; }
+.rk-ops-sep.dc-section .dc-sec-ico { font-size: 20rpx; }
+.rk-ops-sep.dc-section .dc-sec-title { font-size: 20rpx; font-weight: 800; color: var(--ac-text); letter-spacing: 0.5rpx; white-space: nowrap; }
 .rk-ops-sep.dc-section .dc-sec-sum { flex: 1 1 auto; min-width: 0; font-size: 18rpx; color: rgba(255,255,255,0.45); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rk-ops-sep.dc-section .dc-sec-arrow { flex: 0 0 auto; font-size: 20rpx; color: rgba(255,255,255,0.5); transition: transform 0.18s ease; }
 .rk-ops-sep.dc-section.folded .dc-sec-arrow { transform: rotate(-90deg); }
@@ -1061,7 +1066,8 @@ export default {
   .dc-unit { font-size: 27rpx !important; }
   .dc-drift { font-size: 27rpx !important; }
   .rank-foot.dc-foot { font-size: 27rpx !important; }
-  .rk-ops-sep.dc-section text { font-size: 30rpx !important; }
+  /* 去掉原先 `.dc-section text{30rpx!important}` 的一刀切：它把摘要也顶成 30rpx，
+     盖过下面 .dc-sec-*.important，造成与「榜单设置」行一大一小。 */
   .dc-title { font-size: 38rpx !important; }
   .dc-tab-ico { font-size: 38rpx !important; }
   /* 两层折叠标题行的移动端字号（同 MOBILE-FONT-BOOST 档位） */
