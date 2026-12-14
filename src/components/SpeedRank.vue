@@ -84,10 +84,10 @@
           </view>
         </view>
 
-        <!-- 内容区：榜单设置 / 营运明细两层折叠彼此独立——
-             榜单设置折叠只收起上面那三组控件，车速榜列表与营运明细都不受影响。
+        <!-- 内容区：榜单设置折叠时连车速榜列表一起收起（截图里红框这块榜单选行）；
+             营运明细仍是独立的一层，只受自己标题条控制，不受这里影响。
              四个空态与榜单构成连续的 v-if / v-else-if 链，不可拆开 -->
-        <view class="dc-content">
+        <view v-show="!ctlFolded" class="dc-content">
           <view class="rank-empty dc-empty" v-if="mode === 'line' && !lineNo.trim()">
             <text class="dc-empty-ico">🔢</text>
             <text class="dc-empty-txt">输入线路号，查看该线路车辆的营运车速（高→低）</text>
@@ -375,8 +375,7 @@ export default {
     },
   },
   methods: {
-    // 折叠榜单设置（榜单维度 / 线路号 / 榜单容量）：只收这三组控件，
-    // 车速榜列表与营运明细都不受影响（两层折叠彼此独立）
+    // 折叠榜单设置：收起三组控件 + 车速榜列表；营运明细独立，不受影响
     toggleCtl() {
       this.ctlFolded = !this.ctlFolded
     },
