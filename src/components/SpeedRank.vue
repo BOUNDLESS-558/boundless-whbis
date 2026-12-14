@@ -84,11 +84,10 @@
           </view>
         </view>
 
-        <!-- 内容区：榜单设置折叠时连车速榜列表 + 营运明细一起收起，只留摘要行。
-             v-show 直接挂真实节点（<block> 虚拟容器在 H5 上 display:none 不稳定），
-             保留内部状态（不销毁重建），折叠后不残留任何内容。 -->
-        <!-- 内容区：四个空态与榜单构成连续的 v-if / v-else-if 链，不可拆开 -->
-        <view v-show="!ctlFolded" class="dc-content">
+        <!-- 内容区：榜单设置 / 营运明细两层折叠彼此独立——
+             榜单设置折叠只收起上面那三组控件，车速榜列表与营运明细都不受影响。
+             四个空态与榜单构成连续的 v-if / v-else-if 链，不可拆开 -->
+        <view class="dc-content">
           <view class="rank-empty dc-empty" v-if="mode === 'line' && !lineNo.trim()">
             <text class="dc-empty-ico">🔢</text>
             <text class="dc-empty-txt">输入线路号，查看该线路车辆的营运车速（高→低）</text>
@@ -150,7 +149,7 @@
         </view>
 
         <!-- ④ 分区标题条 + 营运明细：整条可点击折叠，可单独收起明细表格 -->
-        <view v-show="!ctlFolded" class="rk-ops-sep dc-section" :class="{ folded: opsFolded }" :title="opsFolded ? '展开营运明细' : '折叠营运明细'" @click="toggleOps">
+        <view class="rk-ops-sep dc-section" :class="{ folded: opsFolded }" :title="opsFolded ? '展开营运明细' : '折叠营运明细'" @click="toggleOps">
           <view class="dc-sec-head fd-nodrag">
             <text class="dc-sec-ico">📋</text>
             <text class="dc-sec-title">营运明细 · 按日 / 按车辆</text>
@@ -376,7 +375,8 @@ export default {
     },
   },
   methods: {
-    // 折叠榜单设置（榜单维度 / 线路号 / 榜单容量）：常驻摘要行，可随时再展开
+    // 折叠榜单设置（榜单维度 / 线路号 / 榜单容量）：只收这三组控件，
+    // 车速榜列表与营运明细都不受影响（两层折叠彼此独立）
     toggleCtl() {
       this.ctlFolded = !this.ctlFolded
     },
