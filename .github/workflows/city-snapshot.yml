@@ -7,13 +7,19 @@ name: 全市车辆快照（30 分钟）
 # 与 vehicle-ops.yml 的分工：
 #   - vehicle-ops.yml（5 分钟）：按自编号聚合营运档案，过滤低速 → 数据面板
 #   - 本 workflow（30 分钟）：全量车辆瞬时位置，不过滤 → 地图打点 / 车速榜 / 自编号查车
-# 两者互不影响：本 workflow 由 Cloudflare Worker 编排器经 workflow_dispatch 触发（每 30 分钟，
-#   minute%30===0），GitHub schedule `*/30` 仅作兜底（高峰延迟 3~4 小时，不可靠）。
+# 两者互不影响：本 workflow 三条触发并存——
+#   ① Cloudflare Worker 编排器经 workflow_dispatch（每 30 分钟，minute%30===0，需 GITHUB_TOKEN）
+#   ② GitHub schedule `*/30`（兜底，高峰延迟 3~4 小时，不可靠）
+#   ③ daily-collect.yml 完成后自动 workflow_run（无需 token，每 12 小时 + push 触发）
+# ③ 是 token 失效时的保底链路：只要 daily-collect 能跑，快照就能更新。
 
 on:
   schedule:
     - cron: '*/30 * * * *'
   workflow_dispatch:
+  workflow_run:
+    workflows: ['自动采集 + 自动发布']
+    types: [completed]
 
 permissions:
   contents: read
@@ -38,6 +44,18 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 1
+
+      # workflow_run 触发时：只在 daily-collect 被 schedule 触发时才跑快照，
+      # 避免每次 push main（数据自动采集）都重复扫 1656 方向。
+      - name: workflow_run 触发来源检查
+        if: github.event_name == 'workflow_run'
+        run: |
+          ev="${{ github.event.workflow_run.event }}"
+          echo "daily-collect 触发来源: $ev"
+          if [ "$ev" != "schedule" ]; then
+            echo "非 schedule 触发，跳过快照采集"
+            exit 0
+          fi
 
       - name: 准备 Node
         uses: actions/setup-node@v4
