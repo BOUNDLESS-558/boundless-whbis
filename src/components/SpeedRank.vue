@@ -36,8 +36,17 @@
       </view>
 
       <block v-if="tab === 'live'">
-        <!-- ③ 控制行：分组标签 + 胶囊控件，窄屏可折行 -->
-        <view class="dc-controls">
+        <!-- ③-0 榜单设置：可独立折叠（面板级折叠之外的第二层）
+             标题行常驻并显示当前选择摘要，折叠后只留这一行，随时可再展开 -->
+        <view class="dc-ctl" :class="{ folded: ctlFolded }">
+          <view class="dc-ctl-head fd-nodrag" :title="ctlFolded ? '展开榜单设置' : '折叠榜单设置'" @click="toggleCtl">
+            <text class="dc-ctl-ico">🎛</text>
+            <text class="dc-ctl-title">榜单设置</text>
+            <text class="dc-ctl-sum">{{ ctlSummary }}</text>
+            <text class="dc-ctl-arrow">{{ ctlFolded ? '▸' : '▾' }}</text>
+          </view>
+          <!-- ③ 控制行：分组标签 + 胶囊控件，窄屏可折行 -->
+          <view v-show="!ctlFolded" class="dc-controls">
           <view class="dc-group">
             <text class="dc-group-label">榜单维度</text>
             <view class="dc-seg">
@@ -71,6 +80,7 @@
                 @click="onLimit(n)"
               >🏅 前 {{ n }} 名</view>
             </view>
+          </view>
           </view>
         </view>
 
@@ -136,9 +146,18 @@
           </view>
         </view>
 
-        <!-- ④ 分区标题条 + 营运明细 -->
-        <view class="rk-ops-sep dc-section"><text>📋 营运明细 · 按日 / 按车辆</text></view>
-        <DataPanel ref="opsC" />
+        <!-- ④ 分区标题条 + 营运明细：标题条本身是折叠开关，可单独收起明细表格 -->
+        <view class="rk-ops-sep dc-section" :class="{ folded: opsFolded }">
+          <view class="dc-sec-head fd-nodrag" :title="opsFolded ? '展开营运明细' : '折叠营运明细'" @click="toggleOps">
+            <text class="dc-sec-ico">📋</text>
+            <text class="dc-sec-title">营运明细 · 按日 / 按车辆</text>
+            <text class="dc-sec-sum">{{ opsSummary }}</text>
+            <text class="dc-sec-arrow">{{ opsFolded ? '▸' : '▾' }}</text>
+          </view>
+          <view v-show="!opsFolded" class="dc-sec-body">
+            <DataPanel ref="opsC" />
+          </view>
+        </view>
       </block>
       <!-- 月度归档：读静态 JSON 回看历史月份 -->
       <OpsArchive v-if="tab === 'archive'" />
@@ -168,6 +187,8 @@ const RANK_FOLD_KEY = 'whbis:rank-folded'
 const RANK_MODE_KEY = 'whbis:rank-mode' // 'bus' 单车榜 / 'line' 线路榜
 const RANK_LINE_KEY = 'whbis:rank-line-no' // 线路榜的线路号输入，二次打开恢复
 const DATA_TAB_KEY = 'whbis:data-panel-tab' // live 车速榜（内含营运明细）/ archive 月度归档 / org 自编号查车；旧 ops 值回落 live
+const CTL_FOLD_KEY = 'whbis:rank-ctl-folded' // 榜单设置（榜单维度/容量）折叠态
+const OPS_FOLD_KEY = 'whbis:rank-ops-folded' // 营运明细折叠态
 
 export default {
   name: 'SpeedRank',
@@ -203,6 +224,10 @@ export default {
       // 不碰全市快照；输入线路号变化时自动失效，回退到快照过滤。
       lineFetched: null,
       lineFetching: false,
+      // 榜单设置（榜单维度/容量/线路号）折叠态：常驻摘要行，折叠后只留这一行
+      ctlFolded: false,
+      // 营运明细折叠态：分区标题条常驻，折叠后只留标题条
+      opsFolded: false,
       // 所处站点缓存：{ [线路号|方向]: [{stopName, latitude, longitude}] }
       // 与自编号查车同源（静态线路资产），榜单变化时异步预取，复制时同步取最近站
       stopCache: {},
@@ -257,6 +282,23 @@ export default {
       }
       return this.stampText
     },
+    // 榜单设置折叠后的常驻摘要：说清当前选了什么，折叠态也能一眼看明白
+    ctlSummary() {
+      const mode = this.mode === 'line' ? '线路榜' : '单车榜'
+      const parts = [mode]
+      if (this.mode === 'line' && String(this.lineNo || '').trim()) {
+        parts.push('线路 ' + String(this.lineNo).trim())
+      }
+      parts.push('前 ' + this.limit + ' 名')
+      return parts.join(' · ')
+    },
+    // 营运明细折叠后的常驻摘要：说清当前档位与统计数
+    opsSummary() {
+      const n = this.$refs.opsC
+      const cnt = (n && typeof n.filteredCount === 'number') ? n.filteredCount : null
+      const mode = (n && n.mode) ? (n.mode === 'day' ? '按日' : '按车辆') : '按日'
+      return cnt != null ? `${mode} · 已记录 ${cnt} 次` : `${mode} · 加载中`
+    },
   },
   created() {
     // 档位与折叠态本机记忆，下次开窗沿用
@@ -273,6 +315,9 @@ export default {
       if (m === 'bus' || m === 'line') this.mode = m
       const ln = uni.getStorageSync(RANK_LINE_KEY)
       if (ln != null) this.lineNo = String(ln)
+      // 两层折叠态本机记忆，下次开窗沿用
+      this.ctlFolded = uni.getStorageSync(CTL_FOLD_KEY) === true
+      this.opsFolded = uni.getStorageSync(OPS_FOLD_KEY) === true
     } catch (e) { /* 存储不可用仅本次生效 */ }
   },
   mounted() {
@@ -294,6 +339,7 @@ export default {
       if (this.resizeKey && root) {
         this._setupResize()
       }
+      // 列表行折叠：子组件 DataPanel 的折叠状态由自身管理，此处不主动干预
     })
   },
   beforeUnmount() {
@@ -316,8 +362,25 @@ export default {
       // 档内容高度差异大，交给父组件重排占位的图层避让
       this.$nextTick(() => this.$emit('fold', !!this.folded))
     },
+    // 两层内折叠态本机记忆 + 折叠后通知父组件重排占位（高度变化明显）
+    ctlFolded(v) {
+      try { uni.setFileSync(CTL_FOLD_KEY, !!v) } catch (e) { /* 忽略 */ }
+      this.$nextTick(() => this.$emit('fold', !!this.folded))
+    },
+    opsFolded(v) {
+      try { uni.setFileSync(OPS_FOLD_KEY, !!v) } catch (e) { /* 忽略 */ }
+      this.$nextTick(() => this.$emit('fold', !!this.folded))
+    },
   },
   methods: {
+    // 折叠榜单设置（榜单维度 / 线路号 / 榜单容量）：常驻摘要行，可随时再展开
+    toggleCtl() {
+      this.ctlFolded = !this.ctlFolded
+    },
+    // 折叠营运明细：分区标题条常驻，可随时再展开
+    toggleOps() {
+      this.opsFolded = !this.opsFolded
+    },
     // 自由缩放：面板已集成进全市视图，根节点本身就是 .rank-card（流式布局），
     // 不能再只查后代节点；兼容旧版外面还包一层容器的情况。
     // 仅高度可调（与实时车辆面板一致），双击底部手柄复位，尺寸落在 resizeKey。
@@ -670,6 +733,28 @@ export default {
 .dc-tab-ico { font-size: 34rpx; line-height: 1.1; }
 .dc-tab-txt { font-size: 21rpx; font-weight: 800; white-space: nowrap; }
 
+/* ③-0 榜单设置折叠头：常驻摘要行，折叠后只留这一行，随时可再展开 */
+.dc-ctl { flex: 0 0 auto; }
+.dc-ctl-head {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  margin: 16rpx 20rpx 0;
+  padding: 12rpx 16rpx;
+  border-radius: 14rpx;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1rpx solid rgba(255, 255, 255, 0.08);
+  cursor: pointer;
+  user-select: none;
+  transition: background 0.15s, border-color 0.15s;
+}
+.dc-ctl-head:hover { background: rgba(var(--ac-rgb), 0.12); border-color: rgba(var(--ac-rgb), 0.4); }
+.dc-ctl-ico { font-size: 20rpx; }
+.dc-ctl-title { font-size: 20rpx; font-weight: 800; color: var(--ac-text); white-space: nowrap; }
+.dc-ctl-sum { flex: 1 1 auto; min-width: 0; font-size: 18rpx; color: rgba(255,255,255,0.45); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dc-ctl-arrow { flex: 0 0 auto; font-size: 20rpx; color: rgba(255,255,255,0.5); transition: transform 0.18s ease; }
+.dc-ctl.folded .dc-ctl-arrow { transform: rotate(-90deg); }
+
 /* ③ 控制行：分组标签（上）+ 胶囊控件（下） */
 .dc-controls {
   flex: 0 0 auto;
@@ -766,7 +851,7 @@ export default {
 .dc-line-input:focus { background: rgba(255, 255, 255, 0.09); }
 
 /* 内容区与居中空态图标卡 */
-.dc-content { flex: 0 0 auto; min-height: 0; }
+.dc-content { flex: 0 0 auto; min-height: 0; padding-top: 14rpx; }
 .rank-empty.dc-empty {
   display: flex;
   flex-direction: column;
@@ -784,7 +869,7 @@ export default {
 .dc-empty-txt { max-width: 100%; font-size: 21rpx; color: rgba(255, 255, 255, 0.48); line-height: 1.6; text-align: center; }
 
 /* 现代列表卡：名次徽章 + 主信息 + 大号车速数字 */
-.rank-list.dc-list { flex: 0 0 auto; min-width: 0; overflow: visible; padding: 4rpx 20rpx 8rpx; }
+.rank-list.dc-list { flex: 0 0 auto; min-width: 0; overflow: visible; padding: 4rpx 20rpx 12rpx; }
 .rank-row.dc-row {
   display: flex;
   align-items: center;
@@ -851,7 +936,7 @@ export default {
   display: flex;
   flex-direction: column;
   gap: 6rpx;
-  padding: 8rpx 4rpx 18rpx;
+  padding: 10rpx 4rpx 20rpx;
   font-size: 18rpx;
   line-height: 1.5;
   color: rgba(255, 255, 255, 0.36);
@@ -859,7 +944,8 @@ export default {
 .rank-foot-warn.dc-foot-warn { color: #f59e0b; }
 
 /* ④ 营运明细分区标题条（不再是卡片套卡片的分隔线）
-   2026-12-14：加 margin-top 留白与上方车速榜拉开距离，加底部分割线让两块功能区有明确分界 */
+   2026-12-14：加 margin-top 留白与上方车速榜拉开距离，加底部分割线让两块功能区有明确分界
+   折叠时：标题条随车速榜一起收起到概览条；展开时：标题条加顶部留白，防止与车速榜重叠 */
 .rk-ops-sep.dc-section {
   flex: 0 0 auto;
   margin: 20rpx 20rpx 14rpx;
@@ -869,9 +955,30 @@ export default {
   border-left: 4rpx solid var(--ac);
   background: rgba(var(--ac-rgb), 0.08);
   border-bottom: 1rpx solid rgba(255, 255, 255, 0.04);
+  position: relative;
+  z-index: 1;
+}
+.rk-ops-sep.dc-section::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3rpx;
+  background: var(--ac);
+  border-radius: 0 3rpx 3rpx 0;
 }
 .rk-ops-sep.dc-section text { font-size: 21rpx; font-weight: 800; color: var(--ac-text); letter-spacing: 0.5rpx; }
-/* 查车档：插槽内自带滚动列表，给一个稳定可视高度 */
+/* 营运明细分区标题条：整条可点击折叠，右侧箭头常驻，折叠态只留标题条 */
+.rk-ops-sep.dc-section { display: flex; align-items: center; gap: 10rpx; cursor: pointer; user-select: none; }
+.rk-ops-sep.dc-section:hover { background: rgba(var(--ac-rgb), 0.12); }
+.rk-ops-sep.dc-section .dc-sec-head { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 10rpx; }
+.rk-ops-sep.dc-section .dc-sec-ico { font-size: 21rpx; }
+.rk-ops-sep.dc-section .dc-sec-title { font-size: 21rpx; font-weight: 800; color: var(--ac-text); letter-spacing: 0.5rpx; white-space: nowrap; }
+.rk-ops-sep.dc-section .dc-sec-sum { flex: 1 1 auto; min-width: 0; font-size: 18rpx; color: rgba(255,255,255,0.45); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rk-ops-sep.dc-section .dc-sec-arrow { flex: 0 0 auto; font-size: 20rpx; color: rgba(255,255,255,0.5); transition: transform 0.18s ease; }
+.rk-ops-sep.dc-section.folded .dc-sec-arrow { transform: rotate(-90deg); }
+.rk-ops-sep.dc-section .dc-sec-body { width: 100%; }
 .rank-org.dc-org {
   flex: 0 0 auto;
   min-height: 0;
@@ -911,9 +1018,16 @@ export default {
   .dc-speed-wrap { order: 3; flex: 1 1 100%; justify-content: flex-end; margin-top: 2rpx; }
   .dc-route, .dc-org, .dc-company { max-width: 100%; }
   .dc-company { max-width: 120rpx; }
-  .rk-ops-sep.dc-section { margin: 6rpx 12rpx 10rpx; }
-  .rank-foot.dc-foot { font-size: 17rpx; }
+  .rk-ops-sep.dc-section { margin: 20rpx 20rpx 14rpx; }
+  .rank-foot.dc-foot { font-size: 18rpx; }
   .rank-org.dc-org { padding: 4rpx 12rpx 16rpx; }
+  /* 两层折叠标题行窄屏适配：留白收紧，避免与上下内容抢空间 */
+  .dc-ctl-head { margin: 12rpx 12rpx 0; padding: 10rpx 12rpx; }
+  .dc-ctl-title { font-size: 20rpx !important; }
+  .dc-ctl-sum { font-size: 17rpx !important; }
+  .dc-ctl-arrow { font-size: 20rpx !important; }
+  .dc-sec-title { font-size: 20rpx !important; }
+  .dc-sec-sum { font-size: 17rpx !important; }
 }
 
 
@@ -938,10 +1052,19 @@ export default {
   .dc-line2 { font-size: 27rpx !important; }
   .dc-unit { font-size: 27rpx !important; }
   .dc-drift { font-size: 27rpx !important; }
-  .rank-foot.dc-foot { font-size: 26rpx !important; }
+  .rank-foot.dc-foot { font-size: 27rpx !important; }
   .rk-ops-sep.dc-section text { font-size: 30rpx !important; }
   .dc-title { font-size: 38rpx !important; }
   .dc-tab-ico { font-size: 38rpx !important; }
+  /* 两层折叠标题行的移动端字号（同 MOBILE-FONT-BOOST 档位） */
+  .dc-ctl-ico { font-size: 24rpx !important; }
+  .dc-ctl-title { font-size: 24rpx !important; }
+  .dc-ctl-sum { font-size: 22rpx !important; }
+  .dc-ctl-arrow { font-size: 24rpx !important; }
+  .dc-sec-ico { font-size: 24rpx !important; }
+  .dc-sec-title { font-size: 24rpx !important; }
+  .dc-sec-sum { font-size: 22rpx !important; }
+  .dc-sec-arrow { font-size: 24rpx !important; }
 }
 /* ==== /MOBILE-FONT-BOOST-20261211 ==== */
 </style>
