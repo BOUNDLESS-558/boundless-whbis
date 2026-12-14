@@ -447,9 +447,19 @@ async function loadServerSnapshot() {
   const base = String(APP_CONFIG.vehicleOpsApi || "").replace(/\/+$/, "");
   if (!base) return null;
   const url = base + "?view=city-snapshot&t=" + Date.now();
-  const res = await fetch(url, { cache: "no-store" });
-  if (!res.ok) throw new Error("HTTP " + res.status);
+  let res;
+  try {
+    res = await fetch(url, { cache: "no-store" });
+  } catch (e) {
+    console.warn("[cityBus] 快照请求失败（网络/CORS）：", e.message);
+    throw e;
+  }
+  if (!res.ok) {
+    console.warn("[cityBus] 快照 HTTP " + res.status);
+    throw new Error("HTTP " + res.status);
+  }
   const snap = await res.json();
+  console.log("[cityBus] 快照响应:", { empty: snap.empty, count: snap.count, buses: (snap.buses || []).length, at: snap.at, serverUpdatedAt: snap.serverUpdatedAt });
   if (!snap || snap.empty || !Array.isArray(snap.buses) || !snap.buses.length) return null;
   return snap;
 }
