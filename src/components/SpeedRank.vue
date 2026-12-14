@@ -84,8 +84,11 @@
           </view>
         </view>
 
+        <!-- 内容区：榜单设置折叠时连车速榜列表 + 营运明细一起收起，只留摘要行。
+             v-show 直接挂真实节点（<block> 虚拟容器在 H5 上 display:none 不稳定），
+             保留内部状态（不销毁重建），折叠后不残留任何内容。 -->
         <!-- 内容区：四个空态与榜单构成连续的 v-if / v-else-if 链，不可拆开 -->
-        <view class="dc-content">
+        <view v-show="!ctlFolded" class="dc-content">
           <view class="rank-empty dc-empty" v-if="mode === 'line' && !lineNo.trim()">
             <text class="dc-empty-ico">🔢</text>
             <text class="dc-empty-txt">输入线路号，查看该线路车辆的营运车速（高→低）</text>
@@ -146,15 +149,15 @@
           </view>
         </view>
 
-        <!-- ④ 分区标题条 + 营运明细：标题条本身是折叠开关，可单独收起明细表格 -->
-        <view class="rk-ops-sep dc-section" :class="{ folded: opsFolded }">
-          <view class="dc-sec-head fd-nodrag" :title="opsFolded ? '展开营运明细' : '折叠营运明细'" @click="toggleOps">
+        <!-- ④ 分区标题条 + 营运明细：整条可点击折叠，可单独收起明细表格 -->
+        <view v-show="!ctlFolded" class="rk-ops-sep dc-section" :class="{ folded: opsFolded }" :title="opsFolded ? '展开营运明细' : '折叠营运明细'" @click="toggleOps">
+          <view class="dc-sec-head fd-nodrag">
             <text class="dc-sec-ico">📋</text>
             <text class="dc-sec-title">营运明细 · 按日 / 按车辆</text>
             <text class="dc-sec-sum">{{ opsSummary }}</text>
             <text class="dc-sec-arrow">{{ opsFolded ? '▸' : '▾' }}</text>
           </view>
-          <view v-show="!opsFolded" class="dc-sec-body">
+          <view v-show="!opsFolded" class="dc-sec-body" @click.stop>
             <DataPanel ref="opsC" />
           </view>
         </view>
@@ -969,16 +972,21 @@ export default {
   border-radius: 0 3rpx 3rpx 0;
 }
 .rk-ops-sep.dc-section text { font-size: 21rpx; font-weight: 800; color: var(--ac-text); letter-spacing: 0.5rpx; }
-/* 营运明细分区标题条：整条可点击折叠，右侧箭头常驻，折叠态只留标题条 */
-.rk-ops-sep.dc-section { display: flex; align-items: center; gap: 10rpx; cursor: pointer; user-select: none; }
-.rk-ops-sep.dc-section:hover { background: rgba(var(--ac-rgb), 0.12); }
-.rk-ops-sep.dc-section .dc-sec-head { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 10rpx; }
+/* 营运明细分区标题条：整条可点击折叠，右侧箭头常驻，折叠态只留标题条。
+   必须 column 布局：标题行在上、明细表在下；若用 row，.dc-sec-body 会被挤到标题旁边，
+   展开时表格与标题同排、折叠时残留半截高度——这就是「折叠存在问题」的根因。 */
+.rk-ops-sep.dc-section { display: flex; flex-direction: column; align-items: stretch; gap: 0; }
+.rk-ops-sep.dc-section .dc-sec-head { flex: 0 0 auto; width: 100%; min-width: 0; display: flex; align-items: center; gap: 10rpx; cursor: pointer; user-select: none; }
+.rk-ops-sep.dc-section .dc-sec-head:hover { color: #fff; }
 .rk-ops-sep.dc-section .dc-sec-ico { font-size: 21rpx; }
 .rk-ops-sep.dc-section .dc-sec-title { font-size: 21rpx; font-weight: 800; color: var(--ac-text); letter-spacing: 0.5rpx; white-space: nowrap; }
 .rk-ops-sep.dc-section .dc-sec-sum { flex: 1 1 auto; min-width: 0; font-size: 18rpx; color: rgba(255,255,255,0.45); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rk-ops-sep.dc-section .dc-sec-arrow { flex: 0 0 auto; font-size: 20rpx; color: rgba(255,255,255,0.5); transition: transform 0.18s ease; }
 .rk-ops-sep.dc-section.folded .dc-sec-arrow { transform: rotate(-90deg); }
-.rk-ops-sep.dc-section .dc-sec-body { width: 100%; }
+/* 折叠后只留标题条：去掉展开态的上下留白与底部分割线，避免残留空白 */
+.rk-ops-sep.dc-section.folded { margin-bottom: 0; padding-top: 10rpx; padding-bottom: 10rpx; border-bottom-color: transparent; }
+/* v-show 展开时恢复 block 流式布局，保证 DataPanel 表格在标题行下方完整铺开 */
+.rk-ops-sep.dc-section .dc-sec-body { width: 100%; display: block; }
 .rank-org.dc-org {
   flex: 0 0 auto;
   min-height: 0;
