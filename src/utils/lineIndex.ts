@@ -47,7 +47,7 @@ const INDEX = DB.lines.map((l) => ({
   statusNote: l.statusNote || "",
   early: l.early || "",
   last: l.last || "",
-  // 所属营运公司全名（scan-org.mjs 自 8684 采集；D 线等未收录为空）
+  // 所属营运公司全名（scan-org-live.mjs 从在线车自编号反推写入；无在线车时为空）
   org: l.org || "",
   // 环线（408内环 / 408外环）：按数字部分紧邻 408 排，别因为没有尾部数字掉到 100000 区末尾
   order: (() => {

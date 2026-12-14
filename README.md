@@ -205,19 +205,15 @@ npm run test:ops        # 营运信息写库回归
 
 端口不确定用 `PROBE_BASE` 传真实地址。默认 base `http://localhost:5173/boundless-whbis/`——**必须带子路径**（`manifest.json` 的 `h5.router.base`），写 `/` 会 404。
 
-**探针不产出任何文件**：不截图、不写日志；要断言就 `Runtime.evaluate` 取量测值打控制台。临时排查用的 CDP 脚本命名 `scripts/probe-*.tmp.mjs`，**用完即删**；`%TEMP%/edge-*-prof` profile 目录异常中断会残留，定期清。合法写文件例外：`probe-osrm-visual.mjs` 导出 `.openchamber/geom-*.json` 给 `probe-roadfit.mjs`（用完即删）、数据生成器落盘数据资产。**绝不把密钥、Cookie、token 写进探针输出或仓库。**
+**探针不产出任何文件**：不截图、不写日志；要断言就 `Runtime.evaluate` 取量测值打控制台。临时排查用的 CDP 脚本命名 `scripts/probe-*.tmp.mjs`，**用完即删**；`%TEMP%/edge-*-prof` profile 目录异常中断会残留，定期清。数据生成器落盘数据资产属合法写文件例外。**绝不把密钥、Cookie、token 写进探针输出或仓库。**
 
 | 命令 | 作用 |
 | --- | --- |
-| `probe-osrm-visual.mjs 337 40 [--mobile]` | 清缓存→等吸附→导出走向几何。`FOCUS="站A\|站B"` 拉近段 |
-| `probe-roadfit.mjs .openchamber/geom-337.json 80` | 贴路体检：中位数 0~2m、P90 ≤5m、unmatched 0 点 |
-| `probe-nearest.mjs 337 0` | 坏段诊断：每端点最近 3 条路 + 两两规划，识别吸到高架 / 对向车道 |
 | `probe-label-overlap.mjs "<url>" 30 [--mobile]` | 站名 / 车号 / 圆点两两重叠，四类全空才算过 |
 | `probe-line-colors.mjs 337` | 实时线路视图方向配色，读 `.seg`/圆点 / 页签计算样式 |
 | `probe-hover-focus.mjs` | 悬停浮标 + 「在地图上定位」落点；**改布局后必跑** |
 | `probe-ctrl-row.mjs 337` | 左上控制卡版式：整卡包裹 / 四块左缘对齐 / 单行方向行 / tab 居中 / 徽标紧邻线路号，跑 1440·390·360·320。**改 `.ctrl` 内版式后必跑** |
 | `probe-refresh.mjs 337 [PROBE_MOBILE=1]` | 刷新控件体检：结构 / 下拉真实命中（`elementFromPoint`）/ 选档写入 / 请求节奏；移动端会先点底栏「实时车辆」露出胶囊，再验向上展开与存储 |
-| `probe-osrm-legs.mjs 337 0` | 逐段垂距明细，调 OSRM 阈值时用 |
 | `probe-line-suggest.mjs` | 地图页线路号联想：面板定位 / 排序 / 命中总数 / 白名单（J1、G73 必须"未收录"）。**改 `lineIndex.js` 或搜索区后必跑** |
 
 ---
@@ -277,6 +273,7 @@ boundless-whbis/
 > 按日期倒序。更早、更细的逐条历史见 git log。
 
 ### 2026-12-14
+- **精简 scripts/ 脚本（42→32）**：删除 10 个已被取代 / 一次性的脚本——过时方案 `backfill-vehicle-ops`（历史回填已完成、数据迁库）、`daemon-vehicle-ops`（常驻轮询被 Cloudflare Worker Cron 取代）、`scan-org`（buspedia 停更，已被 `scan-org-live` 实时反推取代）；一次性诊断探针 `probe-nearest` / `probe-osrm-legs` / `probe-osrm-visual` / `probe-roadfit`（OSRM 几何调试）、`probe-actions` / `probe-citynet` / `probe-map-diag`（临时、README 未收录）。同步删除 `package.json` 的 `scan:org`、`backfill:ops`、`backfill:ops:dry`、`daemon:ops` 四条命令，并清理 README 探针表中对应的 4 行及写文件例外说明。保留 7 个有回归价值的 UI 探针、`validate-routes` 审计工具及全部生产 / 测试 / 共享模块。
 - **修复 GitHub Actions 采集连续失败（TS 迁移遗留）**：`vehicle-ops.yml` 从 12-08 起连续 7 次 failure，根因是 `f52a2791`（TS 迁移收尾）把 `scripts/scan-vehicle-ops.mjs` 的中文字符串写成 mojibake、其中引号被截断造成**语法错误**（Node 无法加载，step 6「采集全车营运信息」直接崩），并把 `import { md5 } from '../src/utils/md5.js'` 改成 Actions 的 Node 20 不支持的 `.ts`。修复：`scan-vehicle-ops.mjs` / `scan-org-live.mjs` 用 `f52a2791^` 干净版本恢复（中文正常 + import 回 `.js`）；`test-busid.mjs` / `test-md5.mjs` / `probe-auth.mjs` 的 `.ts` import 一并回 `.js`，并修复 `test-busid.mjs` 同批引入的 mojibake 语法错误。验证：全部 `.mjs` 脚本 `node --check` 通过，`npx node@20 --check` 全通过、Node 20 真实 import 依赖链成功（md5/账号正常）；`test:md5`、`test:busid` 全 PASS。注：CF Worker 的 5 分钟主触发自 12-01 停摆（需在 Cloudflare 后台查 cron/token），本次只修脚本侧。
 - **PC 端数据中心面板改为整条标题栏可拖动**：此前面板只有一个约 16×19px 的小 `⣿` 拖柄，用户按直觉拖动标题栏文字区完全无效，视觉上像「固定在打开位置」。现在 `SpeedRank.vue` 把拖动 handle 从 `.rk-grip` 换成整条 `.dc-head`（右侧导出/折叠/关闭区 `.dc-head-ops` 标 `fd-nodrag` 排除），`bindFloatDrag`（`panelPos.ts`/`panelPos.js` 同步）在拖动收尾补一次捕获阶段 click 拦截，避免「拖完顺手把面板折叠了」。**移动端不受影响**：`bindFloatDrag` 在 `max-width:720px` 直接忽略拖动（沿用 FloatWin 策略），不写脏位置、不破坏全页布局。顺带修正 `LineMap.vue` 的 `rankPos` 夹取尺寸（720×460 → 380×600，按 dock 实际宽度），解决宽屏下拖到右侧的面板 reload 后被从 x=848 拽回 x=714 的位置跳变。浏览器实测：1440 宽屏拖标题文字区即移动、拖后不折叠、reload 位置保持；390 宽屏面板仍全页铺满、拖动被忽略、无脏位置写入。
 

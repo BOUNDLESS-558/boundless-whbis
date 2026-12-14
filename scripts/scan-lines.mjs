@@ -96,7 +96,7 @@ const OUT = path.resolve(argOf('out', NET ? 'src/static/net/network.json' : 'src
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
-// 人工标注字段：不来自 /line 接口，由 scan-org.mjs（org）或人工核查（停运依据）写入。
+// 人工标注字段：不来自 /line 接口，由 scan-org-live.mjs（org）或人工核查（停运依据）写入。
 // ⚠ 第 5 步合并、第 6 步去重都是「以新探测结果为基础」，不显式透传就会被一次 --merge 抹掉。
 const MANUAL_FIELDS = ['org', 'statusSource', 'stopDate', 'statusNote']
 // 只补强不降级：dst 缺值时才从 src 回填
