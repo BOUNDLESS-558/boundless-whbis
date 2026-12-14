@@ -364,11 +364,11 @@ export default {
     },
     // 两层内折叠态本机记忆 + 折叠后通知父组件重排占位（高度变化明显）
     ctlFolded(v) {
-      try { uni.setFileSync(CTL_FOLD_KEY, !!v) } catch (e) { /* 忽略 */ }
+      try { uni.setStorageSync(CTL_FOLD_KEY, !!v) } catch (e) { /* 忽略 */ }
       this.$nextTick(() => this.$emit('fold', !!this.folded))
     },
     opsFolded(v) {
-      try { uni.setFileSync(OPS_FOLD_KEY, !!v) } catch (e) { /* 忽略 */ }
+      try { uni.setStorageSync(OPS_FOLD_KEY, !!v) } catch (e) { /* 忽略 */ }
       this.$nextTick(() => this.$emit('fold', !!this.folded))
     },
   },
