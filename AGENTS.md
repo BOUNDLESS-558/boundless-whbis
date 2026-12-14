@@ -92,12 +92,16 @@ npm run test:ops      # 营运信息写库回归
 
 ### 4. 采集频率
 - **地图站点数据**：Actions 每 12 小时一次（cron `0 */12 * * *`）
+- **全市车辆快照**：Actions **每 30 分钟一次**（`city-snapshot.yml`，cron `*/30 * * * *`，2026-12-14 起）
+  - 全库线路×方向拉 `detailData`（并发 6 + 25ms 延迟防限流），保留【全量】车辆（含静止/低速）的经纬度
+  - 直写 Neon `city_snapshot` 单行表（不 git commit）；前端全市视图只读这份快照，不再逐方向拉取 1535 次
+  - 与营运档案采集分开：本链路直连 GitHub schedule，不依赖 CF Worker 的 GITHUB_TOKEN
 - **车辆营运数据**：Actions **每 5 分钟一次**（Cloudflare Worker Cron 经 `workflow_dispatch` API 触发）
   - 由于是即时触发而非 GitHub 自带 schedule，单轮采集约 70~80s
   - 3 分钟间隔彻底避免堆积/取消（1 分钟间隔实测约 26% 轮次 cancelled）
   - Worker 另有「运行中不重复触发」保护
   - 全库线路×方向拉 `detailData`（并发 16），**直写 Neon 数据库**（不 git commit）
-  - 过滤低于 `OPS_MIN_SPEED`（默认 40km/h）的车辆
+  - 过滤低于 `OPS_MIN_SPEED`（默认 40km/h）的车辆，按自编号聚合超速/发车/调配档案
 
 ### 5. 数据中心（`SpeedRank.vue` 承载，2026-12-04 起为全市视图内集成区）
 - **视图体系**：顶层分段 `NAV_KEYS = ['map','db','fav']`（`VIEW_KEYS` 另含 `city/stops/board` 仅作 URL 兼容）
@@ -234,7 +238,7 @@ npm run test:ops      # 营运信息写库回归
 | `routeClean.ts` | 站点序列清洗规则唯一真源 |
 | `lineIndex.ts` | 线路库索引（`lines.json` import 进 bundle） |
 | `lineAsset.ts` | 线路静态资产懒加载（内存缓存 + Promise 去重，404 回退原链路） |
-| `cityBus.ts` | 全市车辆快照（90 秒新鲜期，一轮扫描 1500+ 请求、并发 8） |
+| `cityBus.ts` | 全市车辆快照：`loadServerSnapshot()` 读服务端 Neon 快照（city-snapshot.yml 每 30 分钟写），前端不再逐方向扫描；`sweepCity()` 等旧函数保留作工具/兼容 |
 | `companies.ts` | 公司字典唯一真源（缩写/Logo/颜色/号段正则/分片名），`companyOf()` 永不返回 null |
 | `speedRank.ts` | 车速榜计算（`rankByLine()` 与 `fetchLineVehicles()` 匹配口径一致） |
 | `settings.ts` | 全局设置中心（皮肤/刷新间隔/主题色/字体/高德 Key 对/Cookie） |
@@ -260,7 +264,8 @@ npm run test:ops      # 营运信息写库回归
 | workflow | 触发 | 作用 |
 |---|---|---|
 | `daily-collect.yml` | 每 12 小时（`0 */12 * * *`）+ 周日全量重枚举（`23 4 * * 0`）+ push main | 采集线路/站点/走向，提交数据资产到 `origin/main`，Vercel 随之自动重建部署 |
-| `vehicle-ops.yml` | **Cloudflare Worker Cron 每 5 分钟经 `workflow_dispatch` API 触发** | 全库线路×方向拉 `detailData`（并发 16），过滤低于 `OPS_MIN_SPEED`（默认 40km/h）的车辆，直写 Neon 数据库 |
+| `city-snapshot.yml` | 每 30 分钟（`*/30 * * * *`）+ 手动 dispatch | 全库线路×方向拉 `detailData`（并发 6），保留全量车辆经纬度，直写 Neon `city_snapshot` 单行表；前端全市视图只读此快照，不再逐方向拉取 1535 次（2026-12-14 起） |
+| `vehicle-ops.yml` | **Cloudflare Worker Cron 每 5 分钟经 `workflow_dispatch` API 触发** | 全库线路×方向拉 `detailData`（并发 16），过滤低于 `OPS_MIN_SPEED`（默认 40km/h）的车辆，按自编号聚合营运档案直写 Neon 数据库 |
 | `vehicle-ops-archive.yml` | 每月 28-31 日 UTC 15:50（北京 23:50） | 归档上月按日明细 + 超速事件 + 累计档案到 `src/static/vehicle-ops/archive/YYYY-MM.json` + `index.json`，前端只读静态文件 |
 
 **所有采集 / 归档 commit 都带 `[skip ci]`**，避免数据 push main 反触发 daily-collect 全量采集循环。

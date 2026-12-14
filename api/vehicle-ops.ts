@@ -71,6 +71,13 @@ function ensureTable(sql) {
       )`;
       await sql`CREATE INDEX IF NOT EXISTS idx_vse_org_date ON vehicle_ops_speed_events (org_id, date DESC)`;
       await sql`CREATE INDEX IF NOT EXISTS idx_vse_date ON vehicle_ops_speed_events (date DESC)`;
+      // 全市车辆实时快照：服务端每 30 分钟扫一份全量位置（含经纬度），前端进入全市视图直接读，
+      // 不再由每台设备各自逐方向拉取 1535 次。单行覆盖写，id 恒为 1。
+      await sql`CREATE TABLE IF NOT EXISTS city_snapshot (
+        id INTEGER PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+        snap JSONB NOT NULL,
+        updated_at TIMESTAMPTZ DEFAULT now()
+      )`;
     })().catch((e) => {
       _ensureTable = null;
       throw e;
@@ -556,6 +563,31 @@ async function getArchive(sql, res, q) {
     vehicles
   });
 }
+async function getCitySnapshot(sql, res) {
+  const rows = await sql`SELECT snap, updated_at FROM city_snapshot WHERE id = 1`;
+  const r = rows[0] || null;
+  if (!r || !r.snap)
+    return res.status(200).json({ ok: true, empty: true, at: 0, count: 0, buses: [] });
+  const snap = typeof r.snap === "string" ? JSON.parse(r.snap) : r.snap;
+  return res.status(200).json({ ...snap, ok: true, serverUpdatedAt: r.updated_at ? new Date(r.updated_at).toISOString() : "" });
+}
+async function saveCitySnapshot(sql, res, body) {
+  const snap = {
+    at: Number(body && body.at) || Date.now(),
+    ms: Number(body && body.ms) || 0,
+    total: Number(body && body.total) || 0,
+    done: Number(body && body.done) || 0,
+    failed: Number(body && body.failed) || 0,
+    lines: Number(body && body.lines) || 0,
+    count: Number(body && body.count) || 0,
+    buses: Array.isArray(body && body.buses) ? body.buses : [],
+    partial: !!(body && body.partial)
+  };
+  await sql`INSERT INTO city_snapshot (id, snap, updated_at)
+    VALUES (1, ${JSON.stringify(snap)}::jsonb, now())
+    ON CONFLICT (id) DO UPDATE SET snap = EXCLUDED.snap, updated_at = now()`;
+  return res.status(200).json({ ok: true, at: snap.at, count: snap.count });
+}
 async function handler(req, res) {
   for (const [k, v] of Object.entries(CORS))
     res.setHeader(k, v);
@@ -578,6 +610,9 @@ async function handler(req, res) {
     }
     if (req.method === "GET" && q.view === "health") {
       return await getHealth(sql, res);
+    }
+    if (req.method === "GET" && q.view === "city-snapshot") {
+      return await getCitySnapshot(sql, res);
     }
     if (req.method === "GET") {
       if (q.view === "daily")
@@ -649,6 +684,9 @@ async function handler(req, res) {
         return res.status(401).json({ error: "invalid api key" });
       }
       const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body || {};
+      // 全市快照走单行覆盖写，与营运档案（按 orgId 累加）完全不同，单独分流
+      if (q.view === "city-snapshot")
+        return await saveCitySnapshot(sql, res, body);
       const buses = Array.isArray(body.buses) ? body.buses : [];
       const affs = Array.isArray(body.affiliations) ? body.affiliations : [];
       const { date, recordedAt } = parseAt(body.at);

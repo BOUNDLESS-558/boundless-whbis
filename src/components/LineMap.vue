@@ -280,7 +280,7 @@
             <text class="cm-item">{{ cityStampText }} · {{ cityNetNote }}</text>
           </view>
           <text class="cc-warn" v-if="cityWarnText">⚠ {{ cityWarnText }}</text>
-          <view class="cc-bar" v-if="cityBusy"><view class="cc-bar-in" :style="{ width: cityProgress + '%' }"></view></view>
+          <view class="cc-bar cc-bar-busy" v-if="cityBusy"><view class="cc-bar-in" style="width: 100%"></view></view>
         </view>
       </block>
     </view>
@@ -372,13 +372,9 @@
       <view class="bb-group bb-g-scan">
         <text class="bb-cap">🔄 数据刷新</text>
         <view class="bb-rows">
-          <view class="bb-item" @click="bottomRescan" :title="cityOn ? (cityBusy ? '中止本轮拉取' : '重新拉取全网在运车辆') : (loading ? '刷新中…' : '立即刷新线路')">
+          <view class="bb-item" @click="bottomRescan" :title="cityOn ? '重新读取全市快照' : (loading ? '刷新中…' : '立即刷新线路')">
             <text class="bb-ico" :class="{ spin: cityBusy || loading }">🔄</text>
-            <text class="bb-label">{{ cityOn ? '重扫全网' : '刷新线路' }}</text>
-          </view>
-          <view class="bb-item" v-if="cityOn" :class="{ on: cityFollow > 0 }" :title="cityFollowTitle" @click="cycleCityFollow">
-            <text class="bb-ico">⏱️</text>
-            <text class="bb-label">{{ cityFollowLabel }}</text>
+            <text class="bb-label">{{ cityOn ? '刷新快照' : '刷新线路' }}</text>
           </view>
         </view>
       </view>
@@ -810,18 +806,6 @@
       <text class="fs-txt">{{ isFullscreen ? '退出全屏' : '全屏' }}</text>
     </view>
 
-    <!-- 全市公交扫描代价告知：深色玻璃弹窗，替代白底系统 showModal 保持全站风格统一 -->
-    <view class="cs-mask" v-if="citySweepAsk" @click.self="chooseCitySweep(false)">
-      <view class="cs-card">
-        <view class="cs-icon">🗺️</view>
-        <view class="cs-title">全市公交 · 拉取在运车辆</view>
-        <view class="cs-desc">线网走向读本地静态底图（零请求）；后端没有全市车辆接口，车辆位置需逐方向拉取：本次约发 {{ cityCost }} 个请求、耗时 1 分钟左右。之后 90 秒内重复进入直接复用缓存。</view>
-        <view class="cs-btns">
-          <view class="cs-btn ghost" @click="chooseCitySweep(false)">🗺️ 只看线网</view>
-          <view class="cs-btn main" @click="chooseCitySweep(true)">🔄 开始扫描</view>
-        </view>
-      </view>
-    </view>
   </view>
 </template>
 
@@ -838,9 +822,9 @@ import { allLines, findLine, isLoopLine } from "../utils/lineIndex.ts"
 import { createResizable } from "../utils/panelResize.ts"
 import { readPanelPos, writePanelPos, clampPanelPos } from "../utils/panelPos.ts"
 import {
-  citySweepCost, sweepCity, loadSnapshot, loadLastSnapshot, snapshotAge,
-  findBusByOrgId, searchBusesByOrgSuffix, refreshOrgIds, clusterPoints, SPEED_BANDS, speedBandOf, CITY_FRESH_MS,
-  cityWarned, markCityWarned, loadCityNet, netSearchLines, bboxIntersects,
+  loadServerSnapshot, loadLastSnapshot, saveSnapshot, snapshotAge,
+  findBusByOrgId, searchBusesByOrgSuffix, refreshOrgIds, clusterPoints, SPEED_BANDS, speedBandOf,
+  loadCityNet, netSearchLines, bboxIntersects,
 } from "../utils/cityBus.ts"
 import LinePlan from './LinePlan.vue'
 import SpeedRank from './SpeedRank.vue'
@@ -856,7 +840,7 @@ const markRaw = (v) => (v && typeof v === 'object' && Object.isExtensible(v) ? _
 import { orgCompanyOf, routeOf } from "../utils/speedRank.ts"
 import { formatBusNo, getBusModel, onBusNumberReady } from "../utils/busNumber.ts"
 import { copyTable } from "../utils/clipboard.ts"
-import { attachDropdown, closeAllDropdowns } from "../utils/dropdown.ts"
+import { attachDropdown } from "../utils/dropdown.ts"
 import { orgInfo, COMPANIES, companyKeyOfNo, companyOf } from "../utils/companies.ts"
 import { build as kdtreeBuild, nearest as kdtreeNearest } from "../utils/kdtree.ts"
 import { estimateDirection, heading } from "../utils/busDir.ts"
@@ -881,12 +865,8 @@ const LOOP_STYLE = {
 // 刷新间隔（秒）：0 = 手动。全站统一真源在 utils/settings.js，
 // 地图页与实时线路 / 账号与设置里的刷新控件共用一份值并即时同步。
 // —— 全市实时分布 ——
-// 自动跟随档位（分钟）：0 = 手动。一轮扫描 ≈ 1535 个请求（生产环境全部走 Worker 反代），
-// 所以不给 15/30 秒这种线路态档位，最低 5 分钟且默认关闭，配额代价写在按钮提示里。
-const CITY_FOLLOW_OPTS = [0, 5, 15, 30]
-// 进行中的全市扫描（模块级单例，跨组件实例存活）
-let _cityJob = null
-const CITY_FOLLOW_KEY = 'whbis:city-follow-sec'
+// 快照由服务端后台每 30 分钟扫描写入 Neon（city-snapshot.yml），前端只读；
+// 不再由每台设备逐方向拉取 1535 次，本地 localStorage 仅作离线兜底。
 // 数据中心开启态：本机记忆。常驻——默认打开，只有点浮窗右上角 ✕ 才清除；
 // 切视图 / LineMap 被卸载重建都不该让它自动消失（全市态专属，回到全市态自动复现）
 const RANK_OPEN_KEY = 'whbis:rank-open'
@@ -1264,13 +1244,9 @@ export default {
       cityDirty: 0,
       // —— 全市实时分布（快照 = 分布图数据源 + 自编号反查索引）——
       cityOn: false,
-      // 扫描代价告知弹窗（深色玻璃样式，替代系统白底 showModal）
-      citySweepAsk: false,
-      // 扫描进行中（按钮上显百分比，并换成「取消」）
+      // 服务端快照读取中（一次性 GET，不再有逐方向进度/取消）
       cityBusy: false,
       cityProgress: 0,
-      // 扫描进行中的实时计数（仅用于统计行文案）
-      cityFound: 0,
       // 快照里的车辆（已按 busId 去重）
       cityBuses: [],
       // 本轮扫描元信息：{ at, ms, total, done, failed, lines, count, partial }
@@ -1300,8 +1276,6 @@ export default {
       orgStopCache: {},
       // 按线路号筛选（缩小到某条线的车，不重新请求）
       cityFilterNo: '',
-      // 自动跟随间隔（分钟，0=手动）
-      cityFollow: 0,
       // 自绘模式下的全市圆点/聚合团（屏幕坐标，由 renderSchematic 算出）
       cityDots: [],
       // 全市线网走向路径（自绘模式）：[{ key, d, color, w, op }]
@@ -1586,15 +1560,11 @@ export default {
     cityBands() {
       return SPEED_BANDS
     },
-    // 一轮扫描要发多少个请求（按钮提示里写清楚代价）
-    cityCost() {
-      return citySweepCost()
-    },
-    // 统计区的三个指标格：把一句话拆成「数字 + 标签」，扫描中把方向格换成实时进度
+    // 统计区的三个指标格：把一句话拆成「数字 + 标签」，读取中把主格换成「读取中」
     cityFig() {
       const m = this.cityMeta
       if (this.cityBusy) {
-        return { count: this.cityFound, lines: m ? m.lines : '—', main: this.cityProgress + '%', sub: '', lab: '扫描进度' }
+        return { count: m ? m.count : '…', lines: m ? m.lines : '—', main: '读取中', sub: '', lab: '服务端快照' }
       }
       if (!m) return { count: '—', lines: '—', main: '—', sub: '', lab: '个方向' }
       return { count: m.count, lines: m.lines, main: m.done, sub: '/ ' + m.total, lab: '个方向' }
@@ -1610,23 +1580,16 @@ export default {
     // 需要用户动手的异常单独成行（琥珀色），不再混在统计里被当成普通数字扫过去
     cityWarnText() {
       const m = this.cityMeta
-      if (!m) return '点「↻ 重扫」拉取全网在运车辆'
+      if (!m) return '服务端每 30 分钟更新一次全市快照'
       const bits = []
-      if (m.partial) bits.push(`本轮已中止，${m.failed || 0} 个方向未完成`)
+      if (m.partial) bits.push(`本轮 ${m.failed || 0} 个方向未采到，数据仅供参考`)
       const age = Math.round(snapshotAge(m) / 60000)
-      if (age >= 5) bits.push(`快照已过 ${age} 分钟，位置仅供参考`)
+      if (age >= 45) bits.push(`快照已过 ${age} 分钟，位置仅供参考`)
       return bits.join(' · ')
-    },
-    cityFollowLabel() {
-      return this.cityFollow ? `自动跟随 ${this.cityFollow}分` : '自动跟随 关'
     },
     // 编号标签按钮标签：三档循环
     cityTagModeLabel() {
       return ['关闭', '自编号', '自编号+线路号+方向'][this.cityTagMode] || '编号标签'
-    },
-    cityFollowTitle() {
-      if (!this.cityFollow) return '自动跟随：关（每次手动重扫）'
-      return `每 ${this.cityFollow} 分钟重扫一次全网：约 ${Math.round((this.cityCost * 24 * 60) / this.cityFollow / 1000)}k 次请求/天，慎用`
     },
     cityNetModeLabel() {
       return this.cityNetMode === 'lite' ? '线网·精简' : this.cityNetMode === 'full' ? '线网·全部' : '线网·关闭'
@@ -2658,11 +2621,10 @@ export default {
       if (key) this.planRouteViaAmapKey()
       else this.renderSchematic()
     },
-    // 底部栏「重扫」：线路态 = 刷新线路，全市态 = 重扫全网（复用 ctrl-city-row 的 runCity / cancelCity）
+    // 底部栏「重扫」：线路态 = 刷新线路，全市态 = 重新读取服务端快照
     bottomRescan() {
       if (this.cityOn) {
-        if (this.cityBusy) this.cancelCity()
-        else this.runCity(true)
+        this.runCity(true)
       } else {
         this.refreshNow()
       }
@@ -2692,22 +2654,11 @@ export default {
           this.loadLive(true)
         }, this.refreshSec * 1000)
       }
-      // 全市自动跟随：与线路刷新各自独立（一轮扫描代价高，档位最低 5 分钟且默认关）
-      if (this.cityOn && this.cityFollow > 0) {
-        this._cityTimer = setInterval(() => {
-          if (this.cityBusy || this.selectedBus) return
-          this.runCity(true)
-        }, this.cityFollow * 60000)
-      }
     },
     stopAutoRefresh() {
       if (this._autoTimer) {
         clearInterval(this._autoTimer)
         this._autoTimer = null
-      }
-      if (this._cityTimer) {
-        clearInterval(this._cityTimer)
-        this._cityTimer = null
       }
     },
     // —— 全市公交视图：线网底图 / 快照 / 图层 / 双查询 ——
@@ -2724,29 +2675,20 @@ export default {
       // 线网是静态资产（不占 API 配额），与快照并行拉取：到位后自己重排
       this.ensureCityNet()
       this.restartAutoRefresh()
-      // 有旧快照就先拿出来看（零请求），只有真要扫的时候才告知代价
+      // 有旧快照就先拿出来看（零请求），再后台刷新服务端最新快照
       const last = loadLastSnapshot()
       if (last) {
         this.applyCity(last)
         this.fitCity()
         const mins = Math.max(1, Math.round(snapshotAge(last) / 60000))
-        uni.showToast({ title: `展示 ${mins} 分钟前的快照 · 点 ↻ 可重扫`, icon: 'none' })
-        return
-      }
-      // 还没扫过：先把视野摆到全市线网，这一分钟等待里至少有个画面而不是空屏
-      this.fitCity()
-      if (!cityWarned()) {
-        const go = await this.confirmCitySweep()
-        if (!go) {
-          // 用户不认这笔代价：交回宿主退出本视图（档位判据只留在宿主一处）
-          this.$emit('exit-city')
-          return
-        }
+        uni.showToast({ title: `展示 ${mins} 分钟前的快照 · 正在刷新`, icon: 'none' })
+      } else {
+        this.fitCity()
       }
       await this.runCity(false)
     },
     exitCity() {
-      // 不中止扫描：切走视图后扫描在后台继续，完成后写入快照缓存，回到全市态直接复用
+      // 不打断快照读取：切走视图后服务端快照照常写入缓存，回到全市态直接复用
       this.cityOn = false
       // 不重置 rankOpen：切出全市态只是把浮窗藏起来（v-if 带 cityOn），
       // 回到全市态要自动复现；只有浮窗右上角 ✕ 才会真正关闭
@@ -2764,27 +2706,8 @@ export default {
       if (this.useMap) this.mapKey++
       this.$nextTick(() => this.measureUi())
     },
-    // 首次使用的代价告知：后端没有全市接口，一轮 = cityCost 个请求（线网底图是静态文件，不计在内）
-    // 用应用自己的深色玻璃弹窗，避免系统白底 showModal 破坏全局视觉统一
-    confirmCitySweep() {
-      markCityWarned()
-      closeAllDropdowns()
-      return new Promise((resolve) => {
-        this._citySweepResolve = resolve
-        this.citySweepAsk = true
-      })
-    },
-    // 弹窗按钮：收起并兑现 Promise（true=开始扫描 / false=只看线网）
-    chooseCitySweep(yes) {
-      this.citySweepAsk = false
-      const resolve = this._citySweepResolve
-      this._citySweepResolve = null
-      if (resolve) resolve(!!yes)
-    },
     loadCityPref() {
       try {
-        const v = Number(uni.getStorageSync(CITY_FOLLOW_KEY))
-        if (CITY_FOLLOW_OPTS.includes(v)) this.cityFollow = v
         const t = uni.getStorageSync('whbis:city-tags')
         if (t !== '' && t != null) this.cityTagMode = Number(t)
         const nm = uni.getStorageSync(CITY_NET_MODE_KEY)
@@ -3009,60 +2932,41 @@ export default {
       this.renderSchematic()
       if (this.useMap) this.mapKey++
     },
-    // 跑一轮全网扫描（force = 跳过新鲜期缓存直接重扫）
-    async runCity(force) {
+    // 读取全市快照：服务端后台每 30 分钟扫一份（含经纬度），前端只读，不再逐方向拉取。
+    // 服务端不可用时回退本机上次缓存；URL 带时间戳绕过 CDN 缓存，保证拿到最新一份。
+    async runCity() {
       if (this.cityBusy) return
       if (!this.cityOn) this.cityOn = true
-      if (!force) {
-        const fresh = loadSnapshot(CITY_FRESH_MS)
-        if (fresh) {
-          this.applyCity(fresh)
-          this.fitCity()
-          return
-        }
-      }
       this.cityBusy = true
       this.cityProgress = 0
-      this.cityFound = 0
-      // 扫描任务挂在模块级：组件被卸载重建（切视图）也不中断，重进时接上同一轮进度
-      let job = _cityJob
-      if (!job) {
-        const token = { cancelled: false }
-        job = _cityJob = { token, progress: null, listeners: new Set(), promise: null }
-        job.promise = sweepCity({
-          token,
-          onProgress: (p) => { job.progress = p; job.listeners.forEach((f) => f(p)) },
-        }).finally(() => { if (_cityJob === job) _cityJob = null })
-      }
-      this._cityToken = job.token
-      const onP = (p) => {
-        this.cityProgress = Math.round((p.done / (p.total || 1)) * 100)
-        this.cityFound = p.buses
-      }
-      job.listeners.add(onP)
-      if (job.progress) onP(job.progress)
       try {
-        const snap = await job.promise
-        // 中途已退出全市（或切了线路）就别把结果往线路上盖
-        if (!this.cityOn) return
-        this.applyCity(snap)
-        // 被取消/有失败方向时不抢用户视野（他可能已经在看某一角）
-        if (!snap.partial) this.fitCity()
-        uni.showToast({
-          title: snap.partial ? `已中止：拿到 ${snap.count} 辆` : `全市扫描完成：${snap.count} 辆在运`,
-          icon: 'none',
-        })
-      } catch (e) {
-        uni.showToast({ title: '扫描失败：' + ((e && e.message) || e), icon: 'none' })
+        let snap = null
+        try {
+          snap = await loadServerSnapshot()
+        } catch (e) {
+          // 服务端不可达：落到本机缓存兜底
+        }
+        if (snap) {
+          this.applyCity(snap)
+          // 服务端快照顺手落本机缓存，断网/服务端故障时仍有图看
+          saveSnapshot(snap)
+          if (!this.cityOn) return
+          this.fitCity()
+          uni.showToast({ title: `全市快照：${snap.count} 辆在运`, icon: 'none' })
+        } else {
+          const local = loadLastSnapshot()
+          if (local) {
+            this.applyCity(local)
+            if (this.cityOn) this.fitCity()
+            uni.showToast({ title: '服务端暂无快照，展示本机缓存', icon: 'none' })
+          } else {
+            uni.showToast({ title: '全市快照尚未生成，请稍后再试', icon: 'none' })
+          }
+        }
       } finally {
-        job.listeners.delete(onP)
         this.cityBusy = false
         this.cityProgress = 0
-        this._cityToken = null
       }
-    },
-    cancelCity() {
-      if (this._cityToken) this._cityToken.cancelled = true
     },
     // 把快照装进视图（不动视野，交给调用方决定要不要 fit）
     applyCity(snap) {
@@ -3298,20 +3202,6 @@ export default {
       }
       if (this.useMap) this.mapKey++
       else this.renderSchematic()
-    },
-    // 循环切换自动跟随：关 → 5 → 15 → 30 分钟
-    cycleCityFollow() {
-      const i = CITY_FOLLOW_OPTS.indexOf(this.cityFollow)
-      const next = CITY_FOLLOW_OPTS[(i + 1 + CITY_FOLLOW_OPTS.length) % CITY_FOLLOW_OPTS.length]
-      this.cityFollow = next
-      try {
-        uni.setStorageSync(CITY_FOLLOW_KEY, next)
-      } catch (e) { /* 忽略 */ }
-      this.restartAutoRefresh()
-      uni.showToast({
-        title: next ? `已开启：每 ${next} 分钟重扫全网（请求量较大）` : '已关闭自动跟随',
-        icon: 'none',
-      })
     },
     // 从一辆车跳到它所属的线路（交给宿主换线，同时退出全市图层）；fromCity 标记 = 全市内部
     // 的「打开线路」出口，宿主在全市态收到它仍走换线，而不是当成顶栏查询转交筛选
@@ -4986,82 +4876,6 @@ export default {
 .fs-txt {
   font-size: 24rpx;
   line-height: 1;
-}
-/* 全市扫描代价告知：与账号/线路库弹窗同一套深色玻璃视觉，覆盖所有浮层 */
-.cs-mask {
-  position: fixed;
-  left: 0;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 300;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 40rpx;
-  box-sizing: border-box;
-  background: rgba(4, 7, 16, 0.68);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-}
-.cs-card {
-  width: 620rpx;
-  max-width: 100%;
-  box-sizing: border-box;
-  padding: 44rpx 40rpx 34rpx;
-  border-radius: 28rpx;
-  background: rgba(11, 16, 32, 0.97);
-  border: 2rpx solid rgba(255, 255, 255, 0.16);
-  box-shadow: 0 24rpx 64rpx rgba(0, 0, 0, 0.5), inset 0 1rpx 0 rgba(255, 255, 255, 0.12);
-}
-.cs-icon {
-  text-align: center;
-  font-size: 56rpx;
-  line-height: 1;
-}
-.cs-title {
-  margin-top: 18rpx;
-  text-align: center;
-  font-size: 32rpx;
-  font-weight: 700;
-  letter-spacing: 1rpx;
-  color: #eef1ff;
-}
-.cs-desc {
-  margin-top: 18rpx;
-  font-size: 26rpx;
-  line-height: 1.7;
-  color: rgba(232, 237, 246, 0.66);
-}
-.cs-btns {
-  margin-top: 36rpx;
-  display: flex;
-  gap: 20rpx;
-}
-.cs-btn {
-  flex: 1;
-  height: 80rpx;
-  line-height: 80rpx;
-  text-align: center;
-  border-radius: 16rpx;
-  font-size: 26rpx;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: transform 0.15s, filter 0.2s;
-}
-.cs-btn.ghost {
-  color: rgba(255, 255, 255, 0.78);
-  background: rgba(255, 255, 255, 0.08);
-  border: 2rpx solid rgba(255, 255, 255, 0.14);
-}
-.cs-btn.main {
-  color: #fff;
-  background: linear-gradient(135deg, var(--ac, #6366f1), var(--ac-2, #818cf8));
-  box-shadow: 0 10rpx 26rpx rgba(var(--ac-rgb, 99, 102, 241), 0.4);
-}
-.cs-btn:active {
-  transform: scale(0.96);
 }
 .map {
   width: 100%;
@@ -7245,6 +7059,15 @@ export default {
   background: linear-gradient(90deg, var(--ac), var(--ac-2));
   transition: width 0.25s ease-out;
 }
+/* 服务端快照一次性读取：用左右滑动的不定长条表示"读取中"（没有逐方向百分比） */
+.cc-bar-busy .cc-bar-in {
+  width: 40% !important;
+  animation: cc-busy-slide 1.1s ease-in-out infinite;
+}
+@keyframes cc-busy-slide {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(350%); }
+}
 /* 全市数据操作行（已合并至底部栏，此处仅兼容旧引用） */
 .ctrl-city-row {
   display: none;
@@ -7837,8 +7660,6 @@ export default {
 @media (max-width: 720px) {
   .fs-ico { font-size: 35rpx !important; }
   .fs-txt { font-size: 33rpx !important; }
-  .cs-desc { font-size: 35rpx !important; }
-  .cs-btn { font-size: 35rpx !important; }
   .bh-no { font-size: 33rpx !important; }
   .empty-txt { font-size: 33rpx !important; }
   .schematic-legend { font-size: 31rpx !important; }
