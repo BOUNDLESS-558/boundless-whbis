@@ -3,7 +3,7 @@
        标题行整行可折叠；grip 单独拖动、操作区 stop 避免误触；
        三档：车速榜（内含营运明细）/ 月度归档 / 查车（由宿主页具名插槽提供） -->
   <view class="rank-card dc-panel" :class="{ folded: folded, stacked: stacked }" :style="cardStyle" :resize-axis="resizeAxis" :resize-key="resizeKey">
-    <!-- ① 概览条：拖柄 + 大标题 + 副标题 + 导出 / 折叠 / 关闭 -->
+    <!-- ① 概览条：拖柄 + 大标题 + 副标题 + 折叠 / 关闭（导出已移入「榜单设置」行） -->
     <view class="dc-head" :title="folded ? '展开数据中心' : '折叠数据中心'" @click="toggleFold">
       <text class="rk-grip dc-grip" title="按住标题栏任意位置拖动面板（位置自动记忆）" @click.stop>⣿</text>
       <view class="dc-head-main">
@@ -11,8 +11,6 @@
         <text class="dc-sub">{{ subText }}</text>
       </view>
       <view class="dc-head-ops fd-nodrag" @click.stop>
-        <!-- 导出：档位（文字 / Excel / 图片）与全站共享，仅实时榜档可用 -->
-        <CopyPill label="导出" :disabled="tab !== 'live' || !hasData" @copy="copyRank" />
         <view class="dc-icon fold-btn" :class="{ folded: folded }" :title="folded ? '展开' : '折叠'" @click="toggleFold">▾</view>
         <view class="dc-icon" title="关闭" @click="$emit('close')">✕</view>
       </view>
@@ -43,6 +41,11 @@
             <text class="dc-ctl-ico">🎛</text>
             <text class="dc-ctl-title">榜单设置</text>
             <text class="dc-ctl-sum">{{ ctlSummary }}</text>
+            <!-- 导出：从标题栏移入本行，档位（文字 / Excel / 图片）与全站共享，
+                 仅实时榜档可用；点胶囊本身不触发榜单设置折叠 -->
+            <view class="dc-ctl-export" @click.stop>
+              <CopyPill label="导出" :disabled="!hasData" @copy="copyRank" />
+            </view>
             <text class="dc-ctl-arrow">{{ ctlFolded ? '▸' : '▾' }}</text>
           </view>
           <!-- ③ 控制行：分组标签 + 胶囊控件，窄屏可折行 -->
@@ -754,6 +757,8 @@ export default {
 .dc-ctl-ico { font-size: 20rpx; }
 .dc-ctl-title { font-size: 20rpx; font-weight: 800; color: var(--ac-text); white-space: nowrap; }
 .dc-ctl-sum { flex: 1 1 auto; min-width: 0; font-size: 18rpx; color: rgba(255,255,255,0.45); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 导出胶囊移入本行：固定不压缩，菜单向下溢出不能被行裁掉（行本身无 overflow:hidden） */
+.dc-ctl-export { flex: 0 0 auto; }
 .dc-ctl-arrow { flex: 0 0 auto; font-size: 20rpx; color: rgba(255,255,255,0.5); transition: transform 0.18s ease; }
 .dc-ctl.folded .dc-ctl-arrow { transform: rotate(-90deg); }
 
