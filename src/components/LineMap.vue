@@ -280,7 +280,7 @@
             <text class="cm-item">{{ cityStampText }} · {{ cityNetNote }}</text>
           </view>
           <text class="cc-warn" v-if="cityWarnText">⚠ {{ cityWarnText }}</text>
-          <view class="cc-bar cc-bar-busy" v-if="cityBusy"><view class="cc-bar-in" style="width: 100%"></view></view>
+          <view class="cc-bar" :class="cityProgress ? 'cc-bar-det' : 'cc-bar-busy'" v-if="cityBusy"><view class="cc-bar-in" :style="cityProgress ? { width: cityProgress + '%' } : {}"></view></view>
         </view>
       </block>
     </view>
@@ -372,7 +372,7 @@
       <view class="bb-group bb-g-scan">
         <text class="bb-cap">🔄 数据刷新</text>
         <view class="bb-rows">
-          <view class="bb-item" @click="bottomRescan" :title="cityOn ? '重新读取全市快照' : (loading ? '刷新中…' : '立即刷新线路')">
+          <view class="bb-item" @click="bottomRescan" :title="cityOn ? (cityBusy ? '重扫中…' : '本机逐方向重扫全市车辆') : (loading ? '刷新中…' : '立即刷新线路')">
             <text class="bb-ico" :class="{ spin: cityBusy || loading }">🔄</text>
             <text class="bb-label">{{ cityOn ? '刷新快照' : '刷新线路' }}</text>
           </view>
@@ -822,7 +822,7 @@ import { allLines, findLine, isLoopLine } from "../utils/lineIndex.ts"
 import { createResizable } from "../utils/panelResize.ts"
 import { readPanelPos, writePanelPos, clampPanelPos } from "../utils/panelPos.ts"
 import {
-  loadServerSnapshot, loadLastSnapshot, saveSnapshot, snapshotAge,
+  loadServerSnapshot, loadLastSnapshot, saveSnapshot, snapshotAge, sweepCity,
   findBusByOrgId, searchBusesByOrgSuffix, refreshOrgIds, clusterPoints, SPEED_BANDS, speedBandOf,
   loadCityNet, netSearchLines, bboxIntersects,
 } from "../utils/cityBus.ts"
@@ -865,8 +865,8 @@ const LOOP_STYLE = {
 // 刷新间隔（秒）：0 = 手动。全站统一真源在 utils/settings.js，
 // 地图页与实时线路 / 账号与设置里的刷新控件共用一份值并即时同步。
 // —— 全市实时分布 ——
-// 快照由服务端后台每 30 分钟扫描写入 Neon（city-snapshot.yml），前端只读；
-// 不再由每台设备逐方向拉取 1535 次，本地 localStorage 仅作离线兜底。
+// 默认：快照由服务端后台每 30 分钟扫描写入 Neon（city-snapshot.yml），前端只读，
+// 本地 localStorage 仅作离线兜底；点「刷新快照」时改由本机逐方向向上游重扫（sweepCity）。
 // 数据中心开启态：本机记忆。常驻——默认打开，只有点浮窗右上角 ✕ 才清除；
 // 切视图 / LineMap 被卸载重建都不该让它自动消失（全市态专属，回到全市态自动复现）
 const RANK_OPEN_KEY = 'whbis:rank-open'
@@ -1244,8 +1244,9 @@ export default {
       cityDirty: 0,
       // —— 全市实时分布（快照 = 分布图数据源 + 自编号反查索引）——
       cityOn: false,
-      // 服务端快照读取中（一次性 GET，不再有逐方向进度/取消）
+      // 全市快照拉取中（默认读服务端；手动「刷新快照」时本机逐方向重扫，带进度）
       cityBusy: false,
+      // 本机重扫进度（0-100）：仅在手动刷新时非 0，服务端读取用不定长进度条
       cityProgress: 0,
       // 快照里的车辆（已按 busId 去重）
       cityBuses: [],
@@ -1564,6 +1565,10 @@ export default {
     cityFig() {
       const m = this.cityMeta
       if (this.cityBusy) {
+        // 本机重扫有逐方向进度，主格直接显示百分比；读服务端快照仍是不定长「读取中」
+        if (this.cityProgress) {
+          return { count: m ? m.count : '…', lines: m ? m.lines : '—', main: this.cityProgress + '%', sub: '', lab: '本机重扫' }
+        }
         return { count: m ? m.count : '…', lines: m ? m.lines : '—', main: '读取中', sub: '', lab: '服务端快照' }
       }
       if (!m) return { count: '—', lines: '—', main: '—', sub: '', lab: '个方向' }
@@ -2621,7 +2626,7 @@ export default {
       if (key) this.planRouteViaAmapKey()
       else this.renderSchematic()
     },
-    // 底部栏「重扫」：线路态 = 刷新线路，全市态 = 重新读取服务端快照
+    // 底部栏「重扫」：线路态 = 刷新线路，全市态 = 本机逐方向重扫车辆（读服务端快照是进入时的默认行为）
     bottomRescan() {
       if (this.cityOn) {
         this.runCity(true)
@@ -2688,7 +2693,12 @@ export default {
       await this.runCity(false)
     },
     exitCity() {
-      // 不打断快照读取：切走视图后服务端快照照常写入缓存，回到全市态直接复用
+      // 服务端快照读取不打断：切走视图后照常写入缓存，回到全市态直接复用；
+      // 但本机逐方向重扫（点「刷新快照」触发）要取消剩余方向，别在后台空打好几百个请求
+      if (this._sweepToken) {
+        this._sweepToken.cancelled = true
+        this._sweepToken = null
+      }
       this.cityOn = false
       // 不重置 rankOpen：切出全市态只是把浮窗藏起来（v-if 带 cityOn），
       // 回到全市态要自动复现；只有浮窗右上角 ✕ 才会真正关闭
@@ -2932,38 +2942,62 @@ export default {
       this.renderSchematic()
       if (this.useMap) this.mapKey++
     },
-    // 读取全市快照：服务端后台每 30 分钟扫一份（含经纬度），前端只读，不再逐方向拉取。
-    // 服务端不可用时回退本机上次缓存；URL 带时间戳绕过 CDN 缓存，保证拿到最新一份。
+    // 读取全市快照（默认）：服务端后台每 30 分钟扫一份（含经纬度）写入 Neon，前端只读；
+    // URL 带时间戳绕过 CDN 缓存，保证拿到最新一份。
+    // force = 用户点「刷新快照」：本机直接逐方向向上游拉取（sweepCity），不再读服务端快照；
+    // 本机全扫失败 / 一辆没拉到时才回退服务端快照，别把空画面留给用户。
     async runCity(force) {
       if (this.cityBusy) return
       if (!this.cityOn) this.cityOn = true
       this.cityBusy = true
       this.cityProgress = 0
       try {
-        // 强制模式：清除本地缓存，重新从服务器获取
-        const STORAGE_KEY = 'whbis:city-snapshot:v1'
-        try { uni.removeStorageSync(STORAGE_KEY) } catch (e) {}
-        await new Promise(resolve => setTimeout(resolve, 500))
-        
         let snap = null
         let errMsg = ''
-        try {
-          snap = await loadServerSnapshot()
-        } catch (e) {
-          errMsg = String((e && e.message) || e)
+        if (force) {
+          const token = { cancelled: false }
+          this._sweepToken = token
+          try {
+            snap = await sweepCity({
+              token,
+              concurrency: 12,
+              onProgress: (p) => {
+                this.cityProgress = p.total ? Math.round((p.done / p.total) * 100) : 0
+              },
+            })
+          } catch (e) {
+            errMsg = String((e && e.message) || e)
+          } finally {
+            this._sweepToken = null
+          }
+          // 切出全市态时已取消：结果不再上屏（快照缓存由 sweepCity 按既有语义处理）
+          if (token.cancelled) return
+          if (!snap || !snap.count) {
+            try {
+              snap = await loadServerSnapshot()
+            } catch (e) {
+              errMsg = errMsg || String((e && e.message) || e)
+            }
+          }
+        } else {
+          try {
+            snap = await loadServerSnapshot()
+          } catch (e) {
+            errMsg = String((e && e.message) || e)
+          }
         }
-        
+
         if (snap) {
           this.applyCity(snap)
           saveSnapshot(snap)
           if (!this.cityOn) return
           this.fitCity()
-          const ageStr = snapshotAge(snap) < 60000
-            ? '刚刚'
-            : Math.round(snapshotAge(snap) / 60000) + '分钟前'
-          uni.showToast({ title: `全市快照：${snap.count} 辆在运（${ageStr}）`, icon: 'none' })
+          const title = force
+            ? `本机重扫完成：${snap.count} 辆在运（${Math.max(1, Math.round((snap.ms || 0) / 1000))}s）`
+            : `全市快照：${snap.count} 辆在运（${snapshotAge(snap) < 60000 ? '刚刚' : Math.round(snapshotAge(snap) / 60000) + '分钟前'}）`
+          uni.showToast({ title, icon: 'none' })
         } else {
-          uni.showToast({ title: '服务器无可用快照，请检查网络连接', icon: 'none' })
+          uni.showToast({ title: errMsg ? '拉取失败：' + errMsg : '服务器无可用快照，请检查网络连接', icon: 'none' })
         }
       } finally {
         this.cityBusy = false

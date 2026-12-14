@@ -442,7 +442,8 @@ function saveSnapshot(snap) {
   }
 }
 // 从服务端读取全市快照（Vercel Serverless + Neon，由 city-snapshot.yml 每 30 分钟写入）。
-// 前端不再逐方向拉取 1535 次；本地 localStorage 仅作离线兜底。返回 null 表示服务端暂无快照。
+// 进入全市视图时默认只读这份快照；本地 localStorage 仅作离线兜底。返回 null 表示服务端暂无快照。
+// 用户手动点「刷新快照」时不走这里，而是由 LineMap 调用 sweepCity() 在本机逐方向拉取。
 async function loadServerSnapshot() {
   const base = String(APP_CONFIG.vehicleOpsApi || "").replace(/\/+$/, "");
   if (!base) return null;

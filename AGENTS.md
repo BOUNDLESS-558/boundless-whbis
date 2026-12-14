@@ -94,7 +94,7 @@ npm run test:ops      # 营运信息写库回归
 - **地图站点数据**：Actions 每 12 小时一次（cron `0 */12 * * *`）
 - **全市车辆快照**：Actions **每 30 分钟一次**（`city-snapshot.yml`，由 Cloudflare Worker 编排器经 `workflow_dispatch` 触发，2026-12-14 起）
   - 全库线路×方向拉 `detailData`（并发 6 + 25ms 延迟防限流），保留【全量】车辆（含静止/低速）的经纬度
-  - 直写 Neon `city_snapshot` 单行表（不 git commit）；前端全市视图只读这份快照，不再逐方向拉取 1535 次
+  - 直写 Neon `city_snapshot` 单行表（不 git commit）；前端全市视图默认只读这份快照，不再逐方向拉取 1535 次；点「刷新快照」时例外，由本机 `sweepCity()` 逐方向重扫
   - 触发链路：CF Worker Cron `*/5` → `minute%30===0` 时触发 `city-snapshot.yml`；GitHub schedule `*/30` 仅作兜底（高峰延迟 3~4 小时，不可靠）
   - **GITHUB_TOKEN 自 2026-12-14 03:20 UTC 失效**，需重新生成 PAT（Actions: Read and write）并 `wrangler secret put GITHUB_TOKEN`
 - **车辆营运数据**：Actions **每 5 分钟一次**（Cloudflare Worker Cron 经 `workflow_dispatch` API 触发）
