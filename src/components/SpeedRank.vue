@@ -157,7 +157,6 @@
           <view class="dc-sec-head fd-nodrag">
             <text class="dc-sec-ico">📋</text>
             <text class="dc-sec-title">营运明细 · 按日 / 按车辆</text>
-            <text class="dc-sec-sum">{{ opsSummary }}</text>
             <text class="dc-sec-arrow">{{ opsFolded ? '▸' : '▾' }}</text>
           </view>
           <view v-show="!opsFolded" class="dc-sec-body" @click.stop>
@@ -297,13 +296,6 @@ export default {
       }
       parts.push('前 ' + this.limit + ' 名')
       return parts.join(' · ')
-    },
-    // 营运明细折叠后的常驻摘要：说清当前档位与统计数
-    opsSummary() {
-      const n = this.$refs.opsC
-      const cnt = (n && typeof n.filteredCount === 'number') ? n.filteredCount : null
-      const mode = (n && n.mode) ? (n.mode === 'day' ? '按日' : '按车辆') : '按日'
-      return cnt != null ? `${mode} · 已记录 ${cnt} 次` : `${mode} · 加载中`
     },
   },
   created() {
@@ -1008,7 +1000,9 @@ export default {
 .dc-sec-ico { font-size: 20rpx; }
 .dc-sec-title { font-size: 20rpx; font-weight: 800; color: var(--ac-text); letter-spacing: 0.5rpx; white-space: nowrap; }
 .dc-sec-sum { flex: 1 1 auto; min-width: 0; font-size: 18rpx; color: rgba(255,255,255,0.45); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dc-sec-arrow { flex: 0 0 auto; font-size: 20rpx; color: rgba(255,255,255,0.5); transition: transform 0.18s ease; }
+/* 箭头恒靠右：榜单设置行有 .dc-sec-sum 撑开，营运明细行无摘要，
+   靠 margin-left:auto 统一把箭头推到最右 */
+.dc-sec-arrow { flex: 0 0 auto; margin-left: auto; font-size: 20rpx; color: rgba(255,255,255,0.5); transition: transform 0.18s ease; }
 .dc-ctl.folded .dc-ctl-head .dc-sec-arrow,
 .rk-ops-sep.dc-section.folded .dc-sec-arrow { transform: rotate(-90deg); }
 /* 折叠后只留标题条：去掉展开态的上下留白与底部分割线，避免残留空白 */
