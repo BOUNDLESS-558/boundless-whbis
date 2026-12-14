@@ -851,22 +851,24 @@ export default {
   display: flex;
   flex-direction: column;
   gap: 6rpx;
-  padding: 6rpx 4rpx 14rpx;
+  padding: 8rpx 4rpx 18rpx;
   font-size: 18rpx;
   line-height: 1.5;
   color: rgba(255, 255, 255, 0.36);
 }
 .rank-foot-warn.dc-foot-warn { color: #f59e0b; }
 
-/* ④ 营运明细分区标题条（不再是卡片套卡片的分隔线） */
+/* ④ 营运明细分区标题条（不再是卡片套卡片的分隔线）
+   2026-12-14：加 margin-top 留白与上方车速榜拉开距离，加底部分割线让两块功能区有明确分界 */
 .rk-ops-sep.dc-section {
   flex: 0 0 auto;
-  margin: 8rpx 20rpx 12rpx;
+  margin: 20rpx 20rpx 14rpx;
   padding: 14rpx 18rpx;
   border-radius: 16rpx;
   border-top: 1rpx solid rgba(255, 255, 255, 0.06);
   border-left: 4rpx solid var(--ac);
-  background: rgba(var(--ac-rgb), 0.1);
+  background: rgba(var(--ac-rgb), 0.08);
+  border-bottom: 1rpx solid rgba(255, 255, 255, 0.04);
 }
 .rk-ops-sep.dc-section text { font-size: 21rpx; font-weight: 800; color: var(--ac-text); letter-spacing: 0.5rpx; }
 /* 查车档：插槽内自带滚动列表，给一个稳定可视高度 */
