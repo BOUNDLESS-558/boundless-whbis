@@ -441,6 +441,18 @@ function saveSnapshot(snap) {
   } catch (e) {
   }
 }
+// 从服务端读取全市快照（Vercel Serverless + Neon，由 city-snapshot.yml 每 30 分钟写入）。
+// 前端不再逐方向拉取 1535 次；本地 localStorage 仅作离线兜底。返回 null 表示服务端暂无快照。
+async function loadServerSnapshot() {
+  const base = String(APP_CONFIG.vehicleOpsApi || "").replace(/\/+$/, "");
+  if (!base) return null;
+  const url = base + "?view=city-snapshot&t=" + Date.now();
+  const res = await fetch(url, { cache: "no-store" });
+  if (!res.ok) throw new Error("HTTP " + res.status);
+  const snap = await res.json();
+  if (!snap || snap.empty || !Array.isArray(snap.buses) || !snap.buses.length) return null;
+  return snap;
+}
 function snapshotAge(snap) {
   return snap && snap.at ? Date.now() - snap.at : Infinity;
 }
@@ -536,6 +548,7 @@ var stdin_default = {
   loadSnapshot,
   loadLastSnapshot,
   saveSnapshot,
+  loadServerSnapshot,
   snapshotAge,
   findBusByOrgId,
   searchBusesByOrgSuffix,
@@ -566,6 +579,7 @@ export {
   findBusByOrgId,
   loadCityNet,
   loadLastSnapshot,
+  loadServerSnapshot,
   loadSnapshot,
   markCityWarned,
   netSearchLines,

@@ -102,7 +102,8 @@ npm run test:ops        # 营运信息写库回归
 | workflow | 触发 | 作用 |
 | --- | --- | --- |
 | `daily-collect.yml` | 每 12 小时（`0 */12 * * *`）+ 周日全量重枚举（`23 4 * * 0`）+ push main | 采集线路 / 站点 / 走向，提交数据资产到 `origin/main`，Vercel 随之自动重建部署 |
-| `vehicle-ops.yml` | **Cloudflare Worker Cron 每 5 分钟经 `workflow_dispatch` API 触发**（GitHub 自带 schedule 高峰延迟数小时且丢任务，已停用；schedule 仅留每 12 小时兜底） | 全库线路 × 方向拉 `detailData`（并发 16），过滤低于 `OPS_MIN_SPEED`（默认 40km/h）的车辆，直写 Neon 数据库 |
+| `city-snapshot.yml` | 每 30 分钟（`*/30 * * * *`）+ 手动 dispatch（2026-12-14 起） | 全库线路 × 方向拉 `detailData`（并发 6 + 25ms），保留全量车辆经纬度，直写 Neon `city_snapshot` 单行表；前端全市视图只读此快照，不再逐方向拉取 1535 次 |
+| `vehicle-ops.yml` | **Cloudflare Worker Cron 每 5 分钟经 `workflow_dispatch` API 触发**（GitHub 自带 schedule 高峰延迟数小时且丢任务，已停用；schedule 仅留每 12 小时兜底） | 全库线路 × 方向拉 `detailData`（并发 16），过滤低于 `OPS_MIN_SPEED`（默认 40km/h）的车辆，按自编号聚合营运档案，直写 Neon 数据库 |
 | `vehicle-ops-archive.yml` | 每月 28-31 日 UTC 15:50（北京 23:50） | 归档上月按日明细 + 超速事件 + 累计档案到 `src/static/vehicle-ops/archive/YYYY-MM.json` + `index.json`，前端只读静态文件 |
 
 所有采集 / 归档 commit 都带 `[skip ci]`，避免数据 push main 反触发 daily-collect 全量采集循环。
@@ -168,7 +169,7 @@ npm run test:ops        # 营运信息写库回归
 | `routeClean.js` | 站点序列清洗规则唯一真源 |
 | `lineIndex.js` | 线路库索引（`lines.json` import 进 bundle） |
 | `lineAsset.js` | 线路静态资产懒加载（内存缓存 + Promise 去重，404 回退原链路） |
-| `cityBus.js` | 全市车辆快照（90 秒新鲜期，一轮扫描 1500+ 请求、并发 8） |
+| `cityBus.js` | 全市车辆快照：`loadServerSnapshot()` 读服务端 Neon 快照（city-snapshot.yml 每 30 分钟写），前端不再逐方向扫描；旧扫描函数保留作工具/兼容 |
 | `companies.js` | 公司字典唯一真源（缩写 / Logo / 颜色 / 号段正则 / 分片名），`companyOf()` 永不返回 null |
 | `speedRank.js` | 车速榜计算（`rankByLine()` 与 `fetchLineVehicles()` 匹配口径一致） |
 | `settings.js` | 全局设置中心（皮肤 / 刷新间隔 / 主题色 / 字体 / 高德 Key 对 / Cookie） |
@@ -273,6 +274,7 @@ boundless-whbis/
 > 按日期倒序。更早、更细的逐条历史见 git log。
 
 ### 2026-12-14
+- **全市线网扫描改由服务端后台执行（移除前端定时器）**：原本每位用户进入「全市线网」要各自逐方向拉取 1535 次 `/detailData`（约 1 分钟），且有 ⏱️ 自动跟随（5/15/30 分钟，默认关）——请求量随在线用户数放大、页面关掉就停。现改为服务端后台统一扫描：新增 `scripts/scan-city-snapshot.mjs`（遍历全库方向、保留全量车辆含低速的经纬度，并发 6 + 25ms 防限流，直写 Neon `city_snapshot` 单行表，写库失败非零退出）+ `.github/workflows/city-snapshot.yml`（cron `*/30 * * * *`，直连上游、不依赖坏掉的 CF Worker GITHUB_TOKEN）；`api/vehicle-ops.ts` / `init.sql` 加 `?view=city-snapshot` GET 读 / POST 写（x-api-key 鉴权）。前端 `LineMap.vue` 移除 ⏱️ 定时器、扫描代价弹窗和 `sweepCity` 逐方向扫描，`runCity()` 改为读服务端快照（本地 localStorage 仅离线兜底）；`cityBus.ts` 新增 `loadServerSnapshot()`。与每 5 分钟的营运档案采集（`vehicle-ops.yml`，按自编号聚合、过滤低速、不含经纬度）分工明确、互不影响。验证：H5 构建通过、脚本 Node 20 语法/导入检查通过、`test:md5`/`test:busid`/`test:routeclean` 全 PASS；端到端写库待推送部署新 API 后在 Actions 验证（本机 Node fetch 不走代理无法直连 Vercel）。
 - **精简 scripts/ 脚本（42→32）**：删除 10 个已被取代 / 一次性的脚本——过时方案 `backfill-vehicle-ops`（历史回填已完成、数据迁库）、`daemon-vehicle-ops`（常驻轮询被 Cloudflare Worker Cron 取代）、`scan-org`（buspedia 停更，已被 `scan-org-live` 实时反推取代）；一次性诊断探针 `probe-nearest` / `probe-osrm-legs` / `probe-osrm-visual` / `probe-roadfit`（OSRM 几何调试）、`probe-actions` / `probe-citynet` / `probe-map-diag`（临时、README 未收录）。同步删除 `package.json` 的 `scan:org`、`backfill:ops`、`backfill:ops:dry`、`daemon:ops` 四条命令，并清理 README 探针表中对应的 4 行及写文件例外说明。保留 7 个有回归价值的 UI 探针、`validate-routes` 审计工具及全部生产 / 测试 / 共享模块。
 - **修复 GitHub Actions 采集连续失败（TS 迁移遗留）**：`vehicle-ops.yml` 从 12-08 起连续 7 次 failure，根因是 `f52a2791`（TS 迁移收尾）把 `scripts/scan-vehicle-ops.mjs` 的中文字符串写成 mojibake、其中引号被截断造成**语法错误**（Node 无法加载，step 6「采集全车营运信息」直接崩），并把 `import { md5 } from '../src/utils/md5.js'` 改成 Actions 的 Node 20 不支持的 `.ts`。修复：`scan-vehicle-ops.mjs` / `scan-org-live.mjs` 用 `f52a2791^` 干净版本恢复（中文正常 + import 回 `.js`）；`test-busid.mjs` / `test-md5.mjs` / `probe-auth.mjs` 的 `.ts` import 一并回 `.js`，并修复 `test-busid.mjs` 同批引入的 mojibake 语法错误。验证：全部 `.mjs` 脚本 `node --check` 通过，`npx node@20 --check` 全通过、Node 20 真实 import 依赖链成功（md5/账号正常）；`test:md5`、`test:busid` 全 PASS。注：CF Worker 的 5 分钟主触发自 12-01 停摆（需在 Cloudflare 后台查 cron/token），本次只修脚本侧。
 - **PC 端数据中心面板改为整条标题栏可拖动**：此前面板只有一个约 16×19px 的小 `⣿` 拖柄，用户按直觉拖动标题栏文字区完全无效，视觉上像「固定在打开位置」。现在 `SpeedRank.vue` 把拖动 handle 从 `.rk-grip` 换成整条 `.dc-head`（右侧导出/折叠/关闭区 `.dc-head-ops` 标 `fd-nodrag` 排除），`bindFloatDrag`（`panelPos.ts`/`panelPos.js` 同步）在拖动收尾补一次捕获阶段 click 拦截，避免「拖完顺手把面板折叠了」。**移动端不受影响**：`bindFloatDrag` 在 `max-width:720px` 直接忽略拖动（沿用 FloatWin 策略），不写脏位置、不破坏全页布局。顺带修正 `LineMap.vue` 的 `rankPos` 夹取尺寸（720×460 → 380×600，按 dock 实际宽度），解决宽屏下拖到右侧的面板 reload 后被从 x=848 拽回 x=714 的位置跳变。浏览器实测：1440 宽屏拖标题文字区即移动、拖后不折叠、reload 位置保持；390 宽屏面板仍全页铺满、拖动被忽略、无脏位置写入。

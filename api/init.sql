@@ -87,3 +87,11 @@ CREATE TABLE IF NOT EXISTS vehicle_ops_speed_events (
 );
 CREATE INDEX IF NOT EXISTS idx_vse_org_date ON vehicle_ops_speed_events (org_id, date DESC);
 CREATE INDEX IF NOT EXISTS idx_vse_date ON vehicle_ops_speed_events (date DESC);
+
+-- 全市车辆实时快照：服务端每 30 分钟扫一份全量位置（含经纬度），前端全市视图直接读，
+-- 不再由每台设备逐方向拉取 1535 次请求。单行覆盖写（id 恒为 1），GET/POST ?view=city-snapshot。
+CREATE TABLE IF NOT EXISTS city_snapshot (
+  id INTEGER PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+  snap JSONB NOT NULL,
+  updated_at TIMESTAMPTZ DEFAULT now()
+);
