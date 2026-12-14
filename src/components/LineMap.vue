@@ -2934,7 +2934,7 @@ export default {
     },
     // 读取全市快照：服务端后台每 30 分钟扫一份（含经纬度），前端只读，不再逐方向拉取。
     // 服务端不可用时回退本机上次缓存；URL 带时间戳绕过 CDN 缓存，保证拿到最新一份。
-    async runCity() {
+    async runCity(force) {
       if (this.cityBusy) return
       if (!this.cityOn) this.cityOn = true
       this.cityBusy = true
