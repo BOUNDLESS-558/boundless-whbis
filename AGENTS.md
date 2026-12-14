@@ -92,10 +92,11 @@ npm run test:ops      # 营运信息写库回归
 
 ### 4. 采集频率
 - **地图站点数据**：Actions 每 12 小时一次（cron `0 */12 * * *`）
-- **全市车辆快照**：Actions **每 30 分钟一次**（`city-snapshot.yml`，cron `*/30 * * * *`，2026-12-14 起）
+- **全市车辆快照**：Actions **每 30 分钟一次**（`city-snapshot.yml`，由 Cloudflare Worker 编排器经 `workflow_dispatch` 触发，2026-12-14 起）
   - 全库线路×方向拉 `detailData`（并发 6 + 25ms 延迟防限流），保留【全量】车辆（含静止/低速）的经纬度
   - 直写 Neon `city_snapshot` 单行表（不 git commit）；前端全市视图只读这份快照，不再逐方向拉取 1535 次
-  - 与营运档案采集分开：本链路直连 GitHub schedule，不依赖 CF Worker 的 GITHUB_TOKEN
+  - 触发链路：CF Worker Cron `*/5` → `minute%30===0` 时触发 `city-snapshot.yml`；GitHub schedule `*/30` 仅作兜底（高峰延迟 3~4 小时，不可靠）
+  - **GITHUB_TOKEN 自 2026-12-14 03:20 UTC 失效**，需重新生成 PAT（Actions: Read and write）并 `wrangler secret put GITHUB_TOKEN`
 - **车辆营运数据**：Actions **每 5 分钟一次**（Cloudflare Worker Cron 经 `workflow_dispatch` API 触发）
   - 由于是即时触发而非 GitHub 自带 schedule，单轮采集约 70~80s
   - 3 分钟间隔彻底避免堆积/取消（1 分钟间隔实测约 26% 轮次 cancelled）
@@ -264,7 +265,7 @@ npm run test:ops      # 营运信息写库回归
 | workflow | 触发 | 作用 |
 |---|---|---|
 | `daily-collect.yml` | 每 12 小时（`0 */12 * * *`）+ 周日全量重枚举（`23 4 * * 0`）+ push main | 采集线路/站点/走向，提交数据资产到 `origin/main`，Vercel 随之自动重建部署 |
-| `city-snapshot.yml` | 每 30 分钟（`*/30 * * * *`）+ 手动 dispatch | 全库线路×方向拉 `detailData`（并发 6），保留全量车辆经纬度，直写 Neon `city_snapshot` 单行表；前端全市视图只读此快照，不再逐方向拉取 1535 次（2026-12-14 起） |
+| `city-snapshot.yml` | **Cloudflare Worker Cron 每 30 分钟经 `workflow_dispatch` API 触发** + 手动 dispatch（GitHub schedule `*/30` 仅兜底，延迟 3~4 小时不可靠） | 全库线路×方向拉 `detailData`（并发 6 + 25ms），保留全量车辆经纬度，直写 Neon `city_snapshot` 单行表；前端全市视图只读此快照，不再逐方向拉取 1535 次（2026-12-14 起） |
 | `vehicle-ops.yml` | **Cloudflare Worker Cron 每 5 分钟经 `workflow_dispatch` API 触发** | 全库线路×方向拉 `detailData`（并发 16），过滤低于 `OPS_MIN_SPEED`（默认 40km/h）的车辆，按自编号聚合营运档案直写 Neon 数据库 |
 | `vehicle-ops-archive.yml` | 每月 28-31 日 UTC 15:50（北京 23:50） | 归档上月按日明细 + 超速事件 + 累计档案到 `src/static/vehicle-ops/archive/YYYY-MM.json` + `index.json`，前端只读静态文件 |
 
