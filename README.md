@@ -85,12 +85,13 @@ npm run test:ops        # 营运信息写库回归
 
 ### 本地账号（`auth.js`）
 
-预置账号制，默认口令 = `genPass(账号)`（确定性 md5 派生，不落地）。用户改密只把 `hashPass(账号,新密码)` 写进 `whbis:pass-override`，仍不存明文。**登录 / 校验一律走 `verifyPass()`**。H5 生产环境账号 / 会话走 Vercel Serverless + Neon（`api/auth.js`，POST `/api/auth`），本地 dev 回退预置逻辑。
+预置账号制，默认口令 = `genPass(账号)`（确定性 md5 派生，不落地）。用户改密只把 `hashPass(账号,新密码)` 写进 `whbis:pass-override`，仍不存明文。**登录 / 校验一律走 `verifyPass()`**。H5 生产环境账号 / 会话走 Vercel Serverless + Neon（`api/auth.ts`，POST `/api/auth`），本地 dev 回退预置逻辑。
 
 ### 数据库（Vercel Serverless + Neon）
 
-- `api/vehicle-ops.js`：GET 读 / POST 写（`x-api-key` 鉴权），按日明细保留 `VEHICLE_OPS_KEEP_DAYS`（默认 31）天，累计表不清。`DATABASE_URL` 由 Vercel 注入，写库环境变量 `VEHICLE_OPS_API` / `VEHICLE_OPS_TOKEN` 存 GitHub Secrets。
+- `api/vehicle-ops.ts`：GET 读 / POST 写（`x-api-key` 鉴权），按日明细保留 `VEHICLE_OPS_KEEP_DAYS`（默认 31）天，累计表不清。`DATABASE_URL` 由 Vercel 注入，写库环境变量 `VEHICLE_OPS_API` / `VEHICLE_OPS_TOKEN` 存 GitHub Secrets。
 - `api/init.sql`：建表留档（首次请求自动 `CREATE TABLE IF NOT EXISTS`）。
+- `api/` 下三个文件全是 `.ts`（`auth.ts` / `vehicle-ops.ts`）+ `init.sql`，没有 `.js` 副本。
 - `src/static/vehicle-ops/` 已 gitignore（直写数据库，不落静态 JSON）；月度归档子目录 `archive/` 在 `.gitignore` 中显式例外，需入库。
 
 ---
@@ -107,6 +108,8 @@ npm run test:ops        # 营运信息写库回归
 | `vehicle-ops-archive.yml` | 每月 28-31 日 UTC 15:50（北京 23:50） | 归档上月按日明细 + 超速事件 + 累计档案到 `src/static/vehicle-ops/archive/YYYY-MM.json` + `index.json`，前端只读静态文件 |
 
 所有采集 / 归档 commit 都带 `[skip ci]`，避免数据 push main 反触发 daily-collect 全量采集循环。
+
+> ⚠️ **CF Worker 编排依赖 `GITHUB_TOKEN`**（`deploy/cloudflare-cron-worker.js` 用它调 GitHub `workflow_dispatch` API 触发两个 workflow）。该 token 自 **2026-12-14 03:20 UTC** 起已失效（vehicle-ops 连续数小时无新 run、city-snapshot 0 runs），5 分钟 / 30 分钟两条编排线目前处于停摆状态。恢复步骤见 `deploy/CLOUDFLARE-CRON.md`：重新生成 Fine-grained PAT（**Actions: Read and write**）→ `cd deploy && wrangler secret put GITHUB_TOKEN` → 用 `/trigger-city` 探针验证。GitHub 自带 schedule 只作兜底（高峰延迟 3~4 小时，不可靠），不能替代它。
 
 **推送前处理 CI 采集分叉**：`git fetch origin`，若 `origin/main` 有新的「数据: 自动采集更新」提交，先 `git merge origin/main`；资产文件冲突一律保留本地手工修复版本（`git checkout --ours -- <file>` 后 `git add`），再推送。
 
@@ -159,27 +162,29 @@ npm run test:ops        # 营运信息写库回归
 
 ### 核心工具（`src/utils/`）
 
+> 同一模块有 `.js` / `.ts` 两份：**组件一律 import `.ts`**（12 个 Vue 组件已全部切完），**两个页面（`map.vue` / `login.vue`）仍 import `.js`**。两份是独立模块实例，内存状态 / 监听器不跨份共享——`settings` 的 `_refreshListeners`、`auth` 的会话态只在页面那份 `.js` 里存活，组件改设置后页面必须二次刷新才能反映。`.ts` 是迁移产物，已丢失中文注释与 `#ifdef` 条件编译（`api.ts` 硬编码 `const isH5 = true`，App 端行为有回归风险）。详见 `AGENTS.md`。
+
 | 工具 | 职责 |
 | --- | --- |
-| `api.js` | 上游接口封装：POST 协议、base 三段切换、`post()` 判据 |
-| `busId.js` / `busNumber.js` | 车辆 MD5 编号还原字典 / 完整自编号映射（含车型字母） |
-| `busArrival.js` | 到站 / 离站事件判定（全站唯一权威口径） |
-| `geo.js` | Haversine + 车辆最近站点 |
-| `osrm.js` | 免 Key OSRM 贴路（WGS-84 / GCJ-02 互转） |
-| `routeClean.js` | 站点序列清洗规则唯一真源 |
-| `lineIndex.js` | 线路库索引（`lines.json` import 进 bundle） |
-| `lineAsset.js` | 线路静态资产懒加载（内存缓存 + Promise 去重，404 回退原链路） |
-| `cityBus.js` | 全市车辆快照：`loadServerSnapshot()` 读服务端 Neon 快照（city-snapshot.yml 每 30 分钟写），前端不再逐方向扫描；旧扫描函数保留作工具/兼容 |
-| `companies.js` | 公司字典唯一真源（缩写 / Logo / 颜色 / 号段正则 / 分片名），`companyOf()` 永不返回 null |
-| `speedRank.js` | 车速榜计算（`rankByLine()` 与 `fetchLineVehicles()` 匹配口径一致） |
-| `settings.js` | 全局设置中心（皮肤 / 刷新间隔 / 主题色 / 字体 / 高德 Key 对 / Cookie） |
-| `auth.js` | 本地账号（预置 + `whbis:pass-override`） |
-| `favorites.js` | 收藏夹（上限 10 条） |
-| `clipboard.js` | 统一复制出口 `copyTable({title, columns, rows, text})`，别直接调 `uni.setClipboardData` |
-| `dropdown.js` | 就地下拉全局互斥唯一仲裁器（`attachDropdown(vm, stateKey, prefix)`） |
-| `panelPos.js` / `panelResize.js` | 浮窗拖动定位（`bindFloatDrag` / `clampPanelPos`）/ 面板自由缩放（`createResizable`，仅 H5/桌面） |
-| `asset.js` | `assetUrl()` 基址拼接（适配 `h5.router.base`） |
-| `pagination.js` / `xlsx.js` / `kdtree.js` | 分页 / Excel 导出 / 空间索引 |
+| `api.ts` | 上游接口封装：POST 协议、base 三段切换、`post()` 判据 |
+| `busId.ts` / `busNumber.ts` | 车辆 MD5 编号还原字典 / 完整自编号映射（含车型字母） |
+| `busArrival.ts` | 到站 / 离站事件判定（全站唯一权威口径） |
+| `geo.ts` | Haversine + 车辆最近站点 |
+| `osrm.ts` | 免 Key OSRM 贴路（WGS-84 / GCJ-02 互转） |
+| `routeClean.ts` | 站点序列清洗规则唯一真源 |
+| `lineIndex.ts` | 线路库索引（`lines.json` import 进 bundle） |
+| `lineAsset.ts` | 线路静态资产懒加载（内存缓存 + Promise 去重，404 回退原链路） |
+| `cityBus.ts` | 全市车辆快照：`loadServerSnapshot()` 读服务端 Neon 快照（city-snapshot.yml 每 30 分钟写），前端不再逐方向扫描；旧扫描函数保留作工具/兼容 |
+| `companies.ts` | 公司字典唯一真源（缩写 / Logo / 颜色 / 号段正则 / 分片名），`companyOf()` 永不返回 null |
+| `speedRank.ts` | 车速榜计算（`rankByLine()` 与 `fetchLineVehicles()` 匹配口径一致） |
+| `settings.ts` | 全局设置中心（皮肤 / 刷新间隔 / 主题色 / 字体 / 高德 Key 对 / Cookie） |
+| `auth.ts` | 本地账号（预置 + `whbis:pass-override`） |
+| `favorites.ts` | 收藏夹（上限 10 条） |
+| `clipboard.ts` | 统一复制出口 `copyTable({title, columns, rows, text})`，别直接调 `uni.setClipboardData` |
+| `dropdown.ts` | 就地下拉全局互斥唯一仲裁器（`attachDropdown(vm, stateKey, prefix)`） |
+| `panelPos.ts` / `panelResize.ts` | 浮窗拖动定位（`bindFloatDrag` / `clampPanelPos`）/ 面板自由缩放（`createResizable`，仅 H5/桌面） |
+| `asset.ts` | `assetUrl()` 基址拼接（适配 `h5.router.base`） |
+| `pagination.ts` / `xlsx.ts` / `kdtree.ts` | 分页 / Excel 导出 / 空间索引 |
 
 ### 方向配色（全站唯一真源 `LineMap.vue` 的 `DIR_STYLE`）
 
@@ -274,6 +279,7 @@ boundless-whbis/
 > 按日期倒序。更早、更细的逐条历史见 git log。
 
 ### 2026-12-14
+- **刷新 README（修正过时引用）**：①`api/` 下 `auth.js` / `vehicle-ops.js` 改为 `.ts`（实际只有 `auth.ts` / `vehicle-ops.ts` + `init.sql`，无 `.js` 副本）；②`src/utils/` 核心工具表统一改用 `.ts`（组件侧真值），并加注「两个页面仍 import `.js`、两份是独立模块实例、状态不跨份共享」的已知坑；③CI 节新增 `GITHUB_TOKEN` 失效告警（2026-12-14 03:20 UTC 起，CF Worker 编排停摆，恢复步骤见 `deploy/CLOUDFLARE-CRON.md`）。其余内容与代码现状一致，未改动。
 - **修复数据中心两层折叠异常**：①**榜单设置折叠**：此前只收起三组控件，车速榜列表与营运明细仍留在下方，看起来「有一部分内容没被折叠进去」。按用户最终确认的口径——两层折叠**互不隶属**：榜单设置折叠收起榜单维度 / 线路号 / 榜单容量三组控件**以及车速榜列表**（榜单选行区），摘要行常驻；营运明细是独立一层，只受自己标题条的折叠开关控制，不受榜单设置影响。②**营运明细折叠**：分区容器此前是 `display:flex; align-items:center`（row），导致明细表格被挤到标题条右侧同排、折叠后残留半截高度；改为 `flex-direction:column + align-items:stretch`，标题行在上、明细表在下，整条标题栏可点击折叠，表格区 `@click.stop` 避免误触，折叠态收紧留白并去掉底部分割线。③**两层标题字号统一**：截图反馈「榜单设置 / 营运明细」两大一小——根因是 `.rk-ops-sep.dc-section text` 一刀切规则（含移动端 `30rpx !important`）把摘要文字也顶成标题字号。删掉该规则，改由 `.dc-ctl-*` / `.dc-sec-*` 各自控字号：标题 20rpx、摘要 18rpx、箭头 20rpx（移动端 24/22/24rpx），两行完全一致。④**导出按钮移入榜单设置的展开内容**：`CopyPill` 从标题栏 `.dc-head-ops` → `.dc-ctl-head` → 最终放进展开区 `.dc-controls` 末尾的 `.dc-ctl-export-row`（右对齐，「导出当前榜单」轻提示），点胶囊不触发榜单设置折叠；标题栏保留 ▾ 折叠按钮与 ✕ 关闭按钮。⑤**两层标题 UI 彻底统一**：此前榜单设置是无强调条的白底细边框胶囊、营运明细是琥珀底带左侧强调竖条，两行观感不同。现在 `.dc-ctl-head` 与 `.rk-ops-sep` 共用同一套视觉（左侧 4rpx 强调竖条 + `rgba(var(--ac-rgb),0.08)` 底 + 顶/底细边 + 16rpx 圆角 + 同款 margin/padding），内容元素也统一改用共享的 `.dc-sec-ico/.dc-sec-title/.dc-sec-sum/.dc-sec-arrow`（标题 20/24rpx、摘要 18/22rpx、箭头旋转定位），移动端窄屏两行同款收紧；折叠态同样收紧留白去底边。⑥**移除营运明细标题行的摘要文字**：标题「营运明细 · 按日 / 按车辆」后面的「按日 · 加载中 / 已记录 N 次」多余，已删除对应 `<text class="dc-sec-sum">` 与 `opsSummary` computed；折叠箭头改由 `margin-left:auto` 统一靠右（榜单设置行摘要保留不受影响）。⑦**两层标题设计统一**：删掉只作用于营运明细的 `.dc-sec-head:hover{color:#fff}`（造成 hover 与静态态两行颜色不一致）；两行标题/图标强制同一近白色 `#e8edf5 !important`、摘要与箭头同一 `rgba(232,237,245,0.55) !important`，不依赖 `var(--ac-text)` 或父级继承（强调色变量在主题色切换时会被改写）。⑧**尺寸/字重统一**：截图反馈「一大一小、一粗一细」——摘要从 18rpx/常规字重改为与标题完全相同的 20rpx/800（移动端同为 24rpx），层级只靠透明度区分（标题 1.0 / 摘要 0.5）；图标固定 30rpx 宽居中，两行图标与文字起点对齐。验证：SFC 模板/脚本语法校验通过。
 - **全市线网「刷新快照」改回本机逐方向重扫**：进入全市线网仍默认只读服务端快照（每 30 分钟由 `city-snapshot.yml` 写入 Neon，零请求成本）；点底栏「🔄 刷新快照」时不再重新 GET 服务端快照，而是由本机调用 `cityBus.ts` 的 `sweepCity()` 对全库线路×方向并发（12）拉取 `/detailData`，进度以百分比显示在控制卡指标格与进度条上。本机全扫失败或一辆未拉到时自动回退服务端快照；切出全市视图会取消剩余方向（已拉到的部分按 `sweepCity` 既有语义存档）。同时去掉强制刷新前清空本地缓存再 sleep 500ms 的旧逻辑（避免服务器失败时连离线兜底都没了）。- **全市线网默认从服务器拉取数据**：重构 `runCity` 方法，统一为从服务器调用 `loadServerSnapshot` 并清除本地缓存，不再兜底本地缓存。用户点击刷新按钮时同样行为，确保获取最新快照。提示语从「本地快照」改为「全市快照」以区分来源。验证：H5 构建通过、`node --check` 通过。
 - **数据中心新增两层独立折叠（面板折叠之外）**：用户反馈「折叠」没按预期生效——原以为榜单维度/榜单容量/营运明细可以各自收起。修复：在保留整面板折叠（标题栏 ▾）的基础上，新增两层可独立收起的区域。①**榜单设置**（榜单维度 + 线路号 + 榜单容量）：控制行上方加一条常驻摘要头「🎛 榜单设置 · 单车榜 · 前 10 名」，右侧箭头点击折叠/展开，折叠后只留这一行并显示当前选择摘要（线路榜会附线路号），随时可再展开；键 `whbis:rank-ctl-folded` 本机记忆。②**营运明细**：分区标题条「📋 营运明细 · 按日 / 按车辆」整条改为可点击折叠头，右侧箭头常驻，折叠后只留标题条并显示当前档位与已记录次数摘要（读 `DataPanel.filteredCount` / `mode`），随时可再展开；键 `whbis:rank-ops-folded` 本机记忆。两层折叠均通过 `$emit('fold')` 通知父组件重排占位，与整面板折叠互不干扰。样式对齐全站玻璃风（`rgba(255,255,255,0.04)` 底 + `1px solid rgba(255,255,255,0.08)` 边 + 强调色箭头旋转），窄屏留白收紧、字号走 MOBILE-FONT-BOOST 档位。验证：H5 构建通过、`node --check` 通过。
