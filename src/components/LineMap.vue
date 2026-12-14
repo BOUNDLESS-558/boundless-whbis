@@ -2941,10 +2941,12 @@ export default {
       this.cityProgress = 0
       try {
         let snap = null
+        let errMsg = ''
         try {
           snap = await loadServerSnapshot()
         } catch (e) {
           // 服务端不可达：落到本机缓存兜底
+          errMsg = String((e && e.message) || e)
         }
         if (snap) {
           this.applyCity(snap)
@@ -2952,13 +2954,19 @@ export default {
           saveSnapshot(snap)
           if (!this.cityOn) return
           this.fitCity()
-          uni.showToast({ title: `全市快照：${snap.count} 辆在运`, icon: 'none' })
+          const ageStr = snapshotAge(snap) < 60000
+            ? '刚刚'
+            : Math.round(snapshotAge(snap) / 60000) + '分钟前'
+          uni.showToast({ title: `全市快照：${snap.count} 辆在运（${ageStr}）`, icon: 'none' })
         } else {
           const local = loadLastSnapshot()
           if (local) {
             this.applyCity(local)
             if (this.cityOn) this.fitCity()
-            uni.showToast({ title: '服务端暂无快照，展示本机缓存', icon: 'none' })
+            const ageStr = snapshotAge(local) < 60000
+              ? '刚刚'
+              : Math.round(snapshotAge(local) / 60000) + '分钟前'
+            uni.showToast({ title: `服务端暂无快照${errMsg ? '（' + errMsg + '）' : ''}，展示本机缓存（${ageStr}）`, icon: 'none' })
           } else {
             uni.showToast({ title: '全市快照尚未生成，请稍后再试', icon: 'none' })
           }
