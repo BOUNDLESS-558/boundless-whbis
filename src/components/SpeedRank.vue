@@ -995,17 +995,16 @@ export default {
    展开时表格与标题同排、折叠时残留半截高度——这就是「折叠存在问题」的根因。 */
 .rk-ops-sep.dc-section { display: flex; flex-direction: column; align-items: stretch; gap: 0; }
 .rk-ops-sep.dc-section .dc-sec-head { flex: 0 0 auto; width: 100%; min-width: 0; display: flex; align-items: center; gap: 10rpx; cursor: pointer; user-select: none; }
-/* 两层折叠标题的文字配色彻底统一：
-   - 标题/图标：强调色 var(--ac-text)（两行显式同值，不靠继承）
-   - 摘要/箭头：统一 rgba(255,255,255,0.55)
-   去掉原先只作用于营运明细的 hover 改色（会造成两行 hover 与静态态颜色不一致）。 */
-.dc-ctl-head, .rk-ops-sep.dc-section .dc-sec-head { color: var(--ac-text); }
-.dc-sec-ico { font-size: 20rpx; color: var(--ac-text); }
-.dc-sec-title { font-size: 20rpx; font-weight: 800; color: var(--ac-text); letter-spacing: 0.5rpx; white-space: nowrap; }
-.dc-sec-sum { flex: 1 1 auto; min-width: 0; font-size: 18rpx; color: rgba(255,255,255,0.55); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 两层折叠标题的文字配色彻底统一：两行标题强制用同一「近白」色，
+   摘要/箭头强制同一灰色，彻底不依赖 var(--ac-text) 或父级继承
+   （强调色变量在 map.vue 与本地主题色之间可能被改写，造成两行观感不同）。 */
+.dc-ctl-head, .rk-ops-sep.dc-section .dc-sec-head { color: #e8edf5 !important; }
+.dc-sec-ico { font-size: 20rpx; color: #e8edf5 !important; }
+.dc-sec-title { font-size: 20rpx; font-weight: 800; color: #e8edf5 !important; letter-spacing: 0.5rpx; white-space: nowrap; }
+.dc-sec-sum { flex: 1 1 auto; min-width: 0; font-size: 18rpx; color: rgba(232,237,245,0.55) !important; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* 箭头恒靠右：榜单设置行有 .dc-sec-sum 撑开，营运明细行无摘要，
    靠 margin-left:auto 统一把箭头推到最右 */
-.dc-sec-arrow { flex: 0 0 auto; margin-left: auto; font-size: 20rpx; color: rgba(255,255,255,0.55); transition: transform 0.18s ease; }
+.dc-sec-arrow { flex: 0 0 auto; margin-left: auto; font-size: 20rpx; color: rgba(232,237,245,0.55) !important; transition: transform 0.18s ease; }
 .dc-ctl.folded .dc-ctl-head .dc-sec-arrow,
 .rk-ops-sep.dc-section.folded .dc-sec-arrow { transform: rotate(-90deg); }
 /* 折叠后只留标题条：去掉展开态的上下留白与底部分割线，避免残留空白 */
