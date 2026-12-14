@@ -2940,25 +2940,34 @@ export default {
       this.cityBusy = true
       this.cityProgress = 0
       try {
-        let snap = null
-        let errMsg = ''
-        try {
-          snap = await loadServerSnapshot()
-        } catch (e) {
-          // 服务端不可达：落到本机缓存兜底
-          errMsg = String((e && e.message) || e)
-        }
-        if (snap) {
-          this.applyCity(snap)
-          // 服务端快照顺手落本机缓存，断网/服务端故障时仍有图看
-          saveSnapshot(snap)
-          if (!this.cityOn) return
-          this.fitCity()
-          const ageStr = snapshotAge(snap) < 60000
-            ? '刚刚'
-            : Math.round(snapshotAge(snap) / 60000) + '分钟前'
-          uni.showToast({ title: `全市快照：${snap.count} 辆在运（${ageStr}）`, icon: 'none' })
+        if (force) {
+          // 强制模式：清除本地缓存，重新从服务器获取
+          const STORAGE_KEY = 'whbis:city-snapshot:v1'
+          try { uni.removeStorageSync(STORAGE_KEY) } catch (e) {}
+          await new Promise(resolve => setTimeout(resolve, 500))
+          
+          let snap = null
+          let errMsg = ''
+          try {
+            snap = await loadServerSnapshot()
+          } catch (e) {
+            errMsg = String((e && e.message) || e)
+          }
+          
+          if (snap) {
+            this.applyCity(snap)
+            saveSnapshot(snap)
+            if (!this.cityOn) return
+            this.fitCity()
+            const ageStr = snapshotAge(snap) < 60000
+              ? '刚刚'
+              : Math.round(snapshotAge(snap) / 60000) + '分钟前'
+            uni.showToast({ title: `全市快照：${snap.count} 辆在运（${ageStr}）`, icon: 'none' })
+          } else {
+            uni.showToast({ title: '服务器无可用快照，请检查网络连接', icon: 'none' })
+          }
         } else {
+          // 默认模式：只显示本地缓存，不请求服务器
           const local = loadLastSnapshot()
           if (local) {
             this.applyCity(local)
@@ -2966,9 +2975,9 @@ export default {
             const ageStr = snapshotAge(local) < 60000
               ? '刚刚'
               : Math.round(snapshotAge(local) / 60000) + '分钟前'
-            uni.showToast({ title: `服务端暂无快照${errMsg ? '（' + errMsg + '）' : ''}，展示本机缓存（${ageStr}）`, icon: 'none' })
+            uni.showToast({ title: `本地快照：${local.count} 辆在运（${ageStr}）`, icon: 'none' })
           } else {
-            uni.showToast({ title: '全市快照尚未生成，请稍后再试', icon: 'none' })
+            uni.showToast({ title: '暂无缓存数据，请点击刷新', icon: 'none' })
           }
         }
       } finally {
