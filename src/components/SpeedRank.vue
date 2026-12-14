@@ -995,13 +995,16 @@ export default {
    展开时表格与标题同排、折叠时残留半截高度——这就是「折叠存在问题」的根因。 */
 .rk-ops-sep.dc-section { display: flex; flex-direction: column; align-items: stretch; gap: 0; }
 .rk-ops-sep.dc-section .dc-sec-head { flex: 0 0 auto; width: 100%; min-width: 0; display: flex; align-items: center; gap: 10rpx; cursor: pointer; user-select: none; }
-/* 两层折叠标题的文字配色彻底统一：两行标题强制用同一「近白」色，
-   摘要/箭头强制同一灰色，彻底不依赖 var(--ac-text) 或父级继承
-   （强调色变量在 map.vue 与本地主题色之间可能被改写，造成两行观感不同）。 */
+/* 两层折叠标题的统一设计规范（榜单设置 / 营运明细两行完全同款）：
+   - 标题 + 摘要：同字号 20rpx（移动端 24rpx）、同字重 800；
+     层级只靠透明度区分（标题 1.0，摘要 0.5），不再一大一小 / 一粗一细。
+   - 图标：固定宽度，两行图标与文字起点对齐。
+   - 箭头：统一 20rpx（移动端 24rpx）、同透明度、恒靠右。
+   - 配色不依赖 var(--ac-text) 或父级继承（主题色切换会改写变量）。 */
 .dc-ctl-head, .rk-ops-sep.dc-section .dc-sec-head { color: #e8edf5 !important; }
-.dc-sec-ico { font-size: 20rpx; color: #e8edf5 !important; }
+.dc-sec-ico { flex: 0 0 30rpx; width: 30rpx; text-align: center; font-size: 20rpx; color: #e8edf5 !important; }
 .dc-sec-title { font-size: 20rpx; font-weight: 800; color: #e8edf5 !important; letter-spacing: 0.5rpx; white-space: nowrap; }
-.dc-sec-sum { flex: 1 1 auto; min-width: 0; font-size: 18rpx; color: rgba(232,237,245,0.55) !important; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dc-sec-sum { flex: 1 1 auto; min-width: 0; font-size: 20rpx; font-weight: 800; color: rgba(232,237,245,0.5) !important; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* 箭头恒靠右：榜单设置行有 .dc-sec-sum 撑开，营运明细行无摘要，
    靠 margin-left:auto 统一把箭头推到最右 */
 .dc-sec-arrow { flex: 0 0 auto; margin-left: auto; font-size: 20rpx; color: rgba(232,237,245,0.55) !important; transition: transform 0.18s ease; }
@@ -1056,7 +1059,7 @@ export default {
   /* 两层折叠标题行窄屏适配：两行同款留白/字号， tighten 但保持一致 */
   .dc-ctl-head, .rk-ops-sep.dc-section { margin: 12rpx 12rpx 8rpx; padding: 10rpx 12rpx; }
   .dc-sec-title { font-size: 20rpx !important; }
-  .dc-sec-sum { font-size: 17rpx !important; }
+  .dc-sec-sum { font-size: 20rpx !important; }
   .dc-ctl-export-row { flex: 1 1 100%; justify-content: flex-end; padding-top: 2rpx; }
   .dc-ctl-export-tip { font-size: 16rpx !important; }
 }
@@ -1091,7 +1094,7 @@ export default {
   /* 两层折叠标题行的移动端字号：两行共用同一套 dc-sec-*，完全一致 */
   .dc-sec-ico { font-size: 24rpx !important; }
   .dc-sec-title { font-size: 24rpx !important; }
-  .dc-sec-sum { font-size: 22rpx !important; }
+  .dc-sec-sum { font-size: 24rpx !important; }
   .dc-sec-arrow { font-size: 24rpx !important; }
   .dc-ctl-export-tip { font-size: 24rpx !important; }
 }
