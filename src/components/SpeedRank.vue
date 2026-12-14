@@ -675,13 +675,13 @@ export default {
   flex: 0 0 auto;
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: center;
   gap: 14rpx;
   padding: 16rpx 20rpx 14rpx;
 }
 .dc-group { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 8rpx; }
 .dc-group-line { flex: 1 1 100%; }
-.dc-group-label { font-size: 19rpx; color: rgba(255, 255, 255, 0.4); letter-spacing: 1rpx; }
+.dc-group-label { font-size: 21rpx; color: rgba(255, 255, 255, 0.55); letter-spacing: 1rpx; }
 .dc-seg {
   display: flex;
   flex-wrap: wrap;
@@ -821,7 +821,7 @@ export default {
 .dc-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 8rpx; }
 .dc-line1, .dc-line2 { display: flex; align-items: center; gap: 8rpx; min-width: 0; overflow: hidden; }
 .dc-line-no { font-size: 30rpx; font-weight: 800; line-height: 1; color: #fff; white-space: nowrap; }
-.dc-line-unit { font-size: 18rpx; color: rgba(255, 255, 255, 0.4); margin-left: -4rpx; }
+.dc-line-unit { font-size: 18rpx; color: rgba(255, 255, 255, 0.4); margin-left: 2rpx; }
 .dc-dir { flex: 0 0 auto; padding: 2rpx 10rpx; border-radius: 999rpx; font-size: 18rpx; font-weight: 700; }
 .dc-dir.d0 { color: #22d3ee; background: rgba(34, 211, 238, 0.14); border: 2rpx solid rgba(34, 211, 238, 0.3); }
 .dc-dir.d1 { color: #fb7185; background: rgba(251, 113, 133, 0.14); border: 2rpx solid rgba(251, 113, 133, 0.3); }
@@ -842,8 +842,8 @@ export default {
 .dc-sep { flex: 0 0 auto; color: rgba(255, 255, 255, 0.22); }
 .dc-company { flex: 0 1 auto; min-width: 0; max-width: 160rpx; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: rgba(255, 255, 255, 0.38); }
 .dc-time { flex: 0 0 auto; color: rgba(255, 255, 255, 0.34); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.dc-speed-wrap { flex: 0 0 auto; display: flex; align-items: baseline; justify-content: flex-end; gap: 6rpx; }
-.dc-band { flex: 0 0 auto; align-self: center; width: 6rpx; height: 34rpx; border-radius: 3rpx; opacity: 0.9; }
+.dc-speed-wrap { flex: 0 0 auto; display: flex; align-items: center; justify-content: flex-end; gap: 8rpx; }
+.dc-band { flex: 0 0 auto; align-self: center; width: 6rpx; height: 42rpx; border-radius: 3rpx; opacity: 0.9; }
 .dc-speed { min-width: 64rpx; font-size: 42rpx; font-weight: 800; line-height: 1; color: var(--ac-text); text-align: right; font-variant-numeric: tabular-nums; }
 .dc-unit { font-size: 18rpx; color: rgba(255, 255, 255, 0.45); }
 .dc-drift { margin-left: 4rpx; font-size: 18rpx; color: #f59e0b; }

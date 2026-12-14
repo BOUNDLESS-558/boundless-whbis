@@ -264,7 +264,7 @@
     </view>
 
     <!-- 搜索 -->
-    <view class="dp-toolbar">
+    <view class="dp-toolbar dp-toolbar-search">
       <input
         class="dp-search"
         v-model="keyword"
@@ -1306,8 +1306,8 @@ export default {
 .dp-chip { padding: 6rpx 14rpx; border-radius: 999rpx; background: rgba(120,160,220,0.1); font-size: 20rpx; color: #9aa6bd; cursor: pointer; white-space: nowrap; }
 .dp-chip.on { background: var(--ac, #6366f1); color: #fff; }
 
-/* 搜索 */
-.dp-toolbar { display: flex; flex-direction: column; gap: 10rpx; margin-bottom: 12rpx; }
+/* 搜索：独立竖排布局，不污染上方主工具栏的横排 space-between */
+.dp-toolbar-search { display: flex; flex-direction: column; gap: 10rpx; margin-bottom: 12rpx; }
 .dp-search { width: 100%; box-sizing: border-box; height: 68rpx; line-height: 68rpx; padding: 0 18rpx; border-radius: 12rpx; background: rgba(120,160,220,0.08); color: #e8edf6; font-size: 24rpx; }
 .dp-search-ph { color: rgba(232, 237, 246, 0.45); font-size: 24rpx; line-height: 68rpx; }
 .dp-sort-arrow { margin-left: 6rpx; }
@@ -1315,9 +1315,9 @@ export default {
 /* 数据行：一行概览 + 点按展开详情 */
 .dp-list { max-height: 42vh; overflow-y: auto; }
 .dp-item { border-bottom: 2rpx solid rgba(120,160,220,0.08); }
-.dp-item-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8rpx 12rpx; padding: 14rpx 8rpx; cursor: pointer; }
+.dp-item-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8rpx 12rpx; padding: 12rpx 8rpx; cursor: pointer; }
 .dp-item-head:hover { background: rgba(120,160,220,0.06); }
-.dp-cell { font-size: 22rpx; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dp-cell { font-size: 22rpx; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-flex; align-items: center; }
 .dp-cell.company { flex: 0 0 132rpx; }
 .dp-cell.line { flex: 0 0 100rpx; font-weight: 700; }
 .dp-cell.org { flex: 0 0 176rpx; }
@@ -1328,7 +1328,7 @@ export default {
 .dp-cell.arrow { flex: 0 0 28rpx; text-align: center; color: #9aa6bd; font-size: 20rpx; }
 /* 真表头：与 .dp-item-head 完全相同的 flex 布局 + 同一套 .dp-cell 宽度与窄屏 order，
    保证换行后表头列仍与数据格逐列对齐 */
-.dp-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8rpx 12rpx; padding: 10rpx 8rpx; border-bottom: 2rpx solid rgba(120,160,220,0.18); background: rgba(120,160,220,0.06); }
+.dp-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8rpx 12rpx; padding: 12rpx 8rpx; border-bottom: 2rpx solid rgba(120,160,220,0.18); background: rgba(120,160,220,0.06); }
 .dp-head .dp-cell { font-size: 19rpx; color: #9aa6bd; cursor: pointer; }
 .dp-org { display: flex; align-items: center; gap: 8rpx; }
 /* 营运公司徽标：与实时车辆面板同款（金色圆形序号 + 短名 / 非集团用公司自己的标） */
