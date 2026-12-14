@@ -7,7 +7,8 @@ name: 全市车辆快照（30 分钟）
 # 与 vehicle-ops.yml 的分工：
 #   - vehicle-ops.yml（5 分钟）：按自编号聚合营运档案，过滤低速 → 数据面板
 #   - 本 workflow（30 分钟）：全量车辆瞬时位置，不过滤 → 地图打点 / 车速榜 / 自编号查车
-# 两者互不影响：本链路直连 GitHub schedule，不依赖 CF Worker 的 GITHUB_TOKEN。
+# 两者互不影响：本 workflow 由 Cloudflare Worker 编排器经 workflow_dispatch 触发（每 30 分钟，
+#   minute%30===0），GitHub schedule `*/30` 仅作兜底（高峰延迟 3~4 小时，不可靠）。
 
 on:
   schedule:
