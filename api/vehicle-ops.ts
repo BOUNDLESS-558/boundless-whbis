@@ -566,9 +566,12 @@ async function getArchive(sql, res, q) {
 async function getCitySnapshot(sql, res) {
   const rows = await sql`SELECT snap, updated_at FROM city_snapshot WHERE id = 1`;
   const r = rows[0] || null;
-  if (!r || !r.snap)
+  if (!r || !r.snap) {
+    res.setHeader("Cache-Control", "no-store");
     return res.status(200).json({ ok: true, empty: true, at: 0, count: 0, buses: [] });
+  }
   const snap = typeof r.snap === "string" ? JSON.parse(r.snap) : r.snap;
+  res.setHeader("Cache-Control", "no-store");
   return res.status(200).json({ ...snap, ok: true, serverUpdatedAt: r.updated_at ? new Date(r.updated_at).toISOString() : "" });
 }
 async function saveCitySnapshot(sql, res, body) {
