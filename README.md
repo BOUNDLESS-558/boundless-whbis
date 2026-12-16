@@ -291,6 +291,15 @@ boundless-whbis/
 
 > 按日期倒序。更早、更细的逐条历史见 git log。
 
+### 2026-12-16 (Emoji 更新)
+- **统一全仓库 Emoji 语义**：修正部分图标以贴合语境，避免重复与歧义：
+  - `LineMap.vue`：线网图标 `🕷` → `🕸`（蜘蛛 → 网）
+  - `DataPanel.vue`：线路筛选标签 `🚌` → `🛣`，狂飙选手档位 `⚡` → `🔥`
+  - `LineStops.vue`：环形线 `◆ 环形` → `⭕ 环形`，方向 `▲/▼` → `⬆️/⬇️`，极简模式环形 `🔄 环形` → `⭕ 环形`
+  - `LinePlan.vue`：方向 `↑/↓` → `⬆️/⬇️`
+  - `DataPanel.vue`：方向排序 `↑/↓` → `⬆️/⬇️`
+  - 验证：构建通过，单测全 PASS
+
 ### 2026-12-16
 - **项目文档归入 `docs/`**：根目录 `TODO.md`、`武汉公交实时API接口文档.md` 移入 `docs/`，根目录只保留 `README.md` 与 `AGENTS.md` 两份规约。README / AGENTS 的接口文档引用与目录树同步更新；`deploy/CLOUDFLARE-CRON.md` 属部署目录自带说明，保持原位。
 - **`scripts/` 按职责细分目录**：33 个脚本从平铺根目录拆为 `scan/`（10 个采集器）、`build/`（3 个资产构建）、`validate/`（2 个校验审计）、`test/`（4 个单测）、`probes/`（8 个页面探针）、`tools/`（4 个运维工具）、`lib/`（3 个共享模块：`_loadRouteClean` / `_geo` / `_validate`）。`auto-collect.mjs` 仍留在 `scripts/` 根（CI workflow 直接调用），`amap-cookie.json` 与 `.stops-sig.json` 原位不动（用户明确保留：前者 CI 读取、后者入库做跨轮次增量基线）。

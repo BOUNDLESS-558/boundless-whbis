@@ -446,7 +446,7 @@
             <text class="bb-label">{{ cityTagModeLabel }}</text>
           </view>
           <view class="bb-item" :class="{ on: cityNetMode !== 'off' }" :title="'线网显示：' + cityNetModeLabel + '（点击切换 精简/全部/关闭）'" @click="cycleCityNetMode">
-            <text class="bb-ico">🕷</text>
+            <text class="bb-ico">🕸</text>
             <text class="bb-label">{{ cityNetModeLabel }}</text>
           </view>
         </view>

@@ -259,7 +259,7 @@
 
       <view class="dp-fgroup">
         <view class="dp-fg-head" @click="toggleGroup('line')">
-          <text>🚌 线路</text>
+          <text>🛣 线路</text>
           <text class="dp-fg-val">{{ fl === ALL ? '全部线路' : fl + ' 路' }}</text>
           <text class="dp-fg-arrow">{{ openGroups.line ? '▴' : '▾' }}</text>
         </view>
@@ -405,7 +405,7 @@ const DRIVER_TIERS = [
   { max: 5, label: '有点上头', emoji: '😏', color: '#60a5fa' },
   { max: 10, label: '风驰电掣', emoji: '😎', color: '#a78bfa' },
   { max: 20, label: '秋名山车神', emoji: '🔥', color: '#fb923c' },
-  { max: 49, label: '狂飙选手', emoji: '⚡', color: '#f87171' },
+  { max: 49, label: '狂飙选手', emoji: '🔥', color: '#f87171' },
   { max: Infinity, label: '暴躁车神', emoji: '😱', color: '#ef4444' },
 ]
 // 按累计超速次数匹配驾驶风格档位，返回标签、表情与颜色
@@ -922,8 +922,8 @@ export default {
     // 营运方向：0 = 上行（起点→终点），1 = 下行（终点→起点）；未采到返回 ''
     dirText(r) {
       const d = r && r.dir
-      if (d === 0 || d === '0') return '↑ 上行'
-      if (d === 1 || d === '1') return '↓ 下行'
+      if (d === 0 || d === '0') return '⬆️ 上行'
+      if (d === 1 || d === '1') return '⬇️ 下行'
       return ''
     },
     // 根据营运方向返回对应的样式类名

@@ -141,7 +141,7 @@ export default {
           key: 'd' + d,
           dir: d,
           name: d === 0 ? '上行' : '下行',
-          label: d === 0 ? '↑ 上行' : '↓ 下行',
+          label: d === 0 ? '⬆️ 上行' : '⬇️ 下行',
           loop: false,
           plans: this.sortedByDir[d],
         }))
@@ -283,7 +283,7 @@ export default {
       const cy = typeof evt.clientY === 'number' ? evt.clientY : 0
       this.$emit('show-plan-tip', {
         dir, loop,
-        dirLabel: loop ? '环形' : (dir === 0 ? '↑ 上行' : '↓ 下行'),
+        dirLabel: loop ? '环形' : (dir === 0 ? '⬆️ 上行' : '⬇️ 下行'),
         no,
         orgCompany: company,
         model,
