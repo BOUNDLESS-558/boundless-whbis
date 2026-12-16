@@ -4,7 +4,7 @@
 //   数据流：sweepCity 逐方向拉取 → saveSnapshot 存储 → loadSnapshot 读取
 //   服务端快照由 city-snapshot.yml 定时写入 Neon，loadServerSnapshot 读取
 // ─────────────────────────────────────────────────────────────
-import { fetchRealTime } from "./api";
+import { boundlessFetch } from "./api";
 import { decryptBusId } from "./busId";
 import { annotateArrival } from "./busArrival";
 import { md5 } from "./md5";
@@ -326,8 +326,9 @@ async function sweepCity(opts = {}) {
         return;
       const d = dirs[i];
       try {
-        const data = await fetchRealTime(d.id);
-        const list = annotateArrival(data && data.lineBusDtoList || [], d.no, d.dir);
+        const res = await boundlessFetch('detail-data', { lineId: d.id });
+        if (!res.ok) throw new Error(res.error);
+        const list = annotateArrival(res.data && res.data.lineBusDtoList || [], d.no, d.dir);
         list.forEach((b) => {
           const busId = b.busId || b.busNo;
           if (!busId || seen.has(busId))
@@ -403,8 +404,9 @@ async function fetchLineVehicles(lineNo) {
   let failed = 0;
   await Promise.all(dirs.map(async (d) => {
     try {
-      const data = await fetchRealTime(d.id);
-      const list = annotateArrival(data && data.lineBusDtoList || [], d.no, d.dir);
+      const res = await boundlessFetch('detail-data', { lineId: d.id });
+      if (!res.ok) throw new Error(res.error);
+      const list = annotateArrival(res.data && res.data.lineBusDtoList || [], d.no, d.dir);
       list.forEach((b) => {
         const busId = b.busId || b.busNo;
         if (!busId || seen.has(busId))
