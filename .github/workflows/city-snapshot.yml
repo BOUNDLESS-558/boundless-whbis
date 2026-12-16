@@ -70,7 +70,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .cache/vehicle-ops-md5-dict.json
-          key: md5-dict-${{ hashFiles('src/utils/md5.js', 'scripts/scan-city-snapshot.mjs') }}
+          key: md5-dict-${{ hashFiles('src/utils/md5.ts', 'scripts/scan-city-snapshot.mjs') }}
 
       - name: 采集全市车辆快照（直写 Neon）
         # 写库失败会非零退出（脚本末尾 process.exitCode），Actions 不再静默 success

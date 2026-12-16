@@ -33,7 +33,7 @@ import path from 'node:path'
 // 导入 URL→文件路径转换工具
 import { fileURLToPath } from 'node:url'
 // 导入 MD5 摘要实现
-import { md5 } from '../src/utils/md5.js'
+import { md5 } from '../src/utils/md5.ts'
 
 // 脚本所在目录
 const __dirname = path.dirname(fileURLToPath(import.meta.url))

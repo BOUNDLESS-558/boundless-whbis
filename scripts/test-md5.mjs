@@ -4,7 +4,7 @@
  * 验证手写 MD5 与已知标准值一致（RFC 1321 测试向量 + 接口实测数据）
  */
 // 导入：MD5 摘要与逆向枚举实现
-import { md5, md5Reverse } from '../src/utils/md5.js'
+import { md5, md5Reverse } from '../src/utils/md5.ts'
 
 // 测试用例：[原文, 期望 MD5]
 const cases = [

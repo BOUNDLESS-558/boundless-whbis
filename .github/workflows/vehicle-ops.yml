@@ -51,7 +51,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .cache/vehicle-ops-md5-dict.json
-          key: md5-dict-${{ hashFiles('src/utils/md5.js', 'scripts/scan-vehicle-ops.mjs') }}
+          key: md5-dict-${{ hashFiles('src/utils/md5.ts', 'scripts/scan-vehicle-ops.mjs') }}
 
       - name: 清理无营运方向的旧记录
         if: ${{ inputs.reset_dir_missing }}

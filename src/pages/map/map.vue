@@ -466,7 +466,7 @@ import LineStops from '../../components/LineStops.vue'
 import LineDb from '../../components/LineDb.vue'
 import FloatWin from '../../components/FloatWin.vue'
 import { buildLineCode } from '../../config.js'
-import { requireLogin, currentAccount, logout, getSessionInfo, hasCustomPass, changePassword, resetPassword } from '../../utils/auth.js'
+import { requireLogin, currentAccount, logout, getSessionInfo, hasCustomPass, changePassword, resetPassword } from '../../utils/auth.ts'
 import {
   REFRESH_DEFAULT_OPTS,
   ACCENT_PRESETS,
@@ -491,11 +491,11 @@ import {
   getAmapWebCookie,
   setAmapWebCookie,
   buildAmapCookieConfig,
-} from '../../utils/settings.js'
-import { getAvatar, removeAvatar, pickAvatar } from '../../utils/avatar.js'
-import { getMinStopsMode, setMinStopsMode } from '../../utils/settings.js'
+} from '../../utils/settings.ts'
+import { getAvatar, removeAvatar, pickAvatar } from '../../utils/avatar.ts'
+import { getMinStopsMode, setMinStopsMode } from '../../utils/settings.ts'
 import FavPanel from '../../components/FavPanel.vue'
-import { closeAllDropdowns } from '../../utils/dropdown.js'
+import { closeAllDropdowns } from '../../utils/dropdown.ts'
 
 // 上次查过的线路：下次进来直接落在地图上，省掉「每次都要搜一遍」
 const HOME_LINE_KEY = 'whbis:home-line'

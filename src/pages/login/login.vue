@@ -84,8 +84,8 @@
 </template>
 
 <script>
-import { assetUrl } from '../../utils/asset.js'
-import { login, isLoggedIn, setPassword, saveRemember, loadRemember, clearRemember } from '../../utils/auth.js'
+import { assetUrl } from '../../utils/asset.ts'
+import { login, isLoggedIn, setPassword, saveRemember, loadRemember, clearRemember } from '../../utils/auth.ts'
 
 const HOME = '/pages/map/map'
 
