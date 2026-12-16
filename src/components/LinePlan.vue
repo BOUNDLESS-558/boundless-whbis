@@ -45,7 +45,7 @@
           <text class="pg-count">{{ g.plans.length }} 班</text>
         </view>
 
-        <view class="plan-row" v-for="(p, i) in g.plans" :key="p.busId || i" @mouseenter="showPlanTip($event, p, g)" @mouseleave="hidePlanTip">
+        <view class="plan-row" v-for="(p, i) in g.plans" :key="planKey(p)" @mouseenter="showPlanTip($event, p, g)" @mouseleave="hidePlanTip">
           <!-- 左：自编号 + 车型（沿用车辆面板字体风格）；右：发车时间 -->
           <view class="plan-left">
             <text class="plan-org" v-if="p.bus">{{ fmtNo(p.bus) }}</text>
@@ -109,7 +109,7 @@ export default {
       // 双方向各存一份：/detailPlanTime 按方向（lineId 末位 0|1）分别拉
       plansByDir: { 0: [], 1: [] },
       loading: false,
-      // 已发出班次的持久记录：key=班次 id（busId 优先，退化用 bus|时间），value=true。
+      // 已发出班次的持久记录：key=班次 id（busId/自编号 + 发车时刻），value=true。
       // 一旦车在线命中就记下，到终点下线后不再复活；换线路时清空。
       departedIds: {},
       // 折叠只收班次列表，标题行常驻（与实时车辆面板的 ▾ 同一语义）
@@ -147,7 +147,8 @@ export default {
         .concat(this.sortedByDir[1])
         .sort((a, b) => (a.planStartTime || '').localeCompare(b.planStartTime || ''))
         .filter((p) => {
-          const key = p.busId || `${p.planStartTime || ''}|${p.bus || ''}`
+          // 同一辆车可排多个不同时刻的班次，去重键必须带上发车时刻，只凭 busId 会误删
+          const key = this.planKey(p)
           if (seen.has(key)) return false
           seen.add(key)
           return true
@@ -194,9 +195,9 @@ export default {
       void this.mapVersion
       return getBusModel(orgId)
     },
-    // 班次稳定 id：优先 busId（MD5，跨刷新稳定），缺失时退化用 自编号|发车时刻
+    // 班次稳定 id：busId + 发车时刻（同一辆车可排多个班次，仅凭 busId 会把不同时刻的班次混为一个）
     planKey(p) {
-      return p.busId || `${p.bus || ''}|${p.planStartTime || ''}`
+      return `${p.busId || p.bus || ''}|${p.planStartTime || ''}`
     },
     // 已发班次是否应从时刻表移除：命中持久 departedIds，或当前在线（watch 会补记，避免渲染时序漏判）
     isDeparted(p) {
