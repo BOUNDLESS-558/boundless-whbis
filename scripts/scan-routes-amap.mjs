@@ -21,7 +21,7 @@
  *   node scripts/scan-routes-amap.mjs --retry-unmatched         # 只重试未命中的线，done 的不动
  *   node scripts/scan-routes-amap.mjs --force                   # 全量强制重拉（跳过进度台账，每线每方向重新获取）
  *   node scripts/scan-routes-amap.mjs --batch-size 3            # 每 3 条线后暂停 3×DELAY，防高德限流
- *   node scripts/scan-routes-amap.mjs --only-changed scripts/.changed-lines.txt
+ *   node scripts/scan-routes-amap.mjs --only-changed .cache/state/changed-lines.txt
  *        # 增量重拉：仅对 scan-routes.mjs --detect-changes 登记的「站点变化的线路」刷新高德走向
  *        # （本地调试用；CI 下 auto-collect 已改为 --force 全量重拉，不再走此增量模式）
  *
@@ -31,7 +31,7 @@
  * 全量约 1000+ 条线 × 2 方向 ≈ 2000 次请求，配额耗尽时自动切备用链路
  * inputtips → lineid（配额池独立），两条链路都耗尽才提前停机。
  *
- * 断点续跑：scripts/.amap-progress.json 记录每条线的采集结果（done / partial /
+ * 断点续跑：.cache/state/amap-progress.json 记录每条线的采集结果（done / partial /
  * no-match / not-found），已记录的线直接跳过，高德未收录 / 方向匹配不上的也不会每轮重打。
  * 接口失败、/line 探测失败都不记账，下一轮自动重试；初始台账会自动从现有资产回填
  * 「所有方向已是 amap」的线路。
@@ -159,8 +159,8 @@ const RETRY_UNMATCHED = has('retry-unmatched')
 // linename 耗尽时用此模式继续；也可用于全量重跑时绕过 100 次/日的 linename 瓶颈）。
 const USE_LINEID = has('use-lineid')
 // 采集进度台账：记录每条线已尝试的结果，避免「高德未收录 / 方向未匹配」的线路每轮重复消耗日配额。
-// 单独放 scripts/ 下，不进 src/static（也就不会进 H5 产物）。
-const PROGRESS = path.resolve(argOf('progress', 'scripts/.amap-progress.json'))
+// 放 .cache/state/ 下：不进仓库，也不进 src/static（不会进 H5 产物）。
+const PROGRESS = path.resolve(argOf('progress', '.cache/state/amap-progress.json'))
 // 定义基于定时器的休眠函数
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 

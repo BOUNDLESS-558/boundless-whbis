@@ -986,7 +986,7 @@ node scripts/scan-routes-amap.mjs --retry-unmatched   # 只重试未命中线
    - `route`: 展平 `[lng,lat,...]` 数组
    - `stops`: 精简站点（保留 `stopNo` / `stopId` / `stopName` / `longitude` / `latitude` / `transferInfos`）
 
-**断点续跑**：`scripts/.amap-progress.json` 记录每条线的采集状态
+**断点续跑**：`.cache/state/amap-progress.json` 记录每条线的采集状态
 （`done` / `partial` / `no-match` / `not-found`），已记录的线直接跳过。
 
 #### C.3.2 非集团线路：`scan-foreign.mjs`
@@ -1337,7 +1337,7 @@ npm run scan:manifest    # 最后刷新索引
 | `src/static/lines/` | 资产分片目录（bNN.json + CCB/MLB/HQB） |
 | `src/static/lines/foreign-lines.json` | 非集团线路库摘要 |
 | `src/static/lines/manifest.json` | 资产索引（开发者用） |
-| `scripts/.amap-progress.json` | 高德采集进度台账（不进仓库） |
+| `.cache/state/amap-progress.json` | 高德采集进度台账（本地/CI 运行时状态，不进仓库） |
 | `scripts/scan-poi-newbus.mjs` | 兼容模式采集器（`getPoiNewbus`，免 Web 服务 Key / 需 `AMAP_WEB_COOKIE`，`npm run scan:poi-newbus`） |
 | `scripts/scan-amap-ids.mjs` | 历史资产 `amap.id` 回填（`inputtips` 独立配额池，`npm run scan:amap-ids`） |
 | — | **复现更新站点信息**：先读 C.3.0.2（原理），再照 C.6.7（标准作业程序 5 步）执行 |

@@ -32,7 +32,7 @@ const argOf = (n, d) => {
 // 走向资产根目录
 const OUT = path.resolve(argOf('out', 'src/static/lines'))
 // 采集进度台账路径
-const PROGRESS = path.resolve(argOf('progress', 'scripts/.amap-progress.json'))
+const PROGRESS = path.resolve(argOf('progress', '.cache/state/amap-progress.json'))
 // 只查单个分片（空串表示全量）
 const ONLY_SHARD = argOf('shard', '')
 // 站点偏离阈值（米），默认 200
