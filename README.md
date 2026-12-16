@@ -292,6 +292,8 @@ boundless-whbis/
 > 按日期倒序。更早、更细的逐条历史见 git log。
 
 ### 2026-12-16（续）
+- **发车时刻面板显示逻辑优化**：新增 `busInfo` prop 与 `isOffService` 计算属性，判断当前是否处于营运时间外（未开班 / 已收班）。若不在营运时间内，不显示上行下行的待发车计划，改为居中显示「当前线路未开班，暂无待发车辆信息。」或「当前线路已收班，暂无待发车辆信息。」；`LineMap.vue` 通过 `lineHours` 计算属性传递首发/末班时间，已集成。
+- **实时线路面板公司徽标位置调整**：`LineStops.vue` 将营运公司徽标从窗头起讫站行右侧（`.hd-orgs`）移至竖版模式方向按钮后（`.min-orgs`），双击徽标可定位到线路库；CSS 类名同步从 `.dir-orgs` 改为 `.min-orgs`，移动端网格列从 `auto 1fr` 改为 `auto auto 1fr` 为徽标让位
 - **实时线路面板公司徽标位置调整**：`LineStops.vue` 将营运公司徽标从窗头起讫站行右侧（`.hd-orgs`）移至竖版模式方向按钮后（`.min-orgs`），双击徽标可定位到线路库；CSS 类名同步从 `.dir-orgs` 改为 `.min-orgs`，移动端网格列从 `auto 1fr` 改为 `auto auto 1fr` 为徽标让位
 - **线路库公司定位关闭实时面板**：`map.vue` 的 `onGoCompany` 在切到线路库前先关闭实时线路面板（`stopsOpen = false`），避免被浮窗遮挡
 
