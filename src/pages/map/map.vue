@@ -524,6 +524,7 @@ const ACCT_SECTIONS_DEFAULT = {
 export default {
   name: 'HomePage',
   components: { LineMap, LineSearch, LineStops, LineDb, FloatWin, FavPanel },
+  // 初始化页面响应式数据：视图状态、账号资料、主题与字体配置、高德凭证、线路信息及面板开合状态
   data() {
     return {
       // 登录后默认进实时地图（旧版落地页是线路库，现仅在手动点「线路库」标签时才进）
@@ -649,6 +650,7 @@ export default {
       if (!nm) return ''
       return /(内环|外环|内线|外线)$/.test(nm) ? nm : nm + ' 路'
     },
+    // 拼接顶栏展示用的线路名称与当前方向文案
     metaText() {
       if (!this.lineNo) return ''
       return `${this.displayLineName} · ${this.direction === 1 ? '下行' : '上行'}`
@@ -692,6 +694,7 @@ export default {
         { key: 'brown', label: '棕褐' },
       ]
     },
+    // 返回字体分类筛选选项卡列表
     fontCatOptions() {
       return [
         { key: 'all', label: '全部' },
@@ -707,6 +710,7 @@ export default {
         { key: 'jp', label: '日文' },
       ]
     },
+    // 按当前分类筛选主题色预设，合并手工白名单与扩展色带自动归类结果
     filteredAccentPresets() {
       if (this.accentCat === 'all') return this.accentPresets
       const map = {
@@ -744,6 +748,7 @@ export default {
       // 扩展色带 cat 标签（按 HSL 自动归类），与手工白名单合并过滤，融入各颜色分类
       return this.accentPresets.filter((p) => keys.includes(p.key) || p.cat === this.accentCat)
     },
+    // 按当前分类筛选字体档位，合并 key 白名单与带 cat 标签的档位
     filteredFontOpts() {
       if (this.fontCat === 'all') return this.fontOpts
       const map = {
@@ -762,19 +767,23 @@ export default {
       // 扩充档位带 cat 标签，按标签自动归入分类（原 106 档仍走 key 白名单）
       return this.fontOpts.filter((o) => keys.includes(o.key) || o.cat === this.fontCat)
     },
+    // 按当前页码截取一页主题色预设，每页 36 项
     paginatedAccentPresets() {
       const size = 36
       const start = this.accentPage * size
       return this.filteredAccentPresets.slice(start, start + size)
     },
+    // 按当前页码截取一页字体档位，每页 20 项
     paginatedFontOpts() {
       const size = 20
       const start = this.fontPage * size
       return this.filteredFontOpts.slice(start, start + size)
     },
+    // 计算主题色筛选结果的总页数，至少保留一页
     accentPageCount() {
       return Math.ceil(this.filteredAccentPresets.length / 36) || 1
     },
+    // 计算字体筛选结果的总页数，至少保留一页
     fontPageCount() {
       return Math.ceil(this.filteredFontOpts.length / 20) || 1
     },
@@ -798,6 +807,7 @@ export default {
       return ACCT_SECTION_KEYS.every((k) => !!this.acctSec[k])
     },
   },
+  // 页面加载时执行登录守卫，恢复主题、Cookie、刷新间隔与线路记忆，并按 URL 参数初始化视图和地图模式
   onLoad(query) {
     // 登录守卫：未登录一律回登录页（pages.json 首页已指向 login，这里兜底深链/回退）
     if (!requireLogin()) return
@@ -812,6 +822,7 @@ export default {
     this.refreshDefault = getRefreshSec()
     this._offRefresh = onRefreshSecChange((sec) => { this.refreshDefault = sec })
     const q = query || {}
+    // URL 带有线路编号时直接应用该线路，否则恢复本机保存的线路记忆
     if (q.lineCode) {
       this.applyPick({
         lineCode: q.lineCode,
@@ -844,6 +855,7 @@ export default {
     else if (v && VIEW_KEYS.includes(v)) this.view = v
     else if (this.hasLine) this.view = 'map'
   },
+  // 页面显示时转发 onShow 与重启自动刷新，并补齐账号及身份信息
   onShow() {
     // 组件不触发页面生命周期：自动刷新定时器统一由宿主转发（只在 onLoad 建会叠出多个）
     this.fire(['onShow', 'restartAutoRefresh'])
@@ -852,10 +864,13 @@ export default {
     // 胶囊上的用户名 / 头像要常驻，不止开面板时才加载
     if (this.account) this.syncIdentity()
   },
+  // 页面隐藏时向下游转发 onHide 并停止自动刷新
   onHide() {
     this.fire(['onHide', 'stopAutoRefresh'])
   },
+  // 页面卸载时注销刷新间隔订阅并转发清理与停止自动刷新事件
   onUnload() {
+    // 存在刷新间隔订阅时先调用注销函数并清空引用
     if (this._offRefresh) {
       this._offRefresh()
       this._offRefresh = null
@@ -863,13 +878,16 @@ export default {
     this.fire(['cleanup', 'stopAutoRefresh'])
   },
   watch: {
+    // 主题色分类变化时把主题色分页重置到第一页
     accentCat() {
       this.accentPage = 0
     },
+    // 字体分类变化时把字体分页重置到第一页并预载新页字体
     fontCat() {
       this.fontPage = 0
       this.$nextTick(() => this.preloadVisibleFonts())
     },
+    // 字体翻页后预载新一页可见字体的 CSS
     fontPage() {
       this.$nextTick(() => this.preloadVisibleFonts())
     },
@@ -883,6 +901,7 @@ export default {
         if (typeof saved === 'string') saved = JSON.parse(saved)
       } catch (e) { saved = null }
       const next = { ...ACCT_SECTIONS_DEFAULT }
+      // 本机记忆为合法对象时逐项覆盖各设置分区的展开态
       if (saved && typeof saved === 'object') {
         ACCT_SECTION_KEYS.forEach((k) => {
           if (typeof saved[k] === 'boolean') next[k] = saved[k]
@@ -890,9 +909,11 @@ export default {
       }
       this.acctSec = next
     },
+    // 把账号面板各分区的展开状态持久化到本机存储
     saveAcctSections() {
       try { uni.setStorageSync(ACCT_SECTIONS_KEY, this.acctSec) } catch (e) { /* 存储不可用仅本次生效 */ }
     },
+    // 切换指定设置分区的展开状态并保存
     toggleAcctSection(key) {
       if (!ACCT_SECTION_KEYS.includes(key)) return
       this.acctSec = { ...this.acctSec, [key]: !this.acctSec[key] }
@@ -911,7 +932,9 @@ export default {
       ;['mapC', 'stopsC'].forEach((key) => {
         const c = this.$refs[key]
         if (!c) return
+        // 遍历候选方法名，找到子组件上第一个存在的方法后调用并跳出
         for (const n of names) {
+          // 子组件上存在当前名称的函数方法时调用它
           if (typeof c[n] === 'function') {
             c[n]()
             break
@@ -947,6 +970,7 @@ export default {
       // 已开的面板内容随 lineNo 变化自动重拉，无需切换 view。
       this.view = 'map'
       this.writeHomeLine()
+      // 重复选中同一线路时手动通知地图按线路重新加载详情
       if (sameLine) {
         const c = this.$refs.mapC
         // 传展示号（H81）避免徽章退回内部码（81）；请求仍用 this.lineNo
@@ -960,6 +984,7 @@ export default {
       if (key === 'city') { this.setMapMode('city'); return }
       // 面板档：地图常驻底座，浮窗开合由 stopsOpen 承担
       if (key === 'stops') {
+        // 尚未选择线路时提示用户先选线并中止打开线路面板
         if (!this.hasLine) {
           uni.showToast({ title: '请先选择一条线路', icon: 'none' })
           return
@@ -968,12 +993,14 @@ export default {
         return
       }
       if (!NAV_KEYS.includes(key)) return
+      // 点击地图档时若已在地图则回到线路走向模式，否则切回地图视图
       if (key === 'map') {
         // 已在地图：再点一次回到「线路走向」模式；从其它档回来则保留上次模式
         if (this.view === 'map') this.setMapMode('line')
         else this.view = 'map'
         return
       }
+      // 再次点击当前高亮档时收起浮层回到地图底座
       if (key === this.activeNav) { this.view = 'map'; return }
       this.view = key
     },
@@ -997,6 +1024,7 @@ export default {
     onGoCompany(f) {
       if (!f || (!f.org && !f.jtOrg)) return
       this.pendingCompanyFilter = { org: f.org || '全部', jtOrg: f.jtOrg || '全部' }
+      // 无选中线路时先切回地图并提示用户选线，暂不跳转线路库
       if (!this.hasLine) {
         this.view = 'map'
         uni.showToast({ title: '请先选择一条线路', icon: 'none' })
@@ -1023,6 +1051,7 @@ export default {
     // 线路徽标只由线路决定，方向变了不需要重写
     writeHomeLine() {
       try {
+        // 无线路编号时移除本机线路记忆并结束写入
         if (!this.lineCode) {
           uni.removeStorageSync(HOME_LINE_KEY)
           return
@@ -1038,6 +1067,7 @@ export default {
         /* 存储不可用就只影响下次记忆的恢复，不打扰用户 */
       }
     },
+    // 从本机存储恢复上次线路并回到地图，脏数据与过期格式自动清除
     restore() {
       let saved = null
       try {
@@ -1045,6 +1075,7 @@ export default {
       } catch (e) {
         saved = null
       }
+      // 无有效线路记忆时停在默认地图视图并返回
       if (!saved || !saved.lineCode) { this.view = 'map'; return }
       // 旧版外部线路记忆（lineCode 形如 hanqi-xxx，现有数据源拉不到数据）：清掉这条过期记忆，
       // 否则每次直接进本页都恢复不了线路；清掉后停在默认实时地图，下次再恢复最近一次有效线路
@@ -1067,6 +1098,7 @@ export default {
       closeAllDropdowns()
       this.acctConfirm = false
       this.account = currentAccount()
+      // 未登录时重定向到登录页并中止打开账号设置窗
       if (!this.account) {
         uni.redirectTo({ url: '/pages/login/login' })
         return
@@ -1130,11 +1162,13 @@ export default {
       const n = parseInt(hex.slice(1), 16)
       return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
     },
+    // 将 0 到 255 范围的 RGB 三通道转换为 HSL 色值
     _rgbToHsl(r, g, b) {
       r /= 255; g /= 255; b /= 255
       const mx = Math.max(r, g, b), mn = Math.min(r, g, b)
       let h = 0, s = 0
       const l = (mx + mn) / 2
+      // RGB 三通道不全相等时计算色相与饱和度
       if (mx !== mn) {
         const d = mx - mn
         s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn)
@@ -1145,15 +1179,18 @@ export default {
       }
       return [h, s * 100, l * 100]
     },
+    // 将 HSL 色值转换为十六进制颜色字符串
     _hslToHex(h, s, l) {
       h = ((h % 360) + 360) % 360; s /= 100; l /= 100
       const c = (1 - Math.abs(2 * l - 1)) * s
       const x = c * (1 - Math.abs(((h / 60) % 2) - 1))
       const m = l - c / 2
       let rr = 0, gg = 0, bb = 0
+      // 根据色相所在的六分区间计算各颜色通道的中间值
       if (h < 60) { rr = c; gg = x } else if (h < 120) { rr = x; gg = c }
       else if (h < 180) { gg = c; bb = x } else if (h < 240) { gg = x; bb = c }
       else if (h < 300) { rr = x; bb = c } else { rr = c; bb = x }
+      // 定义将通道值加亮度偏移后转为两位十六进制字符串的辅助函数
       const t = (v) => Math.round((v + m) * 255).toString(16).padStart(2, '0')
       return '#' + t(rr) + t(gg) + t(bb)
     },
@@ -1166,7 +1203,9 @@ export default {
       plus.runtime.openURL(url)
       // #endif
     },
+    // 打开高德 KEY 申请页面，H5 用新标签、App 端调系统浏览器
     openAmapApply() { this.openAmapUrl(this.amapApplyUrl) },
+    // 打开高德用量额度查询页面，H5 用新标签、App 端调系统浏览器
     openAmapQuota() { this.openAmapUrl(this.amapQuotaUrl) },
     // 保存高德 KEY：落库后重置地图的轨迹标记并对当前线路重新规划，立即生效
     onAmapKeySave() {
@@ -1179,6 +1218,7 @@ export default {
       if (c && typeof c.onAmapKeyChange === 'function') c.onAmapKeyChange()
       uni.showToast({ title: key ? '高德 KEY 已保存' : '已清空，使用免 Key 方案', icon: 'none' })
     },
+    // 清空高德 KEY 与安全密钥输入框，并走保存流程落库
     onAmapKeyClear() {
       this.amapKeyInput = ''
       this.amapSecretInput = ''
@@ -1190,6 +1230,7 @@ export default {
       this.amapCookieInput = this.amapCookie
       uni.showToast({ title: this.amapCookie ? 'Cookie 已存本机' : '已清空', icon: 'none' })
     },
+    // 清空高德网页 Cookie 输入框，并走保存流程落库
     onAmapCookieClear() {
       this.amapCookieInput = ''
       this.onAmapCookieSave()
@@ -1207,6 +1248,7 @@ export default {
       // 若实时线路面板未开，先打开再切布局；已开则直接切换。
       onMinStopsMode(on) {
         this.minStopsMode = setMinStopsMode(!!on)
+        // 已有选中线路时确保实时线路面板打开，以应用新切换的布局模式
         if (this.hasLine) {
           if (!this.stopsOpen) this.stopsOpen = true
         }
@@ -1220,6 +1262,7 @@ export default {
     // 复制线路走向图（仿真）：按当前方向渲染路线图为 PNG 再写入剪贴板
     onCopyRouteImg() {
       const c = this.$refs.stopsC
+      // 实时线路子组件支持导出走向图时调用其复制方法，否则提示不可用
       if (c && typeof c.copyRouteImage === 'function') {
         c.copyRouteImage()
       } else {
@@ -1248,31 +1291,38 @@ export default {
       this.refreshSessionText()
       uni.showToast({ title: days > 0 ? `登录有效期：${days} 天` : '登录有效期：永不过期', icon: 'none' })
     },
+    // 刷新账号面板中显示的登录会话到期文案
     refreshSessionText() {
       const info = getSessionInfo()
+      // 会话信息不存在时显示会话已失效并返回
       if (!info) {
         this.sessionExpText = '会话已失效'
         return
       }
+      // 会话无到期时间时显示永不过期并返回
       if (!info.expiresAt) {
         this.sessionExpText = '已登录 · 永不过期'
         return
       }
       const d = new Date(info.expiresAt)
+      // 定义将数字补零为两位字符串的日期格式化辅助函数
       const pad = (x) => String(x).padStart(2, '0')
       this.sessionExpText = `已登录 · ${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} 到期`
     },
     // 修改登录密码：无需旧密码，仅校验两次新密码一致；成功后清空输入并标记已自定义
     async onChangePwd() {
+      // 新密码或确认密码为空时提示填写完整并返回
       if (!this.pwdNew || !this.pwdConfirm) {
         uni.showToast({ title: '请填写新密码', icon: 'none' })
         return
       }
+      // 两次输入的新密码不一致时提示并返回
       if (this.pwdNew !== this.pwdConfirm) {
         uni.showToast({ title: '两次输入的新密码不一致', icon: 'none' })
         return
       }
       const r = await changePassword(this.account, this.pwdNew)
+      // 修改密码请求失败时提示错误信息并返回
       if (!r.ok) {
         uni.showToast({ title: r.error || '修改失败', icon: 'none' })
         return
@@ -1285,6 +1335,7 @@ export default {
     // 恢复默认口令：无需旧密码，直接恢复为预置口令
     async onResetPwd() {
       const r = await resetPassword(this.account)
+      // 恢复默认口令请求失败时提示错误信息并返回
       if (!r.ok) {
         uni.showToast({ title: r.error || '恢复失败', icon: 'none' })
         return

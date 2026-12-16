@@ -343,6 +343,7 @@ export default {
     minMode: { type: Boolean, default: false },
   },
   emits: ['set-dir', 'updated'],
+  // 初始化线路站牌组件的响应式数据，包括双方向站点、刷新设置与提示状态
   data() {
     return {
       // 完整编号映射加载版本号（就绪后 ++，触发车辆编号显示刷新）
@@ -371,11 +372,13 @@ export default {
     isForeignLine() {
       return companyKeyOfNo(this.lineName || this.lineNo) !== 'JT'
     },
+    // 非集团线路时返回其对应的营运公司信息
     foreignCompany() {
       if (!this.isForeignLine) return null
       const no = this.lineName || this.lineNo
       return orgInfo({ no, companyKey: companyKeyOfNo(no) })
     },
+    // 返回非集团线路所属公司的徽标地址
     companyLogo() {
       const c = this.foreignCompany
       return c && c.logo ? assetUrl(c.logo) : ''
@@ -390,12 +393,15 @@ export default {
         end: this.activeBase.endStop || this.endStop,
       }
     },
+    // 返回当前方向线路的基础信息
     activeBase() {
       return this.diagram[this.dir].base || {}
     },
+    // 返回当前方向的站点列表
     activeCols() {
       return this.diagram[this.dir].cols || []
     },
+    // 统计当前方向所有站点上的在线车辆总数
     onlineCount() {
       return this.activeCols.reduce((n, s) => n + (s.buses ? s.buses.length : 0), 0)
     },
@@ -420,9 +426,11 @@ export default {
         return Math.max(m, len * 28 + 40) // +40rpx 余量给首末站徽标/换乘标签
       }, 180)
     },
+    // 按最长站名宽度计算站点节点的最小宽度
     nodeMinW() {
       return this.maxNameWidth + 'rpx'
     },
+    // 计算当前方向最长站名所占的行数
     maxNameLines() {
       const perLine = 6
       return this.activeCols.reduce((m, s) => {
@@ -439,9 +447,11 @@ export default {
     refreshLabel() {
       return this.refreshSec > 0 ? `${this.refreshSec}秒` : '手动'
     },
+    // 生成刷新控件的悬停提示文案
     refreshTitle() {
       return this.refreshSec > 0 ? `每 ${this.refreshSec} 秒自动刷新` : '手动刷新（点 ↻ 拉取）'
     },
+    // 返回自动刷新间隔的可选档位列表
     refreshOptions() {
       return REFRESH_OPTS
     },
@@ -489,6 +499,7 @@ export default {
       this.loadAll()
     },
   },
+  // 组件挂载后监听全局刷新事件，并在数据到达后绑定站点条滚动
   mounted() {
     this.refreshSec = getRefreshSec()
     attachDropdown(this, 'refreshMenu', 'refresh-stops')
@@ -501,13 +512,16 @@ export default {
     onBusNumberReady(() => { this.mapVersion++ })
     this.restartAutoRefresh()
   },
+  // 组件卸载前清理全局刷新监听与站点条事件绑定
   beforeUnmount() {
     if (this._dd) this._dd.dispose()
+    // 存在全局刷新监听时先解绑，避免重复订阅
     if (this._offRefresh) {
       this._offRefresh()
       this._offRefresh = null
     }
     this.stopAutoRefresh()
+    // 存在站点条事件清理函数时先解绑旧监听，避免事件叠加
     if (this._stripCleanup) {
       this._stripCleanup()
       this._stripCleanup = null
@@ -519,19 +533,23 @@ export default {
       void this.mapVersion
       return formatBusNo(orgId)
     },
+    // 按车辆自编号查询其车辆型号
     busModel(orgId) {
       void this.mapVersion
       return getBusModel(orgId)
     },
     // 刷新间隔下拉：展开权交给全站仲裁器，点复制胶囊等其它菜单时自动收起
     toggleRefreshMenu() { if (this._dd) this._dd.toggle() },
+    // 关闭自动刷新的下拉菜单
     closeRefreshMenu() { if (this._dd) this._dd.close() },
+    // 切换当前行车方向并通知宿主页同步
     setDir(dir) {
       if (this.dir === dir) return
       this.applyDir(dir)
       // 方向由宿主统一持有（地图视图 / 时刻表视图要同步）
       this.$emit('set-dir', dir)
     },
+    // 应用指定方向，用于宿主页方向变化时同步视图
     applyDir(dir) {
       this.dir = dir
       this.closeRefreshMenu()
@@ -557,6 +575,7 @@ export default {
     // 选择间隔：写入全站唯一真源，由广播驱动本视图 + 其余所有刷新控件
     setRefreshSec(sec) {
       this.closeRefreshMenu()
+      // 选择的刷新间隔与当前一致时不重复触发设置更新
       if (sec === this.refreshSec) {
         // 重复点同一项：把计时器拨回起点（相当于“从现在开始重新计数”）
         this.restartAutoRefresh()
@@ -571,7 +590,9 @@ export default {
       if (!this.refreshSec) return
       this._timer = setInterval(() => this.loadLive(true), this.refreshSec * 1000)
     },
+    // 清除自动刷新定时器，停止轮询在线车辆
     stopAutoRefresh() {
+      // 定时器存在时将其清除并置空
       if (this._timer) {
         clearInterval(this._timer)
         this._timer = null
@@ -627,6 +648,7 @@ export default {
       const cy = typeof evt.clientY === 'number' ? evt.clientY : 0
       this._busTipPos = { top: cy, left: cx + 12 }
     },
+    // 清空车辆悬浮提示的数据与定位信息
     hideBusTip() {
       this.busTipData = null
       this._busTipPos = null
@@ -643,6 +665,7 @@ export default {
           )
         })
       })
+      // 当前没有在线车辆时提示用户并中止复制
       if (!lines.length) {
         uni.showToast({ title: '当前无在线车辆', icon: 'none' })
         return
@@ -685,6 +708,7 @@ export default {
     // 双击「站点」统计块 / 极简面板「站点」按钮 → 复制当前线路走向的全部站点信息
     copyStopsInfo() {
       const cols = this.activeCols
+      // 当前方向没有站点数据时提示用户并中止复制
       if (!cols || !cols.length) {
         uni.showToast({ title: '当前方向无站点数据', icon: 'none' })
         return
@@ -711,6 +735,7 @@ export default {
     copyRouteImage() {
       const dirName = this.isLoop ? '环形' : (this.dir === 0 ? '上行' : '下行')
       const cols = this.activeCols
+      // 当前方向无站点数据时提示用户并中止生成走向图
       if (!cols || !cols.length) {
         uni.showToast({ title: '当前方向无站点数据', icon: 'none' })
         return
@@ -729,6 +754,7 @@ export default {
           hasSubway: !!(c.transferInfos && c.transferInfos.length),
         })),
       })
+      // 走向图生成失败时提示用户并中止复制
       if (!png) {
         uni.showToast({ title: '生成走向图失败', icon: 'none' })
         return
@@ -757,6 +783,7 @@ export default {
     // ⚠ .route-strip 在 v-if 内且依赖异步站点数据：mounted 时通常还不存在（$refs.strip 为空），
     //   所以数据到达后要再重试一次；每次先解绑旧监听，避免 window 事件叠加
     bindStripScroll() {
+      // 已有站点条事件清理函数时先解绑旧监听，避免事件叠加
       if (this._stripCleanup) {
         this._stripCleanup()
         this._stripCleanup = null
@@ -767,21 +794,25 @@ export default {
       let down = false
       let startX = 0
       let startLeft = 0
+      // 定义鼠标按下处理，记录起点横坐标与当前滚动位置
       const onDown = (e) => {
         down = true
         startX = e.pageX
         startLeft = el.scrollLeft
         el.style.cursor = 'grabbing'
       }
+      // 定义鼠标移动处理，按水平位移更新站点条的滚动位置
       const onMove = (e) => {
         if (!down) return
         el.scrollLeft = startLeft - (e.pageX - startX)
       }
+      // 定义鼠标松开处理，结束拖拽并恢复光标样式
       const onUp = () => {
         if (!down) return
         down = false
         el.style.cursor = 'grab'
       }
+      // 定义滚轮处理，将竖向滚轮转为站点条横向滚动
       const onWheel = (e) => {
         // 竖向滚轮转为横向滚动
         if (Math.abs(e.deltaY) >= Math.abs(e.deltaX)) {
@@ -800,6 +831,7 @@ export default {
         el.removeEventListener('wheel', onWheel)
       }
     },
+    // 判断指定站点是否为首站或末站
     isTerminal(i, len) {
       return i === 0 || i === len - 1
     },
@@ -859,6 +891,7 @@ export default {
     async fetchDirBuses(dir) {
       const code = buildLineCode(this.lineNo, dir)
       let cols = this.diagram[dir].cols
+      // 站点列表为空时先加载该方向的站点数据
       if (!cols || !cols.length) {
         await this.loadDirStops(dir)
         cols = this.diagram[dir].cols
@@ -893,8 +926,10 @@ export default {
       if (!t || t.length !== 14) return '--'
       return `${t.slice(8, 10)}:${t.slice(10, 12)}`
     },
+    // 返回当前本地时间的时分秒字符串
     currentTime() {
       const d = new Date()
+      // 定义两位补零函数，用于格式化当前时间
       const p = (n) => String(n).padStart(2, '0')
       return `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`
     },

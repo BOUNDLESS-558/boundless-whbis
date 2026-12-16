@@ -141,6 +141,7 @@ export default {
     cityMode: { type: Boolean, default: false },
   },
   emits: ['pick', 'view-change', 'account'],
+  // 初始化响应式数据：当前线路号、快捷线路列表与联想面板开关
   data() {
     return {
       lineNo: this.lineNoProp || '',
@@ -151,9 +152,11 @@ export default {
     }
   },
   computed: {
+    // 返回线路库中收录的线路总数
     lineCount() {
       return getLineCount()
     },
+    // 返回站点 Logo 图片的完整资源地址
     logoUrl() {
       return assetUrl('/static/img/logo.png')
     },
@@ -162,6 +165,7 @@ export default {
     suggestList() {
       return suggestLines(this.lineNo, 24)
     },
+    // 统计当前输入内容匹配到的线路总数
     suggestTotal() {
       return countMatches(this.lineNo)
     },
@@ -181,7 +185,9 @@ export default {
     searchPlaceholder() {
       return this.cityMode ? '线路号 / 车辆自编号，如 337 · 3240' : '输入线路号，如 337 / 电1'
     },
+    // 根据停运命中情况与视图模式生成联想为空时的提示文案
     emptyHint() {
+      // 输入精确命中停运线路时提示停运日期并引导在线路库查看档案
       if (this.stoppedHit) {
         const l = this.stoppedHit
         return `「${l.no}路」已停运${l.stopDate ? '（' + l.stopDate + ' 起）' : ''}，可在线路库查看档案`
@@ -191,10 +197,12 @@ export default {
         : `线路库未收录「${this.lineNo}」，点「查询」仍可直接向后端查一次`
     },
   },
+  // 组件挂载后将联想面板纳入全站下拉互斥管理
   mounted() {
     // 联想面板也归入全站下拉互斥：点刷新 / 复制胶囊时自动收起，点空白处同样收起
     attachDropdown(this, 'suggestOpen', 'suggest')
   },
+  // 组件卸载前释放下拉互斥管理器
   beforeUnmount() {
     if (this._dd) this._dd.dispose()
   },
@@ -212,14 +220,17 @@ export default {
     },
   },
   methods: {
+    // 通过下拉互斥管理器关闭联想面板
     closeSuggest() { if (this._dd) this._dd.close() },
     // 运行状态徽标：兼容联想项（status/early/last）
     statusOf(item) {
       return lineStatus(item)
     },
+    // 返回联想线路所属公司的 Logo 图片地址
     orgLogo(s) {
       return assetUrl(companyOf(s).logo)
     },
+    // 返回联想线路所属公司的名称
     orgLabel(s) {
       return companyOf(s).label
     },
@@ -249,6 +260,7 @@ export default {
         endStop: end || '',
       }
     },
+    // 关闭联想面板并将点选线路归一后上抛 pick 事件
     pickSuggest(s) {
       this.closeSuggest()
       this.lineNo = s.no
@@ -258,9 +270,11 @@ export default {
       if (s.companyKey) { p.companyKey = s.companyKey; p.realtime = s.realtime !== false }
       this.$emit('pick', p)
     },
+    // 校验输入内容后发起查询并将目标线路上抛给宿主
     doSearch() {
       this.closeSuggest()
       const no = (this.lineNo || '').trim()
+      // 输入为空时按视图模式提示用户输入线路号或车辆自编号
       if (!no) {
         uni.showToast({ title: this.cityMode ? '请输入线路号或车辆自编号' : '请输入线路号', icon: 'none' })
         return
@@ -274,6 +288,7 @@ export default {
       // 已停运线路不再发起实时查询：后端既不会有在运车辆，走向也只是历史档案。
       // 仅拦截手动输入；线路库详情页仍可查看停运线档案。
       const hit = findLine(no)
+      // 命中停运线路时提示停运信息并拦截实时查询
       if (hit && hit.status === '停运') {
         uni.showToast({ title: `「${hit.no}路」已停运${hit.stopDate ? '（' + hit.stopDate + ' 起）' : ''}`, icon: 'none' })
         return
@@ -281,6 +296,7 @@ export default {
       // 命中线路库时归一：请求用内部 code（H81→81），展示用对外号 no（H81）
       this.$emit('pick', this.buildPick(hit ? (hit.code || hit.no) : no, hit ? hit.no : no))
     },
+    // 快捷标签点选后关闭联想、回填线路号并上抛 pick 事件
     quickSearch(no) {
       this.closeSuggest()
       this.lineNo = no

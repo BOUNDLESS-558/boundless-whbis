@@ -101,6 +101,7 @@ export default {
     // 方向过滤：2=双向同屏（默认），0=仅上行，1=仅下行；跟随地图控制卡方向按钮
     dirFilter: { type: Number, default: 2 },
   },
+  // 初始化组件响应式数据：编号映射版本、双方向班次、加载状态、已发记录与折叠状态
   data() {
     return {
       // 完整编号映射加载版本号（就绪后 ++，触发班次自编号显示刷新）
@@ -123,7 +124,9 @@ export default {
     },
     // 各方向按计划发车时间升序、并剔除已发班次（后端 startOrder 不可靠，序号由排序生成）
     sortedByDir() {
+      // 定义按计划发车时间升序排列班次的比较函数
       const by = (a, b) => (a.planStartTime || '').localeCompare(b.planStartTime || '')
+      // 定义过滤已发班次并按发车时间排序的处理函数
       const visible = (arr) => arr.filter((p) => !this.isDeparted(p)).sort(by)
       return { 0: visible(this.plansByDir[0]), 1: visible(this.plansByDir[1]) }
     },
@@ -131,6 +134,7 @@ export default {
     // （去重，避免两方向返回同一班次时重复列出）
     // dirFilter 过滤：2=双向同屏，0=仅上行，1=仅下行；环形线不受过滤影响
     groups() {
+      // 非环形线路按方向分组展示，并按方向过滤条件筛选分组
       if (!this.isLoop) {
         const dirs = this.dirFilter === 2 ? DIRS : [this.dirFilter]
         return dirs.map((d) => ({
@@ -155,6 +159,7 @@ export default {
         })
       return [{ key: 'loop', dir: 0, name: '环形', label: '⟳ 环形', loop: true, plans }]
     },
+    // 统计所有方向分组中的班次总数
     totalCount() {
       return this.groups.reduce((n, g) => n + g.plans.length, 0)
     },
@@ -163,6 +168,7 @@ export default {
     // 班次数变化即上抛（首次也抛一次），手机端分档据此显示数量
     totalCount: {
       immediate: true,
+      // 班次数变化时向父组件上抛 count 事件
       handler(v) { this.$emit('count', v) },
     },
     // 换线路：丢弃上一条的班次与已发记录再拉
@@ -177,6 +183,7 @@ export default {
       this.markDeparted()
     },
   },
+  // 组件挂载后加载班次计划，并订阅编号映射与自编号字典就绪回调
   mounted() {
     this.loadPlan()
     // 车辆自编号靠 MD5 字典还原：字典还没建好时先订阅，就绪后补拉一次
@@ -209,6 +216,7 @@ export default {
       const keys = this.onlineBusKeys || []
       if (!keys.length) return
       let changed = false
+      // 遍历上下行两个方向，扫描并标记当前在线的班次为已发
       for (const d of [0, 1]) {
         for (const p of (this.plansByDir[d] || [])) {
           if (!this.departedIds[this.planKey(p)] && this.isBusOnline(p)) {
@@ -284,6 +292,7 @@ export default {
         pos: { top: cy, left: cx + 12 },
       })
     },
+    // 向父组件上抛隐藏班次提示浮层的事件
     hidePlanTip() {
       this.$emit('hide-plan-tip')
     },
@@ -299,10 +308,12 @@ export default {
         bus: p.orgBusId || p.orgBusNo || decryptBusId(p.busId) || '',
       }))
     },
+    // 并行拉取上下行班次计划，丢弃线路切换后的过期响应并标记已发班次
     async loadPlan() {
       // 换线时在途请求不会自动作废：每次加载发一个令牌，回来时已有更新的加载在跑就丢弃结果，
       // 否则上一条线路的慢响应会盖掉新线路的班次（时刻表残留旧线路的根因）
       const token = (this._planToken = (this._planToken || 0) + 1)
+      // 无线路编号时清空班次列表并直接返回
       if (!this.lineNo) {
         this.plansByDir = { 0: [], 1: [] }
         return
@@ -336,6 +347,7 @@ export default {
           rows.push([g.name, p.planStartTime || '--', p.bus ? this.fmtNo(p.bus) : '--'])
         })
       })
+      // 没有可复制班次时弹出提示并终止复制
       if (!rows.length) { uni.showToast({ title: '暂无可复制班次', icon: 'none' }); return }
       copyTable({
         title: `${this.lineNo || ''} 发车时刻（共 ${rows.length} 班）`,
@@ -350,6 +362,7 @@ export default {
     goCompany(badge) {
       if (!badge) return
       let f = null
+      // 营运公司徽标为外部公司或带 key 时按公司 key 构造筛选条件
       if (badge.foreign || badge.key) {
         const key = badge.key || (this.orgBadge ? this.orgBadge.key : '')
         if (key) f = { org: key, jtOrg: '全部' }

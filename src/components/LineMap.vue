@@ -918,6 +918,7 @@ const DEPARTED_DIST_THRESHOLD = 500 // 米：离前一站超过此距离才认�
 function cumDistAlongRoute(segs, lat, lng) {
   if (!segs || segs.length < 2) return null
   let projI = 0, bestD2 = Infinity
+  // 遍历路线各相邻线段，寻找与车辆位置投影距离最近的路段
   for (let i = 0; i < segs.length - 1; i++) {
     const a = segs[i], c = segs[i + 1]
     const dx = c.lng - a.lng, dy = c.lat - a.lat
@@ -925,11 +926,13 @@ function cumDistAlongRoute(segs, lat, lng) {
     const t = len2 > 0 ? Math.max(0, Math.min(1, ((lng - a.lng) * dx + (lat - a.lat) * dy) / len2)) : 0
     const px = a.lng + t * dx, py = a.lat + t * dy
     const d2 = (px - lng) ** 2 + (py - lat) ** 2
+    // 记录距车辆最近的路段索引及其投影距离
     if (d2 < bestD2) { bestD2 = d2; projI = i }
   }
   // ⚠ 必须统一用米：下面与站点累计里程（haversine 米数）二分比较，
   // 旧版这里直接对经纬度差开方（单位是度），两套单位混用会让站点段定位整体偏移。
   let cum = 0
+  // 累加目标路段之前各段里程，得到车位沿线的累计距离
   for (let i = 0; i < projI; i++) {
     const a = segs[i], c = segs[i + 1]
     cum += distance(a.lat, a.lng, c.lat, c.lng)
@@ -955,6 +958,7 @@ function normSegs(raw) {
   return null
 }
 
+// 计算车辆距前一站、当前站与下一站的距离
 function nearStopData(b, stops, route) {
   if (!stops?.length) return { toPrev: Infinity, toCur: Infinity, toNext: Infinity }
   const lat = parseFloat(b.lat) || 0, lng = parseFloat(b.lng) || 0
@@ -962,12 +966,15 @@ function nearStopData(b, stops, route) {
   // 用 cumDist 找到站点段 [i, i+1]（与 nearStopOf 同逻辑）
   if (segs) {
     const cum = cumDistAlongRoute(segs, lat, lng)
+    // 成功取得沿线累计距离时，用站点累计里程定位所在站段
     if (cum !== null) {
       const cumStops = [0]
+      // 逐段累加相邻站点距离，构建站点累计里程数组
       for (let i = 0; i < stops.length - 1; i++) {
         cumStops.push(cumStops[i] + distance(parseFloat(stops[i].latitude), parseFloat(stops[i].longitude), parseFloat(stops[i + 1].latitude), parseFloat(stops[i + 1].longitude)))
       }
       let lo = 0, hi = cumStops.length - 1
+      // 二分查找车辆累计距离落在的站点区间索引
       while (lo < hi) { const m = (lo + hi + 1) >> 1; cumStops[m] <= cum ? (lo = m) : (hi = m - 1) }
       const i = lo
       if (i >= stops.length - 1) return { toPrev: Infinity, toCur: Infinity, toNext: Infinity }
@@ -984,8 +991,10 @@ function nearStopData(b, stops, route) {
   }
   // 无路线时退化为 haversine 最近站
   let bestI = -1, bestD = Infinity
+  // 无路线轨迹时遍历所有站点寻找最近站
   for (let i = 0; i < stops.length; i++) {
     const d = distance(lat, lng, parseFloat(stops[i].latitude), parseFloat(stops[i].longitude))
+    // 记录距车辆最近的站点索引及距离
     if (d < bestD) { bestD = d; bestI = i }
   }
   if (bestI < 0) return { toPrev: Infinity, toCur: Infinity, toNext: Infinity }
@@ -995,6 +1004,7 @@ function nearStopData(b, stops, route) {
     toNext: bestI < stops.length - 1 ? distance(lat, lng, parseFloat(stops[bestI + 1].latitude), parseFloat(stops[bestI + 1].longitude)) : Infinity,
   }
 }
+// 依据官方到站跃变、距离与速度判定车辆行驶状态
 function busStateOf(b, stops, route) {
   // ① 官方 arrived 的跨轮跃变是本轮权威信号：1→0 即刚离站，不再依赖位移阈值
   if (b.arrivalEvent === 'depart') return '离站'
@@ -1010,6 +1020,7 @@ function busStateOf(b, stops, route) {
 // 把点投影到线段数组上，返回最近段索引 bestI 和投影点坐标 proj{Lat,Lng}
 function projectOnSegs(segs, lat, lng) {
   let bestDist = Infinity, bestI = -1
+  // 遍历线段数组，寻找与给定点投影距离最近的路段
   for (let i = 0; i < segs.length - 1; i++) {
     const a = segs[i], c = segs[i + 1]
     const dx = c.lng - a.lng, dy = c.lat - a.lat
@@ -1017,6 +1028,7 @@ function projectOnSegs(segs, lat, lng) {
     const t = len2 > 0 ? Math.max(0, Math.min(1, ((lng - a.lng) * dx + (lat - a.lat) * dy) / len2)) : 0
     const projLat = a.lat + t * dy, projLng = a.lng + t * dx
     const d = (projLat - lat) ** 2 + (projLng - lng) ** 2
+    // 记录距离最小的路段索引及其投影点
     if (d < bestDist) { bestDist = d; bestI = i }
   }
   if (bestI < 0) return null
@@ -1030,14 +1042,18 @@ function projectOnSegs(segs, lat, lng) {
 // —— 自绘走向图的 Web Mercator 投影工具 ——
 // 经纬度 → 单位平面坐标（u/v 均在 0~1），屏幕像素 = (u - cam.u) * 256 * 2^zoom + 屏幕偏移
 const mercX = (lng) => (lng + 180) / 360
+// 将纬度转换为 Web Mercator 归一化纵坐标
 const mercY = (lat) => {
   const r = (lat * Math.PI) / 180
   return (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2
 }
+// 计算指定缩放级别下单世界像素尺寸
 const zoomScale = (z) => 256 * Math.pow(2, z)
 // Mercator 逆投影：定位时要把"希望车出现的屏幕点"反算成地图中心
 const invMercX = (u) => u * 360 - 180
+// 将 Web Mercator 归一化纵坐标逆变换为纬度
 const invMercY = (v) => (Math.atan(Math.sinh(Math.PI * (1 - 2 * v))) * 180) / Math.PI
+// 将数值限制在指定最小值与最大值之间
 const clampNum = (v, min, max) => Math.min(max, Math.max(min, v))
 // 估算文本像素宽度（font-size 11px：汉字约 11px、数字/拉丁约 7px），用于标签避让碰撞判定
 function textW(s) {
@@ -1074,7 +1090,9 @@ function offsetPolyline(points, meters) {
 function smoothPath(pts, snapped) {
   if (!pts.length) return ''
   if (pts.length === 1) return `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`
+  // 将坐标值格式化为保留一位小数的字符串
   const f = (n) => n.toFixed(1)
+  // 已贴路或点数不足时用直线段连接生成路径
   if (snapped || pts.length < 3) {
     let d = `M ${f(pts[0].x)} ${f(pts[0].y)}`
     for (let i = 1; i < pts.length; i++) d += ` L ${f(pts[i].x)} ${f(pts[i].y)}`
@@ -1082,6 +1100,7 @@ function smoothPath(pts, snapped) {
   }
   // Catmull‑Rom：对每段 P[i]→P[i+1] 取控制点 c1/c2（端点钳位），转成三次贝塞尔
   let d = `M ${f(pts[0].x)} ${f(pts[0].y)}`
+  // 逐段以 Catmull-Rom 转三次贝塞尔生成平滑曲线路径
   for (let i = 0; i < pts.length - 1; i++) {
     const p0 = pts[i - 1] || pts[i]
     const p1 = pts[i]
@@ -1104,6 +1123,7 @@ function snapToRoute(pts, x, y, maxDist = 40) {
   if (!pts || pts.length < 2) return null
   let best = null
   let bestD2 = Infinity
+  // 遍历折线各线段求点到线段的最近投影垂足
   for (let i = 0; i < pts.length - 1; i++) {
     const a = pts[i]
     const b = pts[i + 1]
@@ -1116,6 +1136,7 @@ function snapToRoute(pts, x, y, maxDist = 40) {
     const px = a.x + t * dx
     const py = a.y + t * dy
     const d2 = (x - px) * (x - px) + (y - py) * (y - py)
+    // 记录距离最近的投影垂足点
     if (d2 < bestD2) {
       bestD2 = d2
       best = { x: px, y: py }
@@ -1145,6 +1166,7 @@ export default {
     // 搜索联想下拉展开时隐藏右侧栏（实时车辆 + 发车时刻），避免遮挡候选列表
     hidePanels: { type: Boolean, default: false },
   },
+  // 返回组件的初始响应式数据对象
   data() {
     return {
       // 完整编号映射加载版本号（就绪后 ++，触发车辆编号显示刷新）
@@ -1323,6 +1345,7 @@ export default {
     speedBandIdx() {
       return speedBandOf(Number(this.selectedBus && this.selectedBus.gpsSpeed) || 0)
     },
+    // 返回当前选中车辆车速所属分档的文字标签
     speedBandLabel() {
       const b = SPEED_BANDS[this.speedBandIdx]
       return b ? b.label : '—'
@@ -1345,12 +1368,14 @@ export default {
       const s = this.selectedStop
       return !!(s && Number.isInteger(s.idx) && s.idx > 0)
     },
+    // 判断当前站点是否还存在下一站可供导航
     hasNextStop() {
       const s = this.selectedStop
       if (!s || !Number.isInteger(s.idx)) return false
       const stops = this.stopsByDir[s.dir] || []
       return s.idx < stops.length - 1
     },
+    // 返回详情窗方向徽标的样式类
     sheetDirCls() {
       const b = this.selectedBus
       if (!b) return ''
@@ -1373,6 +1398,7 @@ export default {
       return orgInfo({ no, companyKey: companyKeyOfNo(no) }) ||
         { key: '', label: '其它公交', color: COMPANIES.JT.color, logo: COMPANIES.JT.logo }
     },
+    // 返回所选车辆所属公司的徽标地址
     companyLogo() {
       const c = this.foreignCompany
       return c && c.logo ? assetUrl(c.logo) : ''
@@ -1412,6 +1438,7 @@ export default {
     // 班次若能在此集合命中，说明车已实际在线运行（可能提前发出），不再标「待发」。
     onlineBusKeys() {
       const keys = []
+      // 遍历上下行两个方向收集在线车辆标识
       for (const d of [0, 1]) {
         for (const b of (this.busesByDir[d] || [])) {
           if (b.busId) keys.push(b.busId)
@@ -1428,6 +1455,7 @@ export default {
     // 按方向分组（参考发车时刻的分组方式）：全部视角分上行/下行两组，单方向只一组；空组不渲染。
     // 环形线没有上下行之分，直接合成一组，组名「环形」。
     groupedBuses() {
+      // 环形线路不区分上下行时合并为单一分组
       if (this.isLoop) {
         const buses = [...this.busesByDir[0], ...this.busesByDir[1]]
         return buses.length ? [{ dir: 0, name: '环形', loop: true, buses }] : []
@@ -1442,6 +1470,7 @@ export default {
     isLoop() {
       return isLoopLine(this.lineName || this.lineNo)
     },
+    // 返回方向筛选按钮上显示的当前文字
     dirFilterLabel() {
       return this.dirFilter === 2 ? '全部' : DIR_STYLE[this.dirFilter].name
     },
@@ -1453,9 +1482,11 @@ export default {
     refreshLabel() {
       return this.refreshSec > 0 ? `${this.refreshSec}秒` : '手动'
     },
+    // 返回刷新按钮的悬停提示文案
     refreshTitle() {
       return this.refreshSec > 0 ? `每 ${this.refreshSec} 秒自动刷新` : '手动刷新（点 ↻ 拉取）'
     },
+    // 返回刷新间隔下拉框的选项列表
     refreshOptions() {
       return REFRESH_OPTS
     },
@@ -1492,6 +1523,7 @@ export default {
       const left = overflowRight ? Math.max(8, d.pos.left - tipW - 20) : d.pos.left
       return { top: d.pos.top + 'px', left: left + 'px' }
     },
+    // 返回车辆详情窗显示的标题
     sheetTitle() {
       const busNo = (this.selectedBus && this.selectedBus.no) || ''
       if (this.cityOn) return busNo
@@ -1520,6 +1552,7 @@ export default {
       // 必须先比对线路号，否则会把上一条线的起讫站安到这辆车上。
       const sameLine = String(no) === String(this.lineNo || '')
       const arr = sameLine ? (this.stopsByDir[d] || []) : []
+      // 站点序列充足时取首末站作为详情窗起讫站
       if (arr.length > 1) {
         const from = String(arr[0].stopName || '').trim()
         const to = String(arr[arr.length - 1].stopName || '').trim()
@@ -1533,6 +1566,7 @@ export default {
     busCoord() {
       const b = this.selectedBus
       if (!b) return ''
+      // 将经纬度数值格式化为保留六位小数的字符串
       const f = (v) => {
         const n = Number(v)
         return isFinite(n) && n !== 0 ? n.toFixed(6) : '—'
@@ -1558,12 +1592,14 @@ export default {
     cityCounts() {
       return this.cityDots.filter((d) => !d.bus)
     },
+    // 返回车速分档配置供全市视图标签着色使用
     cityBands() {
       return SPEED_BANDS
     },
     // 统计区的三个指标格：把一句话拆成「数字 + 标签」，读取中把主格换成「读取中」
     cityFig() {
       const m = this.cityMeta
+      // 读取快照时根据本机重扫进度切换主格显示文案
       if (this.cityBusy) {
         // 本机重扫有逐方向进度，主格直接显示百分比；读服务端快照仍是不定长「读取中」
         if (this.cityProgress) {
@@ -1579,6 +1615,7 @@ export default {
       const m = this.cityMeta
       if (!m) return '尚未拉取'
       const at = new Date(m.at)
+      // 将时间数值补零格式化为两位数字符串
       const hh = (n) => String(n).padStart(2, '0')
       return `${hh(at.getHours())}:${hh(at.getMinutes())}:${hh(at.getSeconds())} 更新`
     },
@@ -1596,6 +1633,7 @@ export default {
     cityTagModeLabel() {
       return ['关闭', '自编号', '自编号+线路号+方向'][this.cityTagMode] || '编号标签'
     },
+    // 返回线网显示模式按钮上的文字
     cityNetModeLabel() {
       return this.cityNetMode === 'lite' ? '线网·精简' : this.cityNetMode === 'full' ? '线网·全部' : '线网·关闭'
     },
@@ -1604,6 +1642,7 @@ export default {
       if (this.cityNetBusy) return '线网底图加载中…'
       const st = this.cityNetStat
       if (!st) return '线网底图缺失（跑 npm run scan:net 生成）'
+      // 线路筛选命中线网时返回该线路的方向数与站数文案
       if (this.cityFilterNo && this.cityHitLine) {
         const d = this.cityHitLine.dirs.length
         return `${this.cityHitLine.no} · ${d} 方向 · 最多 ${this.cityHitLine.stops} 站`
@@ -1694,6 +1733,7 @@ export default {
       const lines = []
       dirs.forEach((dir) => {
         let points = this.routeByDir[dir] || []
+        // 道路轨迹点不足时回退为站点直线坐标
         if (points.length < 2) {
           // API 坐标已是 GCJ-02，直接用于连线
           points = (this.stopsByDir[dir] || [])
@@ -1726,10 +1766,12 @@ export default {
       // lite 模式只绘站数最多的主干（原生覆盖物成本高，比自绘更该收敛）
       const cap = this.cityNetMode === 'lite' && !this.cityFilterNo ? Math.min(CITY_NET_LITE_PATHS, CITY_NET_MAX_NATIVE) : CITY_NET_MAX_NATIVE
       let dirs = this.pickCityDirs(rect, cap)
+      // 精简模式下无筛选且方向较多时按站数截取主干方向
       if (this.cityNetMode === 'lite' && !this.cityFilterNo && dirs.length > 2) {
         dirs = [...dirs].sort((a, b) => b.n - a.n).slice(0, cap)
       }
       const out = []
+      // 遍历筛选出的方向逐条构造全市折线
       for (const d of dirs) {
         if (d.n < 2) continue
         const step = Math.max(1, Math.ceil(d.n / 80))
@@ -1737,6 +1779,7 @@ export default {
         // 按 parts（[from,to] 索引对）分段：跳变（飞线）处拆成多条折线，不跨段硬连
         const parts = d.parts || [[0, d.n - 1]]
         const st = DIR_STYLE[d.dir]
+        // 按 [起点,终点] 索引对分段构造折线，跳变处拆开
         for (const [from, to] of parts) {
           if (to - from < 1) continue
           const pts = []
@@ -1772,6 +1815,7 @@ export default {
       const b = this.selectedBus
       if (!b) return null
       const d = String(b.orgId || '').charAt(0)
+      // 自编号首位为 1-9 时按序号构造所属公司徽标
       if (d >= '1' && d <= '9') {
         const no = Number(d)
         return { no, short: `${CN_ORG[no].replace(/^第/, '')}公司`, label: `武汉公交集团${CN_ORG[no]}营运公司`, foreign: false }
@@ -1829,6 +1873,7 @@ export default {
     // 宿主页换线：线码/线路名两个 prop 任一变化都原子同步（旧实现拆成多个 watch，
     // 子组件 watch 先于父组件刷新自身 lineName 那批回调，单独触发会读到滞后的 prop，曾把线路名停在上一条）
     lineCodeProp() { this.applyHostLine() },
+    // 线路名 prop 变化时同样原子同步宿主线路信息
     lineNameProp() { this.applyHostLine() },
     // 数据中心浮窗出现/收起会改变右侧可绘制区，重新量一次占位
     rankOpen() {
@@ -1837,10 +1882,12 @@ export default {
     },
     // 全市公交视图：宿主顶部分段是唯一入口，本组件不再自带开关
     cityMode(v) {
+      // 宿主开启全市模式且尚未进入时切换到全市视图
       if (v) { if (!this.cityOn) this.enterCity() }
       else if (this.cityOn) this.exitCity()
     },
   },
+  // 组件挂载后初始化线路并执行一系列启动任务
   mounted() {
     this.initFromProps()
     // 完整编号映射加载完成后刷新车辆编号显示（列表/详情窗自动更新，画布标签手动重绘）
@@ -1885,6 +1932,7 @@ export default {
     // 独立页通过 wrapper 的 onShow 转发 restartAutoRefresh 会先停后起，重复调用无害）
     this.restartAutoRefresh()
   },
+  // 页面显示时重新拉起自动刷新并重建画布绑定
   onShow() {
     // 从设置页返回后画布/绑定可能需要重建；自动刷新定时器重新拉起
     this.restartAutoRefresh()
@@ -1894,10 +1942,12 @@ export default {
       this.bindHover()
     })
   },
+  // 页面隐藏时暂停自动刷新定时器
   onHide() {
     // 离开页面（如进设置页）先暂停自动刷新，回来时由 onShow 恢复
     this.stopAutoRefresh()
   },
+  // 组件销毁前调用 cleanup 统一释放资源
   beforeUnmount() {
     this.cleanup()
   },
@@ -1926,6 +1976,7 @@ export default {
       this._busPanelsInited = true
       this.busPanelsOpen = this.canvas.w >= 720
     },
+    // 关闭刷新间隔下拉菜单
     closeRefreshMenu() { if (this._dd) this._dd.close() },
     // 组件/页面卸载时统一清理（解绑手势、悬停、详情窗拖动、定位定时器、自动刷新）
     cleanup() {
@@ -1939,6 +1990,7 @@ export default {
       this._onWinResize = null
       // 取消待执行的重绘 / 量测帧，避免卸载后仍跑一次全市全量投影或 layout
       for (const k of ['_raf', '_measureRaf']) {
+        // 遍历待取消的动画帧键，逐项取消并清空引用
         if (this[k]) {
           if (typeof window !== 'undefined' && window.cancelAnimationFrame) window.cancelAnimationFrame(this[k])
           this[k] = null
@@ -1947,6 +1999,7 @@ export default {
       this.unbindGestures()
       this.unbindHover()
       this.unbindSheetDrag()
+      // 销毁所有面板缩放手柄并清空数组引用
       if (this._resizers) { this._resizers.forEach((r) => r && r.destroy && r.destroy()); this._resizers = null }
       if (this._locTimer) clearTimeout(this._locTimer)
       // 在途的全网扫描不随卸载中止：任务是模块级单例，跑完写入快照缓存，重新进入全市态时接上进度或直接复用
@@ -1986,6 +2039,7 @@ export default {
       this.loadAllStops()
       this.loadLive()
     },
+    // 从 props 初始化线路上下文与画布并加载数据
     initFromProps() {
       this.lineCode = this.lineCodeProp || ''
       this.direction = Number(this.initDirection || 0)
@@ -2004,6 +2058,7 @@ export default {
       this.$nextTick(() => this.measureUi())
       this.loadRefreshPref()
       this.loadCityPref()
+      // 宿主开启全市模式时进入全市视图
       if (this.cityMode) {
         // 全市公交视图不依赖选线：本线站点/轨迹/车辆一条都不拉（没线路时拉了只会拿到 420100--0 这种垃圾编码）
         this.enterCity()
@@ -2013,6 +2068,7 @@ export default {
       }
       // 编号字典就绪后刷新自编号显示（双方向缓存都要补）
       onBusIdReady(() => {
+        // 遍历双方向在编号字典就绪后补车辆自编号明文
         for (const dir of [0, 1]) {
           this.busesByDir[dir] = this.busesByDir[dir].map((b) => ({
             ...b,
@@ -2030,6 +2086,7 @@ export default {
     // 搜索框"查询"：在当前页直接切换到输入的线路（保持当前视角方向）
     doSearchMap() {
       const no = (this.searchNo || '').trim()
+      // 搜索线路号为空时提示用户输入
       if (!no) {
         uni.showToast({ title: '请输入线路号', icon: 'none' })
         return
@@ -2037,6 +2094,7 @@ export default {
       // 已停运线路不加载：无在运车辆可画，走向只是历史档案（线路库仍可查）。
       // 只拦手动输入；URL 进页 / 收藏直达不拦，保留查看历史档案的能力。
       const hit = findLine(no)
+      // 搜索命中已停运线路时提示并阻止加载
       if (hit && hit.status === '停运') {
         uni.showToast({ title: `「${hit.no}路」已停运${hit.stopDate ? '（' + hit.stopDate + ' 起）' : ''}`, icon: 'none' })
         return
@@ -2054,6 +2112,7 @@ export default {
       const a = this.routeByDir[0] || []
       const b = this.routeByDir[1] || []
       if (a.length < 2 || b.length < 2) return false
+      // 定义判断两个坐标点是否近似重合的函数
       const near = (p, q) => p && q &&
         Math.abs(Number(p.latitude) - Number(q.latitude)) < 1e-5 &&
         Math.abs(Number(p.longitude) - Number(q.longitude)) < 1e-5
@@ -2116,7 +2175,9 @@ export default {
       // 资产是分片按需加载的，缺失/404 会返回 null，下面原链路照常兜底。
       let asset = null
       try { asset = await loadLineAsset(this.lineNo) } catch (e) { asset = null }
+      // 静态资产命中时按方向写入站点与走向几何
       if (asset) {
+        // 遍历两个方向分别读取静态资产中的站点与轨迹
         for (const d of [0, 1]) {
           const row = assetDir(asset, d)
           if (!row || !Array.isArray(row.stops) || row.stops.length < 2) continue
@@ -2138,6 +2199,7 @@ export default {
       // 资产没覆盖到的方向仍走 /line，但站点序列先清洗：
       // 过滤 0/0 与越界、按 stopNo 排序、去重、剔孤立错点与折返簇（否则会画出巨大折返）
       const missing = [0, 1].filter((d) => !(this.stopsByDir[d] && this.stopsByDir[d].length))
+      // 遍历资产未覆盖的方向从 /line 拉取并清洗站点
       for (const d of missing) {
         try {
           const res = await boundlessFetch('line', { lineCode: buildLineCode(this.lineNo, d) })
@@ -2157,6 +2219,7 @@ export default {
       }
       // 地图中心移到基准线路中段，保证切线路时新走向可见（无在线车辆时尤其需要）
       const stops = this.stopsByDir[this.direction] || []
+      // 站点存在时将地图中心移到线路中段站
       if (stops.length) {
         const mid = stops[Math.floor(stops.length / 2)]
         const mla = parseFloat(mid.latitude), mln = parseFloat(mid.longitude)
@@ -2174,6 +2237,7 @@ export default {
     waitForAMap() {
       return new Promise((resolve, reject) => {
         const t0 = Date.now()
+        // 轮询等待高德 SDK 核心就绪的递归检查函数
         const check = () => {
           if (window.AMap && typeof window.AMap.plugin === 'function') return resolve(window.AMap)
           if (Date.now() - t0 > 12000) return reject(new Error('AMap 加载超时'))
@@ -2194,6 +2258,7 @@ export default {
         const cls = name.split('.')[1]
         if (AMap[cls]) return resolve(true)
         let settled = false
+        // 确保插件加载回调只解析一次并带超时兜底
         const done = () => { if (!settled) { settled = true; resolve(!!AMap[cls]) } }
         try { AMap.plugin([name], done) } catch (e) { return resolve(false) }
         setTimeout(done, 8000)
@@ -2205,6 +2270,7 @@ export default {
       try {
         const AMap = await this.waitForAMap()
         const official = await this.fetchOfficialLines(AMap)
+        // 遍历两个方向用官方轨迹替换已匹配的线路几何
         for (const dir of [0, 1]) {
           if (official[dir] && official[dir].length > 1) this.routeByDir[dir] = official[dir]
         }
@@ -2240,6 +2306,7 @@ export default {
       if (this._amapInject && this._amapInject.key === key) return this._amapInject.promise
       const promise = new Promise((resolve, reject) => {
         const t0 = Date.now()
+        // 轮询等待用户 KEY 注入的高德 SDK 就绪
         const check = () => {
           if (window.AMap && typeof window.AMap.plugin === 'function') return resolve(window.AMap)
           if (Date.now() - t0 > 12000) return reject(new Error('AMap 注入超时'))
@@ -2262,6 +2329,7 @@ export default {
       this._amapInject = { key, promise }
       return promise
     },
+    // 自绘模式用用户自填高德 KEY 拉取官方轨迹替换 OSRM
     async planRouteViaAmapKey() {
       if (this.useMap) return false
       const key = getAmapKey()
@@ -2270,7 +2338,9 @@ export default {
         const AMap = await this.loadAmapJsApi(key)
         const official = await this.fetchOfficialLines(AMap)
         let ok = false
+        // 遍历两方向用官方轨迹替换 OSRM 贴路结果
         for (const dir of [0, 1]) {
+          // 官方轨迹存在且点数足够时写入该方向并标记
           if (official[dir] && official[dir].length > 1) {
             this.routeByDir[dir] = official[dir]
             this.routeState[dir] = 'ok'
@@ -2298,6 +2368,7 @@ export default {
         if (!this.routeByDir[dir] || this.routeByDir[dir].length < 2) this.routeState[dir] = 'loading'
       })
       this.renderSchematic()
+      // 逐个方向用 OSRM 拉取道路吸附轨迹并更新状态
       for (const dir of todo) {
         const stops = pointsOf(cleanStops(this.stopsByDir[dir] || []).stops)
         try {
@@ -2306,6 +2377,7 @@ export default {
           const pts = Array.isArray(res) ? res : (res && res.points)
           // 等待期间高德官方轨迹可能已就位：此时不再用 OSRM 结果覆盖更精确的轨迹
           if (this.amapOfficial[dir]) continue
+          // OSRM 返回有效点时写入轨迹并触发重绘
           if (pts && pts.length > 1) {
             this.routeByDir[dir] = pts
             this.routeState[dir] = 'ok'
@@ -2320,6 +2392,7 @@ export default {
       }
       this.renderSchematic()
     },
+    // 切换标准底图显示并重绘画布
     toggleBaseMap() {
       this.showBaseMap = !this.showBaseMap
       this.renderSchematic()
@@ -2327,6 +2400,7 @@ export default {
     // 按相机算出当前视口需要的底图瓦片（XYZ 编号，256px/张）
     // 使用高德免 Key 标准瓦片（GCJ-02 栅格，与公交接口坐标同源，覆盖层无需纠偏）。
     renderTiles() {
+      // 关闭底图时清空瓦片并复位签名后返回
       if (!this.showBaseMap) {
         if (this.tiles.length) this.tiles = []
         this._tileSig = '' // 关底图时清签名，再开启时一定重新赋值
@@ -2344,7 +2418,9 @@ export default {
       const ty0 = Math.floor((this.cam.v - this.projCenter.y / s) * n)
       const ty1 = Math.floor((this.cam.v + (h - this.projCenter.y) / s) * n)
       const out = []
+      // 遍历视口横向瓦片编号生成瓦片列表
       for (let tx = tx0; tx <= tx1; tx++) {
+        // 遍历视口纵向瓦片编号生成瓦片列表
         for (let ty = ty0; ty <= ty1; ty++) {
           if (ty < 0 || ty >= n) continue
           // 经度方向循环：越过 180° 时取模（本地用不到，但避免负数编号）
@@ -2367,6 +2443,7 @@ export default {
       // 微小平移/缩放时瓦片像素坐标（已 round）常常不变。若内容签名与上一帧相同，
       // 保留旧数组引用，避免 Vue 每帧 diff / 重建全部 <image> 节点（流畅度主因之一）。
       const sig = next.map((t) => `${t.key}@${t.left},${t.top},${t.size}`).join('|')
+      // 瓦片签名变化时替换数组引用以避免无效 diff
       if (sig !== this._tileSig) {
         this._tileSig = sig
         this.tiles = markRaw(next)
@@ -2380,10 +2457,12 @@ export default {
         const ok = await this.loadPlugin(AMap, 'AMap.LineSearch')
         if (!ok) return resolve(out)
         let settled = false
+        // 确保官方线路搜索回调只解析一次并清定时器
         const done = () => { if (!settled) { settled = true; clearTimeout(timer); resolve(out) } }
         const timer = setTimeout(done, 10000)
         try {
           const ls = new AMap.LineSearch({ city: '武汉', citylimit: true, types: 'BUS' })
+          // 将高德点位对象统一转换为 {lng,lat} 结构
           const toXY = (p) => ({ lng: typeof p.getLng === 'function' ? p.getLng() : p.lng, lat: typeof p.getLat === 'function' ? p.getLat() : p.lat })
           // 高德按线名搜索可能返回同名/近似线，必须校验轨迹是否与本线站点吻合，
           // 否则会把 K524 之类画成另一条线的走向（完全偏离）。吻合判定：平均偏离 <900m 且
@@ -2394,14 +2473,17 @@ export default {
             const a = Math.sin(dLat / 2) ** 2 + Math.cos(r(lat1)) * Math.cos(r(lat2)) * Math.sin(dLng / 2) ** 2
             return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
           }
+          // 判断官方轨迹是否与本线站点吻合以排除同名错线
           const routeMatchesStops = (pts, stops) => {
             if (!pts.length || !stops.length) return false
             let sum = 0, far = 0, n = 0
+            // 遍历站点计算其到轨迹的最近点距离判定吻合度
             for (const s of stops) {
               const la = parseFloat(s.latitude), ln = parseFloat(s.longitude)
               if (isNaN(la) || isNaN(ln)) continue
               n++
               let best = Infinity
+              // 遍历轨迹点求站点到轨迹的最小距离
               for (const p of pts) { const dd = meters(la, ln, p.latitude, p.longitude); if (dd < best) best = dd }
               sum += best; if (best > 1500) far++
             }
@@ -2410,6 +2492,7 @@ export default {
           }
           bumpAmapUsage() // 本机日用量 +1（仅统计，不影响高德账号实际账单）
           ls.search(this.lineName, (status, result) => {
+            // 搜索状态非 complete 时给出 KEY 无效提示并结束
             if (status !== 'complete') {
               // KEY 无效 / 类型不匹配（Web服务 Key 用在 JS API 会返回 USERKEY_PLAT_NOMATCH）时
               // 高德只回调 error，不给具体原因；这里给出明确可操作的提示，避免「配了没反应」。
@@ -2422,16 +2505,19 @@ export default {
             if (!lines.length) return done()
             // 每个方向选路径起点距该方向首站最近的轨迹（上下行各取一条，已用方向不重复选）
             const used = new Set()
+            // 遍历两个方向各选起点最近的官方轨迹
             for (const dir of [0, 1]) {
               const first = this.stopsByDir[dir][0]
               const fl = parseFloat(first.latitude), fn = parseFloat(first.longitude)
               let line = null, best = Infinity
+              // 遍历候选轨迹选择与方向首站最近的一条
               for (const l of lines) {
                 if (used.has(l)) continue
                 const p0 = l.path && l.path[0]
                 if (!p0) continue
                 const xy = toXY(p0)
                 const d = (xy.lat - fl) ** 2 + (xy.lng - fn) ** 2
+                // 记录距首站最近的轨迹作为该方向线路
                 if (d < best) { best = d; line = l }
               }
               if (!line && lines.length === 1) line = lines[0]
@@ -2459,9 +2545,11 @@ export default {
       if (!ok) return
       const driving = new AMap.Driving({ policy: AMap.DrivingPolicy ? AMap.DrivingPolicy.LEAST_TIME : 0 })
       const result = [{ latitude: pts[0].lat, longitude: pts[0].lng }]
+      // 逐段对相邻站点做驾车路径规划并追加结果
       for (let i = 0; i < pts.length - 1; i++) {
         const segPts = await this.driveRoute(AMap, driving, pts[i], pts[i + 1], [])
         const use = segPts.length ? segPts : [pts[i], pts[i + 1]]
+        // 将每段规划得到的点依次追加且去重
         for (const p of use) {
           const last = result[result.length - 1]
           if (!last || Math.abs(last.latitude - p.lat) > 1e-9 || Math.abs(last.longitude - p.lng) > 1e-9) {
@@ -2477,6 +2565,7 @@ export default {
     driveRoute(AMap, driving, origin, destination, waypoints) {
       return new Promise((resolve) => {
         let done = false
+        // 驾车规划完成回调只解析一次并清理定时器
         const finish = (points) => {
           if (done) return
           done = true
@@ -2496,6 +2585,7 @@ export default {
             (status, result) => {
               const paths = []
               try {
+                // 规划状态 complete 且含路线时提取各步骤路径点
                 if (status === 'complete' && result.routes && result.routes.length) {
                   const steps = result.routes[0].steps || []
                   steps.forEach((st) => (st.path || []).forEach((pt) => paths.push({ lat: pt.getLat(), lng: pt.getLng() })))
@@ -2531,6 +2621,7 @@ export default {
         // 原先方向全靠后端 dir 字段，遇到环线或 GPS heading 与线路走向不一致时容易翻；
         // 本算法在 60° 容差内判定同向/反向，置信度低于阈值（0.3）的保持原 dir。
         const prev = this.prevBusesByDir || { 0: [], 1: [] }
+        // 估算各方向车辆行驶方向并为车辆附加推算字段
         const estBuses = (dir) => {
           const arr = (up && dir === 0 ? up : down) || []
           const polyline = this.routeByDir[dir] || []
@@ -2539,6 +2630,7 @@ export default {
             const res = polyline.length >= 3
               ? estimateDirection(b, pb, polyline)
               : { direction: null, confidence: 0 }
+            // 推算方向与置信度达标时采用该推算结果
             if (res.direction !== null && res.confidence >= 0.3) {
               return { ...b, _estDir: res.direction, _estConf: res.confidence }
             }
@@ -2547,6 +2639,7 @@ export default {
         }
         this.busesByDir = { 0: estBuses(0), 1: estBuses(1) }
         this.prevBusesByDir = { 0: [...(up || [])], 1: [...(down || [])] }
+        // 自动刷新静默模式下不关闭详情窗与不移动视野
         if (silent) {
           // 自动刷新会重建地图（清 callout 残留），重建后回到 props 指定的中心；
           // 这里先还原用户平移/缩放后的视野，避免每隔 N 秒被拽回首辆车
@@ -2630,6 +2723,7 @@ export default {
     },
     // 底部栏「重扫」：线路态 = 刷新线路，全市态 = 本机逐方向重扫车辆（读服务端快照是进入时的默认行为）
     bottomRescan() {
+      // 全市态下触发本机逐方向重扫快照
       if (this.cityOn) {
         this.runCity(true)
       } else {
@@ -2644,6 +2738,7 @@ export default {
     // 选择刷新间隔：写入全站唯一真源，由广播驱动地图页 + 其余所有刷新控件
     setRefreshSec(sec) {
       this.closeRefreshMenu()
+      // 设置值与当前值相同时直接返回避免重复刷新
       if (sec === this.refreshSec) {
         this.restartAutoRefresh()
         return
@@ -2654,6 +2749,7 @@ export default {
     // 重建定时器（0 = 手动，不建定时器）
     restartAutoRefresh() {
       this.stopAutoRefresh()
+      // 设置刷新间隔非零时启动自动刷新定时器
       if (this.refreshSec) {
         this._autoTimer = setInterval(() => {
           // 详情弹层打开时跳过，别把正在看的车辆信息刷没了
@@ -2662,7 +2758,9 @@ export default {
         }, this.refreshSec * 1000)
       }
     },
+    // 停止自动刷新定时器并清空引用
     stopAutoRefresh() {
+      // 存在自动刷新定时器时清除并置空
       if (this._autoTimer) {
         clearInterval(this._autoTimer)
         this._autoTimer = null
@@ -2684,6 +2782,7 @@ export default {
       this.restartAutoRefresh()
       // 有旧快照就先拿出来看（零请求），再后台刷新服务端最新快照
       const last = loadLastSnapshot()
+      // 存在上次快照时先展示并提示正在刷新
       if (last) {
         this.applyCity(last)
         this.fitCity()
@@ -2694,6 +2793,7 @@ export default {
       }
       await this.runCity(false)
     },
+    // 退出全市视图并清理全市相关状态
     exitCity() {
       // 服务端快照读取不打断：切走视图后照常写入缓存，回到全市态直接复用；
       // 但本机逐方向重扫（点「刷新快照」触发）要取消剩余方向，别在后台空打好几百个请求
@@ -2718,6 +2818,7 @@ export default {
       if (this.useMap) this.mapKey++
       this.$nextTick(() => this.measureUi())
     },
+    // 从本地恢复编号标签档位与线网显示模式偏好
     loadCityPref() {
       try {
         const t = uni.getStorageSync('whbis:city-tags')
@@ -2752,6 +2853,7 @@ export default {
             const n = d.n
             const mu = new Float64Array(n)
             const mv = new Float64Array(n)
+            // 逐个线网点做 Mercator 预投影存入 Float64Array
             for (let i = 0; i < n; i++) {
               mu[i] = mercX(d.p[i * 2])
               mv[i] = mercY(d.p[i * 2 + 1])
@@ -2781,6 +2883,7 @@ export default {
       let s
       let u0
       let v0
+      // 原生模式下按 _view 视野换算裁剪矩形范围
       if (this.useMap) {
         const v = this._view || {}
         s = zoomScale(v.scale || this.mapScale || 13)
@@ -2806,6 +2909,7 @@ export default {
       if (!net) return []
       const q = String(this.cityFilterNo || '').trim()
       const hit = []
+      // 遍历线网方向按筛选与包围盒挑选视口内方向
       for (const d of net.dirs) {
         if (q && String(d.no) !== q && String(d.code) !== q) continue
         if (!bboxIntersects(d.bb, rect)) continue
@@ -2822,6 +2926,7 @@ export default {
     // 命中线路号筛选时一律逐条加重该线，避免单条走向被背景纹理漫掉。
     renderCityNet(s, w, h) {
       const net = this._net
+      // 线网缺失或关闭模式时不绘制直接返回
       if (!net || this.cityNetMode === 'off') {
         this.cityNetPaths = []
         return
@@ -2838,6 +2943,7 @@ export default {
       //   主干 = 站数最多的前 modeCap 条，逐条正常描边。
       let detailDirs = allDirs
       let bgDirs = []
+      // 精简模式下未筛选且方向过多时收敛绘制数量
       if (this.cityNetMode === 'lite' && !filtered && allDirs.length > modeCap) {
         const byN = [...allDirs].sort((a, b) => b.n - a.n)
         detailDirs = byN.slice(0, modeCap)
@@ -2860,9 +2966,11 @@ export default {
       const pathOf = (d) => {
         const parts = d.parts || [[0, d.n - 1]]
         const seg = []
+        // 按 [起点,终点] 索引对逐点生成线网路径
         for (const [from, to] of parts) {
           if (to - from < 1) continue
           let first = true
+          // 在起始与结束索引间按步长取点追加到路径
           for (let i = from; i <= to; i += step) {
             const x = r1((d.mu[i] - cu) * s + cx)
             const y = r1((d.mv[i] - cv) * s + cy)
@@ -2880,9 +2988,11 @@ export default {
       const paths = []
       // ① 背景纹理层（淡、细、先画）：远景合并全部、近景只合并非主干；完全不抢视线
       const bgPool = bgDirs.length ? bgDirs : (fuse && !filtered ? allDirs : [])
+      // 背景纹理路径存在时并入绘制列表
       if (bgPool.length) {
         const buf = [[], []]
         for (const d of bgPool) buf[d.dir].push(pathOf(d))
+        // 按下行、上行顺序把背景路径合并为淡色路径
         for (const dir of [1, 0]) {
           if (!buf[dir].length) continue
           paths.push({ key: 'fuse' + dir, d: buf[dir].join(''), color: DIR_STYLE[dir].svgStroke, w: 1.2, op: 0.22 })
@@ -2892,11 +3002,14 @@ export default {
       // lite 模式任何缩放都画主干（上限 90 条），否则远景只剩淡纹理→看起来「有站没线连」；
       // full 模式远景仍只保留淡纹理（1000+ 条 w4 会糊屏且白画一遍）。
       const drawIndividual = filtered || !fuse || this.cityNetMode === 'lite'
+      // 需要逐条绘制时遍历明细方向
       if (drawIndividual) {
         const lineW = this.cityNetMode === 'lite' && !filtered ? 2.6 : 4
         const lineOp = this.cityNetMode === 'lite' && !filtered ? 0.85 : 1
+        // 遍历明细方向逐条生成折线，可疑线画淡虚线
         for (const d of detailDirs) {
           if (d.n < 2) continue
+          // 坐标可疑的方向改用淡虚线提示不画实飞线
           if (d.suspect) {
             // 坐标可疑（2 点跨城 / 全跳变）：极淡虚线提示「这条线存在但坐标不可信」，不画成实飞线
             paths.push({ key: d.code + '-' + d.dir, d: pathOf(d), color: DIR_STYLE[d.dir].svgStroke, w: 1.2, op: 0.3, dash: '3 4' })
@@ -2917,6 +3030,7 @@ export default {
       cands.sort((a, b) => (this._tagPri(b.bus) - this._tagPri(a.bus)) || (b.bus.band - a.bus.band))
       const taken = []
       const out = []
+      // 遍历候选圆点按优先级排序构建标签
       for (const d of cands) {
         if (out.length >= CITY_TAG_MAX) break
         const org = this.fmtNo(d.bus.orgId)
@@ -2931,11 +3045,13 @@ export default {
       }
       return out
     },
+    // 按车辆是否被选中或刚定位计算标签优先级
     _tagPri(bus) {
       if (bus === this.selectedBus) return 3
       if (bus === this.locatedBus) return 2
       return 1
     },
+    // 切换全市自编号标签的显示档位
     toggleCityTags() {
       this.cityTagMode = (this.cityTagMode + 1) % 3
       try {
@@ -2956,6 +3072,7 @@ export default {
       try {
         let snap = null
         let errMsg = ''
+        // 强制刷新时本机逐方向重扫全市快照
         if (force) {
           const token = { cancelled: false }
           this._sweepToken = token
@@ -2974,6 +3091,7 @@ export default {
           }
           // 切出全市态时已取消：结果不再上屏（快照缓存由 sweepCity 按既有语义处理）
           if (token.cancelled) return
+          // 本机重扫无结果时回退读取服务端快照
           if (!snap || !snap.count) {
             try {
               snap = await loadServerSnapshot()
@@ -2989,6 +3107,7 @@ export default {
           }
         }
 
+        // 快照存在时应用到视图并保存后对焦提示
         if (snap) {
           this.applyCity(snap)
           saveSnapshot(snap)
@@ -3034,14 +3153,18 @@ export default {
       const q = String(this.cityFilterNo || '').trim()
       const pts = []
       const net = this._net
+      // 存在筛选线路与线网时收集其走向点集
       if (q && net) {
+        // 遍历线网方向收集筛选线路的点集
         for (const d of net.dirs) {
           if (String(d.no) !== q && String(d.code) !== q) continue
           for (let i = 0; i + 1 < d.p.length; i += 2) pts.push({ lat: d.p[i + 1], lng: d.p[i] })
         }
       }
       const list = q ? this.cityShown : this.cityBuses
+      // 筛选线路无走向点时改用车辆包围盒定视野
       if (!pts.length) {
+        // 车辆列表也为空时用线网整体包围盒
         if (!list.length) {
           // 刚进视图、连快照都没有：用线网整体包围盒，至少把武汉市框住
           const bb = net && net.bbox
@@ -3077,6 +3200,7 @@ export default {
       const h = vp.h
       const items = []
       const pad = 40
+      // 遍历筛选后的车辆生成原生地图圆点标记
       for (const b of list) {
         const p = this._projectTo(b.lat, b.lng, w, h)
         if (p.x < -pad || p.y < -pad || p.x > w + pad || p.y > h + pad) continue
@@ -3089,6 +3213,7 @@ export default {
       let tagCount = 0
       const out = []
       clusterPoints(items, cell).forEach((c, i) => {
+        // 聚合结果命中单车时准备编号标签信息
         if (c.bus) {
           const id = CITY_DOT_ID + i
           const marker = {
@@ -3100,6 +3225,7 @@ export default {
             width: 15,
             height: 15,
           }
+          // 缩放达到门槛且名额未用时为车辆附加自编号标签
           if (showTag && tagCount < CITY_TAG_MAX && c.bus.orgId) {
             tagCount++
             const org = this.fmtNo(c.bus.orgId)
@@ -3156,6 +3282,7 @@ export default {
     },
     // 屏幕像素 → 经纬度（_projectTo 的逆运算）：聚合团要把它换算回中心点才能定位
     _unproject(x, y, w, h) {
+      // 原生模式下按 _view 逆投影将屏幕点转为经纬度
       if (this.useMap) {
         const v = this._view || {}
         const s = zoomScale(v.scale || this.mapScale || 13)
@@ -3174,6 +3301,7 @@ export default {
     // 自绘模式下的车点/聚合团点击
     onCityDotTap(d) {
       if (this._suppressClick) return
+      // 点击圆点命中车辆时打开其详情窗
       if (d.bus) {
         this.selectBus(d.bus)
         return
@@ -3188,15 +3316,19 @@ export default {
     // ④ 全空才报未命中。一框通吃线路号与自编号（3240 这类自编号不是线路号）
     cityFilterByNo(raw) {
       raw = String(raw == null ? '' : raw).trim()
+      // 查询内容为空时提示输入并结束
       if (!raw) {
         uni.showToast({ title: '请输入线路号或车辆自编号', icon: 'none' })
         return
       }
       const hit = netSearchLines(raw, 1)[0] || null
+      // 线网未命中时继续在快照车辆中查找
       if (!hit) {
         const inSnap = this.cityBuses.some((b) => String(b.no).includes(raw) || String(b.code) === raw)
+        // 快照中也无匹配时再按自编号查找车辆
         if (!inSnap) {
           const b = findBusByOrgId(raw, this.cityBuses)
+          // 自编号也未命中时提示未找到并清空查询
           if (!b) {
             uni.showToast({ title: `线网与在运车辆里都没有「${raw}」`, icon: 'none' })
             this.clearCityQuery()
@@ -3233,6 +3365,7 @@ export default {
     },
     // 筛选一变就要重取景 + 重算图层：原生靠重建 <map>（折线是 computed），自绘直接排一次
     _applyCityFilter(fit) {
+      // 需要自适应时调用 fitCity 对焦全市
       if (fit) {
         this.camInited = false
         this._userMoved = false
@@ -3261,6 +3394,7 @@ export default {
       if (!no) return
       // 优先用线网命中的真实 lineCode（电1 的 code 是 1001 这类），快照兜底，最后才按号码拼
       let code = this.cityHitLine && this.cityHitLine.code
+      // 未取到真实线路码时按号码拼装兜底 lineCode
       if (!code) {
         const b =
           this.cityBuses.find((x) => String(x.no) === no) ||
@@ -3317,12 +3451,14 @@ export default {
       try {
         uni.removeStorageSync('whbis:panel-size:v1:ctrl')
         const ctrlEl = document.querySelector('.ctrl')
+        // 控制卡存在时清理历史高度与残留手柄
         if (ctrlEl) {
           ctrlEl.style.height = ''
           ctrlEl.style.overflow = ''
           const oldGrip = ctrlEl.querySelector('.rs-grip')
           if (oldGrip) oldGrip.remove()
           ctrlEl.__rs = null
+          // 控制卡存在旧 ResizeObserver 时先断开
           if (ctrlEl.__ro) { ctrlEl.__ro.disconnect(); ctrlEl.__ro = null }
         }
       } catch (e) { /* 存储不可用忽略 */ }
@@ -3358,6 +3494,7 @@ export default {
         this.measureUi()
       })
     },
+    // 测量控制卡、侧栏等 UI 元素在画布中的占位
     measureUi() {
       const q = uni.createSelectorQuery().in(this)
       q.select('.ctrl').boundingClientRect()
@@ -3388,6 +3525,7 @@ export default {
         // （车速图例 / 实时线路浮窗 / 车辆面板）据此上移，避免被底栏压住或互相盖住。
         // 写在 documentElement 上而非组件根：FloatWin 是 map 页的兄弟节点，继承不到组件根变量。
         const bar = arr[7]
+        // 底栏存在且可读取高度时写入 barReserve 并发布 CSS 变量
         if (bar && bar.height && typeof document !== 'undefined' && document.documentElement) {
           // 手机端多了一层 APP 底部标签栏：可绘区与贴底浮窗要连它一起避让。
           // PC 端 --whbis-tab-h 不存在，取 0，原有口径完全不变。
@@ -3402,6 +3540,7 @@ export default {
         // H5 有原生标题栏（--window-top），窗口高度不等于画布高度，以实际画布矩形为准
         const box = arr[3]
         const prevCanvas = this.canvas
+        // 主舞台盒子尺寸有效时更新画布尺寸
         if (box && box.width && box.height) {
           this.canvas = { w: Math.round(box.width), h: Math.round(box.height) }
         }
@@ -3432,11 +3571,14 @@ export default {
       // 底部预留：取「图例高度」与「底部快捷栏高度」的较大值，两者可能共存（移动端图例在栏上方）。
       // 只扣图例会让线路/车点被底栏压住，而不是被图例压住。
       let y1 = h - Math.max((lg ? lg.height : 30) + 40, 40 + (parseFloat(this.barReserve) || 0))
+      // 侧栏或榜单存在时按其位置收缩可绘制区
       if (p) {
         if (p.top > h * 0.5) y1 = Math.min(y1, p.top - 24)
         else if (p.width < w * 0.5) x1 = Math.min(x1, w - p.width - 46)
       }
+      // 可用宽度过窄时放宽左右边距
       if (x1 - x0 < 220) { x0 = 20; x1 = w - 20 }
+      // 可用高度过窄时放宽上下边距
       if (y1 - y0 < 200) { y0 = Math.min(y0, Math.max(60, h * 0.2)); y1 = h - 80 }
       return { x0, y0, x1, y1 }
     },
@@ -3463,6 +3605,7 @@ export default {
     },
     // 把一组点装进可绘制区（线路全览与全市分布共用同一套换算）
     fitPoints(pts) {
+      // 点集为空时回退绘制示意线路图
       if (!pts.length) { this.renderSchematic(); return }
       const us = pts.map((p) => mercX(p.lng))
       const vs = pts.map((p) => mercY(p.lat))
@@ -3512,6 +3655,7 @@ export default {
       // fitNativeView 仅在原生地图分支被调用（useMap 为真），此处重建是原生地图的正常行为
       if (this.useMap) this.mapKey++
     },
+    // 重置相机视角到线路默认自适应位置
     resetView() {
       // 全览：清掉"用户已调整视角"标记并重新自适应（全市态下览的是车点包围盒）
       this._userMoved = false
@@ -3519,12 +3663,14 @@ export default {
       // 先重新量取占位，再自适应（控制卡可能已经变了高度）
       this.measureUi()
     },
+    // 切换站名标签的显示开关
     toggleLabels() {
       this.showStopLabels = !this.showStopLabels
       // 原生模式站名挂在 marker.label 上，markers 重算后需重建 <map> 才可靠刷新；自绘模式重算图层即可
       if (this.useMap) this.mapKey++
       else this.renderSchematic()
     },
+    // 按给定增量缩放相机视图
     zoomBy(dz) {
       // 原生地图：不走自绘相机，直接加减 <map> 的 scale 层级并重建。
       // 以「当前视野」为基准（用户可能已平移过），只改缩放、保持中心不动，避免跳回旧中心。
@@ -3565,10 +3711,12 @@ export default {
       const r = this._rect || { left: 0, top: 0 }
       return { x: x - r.left, y: y - r.top }
     },
+    // 从触摸或鼠标事件中提取相对画布的坐标点
     _eventPoint(e) {
       const t = (e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]) || e
       return this._pointOf(t)
     },
+    // 缓存事件对应的画布矩形供手势换算使用
     _cacheRect(e) {
       try {
         const el = e.currentTarget
@@ -3596,6 +3744,7 @@ export default {
       el.addEventListener('touchend', this.onTouchEnd)
       el.addEventListener('touchcancel', this.onTouchEnd)
     },
+    // 解绑画布上的拖动与缩放手势监听
     unbindGestures() {
       const el = this._boundEl
       if (!el) return
@@ -3610,11 +3759,13 @@ export default {
       el.removeEventListener('touchcancel', this.onTouchEnd)
       this._boundEl = null
     },
+    // 记录拖动起点坐标与状态
     onDragStart(e) {
       this._cacheRect(e)
       const p = this._eventPoint(e)
       this._drag = { x: p.x, y: p.y, moved: false }
     },
+    // 拖动过程中按位移增量平移相机并重绘
     onDragMove(e) {
       if (!this._drag) return
       const p = this._eventPoint(e)
@@ -3629,7 +3780,9 @@ export default {
       this.cam = { ...this.cam, u: this.cam.u - dx / s, v: this.cam.v - dy / s }
       this.scheduleRender()
     },
+    // 拖动结束时清理拖动状态并按需重绘
     onDragEnd() {
+      // 拖动发生位移时抑制随后的点击事件
       if (this._drag && this._drag.moved) {
         // 拖动结束后的 click 不应选中车辆/站点
         this._suppressClick = true
@@ -3637,8 +3790,10 @@ export default {
       }
       this._drag = null
     },
+    // 记录双指触控的初始捏合距离
     onTouchStart(e) {
       this._cacheRect(e)
+      // 触点为双指时计算并记录初始捏合距离
       if (e.touches && e.touches.length === 2) {
         const a = e.touches[0]
         const b = e.touches[1]
@@ -3648,12 +3803,15 @@ export default {
         this.onDragStart(e)
       }
     },
+    // 双指移动时按捏合距离比例缩放相机
     onTouchMove(e) {
       if (e.cancelable) e.preventDefault()
+      // 双指且已有初始捏合距离时计算缩放比例
       if (e.touches && e.touches.length === 2 && this._pinchDist) {
         const a = e.touches[0]
         const b = e.touches[1]
         const d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)
+        // 缩放比例有效时以触点中心为锚点缩放
         if (d > 0) {
           const mid = this._pointOf({ clientX: (a.clientX + b.clientX) / 2, clientY: (a.clientY + b.clientY) / 2 })
           this.zoomAt(mid.x, mid.y, Math.log2(d / this._pinchDist))
@@ -3663,10 +3821,12 @@ export default {
       }
       this.onDragMove(e)
     },
+    // 触控结束时清理捏合状态
     onTouchEnd() {
       this._pinchDist = 0
       this.onDragEnd()
     },
+    // 滚轮事件按滚动方向缩放相机
     onWheel(e) {
       if (e.cancelable) e.preventDefault()
       this._cacheRect(e)
@@ -3675,10 +3835,12 @@ export default {
       const p = this._eventPoint(e)
       this.zoomAt(p.x, p.y, -dy * 0.0018)
     },
+    // 点击车辆图标时打开该车详情窗
     onBusTap(bus) {
       if (this._suppressClick) return
       this.selectBus(bus)
     },
+    // 点击站点圆点时打开该站详情窗
     onStopTap(s) {
       if (this._suppressClick) return
       const st = (this.stopsByDir[s.dir] || [])[s.idx]
@@ -3722,7 +3884,9 @@ export default {
       // 双方向同屏且几何同向重合时，给 dir1 反向偏移（见 routeSameDirection 注释）
       const sameDir = dirs.length > 1 && this.routeSameDirection()
       const s = zoomScale(this.cam.zoom)
+      // 定义经度到自绘画布横坐标的投影函数
       const sx = (lng) => (mercX(lng) - this.cam.u) * s + this.projCenter.x
+      // 定义纬度到自绘画布纵坐标的投影函数
       const sy = (lat) => (mercY(lat) - this.cam.v) * s + this.projCenter.y
       // 双方向同屏时两条线各沿行进右侧偏 3.5px（靠右分居），单方向时不偏移
       const trackOff = dirs.length > 1 ? 5 : 0
@@ -3739,6 +3903,7 @@ export default {
           return { x: p.x - (dy / len) * m, y: p.y + (dx / len) * m }
         })
       }
+      // 定义取某方向站点投影点序列的函数
       const ptsOf = (d) => {
         const hasRoute = this.routeByDir[d] && this.routeByDir[d].length > 1
         const src = hasRoute
@@ -3749,12 +3914,15 @@ export default {
         // 几何端点与任一首尾站都离得很远（改线后资产陈旧 / 点序错乱）时跳过锚定，
         // 否则强接会拉出横跨全线的 V 形长直线（站点圆点正常但线绕远）。
         const stopsArr = this.stopsByDir[d] || []
+        // 有路线且站点充足时把首末站锚定到走向两端
         if (hasRoute && stopsArr.length >= 2) {
+          // 定义站点经纬度到 {lat,lng} 对象的转换函数
           const toPt = (st) => ({ lat: parseFloat(st.latitude), lng: parseFloat(st.longitude) })
           const first = toPt(stopsArr[0])
           const last = toPt(stopsArr[stopsArr.length - 1])
           const g0 = src[0]
           const gEnd = src[src.length - 1]
+          // 定义两点经纬度距离平方的计算函数
           const dist2 = (a, b) => (a.lat - b.lat) ** 2 + (a.lng - b.lng) ** 2
           // 约 2km 的经纬度平方距离阈值（武汉纬度 30.6°：0.02°≈2.2km）
           const MAX_ANCHOR_D2 = 0.0004
@@ -3766,6 +3934,7 @@ export default {
           const nearHead = Math.min(d0f, d0l) <= MAX_ANCHOR_D2
           const nearTail = Math.min(dEf, dEl) <= MAX_ANCHOR_D2
           const headIsFirst = d0f <= d0l
+          // 两端就近配对成立时把首末站补到走向两端
           if (nearHead && nearTail && headIsFirst === endIsLast) {
             const head = headIsFirst ? first : last
             const tail = headIsFirst ? last : first
@@ -3810,6 +3979,7 @@ export default {
         const x = sx(b.lng)
         const y = sy(b.lat)
         let ly = y
+        // 循环上移车辆标签直到不与已有标签重叠
         for (let k = 0; k < 4; k++) {
           if (!usedBusLabel.some((p) => Math.abs(p.x - x) < 46 && Math.abs(p.ly - ly) < 15)) break
           ly -= 15
@@ -3914,6 +4084,7 @@ export default {
         const sampled = routePts[d]
         if (!sampled || sampled.length < 2) return
         let cumDist = 0
+        // 沿采样点逐段累计距离以等间距放置箭头
         for (let i = 0; i < sampled.length - 1; i++) {
           const a = sampled[i], b = sampled[i + 1]
           const segLen = Math.sqrt((b.x - a.x) ** 2 + (b.y - a.y) ** 2)
@@ -3923,6 +4094,7 @@ export default {
           const midX = (a.x + b.x) / 2, midY = (a.y + b.y) / 2
           // 箭头中心压在任一方向站点的圆点上（含对向站点）则跳过本箭头
           const onStop = stops.some((s) => (s.x - midX) ** 2 + (s.y - midY) ** 2 < STOP_AVOID_R2)
+          // 箭头落点不在站点上时绘制箭头符号
           if (!onStop) {
             const deg = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI
             arrows.push({ x: midX, y: midY, deg, color: this.routeStyle(d).svgStroke })
@@ -3965,17 +4137,21 @@ export default {
       this.labelStops = markRaw((() => {
         const out = []
         const taken = []
+        // 定义计算站点标签包围盒的函数
         const boxOf = (s, ly) => {
           const sw = textW(s.name)
           const x1 = s.anchor === 'start' ? s.lx : s.lx - sw
           return { x1, x2: x1 + sw, y1: ly - 7, y2: ly + 7 }
         }
+        // 定义判断标签是否与已有盒子碰撞的函数
         const hitAny = (b, list) =>
           list.some((bb) => bb && !(b.x2 <= bb.x1 || bb.x2 <= b.x1 || b.y2 <= bb.y1 || bb.y2 <= b.y1))
+        // 判定标签是否与车辆盒或已占用盒重叠
         const bad = (b) => hitAny(b, busBoxes) || hitAny(b, taken)
         labels.forEach((s) => {
           if (bad(boxOf(s, s.ly))) {
             if (!s.terminal) return
+            // 枚举多个纵向偏移尝试为标签寻找不重叠位置
             for (const dy of [-14, 14, -28, 28, -42, 42, -56]) {
               if (!bad(boxOf(s, s.ly + dy))) {
                 s.ly += dy
@@ -4028,6 +4204,7 @@ export default {
       this.renderCityNet(s, w, h)
       const items = []
       const pad = 40
+      // 遍历全市可见车辆逐一绘制圆点
       for (const b of this.cityShown) {
         const x = (mercX(b.lng) - this.cam.u) * s + this.projCenter.x
         const y = (mercY(b.lat) - this.cam.v) * s + this.projCenter.y
@@ -4104,6 +4281,7 @@ export default {
       this.rankOpen = false
       this.saveRankOpen()
     },
+    // 保存车速榜展开状态到本地存储
     saveRankOpen() {
       try { uni.setStorageSync(RANK_OPEN_KEY, this.rankOpen ? 1 : 0) } catch (e) { /* 存储不可用仅本次生效 */ }
     },
@@ -4120,6 +4298,7 @@ export default {
     // 车速榜点行：清掉线路筛选（否则目标车可能被筛掉），弹详情窗并精确居中定位
     onRankPick(bus) {
       if (!bus) return
+      // 点车速榜行前先清空线路筛选避免目标被藏
       if (this.cityFilterNo) {
         this.cityFilterNo = ''
         this.cityHitLine = null
@@ -4138,25 +4317,30 @@ export default {
       try { uni.setStorageSync(ORG_INPUT_KEY, this.orgSearchInput) } catch (err) { /* 忽略 */ }
       this.doOrgSearch()
     },
+    // 按输入的尾号在全市快照中模糊查找车辆
     doOrgSearch() {
       const raw = String(this.orgSearchInput || '').trim()
       const { digits, buses } = searchBusesByOrgSuffix(raw, this.cityBuses, 2)
       this.orgQueryDigits = digits
+      // 查询内容为空时清空结果并提示
       if (!raw) {
         this.orgResults = []
         this.orgSearchMsg = '输入自编号末尾数字，如 2426（后四位）或 426（后三位），跨所有公司匹配'
         return
       }
+      // 输入数字不足两位时不发起查询
       if (digits.length < 2) {
         this.orgResults = []
         this.orgSearchMsg = '至少输入 2 位数字（后三位 / 后四位最常用）'
         return
       }
+      // 无全市车辆数据时提示先重扫快照
       if (!this.cityBuses.length) {
         this.orgResults = []
         this.orgSearchMsg = '当前没有全市快照，请先在控制卡点「↻ 重扫」'
         return
       }
+      // 无匹配车辆时给出未找到提示
       if (!buses.length) {
         this.orgResults = []
         this.orgSearchMsg = `快照（${this.cityBuses.length} 辆）里没有自编号尾号为「${digits}」的车；可试试更短的尾号（如后三位）`
@@ -4185,10 +4369,12 @@ export default {
       await Promise.all(nos.map(async (no) => {
         if (this.orgStopCache[no + '|0'] && this.orgStopCache[no + '|1']) return
         let p = this._orgStopLoading[no]
+        // 该线路尚无预取 Promise 时发起站点加载
         if (!p) {
           p = (async () => {
             let row = null
             try { row = await loadLineAsset(no) } catch (e) { row = null }
+            // 遍历两个方向加载并缓存站点明细
             for (const d of [0, 1]) {
               const dirRow = row ? assetDir(row, d) : null
               const stops = (dirRow && dirRow.stops) || []
@@ -4214,8 +4400,10 @@ export default {
       const stops = this.orgStopCache[String(bus.no) + '|' + bus.dir]
       if (!stops || !stops.length || isNaN(bus.lat) || isNaN(bus.lng)) return ''
       let best = '', bestD = Infinity
+      // 遍历站点寻找距车辆最近的一站
       for (const s of stops) {
         const d = distance(bus.lat, bus.lng, s.latitude, s.longitude)
+        // 距离更近时更新最近站点名称
         if (d < bestD) { bestD = d; best = s.stopName }
       }
       return best
@@ -4223,10 +4411,12 @@ export default {
     // 复制查车结果：档位由 CopyPill 的全站设置决定（文字 / Excel / 图片）。
     // 全程同步（站点已由 fillOrgStopNames 预取到缓存），保证图片/Excel 的 ClipboardItem 在手势栈内写入。
     copyOrgResults() {
+      // 结果为空时提示无可复制内容
       if (!this.orgResults.length) {
         uni.showToast({ title: '暂无可复制的查车结果', icon: 'none' })
         return
       }
+      // 定义方向序号到上行下行文字的转换函数
       const dirName = (d) => (d === 0 ? '上行' : d === 1 ? '下行' : '—')
       const rows = this.orgResults.map((r) => [
         r.no || '',
@@ -4248,6 +4438,7 @@ export default {
     // 查车已并入数据中心，保留面板开着，方便连续点选多台车
     onOrgHitPick(bus) {
       if (!bus) return
+      // 点查车结果行前先清空线路筛选避免目标被藏
       if (this.cityFilterNo) {
         this.cityFilterNo = ''
         this.cityHitLine = null
@@ -4296,11 +4487,13 @@ export default {
       }
       const M = 0.0016 // ≈ 纬度 180m 的快速排除带，先把绝大多数方向挡掉再精算
       const seen = new Map()
+      // 遍历线网方向统计经过选中站点的线路
       for (const d of net.dirs) {
         if (seen.has(d.no)) continue
         const bb = d.bb
         if (stop.lng < bb[0] - M || stop.lng > bb[2] + M || stop.lat < bb[1] - M || stop.lat > bb[3] + M) continue
         const p = d.p
+        // 遍历线网坐标点串判断站点是否途经该线
         for (let i = 0; i + 1 < p.length; i += 2) {
           if (Math.abs(p[i] - stop.lng) > M || Math.abs(p[i + 1] - stop.lat) > M) continue
           if (distance(stop.lat, stop.lng, p[i + 1], p[i]) <= 80) {
@@ -4324,6 +4517,7 @@ export default {
         const cMatch = cLabel.match(/公交集团·([一二三四五六七八九])营运公司/)
         const cnToArabic = { '一': 1, '二': 2, '三': 3, '四': 4, '五': 5, '六': 6, '七': 7, '八': 8, '九': 9 }
         let orgTag
+        // 公司标签匹配到集团序号时构造 orgTag
         if (cMatch) {
           orgTag = { no: cnToArabic[cMatch[1]] || cMatch[1], short: cMatch[1] + '公司', isForeign: false }
         } else if (company.key === 'CC') {
@@ -4354,6 +4548,7 @@ export default {
     openStopLine(t) {
       this.closeSheet()
       if (t.cur) return
+      // 嵌入态下打开站点线路时走宿主导航
       if (this.embedded) {
         this.$emit('pick-line', {
           lineCode: t.code || buildLineCode(t.no, 0),
@@ -4438,6 +4633,7 @@ export default {
         document.addEventListener('mouseup', this.sheetUp)
       }
     },
+    // 拖动过程中更新详情窗位置
     sheetMove(e) {
       const d = this._sheetDrag
       if (!d || this.sheetPinned) return
@@ -4448,6 +4644,7 @@ export default {
       d.moved = true
       this.sheetPos = this.clampSheet(p.x - d.ox, p.y - d.oy, d.w, d.h)
     },
+    // 松开鼠标时结束详情窗拖动
     sheetUp() {
       const d = this._sheetDrag
       this._sheetDrag = null
@@ -4458,6 +4655,7 @@ export default {
         setTimeout(() => { this._suppressSheetClick = false }, 120)
         if (this.sheetPos) writePanelPos('bus-sheet', this.sheetPos)
       }
+      // 在文档上移除移动与松开监听
       if (typeof document !== 'undefined') {
         document.removeEventListener('mousemove', this.sheetMove)
         document.removeEventListener('mouseup', this.sheetUp)
@@ -4477,11 +4675,13 @@ export default {
       // 恢复的位置此刻才有真实 DOM 尺寸，再夹一次确保整个窗口都在视口内
       if (this.sheetPos) this.$nextTick(() => this.clampSheetPos())
     },
+    // 解绑详情窗在文档上的拖动监听
     unbindSheetDrag() {
       if (this._sheetHead) this._sheetHead.removeEventListener('mousedown', this.sheetDown)
       this._sheetHead = null
       this._sheetEl = null
       this._sheetDrag = null
+      // 存在文档监听时移除移动与松开回调
       if (typeof document !== 'undefined') {
         document.removeEventListener('mousemove', this.sheetMove)
         document.removeEventListener('mouseup', this.sheetUp)
@@ -4494,7 +4694,9 @@ export default {
       if (typeof document === 'undefined') return null
       return document.querySelector(this.useMap ? 'uni-map' : '.schematic')
     },
+    // 将经纬度投影到指定尺寸的画布坐标
     _projectTo(lat, lng, w, h) {
+      // 原生模式下按 _view 视野将经纬度投影为屏幕坐标
       if (this.useMap) {
         const v = this._view || {}
         const s = zoomScale(v.scale || this.mapScale || 13)
@@ -4504,6 +4706,7 @@ export default {
       const s = zoomScale(this.cam.zoom)
       return { x: (mercX(lng) - this.cam.u) * s + this.projCenter.x, y: (mercY(lat) - this.cam.v) * s + this.projCenter.y }
     },
+    // 在车辆图标上绑定悬停监听
     bindHover() {
       this.unbindHover()
       const host = this._hoverHostEl()
@@ -4512,6 +4715,7 @@ export default {
       host.addEventListener('mousemove', this.onHoverMove)
       host.addEventListener('mouseleave', this.onHoverLeave)
     },
+    // 解绑车辆图标的悬停监听
     unbindHover() {
       const host = this._hoverHost
       this._hoverHost = null
@@ -4520,17 +4724,21 @@ export default {
       host.removeEventListener('mousemove', this.onHoverMove)
       host.removeEventListener('mouseleave', this.onHoverLeave)
     },
+    // 鼠标离开画布时隐藏悬停浮标
     onHoverLeave() {
       if (this.hoverTip) this.hoverTip = null
     },
+    // 鼠标移动时查找最近车辆并显示悬停浮标
     onHoverMove(e) {
       const host = this._hoverHost
       if (!host) return
       // 拖地图时不弹浮标（否则平移路上会一路闪）
       if (this._drag && this._drag.moved) return
+      // 全市态下在全市圆点中查找悬停目标
       if (this.cityOn) {
         // 全市态命中池换成快照里的车点；点位密，半径收到 14px，免得鼠标一滑就跳到邻车
         const pool = this.cityShown
+        // 候选圆点为空时不显示悬停浮标
         if (!pool.length) {
           if (this.hoverTip) this.hoverTip = null
           return
@@ -4543,8 +4751,10 @@ export default {
         pool.forEach((b) => {
           const p = this._projectTo(b.lat, b.lng, r.width, r.height)
           const d = Math.hypot(p.x - px, p.y - py)
+          // 距离更近时记录当前悬停车辆与投影点
           if (d < best) { best = d; hit = { bus: b, p } }
         })
+        // 未命中任何圆点时隐藏悬停浮标
         if (!hit) {
           if (this.hoverTip) this.hoverTip = null
           return
@@ -4564,6 +4774,7 @@ export default {
         this.hoverTip = tip
         return
       }
+      // 本线路无在运车辆时不显示悬停浮标
       if (!this.shownBuses.length) {
         if (this.hoverTip) this.hoverTip = null
         return
@@ -4577,8 +4788,10 @@ export default {
       this.shownBuses.forEach((b) => {
         const p = this._projectTo(b.lat, b.lng, r.width, r.height)
         const d = Math.hypot(p.x - px, p.y - py)
+        // 距离更近时记录当前悬停车辆与投影点
         if (d < best) { best = d; hit = { bus: b, p } }
       })
+      // 未命中任何车辆时隐藏悬停浮标
       if (!hit) {
         if (this.hoverTip) this.hoverTip = null
         return
@@ -4612,6 +4825,7 @@ export default {
     // 不挑的话"定位"会把车放到窗口正后面，放大了也看不见（桌面端实测就是如此）
     freeSpot(w, h, hr) {
       const boxes = []
+      // 在文档中测量各浮窗占位以寻找空位
       if (typeof document !== 'undefined') {
         const l0 = (hr && hr.left) || 0
         const t0 = (hr && hr.top) || 0
@@ -4622,6 +4836,7 @@ export default {
           boxes.push({ l: b.left - l0, t: b.top - t0, r: b.right - l0, b: b.bottom - t0 })
         })
       }
+      // 定义判断坐标是否与已有盒子重叠的函数
       const blocked = (x, y) => boxes.some((o) => x > o.l - 30 && x < o.r + 30 && y > o.t - 30 && y < o.b + 30)
       const spots = [
         { x: w / 2, y: h / 2 },
@@ -4649,6 +4864,7 @@ export default {
       const cv = mercY(bus.lat) - (spot.y - h / 2) / s
       const center = { lat: invMercY(cv), lng: invMercX(cu) }
       this.flashLocated(bus)
+      // 原生模式下设置地图中心与缩放级别定位车辆
       if (this.useMap) {
         this.mapCenter = center
         this.mapScale = ZOOM
@@ -4665,9 +4881,11 @@ export default {
       }
       this.onHoverLeave()
     },
+    // 返回车辆详情窗显示的营运公司文案
     busCompanyText(bus) {
       return orgCompanyOf(bus)
     },
+    // 返回车辆详情窗显示的行驶状态文案
     busStateText(bus) {
       return busStateOf(bus, this.stopsByDir[bus.dir], this.routeByDir[bus.dir])
     },
@@ -4710,13 +4928,16 @@ export default {
       // —— 步骤1：车位投到路线上，得沿线累积距离（复用 cumDistAlongRoute）——
       if (segs) {
         const cumDist = cumDistAlongRoute(segs, lat, lng)
+        // 路线存在时按站点累计里程定位车辆所在站段
         if (cumDist !== null) {
           // —— 步骤2：各站的沿线累积里程，二分定位站点段 ——
           const cumStops = [0]
+          // 逐段累加相邻站点距离构建站点累计里程数组
           for (let i = 0; i < stops.length - 1; i++) {
             cumStops.push(cumStops[i] + distance(parseFloat(stops[i].latitude), parseFloat(stops[i].longitude), parseFloat(stops[i + 1].latitude), parseFloat(stops[i + 1].longitude)))
           }
           let lo = 0, hi = cumStops.length - 1
+          // 二分查找车辆累计距离落在的站点区间索引
           while (lo < hi) { const m = (lo + hi + 1) >> 1; cumStops[m] <= cumDist ? (lo = m) : (hi = m - 1) }
           const i = lo
           if (i >= stops.length - 1) return stops[stops.length - 1].stopName || '终点站'
@@ -4729,9 +4950,11 @@ export default {
 
       // —— 无路线几何：退化为 haversine 最近站 ——
       let bestI = -1, bestD = Infinity
+      // 遍历站点寻找距离车辆最近的一站
       for (let i = 0; i < stops.length; i++) {
         const s = stops[i]
         const d = distance(lat, lng, parseFloat(s.latitude), parseFloat(s.longitude))
+        // 距离更近时更新最近站点索引与距离
         if (d < bestD) { bestD = d; bestI = i }
       }
       if (bestI < 0) return '未知站点'
@@ -4767,6 +4990,7 @@ export default {
       const cy = typeof evt.clientY === 'number' ? evt.clientY : 0
       this._busTipPos = { top: cy, left: cx + 12 }
     },
+    // 隐藏实时车辆行的悬浮提示
     hideBusTip() {
       this.busTipData = null
       this._busTipPos = null
@@ -4775,6 +4999,7 @@ export default {
     onShowPlanTip(d) {
       this.planTipData = d
     },
+    // 隐藏发车时刻行的悬浮提示
     onHidePlanTip() {
       this.planTipData = null
     },
@@ -4796,6 +5021,7 @@ export default {
       if (!f) return
       this.$emit('go-company', f)
     },
+    // 返回车辆悬浮提示中展示的内容
     busTip(b) {
       const dir = this.dirLabel(b.dir)
       const state = busStateOf(b, this.stopsByDir[b.dir], this.routeByDir[b.dir])
@@ -4813,6 +5039,7 @@ export default {
     // 所在站点 = 车辆与该方向站点序列里 haversine 最近的一站（见 nearStopOf）
     copyOnlineBuses() {
       const CN = ['', '第一', '第二', '第三', '第四', '第五', '第六', '第七', '第八', '第九']
+      // 定义从自编号首位推断营运公司全称的函数
       const companyOf = (b) => {
         const d = String(b.orgId || '').charAt(0)
         return d >= '1' && d <= '9' ? `武汉公交集团${CN[Number(d)]}营运公司` : '营运公司未知'
@@ -4822,6 +5049,7 @@ export default {
       const blocks = []
       const allRows = []
       let total = 0
+      // 遍历方向分组生成复制用的车辆数据行
       for (const dir of dirs) {
         const buses = this.isLoop
           ? [...(this.busesByDir[0] || []), ...(this.busesByDir[1] || [])]
@@ -4846,6 +5074,7 @@ export default {
             cells.map((c) => c.join('\t')).join('\n')
         )
       }
+      // 总量为零时提示当前无在线车辆
       if (!total) {
         uni.showToast({ title: '当前无在线车辆', icon: 'none' })
         return
@@ -4860,6 +5089,7 @@ export default {
         excelToast: `已导出 ${total} 辆车信息 Excel 文件`,
       })
     },
+    // 将 GPS 时间戳格式化为可读时间文案
     formatGpsTime(t) {
       if (!t || t.length !== 14) return '--'
       return `${t.slice(8, 10)}:${t.slice(10, 12)}:${t.slice(12, 14)}`

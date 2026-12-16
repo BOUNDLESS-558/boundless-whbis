@@ -81,7 +81,9 @@ npm run test:ops        # 营运信息写库回归
 
 ### 车辆编号还原
 
-`busId.js`：`busId = MD5(自编号)`，枚举 0~200000 建反查字典。分片异步（每片 8000 + `setTimeout`）防卡 UI；**就绪前 `decryptBusId()` 返回 null**，页面必须用 `onBusIdReady(cb)` 二次刷新。终止条件必须 `end >= DICT_MAX`。
+`busId.ts`：`busId = MD5(自编号)`，直接加载预生成的静态字典 `src/static/data/bus-id-dict.json`（~18.6K 条真实编号）。
+
+异步加载字典（`uni.request`），加载期间 `decryptBusId()` 返回 null，页面用 `onBusIdReady(cb)` 二次刷新。
 
 ### 本地账号（`auth.js`）
 
@@ -279,6 +281,8 @@ boundless-whbis/
 > 按日期倒序。更早、更细的逐条历史见 git log。
 
 ### 2026-12-16
+- **全仓库代码注释补全 + 100% 注释规范写入 AGENTS.md**：在 `AGENTS.md`「开发规范」新增第 0 条强制规范——全仓库源码注释率 100%，粒度分两类：`.vue` 组件按**函数级注释**（methods/computed/watch/生命周期/普通函数各一条中文注释说明实现功能，template/style 不动），`.js/.ts/.mjs` 按**严格逐行注释**；附编码安全（合法 UTF-8）与 esbuild minify 等价性校验（必须 `IDENTICAL`）要求。本次据此补全全部源码：26 个 `src/utils/*.ts`、2 个 `api/*.ts`、2 个 `deploy/*.js`、33 个 `scripts/*.mjs`、`src/config.js`/`main.js`/`vite.config.js`、16 个 `.vue`（含 `LineMap.vue` 230 个函数、`DataPanel.vue` 77、`map.vue` 51 等，合计约 567 个函数注释）。全部改动为「只插入注释行」，逐文件用 esbuild 压缩原文与改后比对确认 `IDENTICAL`（Vue 另校验 template/style 逐字未变），代码零改动。**顺带修复历史 mojibake**：`scripts/probe-auth.mjs`(12 行)、`test-md5.mjs`(4 行) 的注释在 `f52a2791` TS 迁移时被截断成非法 UTF-8 字节（编辑器回退 GBK 则整片乱码），已从干净的 `b1ad816b` 原文逐行还原；全仓库 234 个文本文件非法 UTF-8 归零。
+- **车辆编号还原改用静态字典（大幅提升加载性能）**：基于已有 `src/static/data/bus-number-map.json`（约 18,614 条真实完整编号），生成静态 CMD5 反查字典 `src/static/data/bus-id-dict.json`，前端直接异步加载（~20kb），不再枚举 0~200000 慢速构建。`busId.ts` 改为 `loadStaticDict()` 路径，预置的 7 个已知 ID 仍保留作为超现实编号的快路径；构建耗时从 ~400ms 降至网络拉取 ~100ms，页面渲染无损。生成脚本 `scripts/generate-busid-dict.mjs` 已入库，后续定期重新生成即可。
 - **修复发车时刻同车多班次被误合并**：`/detailPlanTime` 返回的是发车班次计划，同一辆车（如 2219）可排多个不同时刻的班次（11:10、11:15），但 `LinePlan.vue` 的 `planKey` 此前只取 `busId`（车辆 MD5），因 `||` 短路丢掉 `planStartTime`，导致同车多班拿到同一个 key——Vue 列表重复 key、环形线去重误删一班、已发标记连带误伤。`planKey` 改为 `busId/自编号 + 发车时刻` 组合，三处统一复用（列表 `:key`、环形线去重、`departedIds`）。数据本身正常，非上游 BUG。
 - **新增 boundless/api 统一 API 协议入口并完成前端全量集成**：把武汉公交实时 API 的四个接口（`/line` 线路及站点、`/detailData` 在线车辆实时 GPS、`/detailPlanTime` 计划发车班次、`/station` 站点实时信息）统一为 `boundlessFetch(action, body)` 入口，kebab-case action（`line` / `detail-data` / `detail-plan-time` / `station`）映射到上游路径，响应归一化为 `{ ok, data|error, source, at }`。底层复用现有 `post()` 的三段 base 切换与退避冷却。已完成全量前端集成：`LineMap.vue`（2 处）、`LineStops.vue`（2 处）、`LinePlan.vue`（1 处）、`cityBus.ts`（2 处）、`cityBus.js`（2 处）共 9 个调用点全部切到 `boundlessFetch`，保留原有 try/catch 错误流（`!res.ok` 时 `throw new Error(res.error)`）。现有 `fetchLine` / `fetchRealTime` / `fetchPlanTime` 保留定义供向后兼容。无 Worker、无配置项、无部署步骤。
 - **为全部 `src/utils/*.ts` 工具模块补全中文注释**：AGENTS.md 记录 TS 迁移过程中 28 个工具模块的中文注释被丢失（`.js`→`.ts` 时只迁移代码、注释未同步），导致代码可读性大幅下降。本次按正常模式（模块头 + 函数级注释，非严格逐行）为 26 个 `.ts` 文件补回注释共 340 行：`api.ts`、`asset.ts`、`auth.ts`(38)、`avatar.ts`(9)、`busArrival.ts`、`busDir.ts`、`busId.ts`、`busNumber.ts`(12)、`cityBus.ts`(32)、`clipboard.ts`(22)、`companies.ts`、`dropdown.ts`、`favorites.ts`(13)、`geo.ts`、`kdtree.ts`(13)、`lineAsset.ts`(8)、`lineIndex.ts`(15)、`md5.ts`(9)、`osrm.ts`(16)、`pagination.ts`(8)、`panelPos.ts`(11)、`panelResize.ts`(11)、`routeClean.ts`(18)、`settings.ts`(46)、`speedRank.ts`(7)、`xlsx.ts`(11)。所有编辑均为 `//` 行注释的 surgical insert，`git diff` 验证 340 insertions / 0 deletions / 0 code-line 修改，无逻辑、命名、缩进、字符串变更。

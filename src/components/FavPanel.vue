@@ -72,47 +72,61 @@ export default {
   emits: ['pick'],
   // plain：并入宿主窗体内（标题由宿主给），此时不重复渲染「线路收藏夹」标题
   props: { plain: { type: Boolean, default: false } },
+  // 初始化收藏列表、容量上限与订阅清理函数
   data() {
     return { list: [], max: FAV_MAX, off: null }
   },
   computed: {
+    // 计算收藏容量进度百分比字符串
     progress() {
       return (this.max ? Math.min(100, (this.list.length / this.max) * 100) : 0) + '%'
     },
+    // 生成收藏概览副标题，按是否有收藏显示不同文案
     subText() {
       return this.list.length ? `已收藏 ${this.list.length} 条常用线路` : '把常坐的线路放在手边'
     },
   },
+  // 组件创建时同步收藏列表并订阅收藏变化
   created() {
     this.sync()
     this.off = onFavoritesChange(() => this.sync())
   },
+  // Vue3 卸载前退订收藏变化监听
   beforeUnmount() { if (this.off) this.off() },
+  // Vue2 销毁后退订收藏变化监听
   destroyed() { if (this.off) this.off() },
   methods: {
+    // 从本地存储重新读取收藏列表并刷新视图
     sync() { this.list = getFavorites() },
     // 模板里不直接用全局构造函数（uni-app 跨端模板编译对 String 支持不稳）
     idxOf(i) { return String(i + 1).padStart(2, '0') },
+    // 获取收藏线路对应营运公司的 logo 资源地址
     logoOf(it) {
       return assetUrl(companyOf(it).logo)
     },
+    // 获取收藏线路对应营运公司的主题色
     colorOf(it) {
       return companyOf(it).color
     },
+    // 获取公司简称前两字作为文字 logo
     shortOf(it) {
       return companyOf(it).label.slice(0, 2)
     },
+    // 获取收藏线路对应营运公司的完整名称
     orgOf(it) {
       return companyOf(it).label
     },
+    // 按线路号移除单条收藏并弹出提示
     remove(it) {
       this.list = removeFavorite(it.no)
       uni.showToast({ title: `已移除 ${it.no}`, icon: 'none' })
     },
+    // 清空整个收藏夹并弹出提示
     clear() {
       this.list = clearFavorites()
       uni.showToast({ title: '收藏夹已清空', icon: 'none' })
     },
+    // 点击收藏项时向父组件抛出线路查询事件
     pick(it) {
       this.$emit('pick', toPick(it))
     },

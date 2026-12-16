@@ -48,6 +48,7 @@ export default {
     // 无可复制内容时置灰：主键不触发，但档位仍可切换
     disabled: { type: Boolean, default: false },
   },
+  // 初始化组件数据：导出档位选项、当前档位、菜单展开态与菜单最大高度
   data() {
     return {
       OPTS: COPY_MODE_OPTS,
@@ -58,9 +59,11 @@ export default {
     }
   },
   computed: {
+    // 计算当前选中的导出档位配置，找不到时回退到第一项
     cur() {
       return this.OPTS.find((o) => o.key === this.mode) || this.OPTS[0]
     },
+    // 根据当前档位返回对应的表情图标
     modeIcon() {
       return { text: '📋', excel: '📊', image: '🖼️' }[this.mode] || '📤'
     },
@@ -69,42 +72,54 @@ export default {
     menuStyle() {
       return this.menuMaxH ? { maxHeight: this.menuMaxH + 'px' } : {}
     },
+    // 生成左半导出按钮的悬浮提示文案，禁用时提示无可导出内容
     runTitle() {
       return this.disabled ? '当前没有可导出的内容' : `按「${this.cur.label}」方式导出`
     },
+    // 生成右半档位按钮的悬浮提示文案，说明全站共享特性
     modeTitle() {
       return `导出方式：${this.cur.label}（全站共享，切换后所有导出按钮同步）`
     },
   },
+  // 组件挂载时订阅全局档位切换并把菜单展开态接入全站下拉仲裁
   mounted() {
     // 任一处切换档位 → 本地标签跟随（订阅是全局的，跨组件、跨视图都生效）
     this._offCopyMode = onCopyModeChange((key) => { this.mode = key })
     // 展开态交给全站仲裁：别的下拉一开，本胶囊立即收起
     attachDropdown(this, 'menu', 'copy')
   },
+  // Vue2 销毁前调用 teardown 清理档位订阅与下拉实例
   beforeDestroy() { this.teardown() },
   // Vue 3 命名的等价钩子：两端都写，谁生效都只清理一次
   beforeUnmount() { this.teardown() },
   methods: {
+    // 点击左半按钮时按当前档位触发导出，禁用时给出提示
     run() {
+      // 无可导出内容时弹出提示并直接返回
       if (this.disabled) {
         uni.showToast({ title: '当前没有可导出的内容', icon: 'none' })
         return
       }
       this.$emit('copy', this.mode)
     },
+    // 清理档位变化订阅与下拉实例，避免重复清理
     teardown() {
+      // 若已订阅全局档位变化则退订并置空引用
       if (this._offCopyMode) { this._offCopyMode(); this._offCopyMode = null }
+      // 若已创建下拉实例则销毁并置空引用
       if (this._dd) { this._dd.dispose(); this._dd = null }
     },
+    // 点击右半档位区时切换菜单的展开与收起
     toggle() {
       if (this.menu) this.closeMenu()
       else this.openMenu()
     },
+    // 展开档位下拉菜单并据视口高度限制其最大高度
     openMenu() {
       if (this._dd) this._dd.open()
       this.limitMenuHeight()
     },
+    // 收起档位下拉菜单
     closeMenu() {
       if (this._dd) this._dd.close()
     },
@@ -117,6 +132,7 @@ export default {
       const vh = window.innerHeight || 800
       this.menuMaxH = Math.max(60, Math.min(320, vh - r.bottom - 16))
     },
+    // 选择指定导出档位，写入全局配置、收起菜单并弹出确认提示
     pick(key) {
       this.mode = setCopyMode(key)
       this.closeMenu()

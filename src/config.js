@@ -6,6 +6,7 @@
  *   因此这里填任意非空字符串即可。真实小程序中该值是微信 openId。
  *   若将来服务端加强校验，替换为真实 openId 即可，无需改动其它代码。
  */
+// 导出全局应用配置对象
 export const APP_CONFIG = {
   // 请求头 openId（必填，非空 ASCII 字符串）
   openId: 'wx_openid_dev_001',
@@ -15,10 +16,15 @@ export const APP_CONFIG = {
 
   // 以下为真实抓包中的客户端标识，服务端均可缺省，保留以贴近真实请求
   xiaomaAppId: 'wxaa1d01cdc96a2c0c',
+  // 上游 AppKey（真实抓包标识，服务端可缺省）
   appKey: 'A0CADFE6F3B914A2',
+  // 应用类型标识
   appType: 4,
+  // 编码类型标识
   codeType: 1,
+  // 渠道号
   channelId: 23000003,
+  // 来源标识
   appSource: 2,
 
   // 地图服务商 Key（高德 Web端(JS API) Key）。App 端随安装包内置（manifest.json sdkConfigs.maps.amap.key）；
@@ -41,16 +47,21 @@ export const APP_CONFIG = {
   // 账号认证 API（Vercel Serverless Function + Neon 数据库）。
   // 本地 dev 无此路由，auth.js 自动回退本地预置账号逻辑。
   authApi: '/api/auth',
+// APP_CONFIG 配置对象结束
 }
 
 // 线路 ID 编码规则：{cityCode}-{线路号}-{方向}，方向 0/1 表示上下行
 export function buildLineCode(lineNo, direction = 0) {
+  // 按城市编码 + 线路号 + 方向拼出 lineId
   return `${APP_CONFIG.cityCode}-${lineNo}-${direction}`
+// buildLineCode 函数体结束
 }
 
 // 当前是否渲染原生 <map>。
 // 地图 Key 不再走用户自定义（BYOK 已移除），只认 manifest.json 的 sdkConfigs.maps.amap.key
 // （App 端随安装包内置）。H5 端该值留空时 useNativeMap() 为假，LineMap 自动降级为自绘走向图。
 export function useNativeMap() {
+  // 仅当高德 Key 非空时走原生地图，否则自绘走向图
   return !!(APP_CONFIG.mapKey && APP_CONFIG.mapKey.trim())
+// useNativeMap 函数体结束
 }

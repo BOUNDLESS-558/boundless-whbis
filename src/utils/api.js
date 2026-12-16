@@ -10,7 +10,7 @@
  *   4. body 必须含 cityCode；/line 用 lineCode，/detailPlanTime 与 /detailData 用 lineId
  */
 import { APP_CONFIG } from '../config.js'
-import { decryptBusId, decryptBusIds, warmUp, onBusIdReady, isBusIdReady } from './busId.js'
+import { decryptBusId, decryptBusIds, warmUp, onBusIdReady, isBusIdReady } from './busId.ts'
 
 // 接口基础地址
 // H5 开发环境下通过 vite 代理（/api -> gps-resapi/wechat/bus）规避跨域
