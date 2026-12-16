@@ -41,6 +41,12 @@ export const APP_CONFIG = {
   // 账号认证 API（Vercel Serverless Function + Neon 数据库）。
   // 本地 dev 无此路由，auth.js 自动回退本地预置账号逻辑。
   authApi: '/api/auth',
+
+  // boundless/api 统一 API 协议转接服务（Cloudflare Worker，见 deploy/boundless-api-worker.js）。
+  // 把武汉公交实时 API / Vercel 认证 API / Vercel 营运 API 三个异构上游统一为
+  //   POST /boundless/api/:service/:action → { ok, data|error, source, at }
+  // 留空时不启用网关路由，各业务模块走原有直连链路。
+  boundlessApi: '',
 }
 
 // 线路 ID 编码规则：{cityCode}-{线路号}-{方向}，方向 0/1 表示上下行
