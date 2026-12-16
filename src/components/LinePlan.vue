@@ -22,9 +22,13 @@
       <view class="plan-title">🕐 发车时刻（共 {{ totalCount }} 班）</view>
       <view class="ph-fold" :class="{ folded: collapsed }" @click="collapsed = !collapsed" :title="collapsed ? '展开' : '折叠'">▾</view>
     </view>
-    <!-- 工具行：与车辆面板 .panel-tools 同构（右侧复制按钮） -->
+    <!-- 工具行：与车辆面板 .panel-tools 同构，同款深灰玻璃工具条 -->
     <view class="plan-tools">
-      <CopyPill label="导出" :disabled="!totalCount" @copy="copyPlans" />
+      <view class="tool-bar">
+        <view class="tool-seg export-seg only">
+          <CopyPill label="导出" :disabled="!totalCount" @copy="copyPlans" />
+        </view>
+      </view>
     </view>
 
     <!-- 折叠态提示：参考 .plan-empty 同款「大图标 + 文字」空状态规格重做 -->
@@ -504,12 +508,54 @@ export default {
   flex-shrink: 0;
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: flex-start;
   gap: 14rpx;
   margin: 4rpx 0 10rpx;
 }
 .plans.folded .plan-tools {
   margin-bottom: 0;
+}
+/* 与实时车辆面板同款工具条：深灰玻璃底、统一高度，导出按钮融入其中 */
+.tool-bar {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: stretch;
+  height: 60rpx;
+  box-sizing: border-box;
+  border-radius: 20rpx;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1rpx solid rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 1rpx 0 rgba(255, 255, 255, 0.06);
+}
+.tool-seg {
+  display: flex;
+  align-items: stretch;
+  box-sizing: border-box;
+}
+.export-seg {
+  display: flex;
+  align-items: stretch;
+  align-self: stretch;
+  padding: 0 4rpx;
+}
+.export-seg.only {
+  border-left: none;
+}
+.export-seg .copy-pill {
+  height: 100%;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 20rpx;
+  box-shadow: none !important;
+}
+.export-seg .copy-pill .cp-main,
+.export-seg .copy-pill .cp-mode {
+  height: 100%;
+  display: flex;
+  align-items: center;
+}
+.export-seg .copy-pill:hover {
+  background: rgba(var(--ac-rgb), 0.12) !important;
 }
 /* 方向汇总条：与实时车辆面板同一套「X 上行 · X 下行」醒目胶囊 */
 .dir-sum {
@@ -752,14 +798,22 @@ export default {
 .plan-org.unknown {
   color: rgba(255, 255, 255, 0.42);
 }
-/* 车辆型号：自编号下方弱化小字，过长省略 */
+/* 车辆型号：与实时车辆面板同款独立胶囊标签（🚌 + 型号），不再与自编号同行 */
 .plan-model {
-  font-size: 20rpx;
-  color: rgba(255, 255, 255, 0.44);
+  align-self: flex-start;
+  max-width: 100%;
+  padding: 2rpx 12rpx;
+  border-radius: 10rpx;
+  font-size: 19rpx;
+  line-height: 1.35;
+  color: rgba(255, 255, 255, 0.68);
+  background: rgba(255, 255, 255, 0.07);
+  border: 1rpx solid rgba(255, 255, 255, 0.09);
   letter-spacing: 0.2rpx;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  box-sizing: border-box;
 }
 /* 空态（该方向无班次 / 加载中）：图标 + 文字双行居中；
    0 班次时压缩成一行高度，避免空态把整张发车时刻卡撑到半屏 */

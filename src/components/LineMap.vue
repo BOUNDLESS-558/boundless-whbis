@@ -487,35 +487,42 @@
           <image v-if="foreignCompany" class="fn-logo" :src="companyLogo" mode="aspectFit" />
           <text>{{ foreignCompany ? foreignCompany.label : '其它公交' }} · 高德静态数据：含站点与走向，无实时车辆/发车计划</text>
         </view>
-        <!-- 刷新行：左半 ↻ 立即拉一次；右半显示当前间隔，单击展开 手动 / 15秒 / 20秒 / 30秒 -->
+        <!-- 工具条：刷新与导出合并为一组同款胶囊，统一深灰玻璃底、同高对齐，不再有突兀的青色大按钮 -->
         <view class="panel-tools">
-          <view class="refresh-wrap" :class="{ 'menu-open': refreshMenu }">
-            <view class="refresh-pill" :class="{ busy: loading, auto: refreshSec > 0 }">
-              <view class="rp-refresh" @click="refreshNow" :title="loading ? '刷新中…' : '立即刷新'">
-                <text class="rp-ico" :class="{ spin: loading }">↻</text>
+          <view class="tool-bar">
+            <!-- 刷新组：左半 ↻ 立即拉一次，右半显示间隔并可展开档位；两段与导出段同底同高 -->
+            <view class="refresh-wrap" :class="{ 'menu-open': refreshMenu }">
+              <view class="tool-seg refresh-seg" :class="{ busy: loading }">
+                <view class="rp-refresh" @click="refreshNow" :title="loading ? '刷新中…' : '立即刷新'">
+                  <text class="rp-ico" :class="{ spin: loading }">↻</text>
+                  <text class="tool-label">刷新</text>
+                </view>
+                <view class="rp-split"></view>
+                <view class="rp-mode" @click="toggleRefreshMenu" :title="refreshTitle">
+                  <text class="rp-txt">{{ refreshLabel }}</text>
+                  <text class="rp-caret" :class="{ open: refreshMenu }">▾</text>
+                </view>
               </view>
-              <view class="rp-split"></view>
-              <view class="rp-mode" @click="toggleRefreshMenu" :title="refreshTitle">
-                <text class="rp-txt">{{ refreshLabel }}</text>
-                <text class="rp-caret" :class="{ open: refreshMenu }">▾</text>
+              <view class="refresh-menu" v-if="refreshMenu">
+                <view
+                  class="rm-item"
+                  v-for="opt in refreshOptions"
+                  :key="opt.sec"
+                  :class="{ on: refreshSec === opt.sec }"
+                  @click="setRefreshSec(opt.sec)"
+                >
+                  <text class="rm-label">{{ opt.label }}</text>
+                  <text class="rm-tip">{{ opt.tip }}</text>
+                  <text class="rm-check" v-if="refreshSec === opt.sec">✓</text>
+                </view>
               </view>
             </view>
-            <view class="refresh-menu" v-if="refreshMenu">
-              <view
-                class="rm-item"
-                v-for="opt in refreshOptions"
-                :key="opt.sec"
-                :class="{ on: refreshSec === opt.sec }"
-                @click="setRefreshSec(opt.sec)"
-              >
-                <text class="rm-label">{{ opt.label }}</text>
-                <text class="rm-tip">{{ opt.tip }}</text>
-                <text class="rm-check" v-if="refreshSec === opt.sec">✓</text>
-              </view>
+            <!-- 导出段：与刷新段同款胶囊，深灰底 + 图标文字，不用青色渐变主按钮 -->
+            <view class="tool-seg export-seg">
+              <CopyPill label="导出" :disabled="!shownBuses.length" @copy="copyOnlineBuses" />
             </view>
           </view>
-          <CopyPill label="导出" :disabled="!shownBuses.length" @copy="copyOnlineBuses" />
-          <text class="pt-hint">{{ refreshSec > 0 ? '自动刷新中' : '仅点 ↻ 时拉取' }}</text>
+          <text class="pt-hint">{{ refreshSec > 0 ? '自动刷新中' : '手动刷新' }}</text>
         </view>
         <!-- 折叠态提示：标题栏 + 工具栏仍显示，列表区被隐藏；参考 .plan-empty / .empty 同款
              「大图标 + 文字」空状态规格重做（原先只是一行小字，规格明显偏低） -->
@@ -553,9 +560,9 @@
                 <!-- 卡片左列：上行自编号 + 车型，下行到离站状态 + 所在站点 + 临近地铁 -->
                 <view class="bus-left">
                   <view class="bus-head">
-                    <!-- 自编号（由 MD5 加密值还原，补全车型字母，如 325F311） -->
-                    <text class="bus-org" :title="bus.orgId ? (fmtNo(bus.orgId) + ' · ' + (busModel(bus.orgId) || '车型未知')) : '未知'">{{ bus.orgId ? fmtNo(bus.orgId) : '未知' }}</text>
-                    <!-- 车辆具体型号（来自 buspedia 自编号映射，无数据显示「车型未知」） -->
+                    <!-- 自编号（由 MD5 加密值还原，补全车型字母，如 325F311）独占主行 -->
+                    <text class="bus-org" :title="bus.orgId ? fmtNo(bus.orgId) : '未知'">{{ bus.orgId ? fmtNo(bus.orgId) : '未知' }}</text>
+                    <!-- 车型独立成行：带 🚌 图标的浅色胶囊标签，不再与自编号挤在同一行 -->
                     <text class="bus-model">🚌 {{ busModel(bus.orgId) || '车型未知' }}</text>
                   </view>
                   <view class="bus-loc">
@@ -5802,13 +5809,12 @@ flex: 1 1 auto;
   /* 工具栏：紧贴身份行下方，不再用 margin-top:56rpx 去清绝对定位 */
   .side-col .panel-tools {
     margin-top: 10rpx;
-    gap: 10rpx;
+    gap: 8rpx;
     justify-content: flex-start;
+    flex-wrap: wrap;
   }
   .side-col .pt-hint {
-    flex: 0 0 auto;
-    margin-left: 4rpx;
-    font-size: 22rpx;
+    display: none;
   }
   /* 分档栏已有的顶部发光条与卡片连成一体，不再额外画分隔线 */
   .side-col.plan-on .plan-side { border-top: none; }
@@ -5818,6 +5824,9 @@ flex: 1 1 auto;
   .st-n { font-size: 24rpx; }
   .side-col .bus-org { font-size: 38rpx; }
   .bus-model { font-size: 24rpx; }
+  .tool-bar { height: 68rpx; }
+  .tool-label { font-size: 26rpx; }
+  .rp-txt { font-size: 25rpx; }
   .bus-stop { font-size: 24rpx; }
   .bus-state { font-size: 21rpx; }
   .bus-metro { font-size: 21rpx; height: 32rpx; }
@@ -5994,44 +6003,70 @@ flex: 1 1 auto;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* 刷新控件：左半 ↻ 立即刷一次，右半显示当前间隔并可展开设置（手动 / 15 / 20 / 30 秒） */
+/* 工具条：刷新段与导出段合并为一组同款深灰玻璃胶囊，统一 56rpx 高、圆角描边，
+   取代原先「青色渐变刷新 + 深色导出 + 右侧提示文字」三者割裂突兀的排布 */
+.tool-bar {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: stretch;
+  height: 60rpx;
+  box-sizing: border-box;
+  border-radius: 20rpx;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1rpx solid rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 1rpx 0 rgba(255, 255, 255, 0.06);
+  overflow: visible;
+}
+.tool-seg {
+  display: flex;
+  align-items: stretch;
+  box-sizing: border-box;
+}
+.export-seg {
+  display: flex;
+  align-items: stretch;
+  align-self: stretch;
+  padding: 0 4rpx;
+  border-left: 1rpx solid rgba(255, 255, 255, 0.1);
+}
+/* 刷新控件：左半 ↻ + 「刷新」，右半显示间隔并可展开档位（手动 / 15 / 20 / 30 秒）。
+   两段与导出段共用同一深灰底，只在悬停/进行中时透出主题色 */
 .refresh-wrap {
   position: relative;
-  flex-shrink: 0;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: stretch;
+  align-self: stretch;
 }
 /* 菜单内的 z-index 出不了 .panel 的 backdrop-filter 层叠上下文；
    展开期给胶囊壳再提一层，与 .side-col.menu-open 配合保证选项可命中 */
 .refresh-wrap.menu-open {
   z-index: 30;
 }
-.refresh-pill {
-  display: flex;
-  align-items: stretch;
-  /* 固定高度与复制胶囊（.copy-pill）对齐：同一行两个控件大小统一 */
-  height: 56rpx;
-  box-sizing: border-box;
-  border-radius: 999rpx;
-  overflow: hidden;
-  background: linear-gradient(135deg, var(--ac), var(--ac-2));
-  box-shadow: 0 8rpx 20rpx rgba(6, 182, 212, 0.35);
-}
-/* 自动刷新进行中：外圈加一道青色光环，一眼看出"正在自动跑" */
-.refresh-pill.auto {
-  box-shadow: 0 0 0 3rpx rgba(103, 232, 249, 0.55), 0 8rpx 20rpx rgba(6, 182, 212, 0.35);
-}
-.refresh-pill.busy .rp-refresh {
-  opacity: 0.55;
+.tool-seg.refresh-seg {
+  height: 100%;
+  border-radius: 20rpx 0 0 20rpx;
 }
 .rp-refresh {
   display: flex;
   align-items: center;
-  padding: 0 16rpx 0 22rpx;
+  gap: 8rpx;
+  padding: 0 18rpx;
+  border-radius: 20rpx 0 0 20rpx;
   cursor: pointer;
+  transition: background 0.18s;
+  white-space: nowrap;
+}
+.rp-refresh:hover {
+  background: rgba(var(--ac-rgb), 0.18);
+}
+.tool-seg.busy .rp-refresh {
+  opacity: 0.55;
 }
 .rp-ico {
   font-size: 26rpx;
   line-height: 1;
-  color: #fff;
+  color: var(--ac-hi);
 }
 .rp-ico.spin {
   animation: rp-spin 0.9s linear infinite;
@@ -6041,29 +6076,57 @@ flex: 1 1 auto;
     transform: rotate(360deg);
   }
 }
+.tool-label {
+  font-size: 23rpx;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.82);
+  white-space: nowrap;
+}
 .rp-split {
-  width: 2rpx;
+  width: 1rpx;
   margin: 12rpx 0;
-  background: rgba(255, 255, 255, 0.38);
+  background: rgba(255, 255, 255, 0.14);
 }
 .rp-mode {
   display: flex;
   align-items: center;
   gap: 6rpx;
-  padding: 0 20rpx 0 16rpx;
+  padding: 0 16rpx;
   cursor: pointer;
+  transition: background 0.18s;
+  white-space: nowrap;
+}
+.rp-mode:hover {
+  background: rgba(var(--ac-rgb), 0.18);
 }
 .rp-txt {
-  font-size: 24rpx;
+  font-size: 22rpx;
   font-weight: 600;
-  color: #fff;
+  color: rgba(255, 255, 255, 0.7);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 .rp-caret {
   font-size: 18rpx;
-  color: rgba(255, 255, 255, 0.88);
+  color: rgba(255, 255, 255, 0.5);
   transition: transform 0.2s;
+}
+/* 导出段内的 CopyPill 去掉自身深色胶囊壳，融入工具条 */
+.export-seg .copy-pill {
+  height: 100%;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 20rpx 20rpx 0;
+  box-shadow: none !important;
+}
+.export-seg .copy-pill .cp-main,
+.export-seg .copy-pill .cp-mode {
+  height: 100%;
+  display: flex;
+  align-items: center;
+}
+.export-seg .copy-pill:hover {
+  background: rgba(var(--ac-rgb), 0.12) !important;
 }
 .rp-caret.open {
   transform: rotate(180deg);
@@ -6465,8 +6528,9 @@ flex: 1 1 auto;
 }
 .bus-head {
   display: flex;
-  align-items: baseline;
-  gap: 10rpx;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6rpx;
   min-width: 0;
 }
 .bus-org {
@@ -6481,16 +6545,23 @@ flex: 1 1 auto;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* 车辆型号：与自编号同排的弱化小字，过长省略不撑破卡片 */
+/* 车辆型号：独立成行的浅色胶囊标签（🚌 + 型号），不再与自编号挤在同一行 */
 .bus-model {
-  flex: 1 1 auto;
-  min-width: 0;
-  font-size: 20rpx;
-  color: rgba(255, 255, 255, 0.44);
+  flex: 0 1 auto;
+  align-self: flex-start;
+  max-width: 100%;
+  padding: 2rpx 12rpx;
+  border-radius: 10rpx;
+  font-size: 19rpx;
+  line-height: 1.35;
+  color: rgba(255, 255, 255, 0.68);
+  background: rgba(255, 255, 255, 0.07);
+  border: 1rpx solid rgba(255, 255, 255, 0.09);
   letter-spacing: 0.2rpx;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  box-sizing: border-box;
 }
 .bus-loc {
   display: flex;
@@ -8281,6 +8352,8 @@ flex: 1 1 auto;
   .st-n { font-size: 29rpx !important; }
   .side-col .pt-hint { font-size: 31rpx !important; }
   .bus-model { font-size: 27rpx !important; }
+  .tool-label { font-size: 31rpx !important; }
+  .rp-txt { font-size: 30rpx !important; }
   .bus-stop { font-size: 30rpx !important; }
   .bus-state { font-size: 26rpx !important; }
   .bus-metro { font-size: 25rpx !important; height: 36rpx !important; }
