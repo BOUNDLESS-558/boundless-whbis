@@ -47,7 +47,9 @@ const CASES = [
   ['5003307d211c815c97cc8bada9c6edec', '32415'],
   // 用例：编号 3306 的 MD5 反查
   ['16fc18d787294ad5171100e33d05d4e2', '3306'],
-  // 真实编号（来自 bus-number-map.json）
+  // 系统编号 orgId（来自 byNum，后端 busId = MD5(orgBusId) 的真实口径）
+  ['2d95666e2649fcfc6e3af75e09f5adb9', '3030'],
+  // 真实编号（来自 bus-number-map.json 的 byFull）
   ['22b3e938e79dfb6809a26319ab5f0533', '125G2019'],
   // 用例：编号 125G2020 的 MD5 反查
   ['712de3b529b1d3b500a99bb1854ae70a', '125G2020'],

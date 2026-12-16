@@ -201,7 +201,7 @@ npm run test:ops        # 营运信息写库回归
 3. **推送前处理 CI 采集分叉**（见上文 CI 节）。
 4. **收尾验证**：`main`/`BETA` 的 `git rev-parse` 与 `origin/<branch>` 一致、工作区干净；临时探针 / `%TEMP%` 下的 Edge profile 全部清理。
 
-**分支约定**：`main` 是稳定主干（日常改动直接提交于此）；`BETA` 是开发分支（`main` 验证通过后合并至此，保持同步）；`pages` 已删除（GitHub Pages 已关闭）。
+**分支约定**：`main` 是稳定主干（日常改动直接提交于此）；`BETA` 是开发分支（`main` 验证通过后合并至此，保持同步）；`ui` 是 **UI 专用分支**（2026-12-16 起，专门用于 UI 改进，完成后合并入 BETA → main）；`pages` 已删除（GitHub Pages 已关闭）。
 
 **部署不依赖本地构建**：推 `main` 即触发 Vercel 构建部署；本地 `build:h5` 只用于验证产物能否编译。日常验证**不要主动构建**，用 `dev:h5` + 探针 / 单测。
 
@@ -301,6 +301,8 @@ boundless-whbis/
   - 验证：构建通过，单测全 PASS
 
 ### 2026-12-16
+- **修复实时车辆自编号全部显示「未知」**：`bus-id-dict.json` 生成脚本只遍历了 `bus-number-map.json` 的 `byFull`（含字母的完整编号如 `125G2019`），遗漏了 `byNum` 的系统编号键（如 `3030`）；而上游 `/detailData` 的 `busId = MD5(orgBusId)` 原像正是纯数字 `orgBusId`（如 `2d95666e2649fcfc6e3af75e09f5adb9 = MD5("3030")`），导致实时车辆（含地图车辆/实时线路面板/全市快照）反查全部落空，仅发车时刻因接口直带明文 `orgBusId` 正常。现生成脚本同时纳入 `byNum` 全部 17,529 条系统编号，字典从 18,621 条扩至 36,143 条；`test-busid.mjs` 新增 `2d95666e2649fcfc6e3af75e09f5adb9 → 3030` 回归用例，测试全 PASS；`busId.ts` 的字典地址追加 `?v=2` 避免浏览器沿用旧缓存。
+- **新增 `ui` 分支（UI 改进专用）**：从 `BETA` 分出，专用于 UI 部分改进，完成后合并入 `BETA` → `main`。同步更新 AGENTS.md / README.md 分支约定与更新日志。
 - **项目文档归入 `docs/`**：根目录 `TODO.md`、`武汉公交实时API接口文档.md` 移入 `docs/`，根目录只保留 `README.md` 与 `AGENTS.md` 两份规约。README / AGENTS 的接口文档引用与目录树同步更新；`deploy/CLOUDFLARE-CRON.md` 属部署目录自带说明，保持原位。
 - **`scripts/` 按职责细分目录**：33 个脚本从平铺根目录拆为 `scan/`（10 个采集器）、`build/`（3 个资产构建）、`validate/`（2 个校验审计）、`test/`（4 个单测）、`probes/`（8 个页面探针）、`tools/`（4 个运维工具）、`lib/`（3 个共享模块：`_loadRouteClean` / `_geo` / `_validate`）。`auto-collect.mjs` 仍留在 `scripts/` 根（CI workflow 直接调用），`amap-cookie.json` 与 `.stops-sig.json` 原位不动（用户明确保留：前者 CI 读取、后者入库做跨轮次增量基线）。
 - **路径依赖全量同步**：脚本内部 `ROOT` 推导由 `'..'` 改为 `'..', '..'`（多下沉一层）、`../src/utils/*.ts` 相对 import 改为 `../../src/utils/*.ts`、`_loadRouteClean`/`_geo`/`_validate` 改为 `../lib/*`；`auto-collect.mjs` 的 16 处子进程路径、`package.json` 19 条 npm script、`vercel.json` 的 `buildCommand`、三个 workflow（`city-snapshot` / `vehicle-ops` / `vehicle-ops-archive`，含 `hashFiles` 缓存键）、README / AGENTS / API 文档全部同步。

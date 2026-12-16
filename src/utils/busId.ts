@@ -33,13 +33,16 @@ let loadingPromise = null;
 // 就绪回调队列
 const listeners = [];
 
+// 静态字典地址：带版本参数，避免浏览器沿用旧缓存导致新增编号查不到
+const DICT_URL = assetUrl("/static/data/bus-id-dict.json") + "?v=2";
+
 // 异步加载静态字典
 function loadStaticDict() {
   if (dictReady || loadingPromise) return loadingPromise;
 
   loadingPromise = new Promise((resolve) => {
     uni.request({
-      url: assetUrl("/static/data/bus-id-dict.json"),
+      url: DICT_URL,
       method: "GET",
       timeout: 30000,
       success: (res) => {

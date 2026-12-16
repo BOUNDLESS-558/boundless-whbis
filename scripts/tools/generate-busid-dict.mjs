@@ -1,8 +1,8 @@
 /**
  * 生成静态 busId 反查字典 (bus-id-dict.json)
  *
- * 基于 src/static/data/bus-number-map.json 中的完整编号，
- * 计算每个编号的 MD5（标准字符串 MD5），生成 MD5→fullNumber 映射。
+ * 基于 src/static/data/bus-number-map.json 中的系统编号（byNum，与后端 orgBusId 口径一致）
+ * 与完整编号（byFull），计算每个编号的 MD5（标准字符串 MD5），生成 MD5→编号映射。
  * 同时加入已知 ID 对照表（少量超现实编号）。
  *
  * 用法：
@@ -231,10 +231,14 @@ const mapData = JSON.parse(mapRaw)
 
 // 完整编号映射表
 const byFull = mapData.byFull || {}
+// 系统编号映射表（orgId 纯数字 → 完整编号列表），才是后端 busId=MD5(orgBusId) 的真实原像
+const byNum = mapData.byNum || {}
 // 完整编号总数
 const total = Object.keys(byFull).length
+// 系统编号总数
+const numTotal = Object.keys(byNum).length
 // 打印条目数
-console.log(`找到 ${total} 条完整编号`)
+console.log(`找到 ${total} 条完整编号 / ${numTotal} 条系统编号`)
 
 // 预知 ID 对照表（超现实编号，很小）
 const KNOWN_BUS_IDS = {
@@ -271,6 +275,19 @@ let processed = 0
 const failed = []
 // MD5 碰撞计数
 let collisionCount = 0
+
+// 先处理系统编号（orgId 纯数字，与后端 busId 口径一致）
+for (const orgId of Object.keys(byNum)) {
+  // 跳过空编号
+  if (!orgId) continue
+  // 求 MD5 并统一小写
+  const hash = md5(orgId).toString().toLowerCase()
+  // 未占用则写入（已知 ID 优先级最高）
+  if (!hashToFull[hash]) {
+    // 写入字典
+    hashToFull[hash] = orgId
+  }
+}
 
 // 遍历 byFull，计算每个完整编号的 MD5
 for (const full in byFull) {
