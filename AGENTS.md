@@ -178,7 +178,7 @@ npm run test:ops      # 营运信息写库回归
 ### 走向图底座
 - **底图**：`.tile-layer` 用 `<image>` 拼高德标准瓦片（免 Key、GCJ-02、256px），叠 `.tile-shade` 暗蒙版
 - **走向**：静态资产优先（`src/static/lines/**`，`utils/lineAsset.js` 懒加载，不进 bundle）
-- 清洗规则 `utils/routeClean.js` 唯一真源，回归 `npm run test:routeclean`
+- 清洗规则 `utils/routeClean.ts` 唯一真源，回归 `npm run test:routeclean`
 
 ### 接口协议（三条铁律）
 后端 `https://customized.wuhanbus.com/gps-resapi/wechat/bus`，完整文档见根目录 **`武汉公交实时API接口文档.md`**

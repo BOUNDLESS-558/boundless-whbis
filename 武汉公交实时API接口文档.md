@@ -1094,7 +1094,7 @@ Cookie 里的 `x-csrf-token` / `diu` 自动派生为同名请求头。**不需�
 - `getPoiNewbus` 与 `linename` / `inputtips → lineid` 配额池完全独立，可作为补充采集通道
   （`scan-poi-newbus.mjs` 只补 `transferInfos` / `amap.newbus` 字段，默认不动已有 `route` / `stops`）。
 
-### C.5 站点序列清洗（唯一真源：`utils/routeClean.js`）
+### C.5 站点序列清洗（唯一真源：`utils/routeClean.ts`）
 
 无论高德还是 OSRM，落盘前都经过统一清洗（运行时与两个生成器共用同一份实现）：
 
@@ -1174,7 +1174,7 @@ npm run scan:manifest               # 刷新 src/static/lines/manifest.json
 | `infocode=10003` | QPS 限流 | 采集器自动退避重试；可调大 `--delay` |
 | 汉奇线路查不到 | 关键词格式错误 | 必须用中文前缀全名（`汉奇K6路`），不能用 `汉奇1` |
 | 集团线路高德未收录 | D/K 定制线 | 正常现象，保留 OSRM 兜底（B），无需处理 |
-| 走向画成巨大矩形 | 上游站点坐标错误 | 已由 `routeClean.js` 清洗规则覆盖；如仍有问题先跑 `npm run test:routeclean` |
+| 走向画成巨大矩形 | 上游站点坐标错误 | 已由 `routeClean.ts` 清洗规则覆盖；如仍有问题先跑 `npm run test:routeclean` |
 | `getPoiNewbus` 返回字段变了 | 高德网页改版 | SSR 内部接口无公开文档保障；字段名变更时需人工核对 C.2.4 字段表并更新解析逻辑 |
 | `scan:amap-ids` 报「没有可用的线路 POI id」 | 资产分片里没有 `source:'amap'` 行 | 先跑 `scan:routes:amap` / `scan:foreign` 生成资产；或检查 `--out` 是否指错目录 |
 | 回填后覆盖率没涨 | 名称变体 / 网络瞬断 | 名称变体已由资产全名兜底；瞬断记「未判定」不落盘，直接重跑本命令即可续采 |
@@ -1329,10 +1329,10 @@ npm run scan:manifest    # 最后刷新索引
 | `scripts/scan-routes.mjs` | 集团线路 OSRM 贴路采集器（B，兜底） |
 | `scripts/scan-foreign.mjs` | 非集团线路（蔡城/木兰/汉奇）高德采集器 |
 | `scripts/build-foreign-net.mjs` | 非集团线网底图生成器 |
-| `scripts/_loadRouteClean.mjs` | 离线脚本载入 `routeClean.js` 的 data: URL 适配器 |
-| `src/utils/routeClean.js` | 站点序列清洗 + 几何工具（唯一真源） |
+| `scripts/_loadRouteClean.mjs` | 离线脚本载入 `routeClean.ts` 的 data: URL 适配器 |
+| `src/utils/routeClean.ts` | 站点序列清洗 + 几何工具（唯一真源） |
 | `src/utils/lineAsset.js` | 静态资产运行时懒加载 |
-| `src/utils/companies.js` | 营运公司字典（唯一真源） |
+| `src/utils/companies.ts` | 营运公司字典（唯一真源） |
 | `src/utils/osrm.js` | OSRM 贴路（运行时，7 天缓存） |
 | `src/static/lines/` | 资产分片目录（bNN.json + CCB/MLB/HQB） |
 | `src/static/lines/foreign-lines.json` | 非集团线路库摘要 |

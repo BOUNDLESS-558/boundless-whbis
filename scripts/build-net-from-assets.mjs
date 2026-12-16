@@ -3,7 +3,7 @@
  *
  * 旧 network.json 来自 /line 站点坐标串的站间直连，缺贴路几何、无站名。
  * 本生成器改用各线路分片里的 stops + route（高德官方轨迹 / OSRM 吸附），
- * 并经 src/utils/routeClean.js（唯一清洗真源）清洗站点与抽稀几何，
+ * 并经 src/utils/routeClean.ts（唯一清洗真源）清洗站点与抽稀几何，
  * 产出与 cityBus.normalizeNet() 兼容的同构数据：lines[].dirs[].p 为展平经纬度。
  *
  * 用法：node scripts/build-net-from-assets.mjs

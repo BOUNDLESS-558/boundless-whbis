@@ -34,8 +34,8 @@ import fs from 'node:fs'
 // 导入路径处理模块
 import path from 'node:path'
 
-// companies.js 为前端 ESM，仓库 package.json 无 type:module：用 data: URL 载入（与 _loadRouteClean.mjs 同法）
-const COMP_SRC = fs.readFileSync(new URL('../src/utils/companies.js', import.meta.url), 'utf8')
+// companies.ts 为前端 ESM，仓库 package.json 无 type:module：用 data: URL 载入（与 _loadRouteClean.mjs 同法）
+const COMP_SRC = fs.readFileSync(new URL('../src/utils/companies.ts', import.meta.url), 'utf8')
 // 以 data URL 方式动态载入公司配置
 const COMP = await import('data:text/javascript;base64,' + Buffer.from(COMP_SRC).toString('base64'))
 
