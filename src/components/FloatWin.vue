@@ -58,6 +58,7 @@ export default {
     pageMode: { type: Boolean, default: false },
   },
   emits: ['close'],
+  // 初始化组件响应式数据：拖动位置、固定状态、唯一 DOM id 与手动缩放尺寸
   data() {
     return {
       // 拖动后的像素位置（null = 用 CSS 默认位置）。
@@ -78,17 +79,21 @@ export default {
     posKey() {
       return this.resizeKey || this.title || ''
     },
+    // 将 rpx 宽度按设备换算为像素宽度
     widthPx() {
       return Math.round(uni.upx2px(this.widthRpx))
     },
+    // 根据拖动位置与缩放尺寸生成浮窗的内联样式
     winStyle() {
       const st = { width: (this.rsW || this.widthPx) + 'px' }
+      // 已手动缩放高度时固定像素高度并取消最大高度限制
       if (this.rsH) {
         st.height = this.rsH + 'px'
         st.maxHeight = 'none'
       } else {
         st.maxHeight = this.maxHeight
       }
+      // 已拖动过位置时应用绝对定位的 left 与 top 坐标
       if (this.pos) {
         st.left = this.pos.x + 'px'
         // 只有拖过之后才改成 top 锚定（拖之前一律贴底）
@@ -100,6 +105,7 @@ export default {
       return st
     },
   },
+  // 挂载后绑定拖动与缩放，恢复记忆位置或居中，并监听视口尺寸变化
   mounted() {
     this.bindDrag()
     // 先挂缩放（会同步应用记忆尺寸到 el.style），再量默认位置，center() 才能量到实际宽度
@@ -110,8 +116,10 @@ export default {
     if (!this.restorePos()) this.center()
     if (typeof window !== 'undefined') window.addEventListener('resize', this.reclamp)
   },
+  // 卸载前解绑拖动与缩放手柄，并移除视口尺寸变化监听
   beforeUnmount() {
     this.unbindDrag()
+    // 存在缩放手柄时销毁它并清空引用
     if (this._resizer) { this._resizer.destroy(); this._resizer = null }
     if (typeof window !== 'undefined') window.removeEventListener('resize', this.reclamp)
   },
@@ -125,10 +133,12 @@ export default {
       if (x == null || y == null) return null
       return { x, y }
     },
+    // 将横向坐标限制在视口范围内并保留边距
     clampX(x, w) {
       const vw = (typeof window !== 'undefined' && window.innerWidth) || 375
       return Math.min(Math.max(x, PAD), Math.max(PAD, vw - w - PAD))
     },
+    // 将纵向坐标限制在视口范围内并保留边距
     clampY(y, h) {
       const vh = (typeof window !== 'undefined' && window.innerHeight) || 667
       return Math.min(Math.max(y, PAD), Math.max(PAD, vh - h - PAD))
@@ -169,6 +179,7 @@ export default {
         document.addEventListener('mouseup', this.up)
       }
     },
+    // 拖动过程中按指针位置更新浮窗坐标并收进视口
     move(e) {
       const d = this._drag
       if (!d || this.pinned) return
@@ -179,6 +190,7 @@ export default {
       d.moved = true
       this.pos = { x: this.clampX(p.x - d.ox, d.w), y: this.clampY(p.y - d.oy, d.h) }
     },
+    // 拖动结束时清理拖动状态，落盘位置并抑制收尾点击
     up() {
       const d = this._drag
       this._drag = null
@@ -190,6 +202,7 @@ export default {
         // 真的移动过才落盘：默认居中 / 贴底态不写，免得把内容异步变高的窗口固化住
         if (this.pos && this.pos.y != null) writePanelPos(this.posKey, this.pos)
       }
+      // 浏览器环境下移除 document 上的鼠标移动与抬起监听以结束拖动
       if (typeof document !== 'undefined') {
         document.removeEventListener('mousemove', this.move)
         document.removeEventListener('mouseup', this.up)
@@ -206,11 +219,13 @@ export default {
       head.style.touchAction = 'none'
       head.addEventListener('mousedown', this.down)
     },
+    // 解绑标题栏拖动监听并清理相关 DOM 与拖动状态引用
     unbindDrag() {
       if (this._headEl) this._headEl.removeEventListener('mousedown', this.down)
       this._headEl = null
       this._rootEl = null
       this._drag = null
+      // 浏览器环境下移除 document 上的鼠标移动与抬起监听
       if (typeof document !== 'undefined') {
         document.removeEventListener('mousemove', this.move)
         document.removeEventListener('mouseup', this.up)

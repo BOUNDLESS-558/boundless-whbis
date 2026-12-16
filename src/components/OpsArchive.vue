@@ -107,6 +107,7 @@ const INDEX_URL = assetUrl('/static/vehicle-ops/archive/index.json')
 export default {
   name: 'OpsArchive',
   components: { CopyPill },
+  // 初始化归档页面数据：月份列表、当前归档、筛选条件与加载态
   data() {
     return {
       months: [],
@@ -120,9 +121,11 @@ export default {
     }
   },
   computed: {
+    // 统计各线路配车数量并按数量降序生成线路筛选选项
     lineOpts() {
       if (!this.archive) return []
       const count = {}
+      // 遍历全部车辆，按线路号累计配车数
       for (const v of this.archive.vehicles || []) {
         const no = v.lineNo || (v.lines || [])[0] || '未知'
         count[no] = (count[no] || 0) + 1
@@ -131,19 +134,23 @@ export default {
         .map((no) => ({ no, count: count[no] }))
         .sort((a, b) => b.count - a.count || String(a.no).localeCompare(String(b.no)))
     },
+    // 按线路、关键字、超速与调配条件过滤并生成归档明细行
     rows() {
       if (!this.archive) return []
       const kw = String(this.keyword || '').trim().toLowerCase()
       const out = []
+      // 遍历车辆，应用车辆级筛选条件
       for (const v of this.archive.vehicles || []) {
         const lines = [v.lineNo].concat(v.lines || []).filter(Boolean).join(' ')
         if (this.lineFilter && lines.indexOf(this.lineFilter) < 0) continue
+        // 按关键字匹配自编号、格式化编号、线路与公司
         if (kw) {
           const hay = `${v.orgId} ${formatBusNo(v.orgId)} ${lines} ${v.company || ''}`.toLowerCase()
           if (hay.indexOf(kw) < 0) continue
         }
         if (this.onlySpeed && !v.speedCount) continue
         if (this.onlyTransfer && !(v.transfers || []).length) continue
+        // 遍历车辆每日记录，应用记录级筛选后生成明细行
         for (const d of v.days || []) {
           if (this.onlySpeed && !d.speedCount) continue
           if (this.onlyTransfer && !(d.transfers || []).length) continue
@@ -155,16 +162,20 @@ export default {
       }
       return out
     },
+    // 汇总当前明细行中的超速总次数
     totalSpeed() {
       return this.rows.reduce((n, r) => n + (Number(r.day.speedCount) || 0), 0)
     },
+    // 汇总当前明细行中的调配总次数
     shownTransfers() {
       return this.rows.reduce((n, r) => n + ((r.day.transfers || []).length), 0)
     },
+    // 汇总整个归档中全部车辆的调配次数
     transferCount() {
       return (this.archive?.vehicles || []).reduce((n, v) => n + ((v.transfers || []).length), 0)
     },
   },
+  // 组件挂载时加载归档索引
   mounted() {
     this.loadIndex()
   },
@@ -184,6 +195,7 @@ export default {
         })
       })
     },
+    // 异步读取归档月份索引并默认载入首月数据
     async loadIndex() {
       this.loading = true
       try {
@@ -197,6 +209,7 @@ export default {
         this.loading = false
       }
     },
+    // 异步读取指定月份的归档数据并更新视图
     async loadMonth(month) {
       if (!month || month === this.month) return
       this.loading = true
@@ -210,22 +223,28 @@ export default {
         this.loading = false
       }
     },
+    // 一键重置关键字、线路与快捷筛选条件
     resetFilters() {
       this.keyword = ''
       this.lineFilter = ''
       this.onlySpeed = false
       this.onlyTransfer = false
     },
+    // 将车辆自编号格式化为展示用编号
     fmtNo(v) { return formatBusNo(v) },
+    // 按机构编号查询车辆车型名称，缺失时返回空串
     busModel(v) { return getBusModel(v) || '' },
+    // 按车速阈值返回对应的警示颜色
     speedColor(v) {
       const n = Number(v) || 0
       return n >= 70 ? '#fb7185' : n >= 60 ? '#fbbf24' : '#67e8f9'
     },
+    // 将生成时间戳截取为简短的日期时间文本
     shortTime(v) {
       const s = String(v || '')
       return s.length >= 16 ? s.slice(0, 16).replace('T', ' ') : s
     },
+    // 把当前筛选后的明细整理成表格并复制到剪贴板
     onCopy() {
       const rows = this.rows.map((r) => ({
         date: r.day.date,

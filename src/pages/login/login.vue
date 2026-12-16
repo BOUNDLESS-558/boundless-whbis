@@ -91,6 +91,7 @@ const HOME = '/pages/map/map'
 
 export default {
   name: 'LoginPage',
+  // 初始化登录表单、记住我、免密重设与忙碌态数据
   data() {
     return {
       account: '',
@@ -109,10 +110,12 @@ export default {
     }
   },
   computed: {
+    // 返回品牌 logo 的资源地址
     logoUrl() {
       return assetUrl('/static/img/logo.png')
     },
   },
+  // 页面加载时放行已登录用户并回填记住的账号密码
   onLoad(query) {
     // 已登录还进登录页（回退 / 直接改地址栏）→ 直接放行首页
     if (isLoggedIn()) {
@@ -121,6 +124,7 @@ export default {
     }
     // 记住我：回填账号与密码（密码经可逆混淆存储，非明文）
     const r = loadRemember()
+    // 存在记住的凭据时回填账号、密码并勾选记住我
     if (r) {
       this.account = r.account
       this.password = r.password
@@ -128,6 +132,7 @@ export default {
     }
   },
   methods: {
+    // 切换记住我选项，关闭时清空表单与本地存储
     toggleRemember() {
       this.remember = !this.remember
       // 关闭即清空：表单与本地存储一并清掉（需求：关闭后清空记住的账号与密码信息）
@@ -137,11 +142,13 @@ export default {
         this.password = ''
       }
     },
+    // 异步提交登录请求，处理记住我并在成功后跳转
     async submit() {
       if (this.busy) return
       this.busy = true
       try {
         const r = await login(this.account, this.password)
+        // 登录失败时提示错误信息并中止流程
         if (!r.ok) {
           uni.showToast({ title: r.error || '登录失败', icon: 'none' })
           return
@@ -155,25 +162,31 @@ export default {
         this.busy = false
       }
     },
+    // 切换免旧密码重设面板，收起时清空密码输入
     toggleReset() {
       this.resetOpen = !this.resetOpen
+      // 收起重设面板时清空新密码、确认密码与显示态
       if (!this.resetOpen) {
         this.resetNew = ''
         this.resetConfirm = ''
         this.showResetPass = false
       }
     },
+    // 异步校验并重设密码，成功后用新密码自动登录
     async submitReset() {
       if (this.busy) return
+      // 未填写账号时提示并中止重设
       if (!this.account) {
         uni.showToast({ title: '请先输入账号', icon: 'none' })
         return
       }
+      // 新密码为空或两次输入不一致时提示并中止
       if (!this.resetNew || this.resetNew !== this.resetConfirm) {
         uni.showToast({ title: '两次输入的新密码不一致', icon: 'none' })
         return
       }
       const r = setPassword(this.account, this.resetNew)
+      // 重设密码失败时提示错误信息并中止
       if (!r.ok) {
         uni.showToast({ title: r.error || '重设失败', icon: 'none' })
         return
@@ -186,11 +199,13 @@ export default {
       this.showResetPass = false
       await this.submit()
     },
+    // 登录成功后按重定向参数跳转到目标页或首页
     goAfterLogin() {
       // H5 带 redirect 时登录后原位恢复；App 端无此参数，直接进首页。
       // 自己从 hash 里取：uni 会把 query 值再编一层，页内 options 里是双重编码，解读不可靠
       // #ifdef H5
       const m = /[?&]redirect=([^&]+)/.exec(window.location.hash || '')
+      // 命中重定向参数时解码并跳转到合法的站内页面
       if (m) {
         try {
           // 兼容单层/双层编码（uni 会把 query 值再编一层进入口页 hash）

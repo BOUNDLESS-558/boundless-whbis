@@ -26,7 +26,7 @@
  *     - 扫描在浏览器里并发直发，**不要**改成让 Worker 扇出（免费档单次调用只允许 50 个子请求）。
  */
 import { boundlessFetch } from './api.js'
-import { decryptBusId } from './busId.js'
+import { decryptBusId } from './busId.ts'
 import { annotateArrival } from './busArrival.js'
 import { md5 } from './md5.js'
 import { parseBusNo, formatBusNo } from './busNumber.js'

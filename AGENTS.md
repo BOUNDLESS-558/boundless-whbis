@@ -68,6 +68,16 @@ npm run test:ops      # 营运信息写库回归
 
 ## 开发规范（★ 用户明确要求，后续不再反复强调）
 
+### 0. 代码注释率 100%（★ 强制）
+- **全仓库源码的注释率必须达到 100%**：范围含 `src/utils/*.js|*.ts`、`src/components/*.vue`、`src/pages/**`、`src/App.vue`、`src/config.js`、`src/main.js`、`vite.config.js`、`api/*.ts`、`deploy/*.js`、`scripts/*.mjs`。
+- **粒度分两类**：
+  - **`.vue` 组件采用函数级注释**：在每个函数（methods / computed / watch / 生命周期钩子 / 组件内普通函数）定义前加一条中文注释，描述该函数的实现功能。`<template>` 与 `<style>` 区块不做逐行注释（保持现状）。
+  - **其余源码（`.js`/`.ts`/`.mjs`）采用严格逐行**：每一行代码前都要有一条中文注释，覆盖 import、变量声明、分支、循环、函数定义、每个对象属性行、每个数组元素行、return、export 等。已有注释行、空行不重复加。
+- **只加注释，不改代码**：绝不改动任何变量名、缩进、字符串字面量、逻辑；注释与代码冲突时**以代码为准**。
+- **编码安全**：注释必须写入合法 UTF-8；历史上 `f52a2791` 曾把注释里的全角标点截断成 `?` 产生非法字节（`E3 80 3F` 等），编辑器回退 GBK 解码会让整片中文乱码。收尾必须跑 `.tmp-utf8-scan.cjs`（或 `TextDecoder('utf-8',{fatal:true})`）确认全仓库非法 UTF-8 = 0。
+- **等价性校验**：每改完一个文件，用 esbuild `transformSync(src,{loader:'ts'|'js',minify:true,legalComments:'none'})` 分别压缩 `git show HEAD:<file>` 原文与当前文件后逐字节比对，必须 `IDENTICAL` 才算完成。`.js`/`.mjs` 必须用 `js` loader（用 `ts` 会误报）。
+- **新增工具模块优先写 `.ts`**（见下文第 12 条），注释同样按本条逐行补齐。
+
 ### 1. 双端兼容性（PC + 移动端）
 - **以后设计开发的新功能，必须同步考虑 PC 端和移动端的双端兼容性。**
 - 必须保证 PC 端功能能在移动端完整呈现且操作流畅。
@@ -189,10 +199,10 @@ npm run test:ops      # 营运信息写库回归
 - App：直连 `DIRECT_BASE`
 
 ### 车辆编号还原
-`busId.js`：`busId = MD5(自编号)`，枚举 0~200000 建反查字典
-- 分片异步（每片 8000 + `setTimeout`）防卡 UI
-- **就绪前 `decryptBusId()` 返回 null**，页面必须用 `onBusIdReady(cb)` 二次刷新
-- 终止条件必须 `end >= DICT_MAX`
+`busId.ts`：`busId = MD5(自编号)`，直接加载预生成的静态字典 `src/static/data/bus-id-dict.json`（~18.6K 条真实编号）
+- 异步加载字典（`uni.request`），加载期间 `decryptBusId()` 返回 null，页面用 `onBusIdReady(cb)` 二次刷新
+- 预置 7 个超现实编号的已知 ID 作为快路径（即使在字典未就绪时也能返回）
+- 生成脚本 `scripts/generate-busid-dict.mjs` 基于 `src/static/data/bus-number-map.json` 同步生成静态字典
 
 ### 本地账号（`auth.js`）
 - 预置账号制，默认口令 = `genPass(账号)`（确定性 md5 派生，不落地）

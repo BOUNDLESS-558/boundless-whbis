@@ -408,6 +408,7 @@ const DRIVER_TIERS = [
   { max: 49, label: '狂飙选手', emoji: '⚡', color: '#f87171' },
   { max: Infinity, label: '暴躁车神', emoji: '😱', color: '#ef4444' },
 ]
+// 按累计超速次数匹配驾驶风格档位，返回标签、表情与颜色
 function driverTierOf(n) {
   const v = Math.max(0, Number(n) || 0)
   return DRIVER_TIERS.find((t) => v <= t.max) || DRIVER_TIERS[DRIVER_TIERS.length - 1]
@@ -424,6 +425,7 @@ const COLUMNS = [
   { key: 'speedCount', label: '今日超速', cls: 'over', title: '当天被抓到超速的累计次数' },
 ]
 
+// 将接口或静态原始行规范化为统一字段，按需保留日期与记录时间
 function normalize(r, daily = false) {
   return {
     orgId: r.orgId, lineNo: r.lineNo, company: r.company,
@@ -438,6 +440,7 @@ function normalize(r, daily = false) {
 export default {
   name: 'DataPanel',
   components: { CopyPill },
+  // 初始化组件响应式数据，包括筛选、分页、车辆档案与分组状态
   data() {
     return {
       all: [],          // API：当前页；静态：全部
@@ -498,6 +501,7 @@ export default {
         : (p.days || []).flatMap((d) => d.transfers || [])
       const seen = new Set()
       const out = []
+      // 遍历调配记录，按起止车队与时间去重后汇总
       for (const t of src) {
         const k = `${t.from}|${t.to}|${t.at}`
         if (seen.has(k)) continue
@@ -506,10 +510,12 @@ export default {
       }
       return out.sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')))
     },
+    // 根据模式返回当前页数据行：接口模式直接排序，静态模式先本地过滤再分页
     rows() {
       if (this.apiMode) return this.sortRows(this.all)
       return this.sortRows(this.localFiltered).slice((this.page - 1) * this.pageSize, this.page * this.pageSize)
     },
+    // 按日期、公司、线路、快捷档与关键词过滤静态全量数据
     localFiltered() {
       const kw = this.keyword.trim().toLowerCase()
       return this.localAll.filter((r) => {
@@ -525,9 +531,11 @@ export default {
           (r.lines || []).some((l) => String(l).includes(kw)) || String(r.company || '').toLowerCase().includes(kw)
       })
     },
+    // 返回当前筛选结果总数，接口模式直接取服务端返回的总数
     filteredCount() { return this.apiMode ? this.total : this.localFiltered.length },
     // 车辆列表按输入过滤：完整编号 / 纯数字 / 公司 / 线路
     groupLogo() { return assetUrl('/static/img/logo.png') },
+    // 按输入关键词过滤车辆清单，匹配自编号、车型、公司或线路
     filteredVehicles() {
       const kw = String(this.vehicleQuery || '').trim().toLowerCase()
       if (!kw) return this.vehicleList
@@ -549,11 +557,13 @@ export default {
     vehicleGroups() {
       const groups = []
       const byCompany = new Map()
+      // 遍历车辆清单，按营运公司与线路构建三级分组
       for (const v of this.filteredVehicles) {
         // 用统一短名作分组 key，避免「第一营运公司」/「有限责任公司一营运公司」拆成两组
         const short = this.shortCompany(v.company)
         const company = short
         let c = byCompany.get(company)
+        // 公司分组不存在时新建并加入结果，便于后续车辆归入
         if (!c) {
           c = { company, short, companyNo: Number(v.companyNo) || 99, count: 0, fleets: [], keys: [] }
           byCompany.set(company, c)
@@ -563,6 +573,7 @@ export default {
         const line = String(v.lineNo || '').trim() || '未分配线路'
         if (!c._fm) c._fm = new Map()
         let f = c._fm.get(line)
+        // 线路车队分组不存在时创建并挂到对应公司下
         if (!f) {
           f = { line, key: company + '|' + line, count: 0, buses: [] }
           c._fm.set(line, f)
@@ -573,6 +584,7 @@ export default {
       }
       // 公司按序号（1~9）排序，避免中文拼音把「第一公司」排到最后；车队按线路号自然排序
       groups.sort((a, b) => (a.companyNo - b.companyNo) || a.short.localeCompare(b.short, 'zh'))
+      // 遍历公司分组，对车队按线路号排序并生成展开键
       for (const c of groups) {
         c.fleets.sort((a, b) => a.line.localeCompare(b.line, 'zh', { numeric: true }))
         c.keys = c.fleets.map((f) => c.company + '|' + f.line)
@@ -586,23 +598,30 @@ export default {
       if (isNaN(d.getTime())) return String(this.stamp)
       // 按北京时间显示（UTC+8），与采集端时刻口径一致
       const bj = new Date(d.getTime() + 8 * 3600 * 1000)
+      // 定义两位补零函数，用于格式化北京时间的时分秒
       const p = (n) => String(n).padStart(2, '0')
       return `${bj.getUTCFullYear()}年${p(bj.getUTCMonth() + 1)}月${p(bj.getUTCDate())}日 ${p(bj.getUTCHours())}:${p(bj.getUTCMinutes())}:${p(bj.getUTCSeconds())}`
     },
+    // 组合数据时次与记录条数，生成面板底部的时次文案
     stampText() {
       return `${this.stampTime} · 已记录 ${this.filteredCount} 次`
     },
+    // 根据筛选总数和每页条数计算总页数
     pageCount() { return calcPageCount(this.filteredCount, this.pageSize) },
+    // 根据总页数与当前页生成分页按钮的页码列表
     pageList() { return calcPageList(this.pageCount, this.page) },
+    // 判断是否启用了任一筛选条件或搜索关键词
     hasFilter() {
       return this.fy !== ALL || this.fm !== ALL || this.fd !== ALL || this.fc !== ALL || this.fl !== ALL || !!this.keyword
     },
+    // 生成日期筛选摘要，按年、月或全部日期展示
     dateSummary() {
       if (this.fy !== ALL && this.fm !== ALL) return this.fy + '年' + Number(this.fm) + '月'
       if (this.fy !== ALL) return this.fy + '年'
       if (this.fm !== ALL) return Number(this.fm) + '月'
       return '全部日期'
     },
+    // 生成当前筛选条件摘要文案，依次展示日期、公司与线路
     filterSummary() {
       const bits = []
       if (this.fd !== ALL) bits.push(this.fd)
@@ -617,8 +636,10 @@ export default {
     // 当前页每行的公司徽标（与实时车辆面板同款：圆形序号 + 短名 / 非集团用公司自己的标）
     rowBadges() {
       const m = {}
+      // 遍历当前页数据行，为每行生成对应的公司徽标信息
       for (const r of this.rows) {
         const no = this.companyNoOf(r)
+        // 集团一至九公司使用统一序号徽标，其他公司使用自有徽标
         if (no >= 1 && no <= 9) {
           m[this.rowKey(r)] = { no, short: CN_ORG[no].replace(/^第/, '') + '公司', label: `武汉公交集团${CN_ORG[no]}营运公司`, foreign: false, logo: '' }
         } else {
@@ -630,16 +651,26 @@ export default {
     },
   },
   watch: {
+    // 关键词变化时回到第一页，并在接口模式下重新加载数据
     keyword() { if (this._bulk) return; this.page = 1; if (this.apiMode) this.load() },
+    // 年份变化时重建日期选项、回到第一页并重新加载
     fy() { if (this._bulk) return; this.rebuildDayOpts(); this.page = 1; this.load() },
+    // 月份变化时重建日期选项、回到第一页并重新加载
     fm() { if (this._bulk) return; this.rebuildDayOpts(); this.page = 1; this.load() },
+    // 日期变化时回到第一页并重新加载数据
     fd() { if (this._bulk) return; this.page = 1; this.load() },
+    // 公司变化时回到第一页并重新加载数据
     fc() { if (this._bulk) return; this.page = 1; this.load() },
+    // 线路变化时回到第一页并重新加载数据
     fl() { if (this._bulk) return; this.page = 1; this.load() },
+    // 快捷档变化时回到第一页并重新加载数据
     quick() { if (this._bulk) return; this.page = 1; this.load() },
+    // 接口模式下页码变化时重新拉取对应页的数据
     page() { if (this.apiMode) this.load() },
+    // 每页条数变化时回到第一页并重新加载数据
     pageSize() { this.page = 1; if (this.apiMode) this.load() },
   },
+  // 组件挂载后加载数据，并监听编号映射与线路索引就绪
   mounted() {
     this.load()
     // 自编号映射加载完成后刷新车型显示（映射表懒加载，首次可能晚于面板挂载）
@@ -661,6 +692,7 @@ export default {
       try {
         // 第一步：从 buspedia 映射表取 2017 年及以后的车辆（约 7500 台，无论当前是否在运）
         let all = getAllVehicles().filter((v) => Number(v.batch || 0) >= 17)
+        // 映射表尚未就绪时等待其加载完成后再重新取车辆清单
         if (!all.length) {
           // 映射表懒加载中：等就绪后再取一次
           await new Promise((resolve) => onBusNumberReady(resolve))
@@ -668,6 +700,7 @@ export default {
         }
         const CN = ['', '第一', '第二', '第三', '第四', '第五', '第六', '第七', '第八', '第九']
         const byId = new Map()
+        // 遍历映射表车辆，按自编号建立车辆清单条目
         for (const v of all) {
           const no = Number(v.company)
           byId.set(v.orgId, {
@@ -682,14 +715,17 @@ export default {
         }
         // 第二步：API 在运数据作为补充（线路 / 超速 / 发车），按 orgId 合并
         const api = APP_CONFIG.vehicleOpsApi
+        // 配置了运营接口时，用实时在运数据补充车辆清单
         if (api) {
           try {
             const res = await fetch(`${api}?view=vehicles`, { cache: 'no-store' })
+            // 接口请求成功时解析响应并合并车辆运营信息
             if (res.ok) {
               const j = await res.json()
               for (const op of (Array.isArray(j.vehicles) ? j.vehicles : [])) {
                 const id = String(op.orgId || '')
                 const base = byId.get(id)
+                // 映射表已有该车时更新其线路、超速与发车等字段
                 if (base) {
                   base.lineNo = op.lineNo || ''
                   base.speedCount = Number(op.speedCount) || 0
@@ -739,6 +775,7 @@ export default {
     // 从档案返回：按日入口回按日模式，车辆清单入口留在车辆模式
     closeProfile() {
       this.vehicleProfile = null
+      // 从按日行进入车辆档案时，关闭档案后返回按日模式
       if (this.profileFrom === 'day') {
         this.profileFrom = ''
         this.mode = 'day'
@@ -754,10 +791,12 @@ export default {
       this.$set ? this.$set(this.expandedCompanies, name, !this.expandedCompanies[name])
         : (this.expandedCompanies[name] = !this.expandedCompanies[name])
     },
+    // 切换指定车队分组的展开与折叠状态
     toggleFleet(key) {
       this.$set ? this.$set(this.expandedFleets, key, !this.expandedFleets[key])
         : (this.expandedFleets[key] = !this.expandedFleets[key])
     },
+    // 切换指定日期超速事件列表的展开与折叠状态
     toggleSpeedEvents(date) {
       this.$set ? this.$set(this.expandedSpeedDates, date, !this.expandedSpeedDates[date])
         : (this.expandedSpeedDates[date] = !this.expandedSpeedDates[date])
@@ -777,6 +816,7 @@ export default {
     // 车辆档案查询：完整自编号 → 纯数字 orgId → API view=vehicle；也可直接传 orgId
     async loadVehicle(directOrgId) {
       const q = directOrgId || String(this.vehicleQuery || '').trim()
+      // 查询内容为空时提示用户选择或输入自编号并中止
       if (!q) { uni.showToast({ title: '请选择或输入自编号', icon: 'none' }); return }
       const orgId = directOrgId || parseBusNo(q)
       if (!/^\d+$/.test(String(orgId))) { uni.showToast({ title: '自编号格式不正确', icon: 'none' }); return }
@@ -797,7 +837,9 @@ export default {
         this.vehicleLoading = false
       }
     },
+    // 将纯数字自编号格式化为完整编号，依赖映射版本号触发刷新
     fmtNo(v) { void this.mapVersion; return formatBusNo(v) },
+    // 按自编号查询车辆型号，依赖映射版本号触发刷新
     busModel(v) { void this.mapVersion; return getBusModel(v) },
     // 官方 planTime 为「yyyy-MM-dd HH:mm:ss」，面板只取 HH:mm；已经是 HH:mm 则原样返回
     planClock(t) {
@@ -843,7 +885,9 @@ export default {
       const nums = s.match(/\d+/g)
       return { hasNum: !!nums, n: nums ? Number(nums.join('')) : 0, text: s }
     },
+    // 截取时间字符串的月日时分部分，用于紧凑展示
     shortTime(t) { return String(t || '—').slice(5) },
+    // 拼接日期与记录时间，生成单行记录文案
     recordText(r) { return r.date ? `${r.date} ${r.recordedAt || ''}`.trim() : (r.recordedAt || '—') },
     // 车辆调配逻辑：同一台车（自编号 orgId 不变）在不同记录时间点出现在不同线路上，
     // 即视为发生调配。transfers 由采集端按「线路变化」生成：{from, to, at}。
@@ -859,7 +903,9 @@ export default {
           } catch (e) { return [] }
         }))
         const idx = {}
+        // 遍历集团与非集团线路列表，逐条写入起终点索引
         for (const list of lists) {
+          // 遍历单个线路列表条目，按线路号保存起终点信息
           for (const l of list) {
             if (l && l.no) idx[String(l.no)] = { start: l.start || '', end: l.end || '' }
           }
@@ -880,6 +926,7 @@ export default {
       if (d === 1 || d === '1') return '↓ 下行'
       return ''
     },
+    // 根据营运方向返回对应的样式类名
     dirCls(r) {
       const d = r && r.dir
       if (d === 0 || d === '0') return 'd0'
@@ -896,6 +943,7 @@ export default {
       if (d === 0 || d === '0') return `${l.start || '—'} → ${l.end || '—'}`
       return `${l.start || '—'} ⇄ ${l.end || '—'}`
     },
+    // 将车辆调配记录拼接为可读的多行说明文案
     transferText(r) {
       const list = Array.isArray(r.transfers) ? r.transfers : []
       if (!list.length) return '无调配'
@@ -918,12 +966,16 @@ export default {
       out.push({ k: '车辆调配', v: this.transferText(r), full: true })
       return out
     },
+    // 按车速档位返回对应的主题颜色
     speedColor(v) { return SPEED_BANDS[speedBandOf(v)].color },
+    // 根据是否超速生成车速标签的文字色与背景色样式
     speedStyle(v) {
       const c = this.speedColor(v)
       return { color: v > this.speedLimit ? '#fff' : c, background: v > this.speedLimit ? c : 'rgba(120,160,220,0.12)' }
     },
+    // 按数据行的超速次数匹配驾驶风格档位
     tierOf(r) { return driverTierOf(r.speedCount) },
+    // 按驾驶风格档位生成边框与背景色样式
     tierStyle(r) {
       const t = this.tierOf(r)
       return { color: t.color, borderColor: t.color + '66', background: t.color + '1f' }
@@ -931,15 +983,19 @@ export default {
 
     // 折叠交互
     toggleGroup(k) { this.openGroups = { ...this.openGroups, [k]: !this.openGroups[k] } },
+    // 按日期与自编号生成数据行的唯一标识键
     rowKey(r) { return (r.date || '') + '|' + r.orgId },
+    // 切换指定数据行的展开与折叠状态
     toggleRow(r) {
       const k = this.rowKey(r)
       this.expanded = { ...this.expanded, [k]: !this.expanded[k] }
     },
+    // 仅在合法档位范围内切换快捷筛选条件
     setQuick(q) {
       if (q !== 'all' && q !== 'speed' && q !== 'transfer') return
       this.quick = q
     },
+    // 批量重置所有筛选条件与页码，并重新加载数据
     resetFilters() {
       this._bulk = true
       this.fy = this.fm = this.fd = this.fc = this.fl = ALL
@@ -951,6 +1007,7 @@ export default {
       this.load()
     },
 
+    // 将当前筛选条件拼装为接口查询参数对象
     queryParams(extra = {}) {
       const q = {
         view: 'daily', page: this.page, pageSize: this.pageSize,
@@ -973,6 +1030,7 @@ export default {
     // （README 已写明 profile.json 只是本机备份，不入库不部署），这是正常场景，不该报「失败」。
     async load() {
       const api = APP_CONFIG.vehicleOpsApi
+      // 定义静态档案兜底加载函数，读取失败时返回假而不抛异常
       const tryStatic = async () => {
         this.apiMode = false
         try {
@@ -1023,6 +1081,7 @@ export default {
         return await tryStatic()
       }
     },
+    // 根据返回数据重建年、公司与线路筛选项，并刷新日期选项
     rebuildOptions(days, companies, lines) {
       const years = [...new Set(days.map((d) => String(d).slice(0, 4)))].sort().reverse()
       this.yearOpts = [ALL, ...years]
@@ -1040,6 +1099,7 @@ export default {
       })]
       this.rebuildDayOpts()
     },
+    // 按年月筛选重建日期选项，并校正已失效的当前筛选值
     rebuildDayOpts() {
       let list = this.allDays
       if (this.fy !== ALL) list = list.filter((d) => String(d).startsWith(this.fy + '-'))
@@ -1049,11 +1109,17 @@ export default {
       if (!this.companyOpts.includes(this.fc)) this.fc = ALL
       if (!this.lineOpts.includes(this.fl)) this.fl = ALL
     },
+    // 选择年份并清除具体日期
     pickYear(v) { this.fy = v; this.fd = ALL },
+    // 选择月份并清除具体日期
     pickMonth(v) { this.fm = v; this.fd = ALL },
+    // 选择具体日期
     pickDay(v) { this.fd = v },
+    // 选择营运公司
     pickCompany(v) { this.fc = v },
+    // 选择线路
     pickLine(v) { this.fl = v },
+    // 手动同步数据，并提示同步成功或保留上次数据
     async onSync() {
       this.loading = true
       try {
@@ -1069,20 +1135,24 @@ export default {
         this.loading = false
       }
     },
+    // 点击表头时切换排序字段，或切换升序与降序
     onSort(key) {
       if (this.sortKey === key) this.desc = !this.desc
       else { this.sortKey = key; this.desc = true }
     },
+    // 按当前排序字段对数据行排序，公司与线路等字段使用专用规则
     sortRows(list) {
       const key = this.sortKey
       const dir = this.desc ? -1 : 1
       return [...list].sort((a, b) => {
         const av = a[key] || '', bv = b[key] || ''
+        // 按公司序号排序，外部公司统一排在最后
         if (key === 'company') {
           // 公司序号和徽标数字同源；无序号（外部公司）排最后
           const na = this.companyNoOf(a), nb = this.companyNoOf(b)
           return ((na - nb) || String(av).localeCompare(String(bv), 'zh')) * dir
         }
+        // 按线路号排序，数字线路优先并按数值比较，纯字母按字母序
         if (key === 'lineNo') {
           const ka = this.lineSortKey(av), kb = this.lineSortKey(bv)
           // 数字线路优先；都含数字按数值排；纯字母线路按 A-Z / Z-A
@@ -1090,6 +1160,7 @@ export default {
           if (ka.hasNum && kb.hasNum && ka.n !== kb.n) return (ka.n - kb.n) * dir
           return ka.text.localeCompare(kb.text, 'en', { sensitivity: 'base' }) * dir
         }
+        // 按自编号排序，先比首位公司数字，再忽略字母比数值
         if (key === 'orgId') {
           const ka = this.orgSortKey(av), kb = this.orgSortKey(bv)
           return ((ka.c - kb.c) || (ka.n - kb.n) || ka.text.localeCompare(kb.text)) * dir
@@ -1099,6 +1170,7 @@ export default {
         return String(av).localeCompare(String(bv)) * dir
       })
     },
+    // 将一行数据转换为导出表格所需的列数组
     exportRows(r) {
       return [
         r.company || '', r.lineNo || (r.lines || [])[0] || '', this.fmtNo(r.orgId),
@@ -1106,9 +1178,11 @@ export default {
         String(r.speedCount), this.transferText(r).replace(/\n/g, '; '),
       ]
     },
+    // 复制当前筛选结果为表格，接口模式下先尝试拉取全量数据
     async onCopy() {
       const columns = ['所属营运公司', '营运线路号', '自编号', '车辆型号', '记录时间', '最高车速', '超速次数', '车辆调配记录']
       let list = []
+      // 接口模式下先请求全量数据，再用于导出
       if (this.apiMode) {
         const q = this.queryParams({ all: '1' })
         delete q.page; delete q.pageSize
@@ -1124,17 +1198,20 @@ export default {
       const scope = this.fd !== ALL ? this.fd : (this.fc !== ALL ? this.fc : (this.fl !== ALL ? this.fl + ' 路' : '全部数据'))
       copyTable({ title: `武汉公交营运数据 ${scope} ${this.stampText}`, columns, rows })
     },
+    // 跳转到指定页，并将页码夹到有效范围内
     gotoPage(p) {
       const target = clampPage(p, this.pageCount)
       if (target === this.page) return
       this.page = target
       this.jumpPage = ''
     },
+    // 读取跳转输入框中的页码并执行跳转
     doJump() {
       const n = Number(this.jumpPage)
       if (!n) return
       this.gotoPage(n)
     },
+    // 切换每页条数并回到第一页
     setSize(n) { this.pageSize = setPageSize(n); this.page = 1 },
   },
 }

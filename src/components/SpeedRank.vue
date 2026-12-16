@@ -213,6 +213,7 @@ export default {
     // 缩放轴向：both=宽高均可调（默认），x=仅宽，y=仅高
     resizeAxis: { type: String, default: 'y' },
   },
+  // 初始化榜单组件状态，包括档位、折叠态、线路查询与站点缓存
   data() {
     return {
       // 原「车速榜」改名「数据面板」，三档并列；默认停在车速榜，保留原有使用习惯
@@ -239,6 +240,7 @@ export default {
     }
   },
   computed: {
+    // 根据父组件传入的位置生成浮窗定位样式，未拖动时使用默认定位
     cardStyle() {
       if (!this.pos) return null
       return { left: this.pos.x + 'px', top: this.pos.y + 'px', right: 'auto' }
@@ -252,6 +254,7 @@ export default {
       const same = norm(this.lineNo) === norm(f.lineNo)
       return same ? f.buses : this.buses
     },
+    // 按当前榜单模式计算排名结果，单车榜或线路榜
     result() {
       return this.mode === 'line'
         ? rankByLine(this.lineSourceBuses, this.lineNo, this.limit)
@@ -265,23 +268,31 @@ export default {
         ? this.lineStampText + ' · 线路 ' + (this.lineNo || '—')
         : this.stampText + ' · 全局 ' + this.total + ' 辆'
     },
+    // 返回当前榜单的名次行数据
     rows() { return this.result.rows },
+    // 返回参与排名的车辆总数
     total() { return this.result.total },
+    // 返回线路榜中该线路的在运车辆数
     lineTotal() { return this.result.lineTotal || 0 },
+    // 判断当前榜单是否有数据
     hasData() { return this.result.hasData },
+    // 返回疑似漂移车辆的数量
     driftCount() { return this.result.driftCount },
     // 明确标注「快照时刻」，不伪装成逐秒实时
     stampText() {
       if (!this.meta || !this.meta.at) return '尚未拉取快照'
       const at = new Date(this.meta.at)
+      // 定义两位补零函数，用于格式化快照时刻
       const hh = (n) => String(n).padStart(2, '0')
       return `${hh(at.getHours())}:${hh(at.getMinutes())}:${hh(at.getSeconds())} 快照`
     },
     // 线路榜单线查询时刻：点过「查询」用该线路的实时拉取时刻，否则沿用全市快照
     lineStampText() {
       const f = this.lineFetched
+      // 存在单线查询结果时格式化其查询时刻，否则沿用全市快照时刻
       if (f && f.at) {
         const at = new Date(f.at)
+        // 定义两位补零函数，用于格式化单线查询时刻
         const hh = (n) => String(n).padStart(2, '0')
         return `${hh(at.getHours())}:${hh(at.getMinutes())}:${hh(at.getSeconds())} 单线查询`
       }
@@ -298,6 +309,7 @@ export default {
       return parts.join(' · ')
     },
   },
+  // 组件创建时从本地存储恢复上次档位、榜单维度与折叠状态
   created() {
     // 档位与折叠态本机记忆，下次开窗沿用
     try {
@@ -318,6 +330,7 @@ export default {
       this.opsFolded = uni.getStorageSync(OPS_FOLD_KEY) === true
     } catch (e) { /* 存储不可用仅本次生效 */ }
   },
+  // 组件挂载后同步折叠态、监听编号映射就绪并绑定浮窗拖动
   mounted() {
     // 组件可能因切视图被卸载重建：把本机恢复出来的折叠态立即同步给父组件
     this.$emit('fold', !!this.folded)
@@ -328,6 +341,7 @@ export default {
     this.$nextTick(() => {
       const root = this.$el
       const head = root && root.querySelector('.dc-head')
+      // 标题栏与根节点就绪时绑定浮窗拖动，位置变化上抛父组件
       if (head && root) {
         this._unbindDrag = bindFloatDrag(head, root, (pos, phase) => {
           this.$emit('move', pos, phase)
@@ -340,21 +354,27 @@ export default {
       // 列表行折叠：子组件 DataPanel 的折叠状态由自身管理，此处不主动干预
     })
   },
+  // 组件卸载前解绑拖动并销毁缩放手柄
   beforeUnmount() {
+    // 已绑定拖动时先解绑，避免残留监听
     if (this._unbindDrag) { this._unbindDrag(); this._unbindDrag = null }
+    // 已创建缩放手柄时先销毁，避免重复挂载
     if (this._resizer) { this._resizer.destroy(); this._resizer = null }
   },
   watch: {
     // 榜单行变化时异步预取涉及线路的站点明细（复制到来的瞬间必须同步，不能等请求）
     rows: {
       immediate: true,
+      // 监听榜单行变化，异步预取涉及线路的站点明细
       handler(rs) { this.prefetchStops(rs) },
     },
+    // 折叠态变化时写入本地存储并通知父组件重新排布
     folded(v) {
       try { uni.setStorageSync(RANK_FOLD_KEY, !!v) } catch (e) { /* 忽略 */ }
       // 折叠后浮窗高度骤变，通知父组件重新量占位并重排全览
       this.$emit('fold', !!v)
     },
+    // 档位切换时写入本地存储并通知父组件重新计算占位
     tab(v) {
       try { uni.setStorageSync(DATA_TAB_KEY, v) } catch (e) { /* 忽略 */ }
       // 档内容高度差异大，交给父组件重排占位的图层避让
@@ -365,6 +385,7 @@ export default {
       try { uni.setStorageSync(CTL_FOLD_KEY, !!v) } catch (e) { /* 忽略 */ }
       this.$nextTick(() => this.$emit('fold', !!this.folded))
     },
+    // 营运明细折叠态变化时写入本地存储并通知父组件重排
     opsFolded(v) {
       try { uni.setStorageSync(OPS_FOLD_KEY, !!v) } catch (e) { /* 忽略 */ }
       this.$nextTick(() => this.$emit('fold', !!this.folded))
@@ -408,18 +429,22 @@ export default {
       })
       el.__rs = this._resizer
     },
+    // 切换榜单档位，仅接受合法的档位值
     onTab(t) {
       if (t !== 'live' && t !== 'archive' && t !== 'org') return
       this.tab = t
     },
+    // 切换榜单整体折叠状态
     toggleFold() {
       this.folded = !this.folded
     },
+    // 切换榜单容量档位并记忆到本机
     onLimit(n) {
       if (!RANK_LIMITS.includes(n) || n === this.limit) return
       this.limit = n
       try { uni.setStorageSync(RANK_LIMIT_KEY, n) } catch (e) { /* 忽略 */ }
     },
+    // 切换单车榜与线路榜并记忆到本机
     onMode(m) {
       if ((m !== 'bus' && m !== 'line') || m === this.mode) return
       this.mode = m
@@ -435,6 +460,7 @@ export default {
     async onLineInput() {
       try { uni.setStorageSync(RANK_LINE_KEY, this.lineNo) } catch (e) { /* 忽略 */ }
       const no = String(this.lineNo || '').trim()
+      // 线路号为空时清空单线查询结果并返回
       if (!no) { this.lineFetched = null; return }
       if (this.lineFetching) return
       this.lineFetching = true
@@ -456,6 +482,7 @@ export default {
         this.lineFetching = false
       }
     },
+    // 按车速档位返回对应颜色，档位不存在时返回默认色
     bandColor(band) {
       const b = SPEED_BANDS[band]
       return b ? b.color : '#e2e8f0'
@@ -467,10 +494,12 @@ export default {
       if (m) return `${m[1]}公司`
       return s.replace('武汉公交集团', '') || s
     },
+    // 将纯数字自编号格式化为完整编号，依赖映射版本号触发刷新
     fmtNo(orgId) {
       void this.mapVersion // 依赖版本号，映射就绪后重渲染
       return formatBusNo(orgId)
     },
+    // 按自编号查询车辆型号，依赖映射版本号触发刷新
     busModel(orgId) {
       void this.mapVersion
       return getBusModel(orgId)
@@ -484,10 +513,12 @@ export default {
       await Promise.all(nos.map(async (no) => {
         if (this.stopCache[no + '|0'] && this.stopCache[no + '|1']) return
         let p = this._stopLoading[no]
+        // 站点缓存中缺少该线路时发起加载，并复用进行中的请求
         if (!p) {
           p = (async () => {
             let row = null
             try { row = await loadLineAsset(no) } catch (e) { row = null }
+            // 遍历上下行方向，分别缓存该线路各方向的站点经纬度列表
             for (const d of [0, 1]) {
               const dirRow = row ? assetDir(row, d) : null
               const stops = (dirRow && dirRow.stops) || []
@@ -511,8 +542,10 @@ export default {
       const stops = this.stopCache[String(bus.no) + '|' + bus.dir]
       if (!stops || !stops.length || isNaN(bus.lat) || isNaN(bus.lng)) return ''
       let best = '', bestD = Infinity
+      // 遍历缓存站点，计算车辆与各站的直线距离以寻找最近站
       for (const s of stops) {
         const d = distance(bus.lat, bus.lng, s.latitude, s.longitude)
+        // 遇到更近的站点时更新最近站名与最小距离
         if (d < bestD) { bestD = d; best = s.stopName }
       }
       return best
@@ -526,10 +559,12 @@ export default {
     },
     // 复制榜单：档位由 CopyPill 的全站设置决定（文字 / Excel / 图片），数据取自当前 rows
     copyRank() {
+      // 榜单为空时提示暂无可复制数据并中止
       if (!this.rows.length) {
         uni.showToast({ title: '暂无可复制的榜单数据', icon: 'none' })
         return
       }
+      // 定义方向文案转换函数，将方向值转换为上行或下行
       const dirName = (d) => (d === 0 ? '上行' : d === 1 ? '下行' : '—')
       const isLine = this.mode === 'line'
       const rows = this.rows.map((r) => [

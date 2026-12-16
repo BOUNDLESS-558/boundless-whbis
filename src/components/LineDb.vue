@@ -194,12 +194,14 @@ import { PAGE_SIZE_OPTS, getPageSize, setPageSize, pageCount as calcPageCount, p
 
 // 页码记忆：本地保存上次停留的页（用户要求下次打开仍从第 N 页开始）
 const PAGE_KEY = 'whbis:linedb-page'
+// 从本地存储读取上次停留的页码，无记录或值非法时返回第一页
 function readPage() {
   try {
     const n = Number(uni.getStorageSync(PAGE_KEY))
     return n >= 1 ? Math.floor(n) : 1
   } catch (e) { return 1 }
 }
+// 将当前页码写入本地存储，存储不可用时静默忽略
 function writePage(n) {
   try { uni.setStorageSync(PAGE_KEY, n) } catch (e) { /* 隐私模式写不进去就只影响记忆，不影响功能 */ }
 }
@@ -214,6 +216,7 @@ export default {
     // 只消费一次：应用后立即清空，避免停留期间其它值重复触发
     companyFilter: { type: Object, default: null },
   },
+  // 初始化线路库筛选、分页与详情弹层的响应式数据
   data() {
     return {
       all: [],
@@ -247,6 +250,7 @@ export default {
     }
   },
   computed: {
+    // 返回线路库中的线路总数
     total() {
       return this.all.length
     },
@@ -261,6 +265,7 @@ export default {
     // 只把实际独立营运的蔡城 / 木兰 / 汉奇单列，避免把分公司误解成不同公司。
     orgOpts() {
       const cnt = {}
+      // 遍历全量线路统计各营运主体的线路数，用于生成公司筛选项
       for (const l of this.all) {
         const k = companyOf(l).key
         cnt[k] = (cnt[k] || 0) + 1
@@ -276,6 +281,7 @@ export default {
     // 集团内部营运公司细分：从 org 全名里提取「第X营运公司」，org 缺失的线归「未收录」
     jtOrgOpts() {
       const cnt = {}
+      // 遍历全量线路统计集团下属营运公司的线路数，用于生成二级筛选项
       for (const l of this.all) {
         if (companyOf(l).key !== 'JT') continue
         const info = orgInfo(l)
@@ -294,6 +300,7 @@ export default {
       return [{ key: '全部', label: '全部', count: null },
         ...sorted.map((k) => ({ key: k, label: k, count: cnt[k] }))]
     },
+    // 按公司、号段、营运公司、状态与关键词组合筛选线路
     filtered() {
       const q = this.kw.trim().toUpperCase()
       return this.all.filter((l) => {
@@ -308,6 +315,7 @@ export default {
           if (sub !== this.jtOrg) return false
         }
         if (this.status !== '全部' && lineStatus(l).key !== this.status) return false
+        // 关键词非空时按线路号、名称或起讫站匹配并过滤
         if (q) {
           const hay = `${l.no} ${l.name || ''} ${l.start || ''} ${l.end || ''}`.toUpperCase()
           if (!hay.includes(q)) return false
@@ -319,10 +327,12 @@ export default {
     pageCount() {
       return calcPageCount(this.filtered.length, this.pageSize)
     },
+    // 返回当前页需要展示的线路切片
     visibleLines() {
       const start = (this.page - 1) * this.pageSize
       return this.filtered.slice(start, start + this.pageSize)
     },
+    // 根据总页数与当前页生成分页按钮的页码列表
     pageList() {
       return calcPageList(this.pageCount, this.page)
     },
@@ -332,6 +342,7 @@ export default {
     // prop 初值就要消费的场景。只消费一次：应用后由宿主清空，避免重复触发
     companyFilter: {
       immediate: true,
+      // 消费外部定位筛选参数，设置筛选条件并回到第一页
       handler(f) {
         if (!f) return
         const org = f.org && f.org !== '全部' ? f.org : '全部'
@@ -348,8 +359,11 @@ export default {
     },
     // 换筛选条件回到第 1 页（避免停在越界页看到空列表）
     kw() { this.page = 1 },
+    // 号段筛选变化时回到第一页
     prefix() { this.page = 1 },
+    // 状态筛选变化时回到第一页
     status() { this.page = 1 },
+    // 公司变化时清除号段与营运公司细分，并回到第一页
     org() {
       this.prefix = '全部' // 换公司时清掉集团号段细分，避免回到「公交集团」时沿用旧条件
       // 换公司时清掉营运公司细分；但外部双击定位到「公交集团+某公司」时（_locateJt）要放行，
@@ -358,6 +372,7 @@ export default {
       this._locateJt = false
       this.page = 1
     },
+    // 集团营运公司筛选变化时回到第一页
     jtOrg() { this.page = 1 },
     // 结果变少导致当前页越界时，夹回最后一个有效页
     pageCount() { this.clampPage() },
@@ -368,6 +383,7 @@ export default {
     this.page = readPage()
   },
   methods: {
+    // 返回线路当前的三态运营状态
     statusOf(l) {
       return lineStatus(l)
     },
@@ -375,9 +391,11 @@ export default {
     orgLogo(l) {
       return assetUrl(companyOf(l).logo)
     },
+    // 返回线路的营运公司短名
     orgLabel(l) {
       return companyOf(l).label
     },
+    // 返回线路所属公司的全称
     companyFull(l) {
       return companyOf(l).full
     },
@@ -385,6 +403,7 @@ export default {
     offNote(l) {
       const base = '该线路已无站点数据，后端不提供逐站明细，仅保留以上摘要信息。'
       if (!l.statusSource) return '该线路已无站点数据（已停运 / 历史线），后端不提供逐站明细，仅保留以上摘要信息。'
+      // 状态来源为公告或人工确认时，在停运说明中标注来源
       if (l.statusSource === '公告' || l.statusSource === '人工确认') {
         const official = l.statusSource === '公告'
         return [
@@ -394,6 +413,7 @@ export default {
           base,
         ].filter(Boolean).join(' · ')
       }
+      // 状态来源为待复核时，在停运说明中标注待复核提示
       if (l.statusSource === '待复核') {
         return [
           '注意：停运标记待人工复核',
@@ -408,6 +428,7 @@ export default {
     // 复制的是 filtered 全量（不是当前分页的 visibleLines），粘进表格即成清单
     copyFiltered() {
       const list = this.filtered
+      // 没有符合筛选条件的线路时提示用户并中止复制
       if (!list.length) {
         uni.showToast({ title: '没有符合条件的线路', icon: 'none' })
         return
@@ -455,11 +476,13 @@ export default {
       this.pageSize = setPageSize(n)
       this.page = 1
     },
+    // 打开线路详情弹层，先收起所有就地菜单避免遮罩层叠
     openDetail(l) {
       // 模态详情接管画面：先收掉所有就地菜单，避免遮罩层叠
       closeAllDropdowns()
       this.detail = l
     },
+    // 关闭线路详情弹层
     closeDetail() {
       this.detail = null
     },

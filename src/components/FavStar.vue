@@ -20,31 +20,39 @@ export default {
     small: { type: Boolean, default: false },
   },
   emits: ['change'],
+  // 初始化收藏高亮态与订阅清理函数
   data() {
     return { on: false, off: null }
   },
   computed: {
+    // 从线路摘要中提取标准化的线路编号，兼容多种字段
     no() {
       const l = this.line || {}
       return String(l.no || l.lineName || l.lineNo || '').trim()
     },
   },
   watch: {
+    // 监听线路编号变化并重新同步高亮态
     no() { this.sync() },
   },
+  // 组件创建时同步高亮态并订阅收藏变化
   created() {
     this.sync()
     // 任一处增删后，所有同线路的星标一起刷新高亮态
     this.off = onFavoritesChange(() => this.sync())
   },
+  // Vue3 卸载前退订收藏变化监听
   beforeUnmount() { if (this.off) this.off() },
   // uni-app Vue2 兼容：组件也可能走 destroyed 而非 beforeUnmount
   destroyed() { if (this.off) this.off() },
   methods: {
+    // 根据当前线路是否已收藏更新高亮态
     sync() { this.on = isFavorite(this.no) },
+    // 点击星标切换线路收藏状态并广播变化事件
     toggle() {
       if (!this.no) return
       const r = toggleFavorite(this.line || { no: this.no })
+      // 收藏操作失败时提示原因并中止后续处理
       if (!r.ok) {
         uni.showToast({ title: r.reason || '操作失败', icon: 'none' })
         return
