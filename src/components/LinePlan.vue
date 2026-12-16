@@ -134,15 +134,15 @@ export default {
     // 当前时间是否超出营运时间（首班之前 / 末班之后）
     isOffService() {
       const b = this.busInfo
-      if (!b || !b.earlyHour || !b.lastHour) return false
+      if (!b || !b.early || !b.last) return false
       const now = new Date()
       const hh = now.getHours()
       const mm = now.getMinutes()
       const currentTime = parseInt(hh, 10) * 100 + mm
 
       // 解析首班 / 末班（如 "06:00" -> 600）
-      const [sH, sM] = String(b.earlyHour).split(':').map(Number)
-      const [eH, eM] = String(b.lastHour).split(':').map(Number)
+      const [sH, sM] = String(b.early).split(':').map(Number)
+      const [eH, eM] = String(b.last).split(':').map(Number)
       const firstTime = parseInt(sH, 10) * 100 + sM
       const lastTime = parseInt(eH, 10) * 100 + eM
 

@@ -617,6 +617,7 @@
         :org-badge="orgBadge"
         :company-logo="companyLogo"
         :dir-filter="dirFilter"
+        :bus-info="lineHours"
         @show-plan-tip="onShowPlanTip"
         @hide-plan-tip="onHidePlanTip"
         @go-company="$emit('go-company', $event)"
