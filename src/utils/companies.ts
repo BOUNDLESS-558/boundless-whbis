@@ -1,4 +1,9 @@
 // @ts-nocheck — 纯 JS 语义（无类型标注）：Vite 与 CI/Node 20 均可直接 import
+//
+// companies.ts — 营运公司字典（全站唯一真源）
+//   - JT 公交集团 / CC 蔡城(C线) / ML 木兰(P线) / HQ 汉奇，含缩写、Logo、颜色、号段正则、分片名
+//   - companyOf() 永不返回 null：集团线默认「公交集团」，org 带具体营运公司时一并显示
+//   - foreignShardOf() 用 FNV-1a 哈希把非集团线路均匀分到 8 个资产分片
 const COMPANIES = {
   JT: {
     abbr: "JT",

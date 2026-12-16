@@ -1,4 +1,8 @@
 // @ts-nocheck — 纯 JS 语义（无类型标注）：Vite 与 CI/Node 20 均可直接 import
+// ─────────────────────────────────────────────────────────────
+// xlsx.ts — 纯 JS XLSX（.xlsx）文件生成（自实现 ZIP + CRC32 + OpenXML，无第三方依赖）
+// ─────────────────────────────────────────────────────────────
+// 字符串 → Uint8Array（优先 TextEncoder，回退手动 UTF-8 编码含 surrogate pair）
 function utf8(str) {
   if (typeof TextEncoder !== "undefined")
     return new TextEncoder().encode(str);
@@ -28,12 +32,14 @@ const CRC_TABLE = (() => {
   }
   return t;
 })();
+// CRC32 校验（表驱动法），用于 ZIP 条目完整性
 function crc32(bytes) {
   let c = 4294967295;
   for (let i = 0; i < bytes.length; i++)
     c = CRC_TABLE[(c ^ bytes[i]) & 255] ^ c >>> 8;
   return (c ^ 4294967295) >>> 0;
 }
+// 构建 ZIP 文件（Uint8Array）：写本地文件头+中央目录+结束标记，无压缩（store 模式）
 function zip(files) {
   const enc = new TextEncoder();
   const parts = [];
@@ -100,9 +106,11 @@ function zip(files) {
   }
   return out;
 }
+// XML 转义（& < > " '），用于拼接 Excel XML 时防注入
 function esc(v) {
   return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
 }
+// 列索引 → Excel 列名（0→A, 25→Z, 26→AA, ...）
 function colName(n) {
   let s = "";
   let i = n + 1;
@@ -113,6 +121,7 @@ function colName(n) {
   }
   return s;
 }
+// 表格数据 → sheet1.xml（inlineStr 单元格，标题行+表头+数据行）
 function sheetXml({ title = "", columns = [], rows = [] }) {
   const lines = [];
   let idx = 1;
@@ -133,6 +142,7 @@ function sheetXml({ title = "", columns = [], rows = [] }) {
   lines.push("</sheetData></worksheet>");
   return lines.join("");
 }
+// 表格数据 → .xlsx 文件字节（组装 6 个 XML 部件 + ZIP 封装），无行列数据返回 null
 function buildXlsxBytes(p) {
   const { title = "", columns = [], rows = [] } = p || {};
   if (!columns.length || !rows.length)
@@ -162,6 +172,7 @@ function buildXlsxBytes(p) {
   ];
   return zip(files);
 }
+// 表格数据 → .xlsx Blob（buildXlsxBytes 的 Blob 包装），无数据返回 null
 function buildXlsx(p) {
   const bytes = buildXlsxBytes(p);
   return bytes ? new Blob([bytes], {

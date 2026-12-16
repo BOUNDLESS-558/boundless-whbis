@@ -1,4 +1,8 @@
 // @ts-nocheck — 纯 JS 语义（无类型标注）：Vite 与 CI/Node 20 均可直接 import
+// ─────────────────────────────────────────────────────────────
+// settings.ts — 全局设置（主题/强调色/刷新/复制模式/字体/签名牌/AMAP 配置）
+//   ACCENT_PRESETS 为 200+ 档强调色调色板，函数部分提供读写与应用
+// ─────────────────────────────────────────────────────────────
 import { normAccount, getSessionDays, setSessionDays } from "./auth";
 const SKIN_KEY = "whbis:skin";
 const ACCENT_KEY = "whbis:accent";
@@ -998,6 +1002,7 @@ const ACCENT_PRESETS = [
       }
     }
 })();
+// 颜色值标准化：补 # 前缀、展开 3 位简写，合法返回 #rrggbb 否则 null
 function normHex(v) {
   let s = String(v == null ? "" : v).trim().toLowerCase();
   if (s.charAt(0) !== "#")
@@ -1006,10 +1011,12 @@ function normHex(v) {
     s = "#" + s[1] + s[1] + s[2] + s[2] + s[3] + s[3];
   return /^#[0-9a-f]{6}$/.test(s) ? s : null;
 }
+// #rrggbb → [r, g, b] 三元组
 function hexToRgb(hex) {
   const n = parseInt(hex.slice(1), 16);
   return [n >> 16 & 255, n >> 8 & 255, n & 255];
 }
+// RGB → HSL（h: 0-360, s: 0-100, l: 0-100）
 function rgbToHsl(r, g, b) {
   r /= 255;
   g /= 255;
@@ -1032,6 +1039,7 @@ function rgbToHsl(r, g, b) {
   }
   return [h, s * 100, l * 100];
 }
+// HSL → #rrggbb（h: 0-360, s/l: 0-100），自动归一化 hue
 function hslToHex(h, s, l) {
   h = (h % 360 + 360) % 360;
   s /= 100;
@@ -1064,6 +1072,7 @@ function hslToHex(h, s, l) {
   const to = (v) => Math.round((v + m) * 255).toString(16).padStart(2, "0");
   return "#" + to(r) + to(g) + to(b);
 }
+// 从强调色派生 CSS 变量色阶（ac/hi/deep/text/ac2 + rgb 字符串），默认色直接返回预设
 function accentScale(hex) {
   const base = normHex(hex) || DEFAULT_ACCENT;
   if (base === DEFAULT_ACCENT) {
@@ -1090,9 +1099,11 @@ function accentScale(hex) {
     rgb2: hexToRgb(hslToHex(h2, s, cl(l, 35, 70))).join(", ")
   };
 }
+// 读取当前强调色（storage 无值返回 DEFAULT_ACCENT）
 function getAccent() {
   return normHex(readRaw(ACCENT_KEY, DEFAULT_ACCENT)) || DEFAULT_ACCENT;
 }
+// 应用强调色到 document.documentElement CSS 变量（--ac/--ac-hi/--ac-deep/...）
 function applyAccent(hex) {
   try {
     const sc = accentScale(hex);
@@ -1107,6 +1118,7 @@ function applyAccent(hex) {
   } catch (e) {
   }
 }
+// 设置强调色（存储 + 应用），返回实际生效色
 function setAccent(hex) {
   const n = normHex(hex);
   if (n) {
@@ -1115,13 +1127,16 @@ function setAccent(hex) {
   }
   return getAccent();
 }
+// 预览强调色（仅应用不存储），用于色板面板悬停预览
 function previewAccent(hex) {
   applyAccent(hex);
 }
+// 当前强调色的 rgba() 字符串
 function accentRgba(alpha) {
   const [r, g, b] = hexToRgb(getAccent());
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
+// 读取 uni storage 原始值，空/异常返回 fallback
 function readRaw(key, fallback) {
   try {
     const v = uni.getStorageSync(key);
@@ -1130,27 +1145,33 @@ function readRaw(key, fallback) {
     return fallback;
   }
 }
+// 写入 uni storage 原始值（异常静默）
 function writeRaw(key, v) {
   try {
     uni.setStorageSync(key, v);
   } catch (e) {
   }
 }
+// 读取主题（仅 dark），非法值回退 dark
 function getSkin() {
   const v = readRaw(SKIN_KEY, "dark");
   return SKIN_OPTS.some((o) => o.key === v) ? v : "dark";
 }
+// 解析后主题（当前等同 getSkin，保留供未来系统主题扩展）
 function resolvedSkin() {
   return getSkin();
 }
+// 应用主题到 document.documentElement.dataset.skin
 function applySkin() {
   try {
     document.documentElement.dataset.skin = "dark";
   } catch (e) {
   }
 }
+// 监听系统主题变化（预留，当前主题仅 dark）
 function watchSystemSkin() {
 }
+// 设置主题（当前仅写死 dark），返回生效值
 function setSkin(skin) {
   writeRaw(SKIN_KEY, "dark");
   applySkin();
@@ -1158,10 +1179,12 @@ function setSkin(skin) {
 }
 const _refreshListeners = /* @__PURE__ */ new Set();
 const LEGACY_REFRESH_KEYS = ["whbis:line-refresh-sec", "whbis:map-refresh-sec"];
+// 刷新间隔标准化：仅允许 0/15/20/30 秒，非法回退 15
 function normalizeRefreshSec(sec) {
   const v = Number(sec);
   return REFRESH_DEFAULT_OPTS.includes(v) ? v : 15;
 }
+// 读取刷新间隔：优先新键，其次旧键迁移，最后默认 15 秒
 function getRefreshSec() {
   const raw = readRaw(REFRESH_KEY, "");
   if (raw !== "" && raw != null)
@@ -1176,6 +1199,7 @@ function getRefreshSec() {
   }
   return 15;
 }
+// 设置刷新间隔（同时写新旧键），通知所有监听器，返回生效值
 function setRefreshSec(sec) {
   const v = normalizeRefreshSec(sec);
   writeRaw(REFRESH_KEY, v);
@@ -1188,6 +1212,7 @@ function setRefreshSec(sec) {
   });
   return v;
 }
+// 监听刷新间隔变化，返回取消订阅函数
 function onRefreshSecChange(cb) {
   if (typeof cb !== "function")
     return () => {
@@ -1202,13 +1227,16 @@ const COPY_MODE_OPTS = [
   { key: "excel", label: "\u5BFC\u51FA\u4E3A Excel \u6587\u4EF6", short: "Excel", note: "\u4E0B\u8F7D .xlsx \u6587\u4EF6\uFF0CExcel / WPS \u53EF\u76F4\u63A5\u6253\u5F00" },
   { key: "image", label: "\u5BFC\u51FA\u4E3A\u56FE\u7247\u6587\u4EF6", short: "\u56FE\u7247", note: "\u4E0B\u8F7D .png \u56FE\u7247\uFF0C\u5E26\u751F\u6210\u65F6\u95F4\uFF0C\u624B\u673A\u540C\u6837\u53EF\u7528" }
 ];
+// 复制模式标准化：仅允许 text/excel/image，非法回退 text
 function normalizeCopyMode(v) {
   return COPY_MODE_OPTS.some((o) => o.key === v) ? v : "text";
 }
+// 读取复制模式（默认 text）
 function getCopyMode() {
   return normalizeCopyMode(readRaw(COPY_MODE_KEY, "text"));
 }
 const _copyListeners = /* @__PURE__ */ new Set();
+// 设置复制模式，通知所有监听器，返回生效值
 function setCopyMode(key) {
   const v = normalizeCopyMode(key);
   writeRaw(COPY_MODE_KEY, v);
@@ -1220,6 +1248,7 @@ function setCopyMode(key) {
   });
   return v;
 }
+// 监听复制模式变化，返回取消订阅函数
 function onCopyModeChange(cb) {
   if (typeof cb !== "function")
     return () => {
@@ -1227,6 +1256,7 @@ function onCopyModeChange(cb) {
   _copyListeners.add(cb);
   return () => _copyListeners.delete(cb);
 }
+// 读取用户个人资料（显示名等），异常返回 {}
 function readProfile() {
   let v;
   try {
@@ -1245,10 +1275,12 @@ function readProfile() {
   }
   return v && typeof v === "object" ? v : {};
 }
+// 获取账号显示名（未设置返回空字符串）
 function getDisplayName(account) {
   const row = readProfile()[normAccount(account)];
   return row && row.name || "";
 }
+// 设置账号显示名（≤16 字符，空值删除 name 字段），返回实际生效名
 function setDisplayName(account, name) {
   const n = String(name == null ? "" : name).trim().slice(0, 16);
   const k = normAccount(account);
@@ -2096,14 +2128,17 @@ const FONT_OPTS = [
   { key: "public-sans", label: "Public Sans", note: "sans-en · 开源字体", cat: "sans-en", family: "Public Sans", css: [FS5 + "public-sans/400.css"] },
   { key: "red-hat-text", label: "Red Hat Text", note: "sans-en · 开源字体", cat: "sans-en", family: "Red Hat Text", css: [FS5 + "red-hat-text/400.css"] },
 ];
+// 读取当前 UI 字体 key（非法值回退 system）
 function getFont() {
   const v = readRaw(FONT_KEY, DEFAULT_FONT);
   return FONT_OPTS.some((o) => o.key === v) ? v : DEFAULT_FONT;
 }
+// 字体 key → font-family 字符串（含 BASE_FONT_STACK 兜底）
 function getFontFamily(key) {
   const opt = FONT_OPTS.find((o) => o.key === (key || getFont())) || FONT_OPTS[0];
   return opt.family ? `${opt.family}, ${BASE_FONT_STACK}` : BASE_FONT_STACK;
 }
+// 注入字体 CSS <link>（按 cssKey 去重，避免重复加载）
 function injectCss(url) {
   const ID = "whbis-font-css";
   const host = document.getElementById(ID) || (() => {
@@ -2121,12 +2156,14 @@ function injectCss(url) {
   link.dataset.h = cssKey(url);
   host.appendChild(link);
 }
+// URL → 短哈希 key（用于 <link data-h> 去重）
 function cssKey(url) {
   let h = 0;
   for (let i = 0; i < url.length; i++)
     h = h * 31 + url.charCodeAt(i) >>> 0;
   return "f" + h.toString(36);
 }
+// 应用字体：注入 CSS + 设置 --app-font 变量
 function applyFont(key) {
   try {
     const opt = FONT_OPTS.find((o) => o.key === (key || getFont())) || FONT_OPTS[0];
@@ -2135,6 +2172,7 @@ function applyFont(key) {
   } catch (e) {
   }
 }
+// 设置字体（存储 + 应用），仅合法 key 生效，返回实际字体
 function setFont(key) {
   if (FONT_OPTS.some((o) => o.key === key)) {
     writeRaw(FONT_KEY, key);
@@ -2142,6 +2180,7 @@ function setFont(key) {
   }
   return getFont();
 }
+// 预载字体 CSS：默认首屏 20 档 + 当前档，避免 300 档全量注入过多 <link>
 function ensureFontPreviews(opts) {
   // 300 档全量预载会注入 600+ 个 <link>；改为只预载传入档位或首屏 20 档 + 当前档。
   try {
@@ -2152,6 +2191,7 @@ function ensureFontPreviews(opts) {
   } catch (e) {
   }
 }
+// 模拟站牌开关读取（布尔语义兼容 true/"true"/1/"1"）
 const SIGNBOARD_KEY = "whbis:sim-signboard";
 function getSimSignboard() {
   const v = readRaw(SIGNBOARD_KEY, false);
@@ -2161,6 +2201,7 @@ function setSimSignboard(on) {
   writeRaw(SIGNBOARD_KEY, !!on);
   return getSimSignboard();
 }
+// 最少站点数模式开关（布尔语义同上）
 const MIN_MODE_KEY = "whbis:min-stops-mode";
 function getMinStopsMode() {
   const v = readRaw(MIN_MODE_KEY, false);
@@ -2170,6 +2211,7 @@ function setMinStopsMode(on) {
   writeRaw(MIN_MODE_KEY, !!on);
   return getMinStopsMode();
 }
+// 高德 Key 读写（存储为逗号分隔的 key,secret 字符串）
 const AMAP_KEY_KEY = "whbis:amap-key";
 function getAmapKey() {
   return String(readRaw(AMAP_KEY_KEY, "") || "").trim();
@@ -2179,6 +2221,7 @@ function setAmapKey(key) {
   writeRaw(AMAP_KEY_KEY, v);
   return v;
 }
+// 高德 key/secret 对：按逗号拆分存储值
 function getAmapKeyPair() {
   const v = getAmapKey();
   const parts = String(v).split(/[,，]/);
@@ -2192,6 +2235,7 @@ function setAmapKeyPair(key, secret) {
   const s = String(secret == null ? "" : secret).trim();
   return setAmapKey(s ? `${k},${s}` : k);
 }
+// 高德配额用量：按天计数，今天日期为 key
 const AMAP_USAGE_KEY = "whbis:amap-usage";
 function todayStr() {
   const d = /* @__PURE__ */ new Date();
@@ -2217,6 +2261,7 @@ function bumpAmapUsage() {
   writeRaw(AMAP_USAGE_KEY, { date: todayStr(), count: n });
   return n;
 }
+// 高德 Web 端 Cookie（免 Key 方案的会话 Cookie，留空回退到仓库 Secrets）
 const AMAP_WEB_COOKIE_KEY = "whbis:amap-web-cookie";
 function getAmapWebCookie() {
   return String(readRaw(AMAP_WEB_COOKIE_KEY, "") || "").trim();
@@ -2226,6 +2271,7 @@ function setAmapWebCookie(cookie) {
   writeRaw(AMAP_WEB_COOKIE_KEY, v);
   return v;
 }
+// 构建 AMAP_WEB_COOKIE 的 JSON 配置文本（含安全提示注释）
 function buildAmapCookieConfig(cookie) {
   return JSON.stringify({
     cookie: String(cookie == null ? "" : cookie).trim(),

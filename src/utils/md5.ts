@@ -1,8 +1,13 @@
 // @ts-nocheck — 纯 JS 语义（无类型标注）：Vite 与 CI/Node 20 均可直接 import
+// ─────────────────────────────────────────────────────────────
+// md5.ts — 纯 JS MD5 实现（字符串/字节输入，含 md5Reverse 反查小整数）
+// ─────────────────────────────────────────────────────────────
+// 字符串 → MD5 十六进制（先 UTF-8 编码再计算）
 function md5(str) {
   const bytes = utf8ToBytes(str);
   return md5Bytes(bytes);
 }
+// 字节数组 → MD5 十六进制（标准 MD5 算法：填充+分组+64轮变换）
 function md5Bytes(bytes) {
   let a = 1732584193;
   let b = 4023233417;
@@ -124,9 +129,11 @@ const K = (() => {
   }
   return k;
 })();
+// 32 位循环左移
 function rotl(x, c) {
   return x << c | x >>> 32 - c;
 }
+// 32 位整数 → 8 位十六进制（小端序，补零）
 function toHex(n) {
   let out = "";
   for (let i = 0; i < 4; i++) {
@@ -135,6 +142,7 @@ function toHex(n) {
   }
   return out;
 }
+// 字符串 → UTF-8 字节数组（按 Unicode 码点分 1/2/3/4 字节编码）
 function utf8ToBytes(str) {
   const bytes = [];
   for (let i = 0; i < str.length; i++) {
@@ -151,6 +159,7 @@ function utf8ToBytes(str) {
   }
   return bytes;
 }
+// MD5 反查：在 1~max 范围内找到其 MD5 等于 hash 的整数（用于密码回溯），找不到返回 null
 function md5Reverse(hash, max = 4e4) {
   hash = (hash || "").toLowerCase();
   const ranges = [[0, 100], [1e3, 1e4], [3e3, 33e3], [33e3, max]];

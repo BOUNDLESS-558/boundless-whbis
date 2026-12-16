@@ -1,9 +1,14 @@
 // @ts-nocheck — 纯 JS 语义（无类型标注）：Vite 与 CI/Node 20 均可直接 import
+// ─────────────────────────────────────────────────────────────
+// avatar.ts — 用户头像管理（data URL 存储 + canvas 裁剪压缩）
+//   存储键：whbis:avatar:<normAccount>；仅 H5 端支持文件选择器
+// ─────────────────────────────────────────────────────────────
 import { normAccount } from "./auth";
 const AVATAR_SIDE = 256;
 const MAX_ORIGIN = 5 * 1024 * 1024;
 const OK_TYPES = ["image/png", "image/jpeg", "image/webp"];
 const keyOf = (account) => "whbis:avatar:" + normAccount(account);
+// 读取账号头像 data URL，无头像或异常返回空字符串
 function getAvatar(account) {
   try {
     const v = uni.getStorageSync(keyOf(account));
@@ -12,6 +17,7 @@ function getAvatar(account) {
     return "";
   }
 }
+// 写入头像 data URL，返回是否成功
 function setAvatar(account, dataUrl) {
   try {
     uni.setStorageSync(keyOf(account), dataUrl);
@@ -20,12 +26,14 @@ function setAvatar(account, dataUrl) {
     return false;
   }
 }
+// 删除账号头像
 function removeAvatar(account) {
   try {
     uni.removeStorageSync(keyOf(account));
   } catch (e) {
   }
 }
+// H5 端弹出文件选择器选头像：校验类型/大小 → canvas 裁剪压缩 → 存储并返回 data URL
 function pickAvatar(account) {
   return new Promise((resolve) => {
     uni.showToast({ title: "\u5934\u50CF\u66F4\u6362\u76EE\u524D\u652F\u6301\u7F51\u9875\u7AEF", icon: "none" });
@@ -68,6 +76,7 @@ function pickAvatar(account) {
     }
   });
 }
+// 将选中图片裁剪为正方形并压缩为 data URL（PNG/JPEG，quality 0.85，边长 ≤256）
 function compressToAvatar(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();

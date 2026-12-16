@@ -1,13 +1,19 @@
 // @ts-nocheck — 纯 JS 语义（无类型标注）：Vite 与 CI/Node 20 均可直接 import
+// ─────────────────────────────────────────────────────────────
+// panelResize.ts — 可拖拽调整面板尺寸（storage 持久化 + resize grip + 双击重置）
+// ─────────────────────────────────────────────────────────────
 const STORE_PREFIX = "whbis:panel-size:v1:";
+// 数值钳制到 [lo, hi]
 function clamp(v, lo, hi) {
   if (hi < lo)
     hi = lo;
   return Math.min(Math.max(v, lo), hi);
 }
+// 是否窄屏（≤720px），窄屏禁用拖拽与存储恢复
 function isNarrow() {
   return typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(max-width: 720px)").matches;
 }
+// 读取存储的面板尺寸 { w, h }，非法/缺失返回 null
 function readSize(key) {
   let v;
   try {
@@ -26,18 +32,21 @@ function readSize(key) {
   }
   return v && typeof v === "object" ? v : null;
 }
+// 存储面板尺寸
 function writeSize(key, size) {
   try {
     uni.setStorageSync(STORE_PREFIX + key, size);
   } catch (e) {
   }
 }
+// 清除存储的面板尺寸
 function clearSize(key) {
   try {
     uni.removeStorageSync(STORE_PREFIX + key);
   } catch (e) {
   }
 }
+// 创建拖拽 grip 元素（right/left/bottom/corner 四种样式），title 提示双击恢复默认
 function makeGrip(edge) {
   const g = document.createElement("div");
   g.className = "rs-grip rs-" + edge;
@@ -76,6 +85,8 @@ function makeGrip(edge) {
   g.title = "\u62D6\u52A8\u6539\u53D8\u5927\u5C0F \xB7 \u53CC\u51FB\u6062\u590D\u9ED8\u8BA4";
   return g;
 }
+// 为元素附加可拖拽调整尺寸能力（grip + pointer 事件 + rAF 节流 + 存储持久化）
+//   返回 { destroy, reset, refit }，窄屏或无 key 时返回 noop
 function createResizable(el, opts = {}) {
   const noop = { destroy() {
   }, reset() {

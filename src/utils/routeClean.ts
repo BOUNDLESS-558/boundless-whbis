@@ -1,12 +1,18 @@
 // @ts-nocheck — 纯 JS 语义（无类型标注）：Vite 与 CI/Node 20 均可直接 import
+// ─────────────────────────────────────────────────────────────
+// routeClean.ts — 线路站点/轨迹清洗（异常点剔除、去重、回环检测、Douglas-Peucker 简化）
+//   核心：cleanStops（主入口）、routeStats（质量统计）、simplify（轨迹简化）、shardOf（分片）
+// ─────────────────────────────────────────────────────────────
 const R = 6371e3;
 const RAD = Math.PI / 180;
+// 两点间球面距离（米），Haversine 公式
 function haversine(a, b) {
   const dLat = (b.lat - a.lat) * RAD;
   const dLng = (b.lng - a.lng) * RAD;
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * RAD) * Math.cos(b.lat * RAD) * Math.sin(dLng / 2) ** 2;
   return R * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
 }
+// 解析站点坐标：经纬度合法性 + 中国境内范围校验，返回 { s, lat, lng } 或 null
 function parseStop(s) {
   if (!s)
     return null;
@@ -22,9 +28,11 @@ function parseStop(s) {
     lng
   };
 }
+// 站点数组 → 经纬度点数组（过滤非法坐标）
 function pointsOf(stops) {
   return (stops || []).map((s) => ({ lat: parseFloat(s.latitude), lng: parseFloat(s.longitude) })).filter((p) => isFinite(p.lat) && isFinite(p.lng));
 }
+// 剔除离群点：相邻三点中 B 距 A/C 均远且 A/C 间距 < min(ab,bc)*ratio 时丢弃 B
 function dropOutliers(list, far, ratio, report) {
   if (list.length < 3)
     return list;
@@ -45,6 +53,7 @@ function dropOutliers(list, far, ratio, report) {
   keep.push(list[list.length - 1]);
   return keep;
 }
+// 剔除 excursion 回环簇：A 距下一点 > far 且在 maxSpan 内能回到距 A < back 的点则整段跳过
 function dropExcursionClusters(list, far, back, maxSpan, report) {
   if (list.length < 3)
     return list;
@@ -86,6 +95,7 @@ function dropExcursionClusters(list, far, back, maxSpan, report) {
   }
   return out;
 }
+// 剔除重复走势：连续 minRun 个点与 minGap 后的段在 tol 内重合则删除重复段（最多 8 轮）
 function dropDuplicateRuns(list, minRun, minGap, tol, report) {
   let cur = list;
   for (let guard = 0; guard < 8; guard++) {
@@ -109,6 +119,7 @@ function dropDuplicateRuns(list, minRun, minGap, tol, report) {
   }
   return cur;
 }
+// 剔除首尾边缘异常点：首/末点距相邻两点均 > far 时移除
 function dropEdgeOutliers(list, far, report) {
   if (list.length < 3)
     return list;
@@ -123,6 +134,7 @@ function dropEdgeOutliers(list, far, report) {
   }
   return list;
 }
+// 旧版站点名去重：同名（含包含关系）且距离 < 限值时合并，优先保留 stopId 非 MD5 的记录
 function dedupLegacyStops(list, report) {
   const out = [];
   const rep = report || {};
@@ -159,6 +171,7 @@ function dedupLegacyStops(list, report) {
   }
   return out;
 }
+// 站点清洗主入口：解析→排序→去重→剔除异常/回环/边缘→旧版名合并，返回 { stops, report }
 function cleanStops(raw, opts) {
   const o = opts || {};
   const minGap = o.minGap == null ? 5 : o.minGap;
@@ -208,6 +221,7 @@ function cleanStops(raw, opts) {
   const finalStops = dedupLegacyStops(list.map((p) => p.s), report);
   return { stops: finalStops, report };
 }
+// 轨迹质量统计：跳点/超大跳/回环/重复对/折返/离群/重复，供清洗前后对比
 function routeStats(pts) {
   const out = { points: (pts || []).length, jumps: 0, huge: 0, foldbacks: 0, dupPairs: 0, backs: 0, outliers: 0, dups: 0, maxJump: 0 };
   const P = (pts || []).filter((p) => isFinite(p.lat) && isFinite(p.lng));
@@ -254,6 +268,7 @@ function routeStats(pts) {
   out.maxJump = Math.round(out.maxJump);
   return out;
 }
+// Douglas-Peucker 轨迹简化：保留垂距 > tol 的关键点，压缩存储
 function simplify(pts, tol) {
   if (!pts || pts.length < 3)
     return pts ? pts.slice() : [];
@@ -287,6 +302,7 @@ function simplify(pts, tol) {
   }
   return pts.filter((_, i) => keep[i]);
 }
+// 线路号 → 分片编号（FNV-1a 哈希 % 64，补零到 2 位），用于静态资产分片加载
 function shardOf(no) {
   const s = String(no == null ? "" : no).trim();
   let h = 2166136261;
@@ -296,6 +312,7 @@ function shardOf(no) {
   }
   return "b" + String((h >>> 0) % 64).padStart(2, "0");
 }
+// 经纬度点数组 → 扁平数值数组 [lng,lat,lng,lat,...]（6 位小数），用于 JSON 紧凑存储
 function toFlat(pts) {
   const out = [];
   for (const p of pts || []) {
@@ -307,6 +324,7 @@ function toFlat(pts) {
   }
   return out;
 }
+// 扁平数值数组 → 经纬度站点数组（与 toFlat 互逆）
 function fromFlat(flat) {
   const out = [];
   for (let i = 0; i + 1 < (flat || []).length; i += 2) {

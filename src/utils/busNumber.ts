@@ -1,8 +1,13 @@
 // @ts-nocheck — 纯 JS 语义（无类型标注）：Vite 与 CI/Node 20 均可直接 import
+// ─────────────────────────────────────────────────────────────
+// busNumber.ts — 车牌号/自编号 ↔ 线路号 映射（异步加载 bus-number-map.json）
+//   核心：orgId（公司+自编号）→ 线路号列表 / 车型 / 批次；全量车辆清单
+// ─────────────────────────────────────────────────────────────
 import { assetUrl } from "./asset";
 let MAP = null;
 let pending = null;
 const listeners = [];
+// 惰性加载 bus-number-map.json：缓存 MAP，重复调用返回同一 Promise，加载完成回调 listeners
 function ensureLoaded() {
   if (MAP)
     return Promise.resolve(MAP);
@@ -45,9 +50,11 @@ function ensureLoaded() {
   });
   return pending;
 }
+// 预热：触发加载但不等待，供首页提前拉取
 function warmUpBusNumber() {
   ensureLoaded();
 }
+// 返回全量车辆清单（按公司+自编号排序），每项含 orgId/full/company/model/batch
 function getAllVehicles() {
   if (!MAP || !MAP.__byFull)
     return [];
@@ -68,6 +75,7 @@ function getAllVehicles() {
   out.sort((a, b) => a.company - b.company || Number(a.orgId) - Number(b.orgId));
   return out;
 }
+// orgId → 线路号（取映射列表首个，无映射返回原值或 String(orgId)）
 function formatBusNo(orgId) {
   if (!orgId)
     return orgId;
@@ -76,6 +84,7 @@ function formatBusNo(orgId) {
   const list = MAP[String(orgId)];
   return list && list.length ? list[0] : String(orgId);
 }
+// orgId → 车型字符串（经 formatBusNo 桥接到 byFull 映射），无数据返回空
 function getBusModel(orgId) {
   if (!orgId || !MAP)
     return "";
@@ -85,6 +94,7 @@ function getBusModel(orgId) {
   const m = MAP.__byFull && (MAP.__byFull[String(full).toUpperCase()] || MAP.__byFull[full]);
   return m && m.model ? String(m.model) : "";
 }
+// 线路号 → orgId（公司+自编号）：数字直接返回，否则按 byNum / byFull 反查
 function parseBusNo(full) {
   if (!full || !MAP)
     return full;
@@ -106,6 +116,7 @@ function parseBusNo(full) {
   }
   return q;
 }
+// 注册加载完成回调：已加载则立即执行，否则排队并在加载完成后触发
 function onBusNumberReady(cb) {
   if (MAP) {
     cb();
@@ -114,6 +125,7 @@ function onBusNumberReady(cb) {
   listeners.push(cb);
   ensureLoaded();
 }
+// 映射表是否已加载完成
 function isBusNumberReady() {
   return !!MAP;
 }

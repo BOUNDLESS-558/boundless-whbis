@@ -1,8 +1,12 @@
 // @ts-nocheck — 纯 JS 语义（无类型标注）：Vite 与 CI/Node 20 均可直接 import
+// ─────────────────────────────────────────────────────────────
+// favorites.ts — 线路收藏夹（storage 持久化 + 变更监听，最多 10 条）
+// ─────────────────────────────────────────────────────────────
 import { buildLineCode } from "../config";
 const KEY = "whbis:fav-lines:v1";
 const FAV_MAX = 10;
 const listeners = /* @__PURE__ */ new Set();
+// 读取收藏列表（storage 解析 + 有效字段过滤 + 上限截断），异常返回 []
 function read() {
   try {
     const v = uni.getStorageSync(KEY);
@@ -14,6 +18,7 @@ function read() {
     return [];
   }
 }
+// 写入收藏列表（截断至上限）并通知所有监听器，返回快照
 function write(arr) {
   try {
     uni.setStorageSync(KEY, arr.slice(0, FAV_MAX));
@@ -28,21 +33,26 @@ function write(arr) {
   });
   return snapshot;
 }
+// 获取收藏列表
 function getFavorites() {
   return read();
 }
+// 收藏数量
 function favCount() {
   return read().length;
 }
+// 判断线路号是否已收藏（大小写不敏感）
 function isFavorite(no) {
   const k = String(no == null ? "" : no).trim().toUpperCase();
   return !!k && read().some((x) => String(x.no).toUpperCase() === k);
 }
+// 监听收藏变更，返回取消订阅函数
 function onFavoritesChange(fn) {
   if (typeof fn === "function")
     listeners.add(fn);
   return () => listeners.delete(fn);
 }
+// 切换收藏状态：已收藏则移除，未收藏则添加（超限返回失败原因）
 function toggleFavorite(line) {
   const no = String(line && (line.no || line.lineName) || "").trim();
   if (!no)
@@ -69,13 +79,16 @@ function toggleFavorite(line) {
   arr.unshift(item);
   return { ok: true, added: true, list: write(arr) };
 }
+// 移除指定线路收藏
 function removeFavorite(no) {
   const k = String(no == null ? "" : no).toUpperCase();
   return write(read().filter((x) => String(x.no).toUpperCase() !== k));
 }
+// 清空收藏
 function clearFavorites() {
   return write([]);
 }
+// 收藏项 → 线路选择参数（含 fromFav 标记，确保换线查询而非就地筛选）
 function toPick(item) {
   const raw = String(item.code || item.no || "");
   const lineCode = raw.includes("-") ? raw : buildLineCode(raw, 0);

@@ -1,10 +1,15 @@
 // @ts-nocheck — 纯 JS 语义（无类型标注）：Vite 与 CI/Node 20 均可直接 import
+// ─────────────────────────────────────────────────────────────
+// panelPos.ts — 浮动面板位置持久化 + 拖拽绑定 + 侧边栏折叠状态
+// ─────────────────────────────────────────────────────────────
 const STORE_PREFIX = "whbis:panel-pos:v1:";
+// 数值钳制到 [lo, hi]
 function clamp(v, lo, hi) {
   if (hi < lo)
     hi = lo;
   return Math.min(Math.max(v, lo), hi);
 }
+// 读取面板位置 { x, y }，非法/缺失返回 null
 function readPanelPos(key) {
   if (!key)
     return null;
@@ -31,6 +36,7 @@ function readPanelPos(key) {
     return null;
   return { x, y };
 }
+// 写入面板位置（坐标取整后存储）
 function writePanelPos(key, pos) {
   if (!key || !pos)
     return;
@@ -39,6 +45,7 @@ function writePanelPos(key, pos) {
   } catch (e) {
   }
 }
+// 清除面板位置存储
 function clearPanelPos(key) {
   if (!key)
     return;
@@ -47,6 +54,7 @@ function clearPanelPos(key) {
   } catch (e) {
   }
 }
+// 读取侧边栏折叠状态
 const SIDE_FOLD_KEY = "whbis:side-fold";
 function readSideFold() {
   try {
@@ -56,6 +64,7 @@ function readSideFold() {
     return false;
   }
 }
+// 保存侧边栏折叠状态（折叠时存 "1"，展开时删除）
 function saveSideFold(collapsed) {
   try {
     if (collapsed)
@@ -65,6 +74,7 @@ function saveSideFold(collapsed) {
   } catch (e) {
   }
 }
+// 面板位置钳制到视口内（含面板尺寸与边距），防止拖出可视区
 function clampPanelPos(pos, w, h, pad = 6) {
   if (!pos)
     return null;
@@ -77,6 +87,7 @@ function clampPanelPos(pos, w, h, pad = 6) {
     y: clamp(Number(pos.y) || 0, pad, Math.max(pad, vh - hh - pad))
   };
 }
+// 绑定浮动面板拖拽（鼠标+触摸），移动端整条标题栏点击=折叠不拖动；返回清理函数
 function bindFloatDrag(handle, panel, onDrag) {
   if (!handle || !panel || typeof document === "undefined")
     return () => {

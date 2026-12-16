@@ -1,4 +1,9 @@
 // @ts-nocheck — 纯 JS 语义（无类型标注）：Vite 与 CI/Node 20 均可直接 import
+//
+// geo.ts — 坐标工具：Haversine、GCJ-02/WGS-84 互转、车辆↔站点匹配
+//   - 接口坐标已是 GCJ-02，wgs84ToGcj02() 只用于确实持有 WGS-84 的场景（如 OSRM 贴路结果）
+//   - gcj02ToWgs84() 用迭代法反解，3 轮收敛
+//   - matchBusesToStops() 把每辆车匹配到最近站点，并把车辆挂回站点便于站点视图展示
 const R = 6371e3;
 function wgs84ToGcj02(lat, lng) {
   const a = 6378245;

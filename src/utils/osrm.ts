@@ -1,4 +1,8 @@
 // @ts-nocheck — 纯 JS 语义（无类型标注）：Vite 与 CI/Node 20 均可直接 import
+// ─────────────────────────────────────────────────────────────
+// osrm.ts — 坐标系转换 + OSRM 道路路线规划 + 路径质量评估
+//   核心：GCJ02↔WGS84、Haversine、OSRM 调用（含中点分段/合理性校验）、路径加密
+// ─────────────────────────────────────────────────────────────
 const PI = Math.PI;
 const R = 6371e3;
 const OSRM_BASE = "https://router.project-osrm.org/route/v1/driving";
@@ -7,6 +11,7 @@ const LONG_SEG_THRESHOLD = 1200;
 const MAX_SINGLE_SEGMENT = 2e3;
 const SANE_RATIO = 4;
 const DENSIFY_MAX_DIST = 50;
+// GCJ02（火星坐标）→ WGS84：迭代 3 次反向纠偏
 function gcj02ToWgs84(gcjLat, gcjLng) {
   let wLat = gcjLat;
   let wLng = gcjLng;
@@ -17,6 +22,7 @@ function gcj02ToWgs84(gcjLat, gcjLng) {
   }
   return { lat: wLat, lng: wLng };
 }
+// WGS84 → GCJ02（火星坐标）：中国境内才加偏，境外直接返回
 function wgs84ToGcj02(lat, lng) {
   const a = 6378245;
   const ee = 0.006693421622965943;
@@ -33,6 +39,7 @@ function wgs84ToGcj02(lat, lng) {
   dLon = dLon * 180 / (a / sqrtMagic / Math.cos(radLat) * PI);
   return { lat: lat + dLat, lng: lng + dLon };
 }
+// GCJ02 纬度偏移量计算（国测局算法辅助函数）
 function transformLat(x, y) {
   let ret = -100 + 2 * x + 3 * y + 0.2 * y * y + 0.1 * x * y + 0.2 * Math.sqrt(Math.abs(x));
   ret += (20 * Math.sin(6 * x * PI) + 20 * Math.sin(2 * x * PI)) * 2 / 3;
@@ -40,6 +47,7 @@ function transformLat(x, y) {
   ret += (160 * Math.sin(y / 12 * PI) + 320 * Math.sin(y * PI / 30)) * 2 / 3;
   return ret;
 }
+// GCJ02 经度偏移量计算（国测局算法辅助函数）
 function transformLng(x, y) {
   let ret = 300 + x + 2 * y + 0.1 * x * x + 0.1 * x * y + 0.1 * Math.sqrt(Math.abs(x));
   ret += (20 * Math.sin(6 * x * PI) + 20 * Math.sin(2 * x * PI)) * 2 / 3;
@@ -47,6 +55,7 @@ function transformLng(x, y) {
   ret += (150 * Math.sin(x / 12 * PI) + 300 * Math.sin(x / 30 * PI)) * 2 / 3;
   return ret;
 }
+// 两点间球面距离（米），Haversine 公式
 function haversine(a, b) {
   const dLat = (b.lat - a.lat) * PI / 180;
   const dLon = (b.lng - a.lng) * PI / 180;
@@ -55,6 +64,7 @@ function haversine(a, b) {
   const c = 2 * Math.asin(Math.sqrt(sinDlat ** 2 + Math.cos(a.lat * PI / 180) * Math.cos(b.lat * PI / 180) * sinDlon ** 2));
   return R * c;
 }
+// 点到线段的垂直距离（米），用于路线简化/异常检测
 function perpDistToSegment(pts, A, B) {
   const dx = B.lng - A.lng;
   const dy = B.lat - A.lat;
@@ -67,6 +77,7 @@ function perpDistToSegment(pts, A, B) {
   const proj = { lat: A.lat + t * dy, lng: A.lng + t * dx };
   return Math.hypot(pts.lat - proj.lat, pts.lng - proj.lng) * 111e3;
 }
+// 调用 OSRM 路由接口（driving profile），返回 GeoJSON 坐标数组，失败返回 null
 async function callOsrm(waypoints) {
   const coordPath = waypoints.map((p) => `${p.lng.toFixed(6)},${p.lat.toFixed(6)}`).join(";");
   const url = `${OSRM_BASE}/${coordPath}?overview=full&geometries=geojson`;
@@ -82,6 +93,7 @@ async function callOsrm(waypoints) {
     return null;
   }
 }
+// 长距离 OSRM 调用：先试经中点的三段路线，不合理则拆为两段独立调用
 async function callOsrmWithMidpoint(a, b) {
   const mid = { lat: (a.lat + b.lat) / 2, lng: (a.lng + b.lng) / 2 };
   const viaResult = await callOsrm([a, mid, b]);
@@ -107,6 +119,7 @@ async function callOsrmWithMidpoint(a, b) {
   }
   return merged.length >= 2 ? merged : null;
 }
+// 计算坐标序列的总路径长度（米），逐段 Haversine 累加
 function computePathLength(coords) {
   let len = 0;
   for (let i = 1; i < coords.length; i++) {
@@ -114,6 +127,7 @@ function computePathLength(coords) {
   }
   return len;
 }
+// 主入口：站点列表 → 道路路线坐标 + 统计（GCJ02→WGS84，分段 OSRM，加密，质量评分）
 async function fetchRoadRoute(stops, cacheKey = "") {
   if (!stops || stops.length < 2)
     return { points: [], stats: {} };
@@ -190,6 +204,7 @@ async function fetchRoadRoute(stops, cacheKey = "") {
   }
   return { points: densePts, stats };
 }
+// 路径加密：相邻点间距 > maxDist 时线性插值，保证绘制平滑
 function densifyRoute(pts, maxDist) {
   if (pts.length < 2)
     return pts;
@@ -212,6 +227,7 @@ function densifyRoute(pts, maxDist) {
   }
   return out;
 }
+// 路径质量评分（0-10）：基于节点密度，用于判断路线是否足够精细
 function routeQualityScore(points) {
   if (points.length < 2)
     return 0;

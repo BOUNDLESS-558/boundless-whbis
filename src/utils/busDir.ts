@@ -1,4 +1,9 @@
 // @ts-nocheck — 纯 JS 语义（无类型标注）：Vite 与 CI/Node 20 均可直接 import
+//
+// busDir.ts — 车辆行驶方向估算（用于上下行判定与置信度）
+//   - heading()：两点间真方位角（0=正北，顺时针）
+//   - projectOnPolyline()：查询点在折线上的最近投影（返回段索引与插值参数）
+//   - estimateDirection()：对比车辆航向与走向段方向，返回 direction(0/1) 与置信度
 function heading(from, to) {
   const dLng = (to.lng - from.lng) * Math.cos((from.lat + to.lat) / 2 * Math.PI / 180);
   const dLat = to.lat - from.lat;

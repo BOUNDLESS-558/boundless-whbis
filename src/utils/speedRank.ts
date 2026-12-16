@@ -1,10 +1,15 @@
 // @ts-nocheck — 纯 JS 语义（无类型标注）：Vite 与 CI/Node 20 均可直接 import
+// ─────────────────────────────────────────────────────────────
+// speedRank.ts — 车速排行（全市/按线路），含营运公司名与走向文本
+// ─────────────────────────────────────────────────────────────
 import { findLine } from "./lineIndex";
 const CN_ORG = ["", "\u7B2C\u4E00", "\u7B2C\u4E8C", "\u7B2C\u4E09", "\u7B2C\u56DB", "\u7B2C\u4E94", "\u7B2C\u516D", "\u7B2C\u4E03", "\u7B2C\u516B", "\u7B2C\u4E5D"];
+// 根据车辆 orgId 首位数字映射到「武汉公交集团第N公司」中文名
 function orgCompanyOf(b) {
   const d = String(b && b.orgId || "").charAt(0);
   return d >= "1" && d <= "9" ? `\u6B66\u6C49\u516C\u4EA4\u96C6\u56E2${CN_ORG[Number(d)]}\u516C\u53F8` : "\u672A\u77E5\u516C\u53F8";
 }
+// 线路走向缓存：按 no|dir 缓存 { from, to, text, known }，dir=1 时起终点互换
 const ROUTE_CACHE = /* @__PURE__ */ new Map();
 function routeOf(no, dir) {
   const key = `${no}|${dir}`;
@@ -30,6 +35,7 @@ function routeOf(no, dir) {
 const RANK_LIMITS = [10, 20, 50];
 const DEFAULT_RANK_LIMIT = 20;
 const DRIFT_SPEED = 80;
+// 全市车速排行：按 gpsSpeed 降序，同速按时间/车号稳定排序，返回前 limit 条
 function rankBySpeed(buses, limit = DEFAULT_RANK_LIMIT) {
   const list = Array.isArray(buses) ? buses : [];
   const n = RANK_LIMITS.includes(Number(limit)) ? Number(limit) : DEFAULT_RANK_LIMIT;
@@ -87,6 +93,7 @@ function rankBySpeed(buses, limit = DEFAULT_RANK_LIMIT) {
     hasData: scored.length > 0
   };
 }
+// 指定线路车速排行：按 no/lineName/code 段匹配线路号，其余同 rankBySpeed
 function rankByLine(buses, lineNo, limit = DEFAULT_RANK_LIMIT) {
   const n = RANK_LIMITS.includes(Number(limit)) ? Number(limit) : DEFAULT_RANK_LIMIT;
   const raw = String(lineNo == null ? "" : lineNo).trim();

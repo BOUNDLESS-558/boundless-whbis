@@ -1,4 +1,9 @@
 // @ts-nocheck — 纯 JS 语义（无类型标注）：Vite 与 CI/Node 20 均可直接 import
+//
+// dropdown.ts — 就地下拉全局互斥唯一仲裁器
+//   - 全站只有一个 activeId：点开任一下拉会关闭其它下拉（捕获阶段 pointerdown 判点击是否在 active 下拉内）
+//   - attachDropdown(vm, stateKey, prefix) 给 Vue 组件包一层 open/close/toggle/dispose API
+//   - 用 vm.$el 作根节点 containment 判断，避免浮窗毛玻璃包含块把事件锁在内部
 let seq = 0;
 const entries = /* @__PURE__ */ new Set();
 let activeId = "";

@@ -1,4 +1,11 @@
 // @ts-nocheck — 纯 JS 语义（无类型标注）：Vite 与 CI/Node 20 均可直接 import
+//
+// api.ts — 上游武汉公交实时接口封装（全站唯一请求入口）
+//   - 三段 base 切换：H5 dev 用 /api 代理 → prod 用 apiPrimary（Vercel 同域）→
+//     apiProxy（Cloudflare Worker）→ DIRECT_BASE 直连；429 / 5xx / 网络错误自动降级并冷却 5 分钟
+//   - POST + application/json，openId 必须放 header（放 query/body 服务端返回 90001）
+//   - 响应判据：payload.success===true && payload.msg.code==='20000'，取 payload.data
+//   - 暴露 fetchLine / fetchPlanTime / fetchRealTime 三个业务入口，以及车辆编号还原相关函数
 import { APP_CONFIG } from "../config";
 import { decryptBusId, decryptBusIds, warmUp, onBusIdReady, isBusIdReady } from "./busId";
 const PROXY_PREFIX = "/api";

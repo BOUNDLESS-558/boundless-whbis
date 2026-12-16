@@ -1,23 +1,32 @@
 // @ts-nocheck — 纯 JS 语义（无类型标注）：Vite 与 CI/Node 20 均可直接 import
+// ─────────────────────────────────────────────────────────────
+// clipboard.ts — 表格/图片/Excel 导出与复制（canvas 渲染 + Blob 下载 + uni 粘贴板）
+//   copyTable 为统一入口，按 copyMode 走文本/Excel/图片三条路径
+// ─────────────────────────────────────────────────────────────
 import { getCopyMode, getFontFamily } from "./settings";
 import { buildXlsx, buildXlsxBytes } from "./xlsx";
+// 表格数据 → TSV 文本（标题行 + 表头 + 数据行，空行过滤）
 function tableToText({ title = "", columns = [], rows = [] } = {}) {
   const head = columns.length ? columns.join("	") : "";
   return [title, head, ...rows.map((r) => r.join("	"))].filter((x) => x !== "").join("\n");
 }
+// 当前时间戳字符串 YYYY-MM-DD HH:MM:SS（默认 now，可传入 Date）
 function stampText(now = /* @__PURE__ */ new Date()) {
   const p = (n) => String(n).padStart(2, "0");
   return `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())} ${p(now.getHours())}:${p(now.getMinutes())}:${p(now.getSeconds())}`;
 }
+// HTML 转义（& < > " '），用于拼接 innerHTML 时防注入
 function escHtml(v) {
   return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
+// 文本像素宽度估算：CJK 字符计 1，其他计 0.55，乘字号
 function textWidth(s, fontSize) {
   let n = 0;
   for (const ch of String(s == null ? "" : s))
     n += /[\u2e80-\uffef]/.test(ch) ? 1 : 0.55;
   return n * fontSize;
 }
+// 表格数据 → PNG Blob（canvas 绘制，含标题/表头/斑马纹/时间戳，超限截断）
 function renderTablePng({ title, columns, rows }) {
   const FONT = 14;
   const FONT_FAMILY = getFontFamily();
@@ -106,6 +115,7 @@ function renderTablePng({ title, columns, rows }) {
     bytes[i] = bin.charCodeAt(i);
   return new Blob([bytes], { type: "image/png" });
 }
+// 线路信息 → data URL PNG（红色路线牌样式，含起终点/票价/站点列表）
 function renderRoutePng(p) {
   const {
     lineNo = "",
@@ -246,6 +256,7 @@ function renderRoutePng(p) {
     return null;
   return "data:image/png;base64," + b64;
 }
+// 表格数据 → 完整 HTML 文档（含 inline 样式与 mso-number-format，Excel 友好）
 function renderTableHtml({ title = "", columns = [], rows = [] }) {
   if (!columns.length || !rows.length)
     return "";
@@ -260,6 +271,7 @@ function renderTableHtml({ title = "", columns = [], rows = [] }) {
   ).join("");
   return `<html><head><meta charset="utf-8"></head><body><table style="border-collapse:collapse;font-family:'Microsoft YaHei',Arial,sans-serif;font-size:12px;">${titleRow}${stampRow}${head}${body}</table></body></html>`;
 }
+// 是否支持 ClipboardItem.write() 富文本写入（需 secureContext + navigator.clipboard）
 function canWriteRich() {
   try {
     return typeof window !== "undefined" && window.isSecureContext && !!navigator.clipboard && typeof navigator.clipboard.write === "function" && typeof window.ClipboardItem === "function";
@@ -268,6 +280,7 @@ function canWriteRich() {
   }
   return false;
 }
+// 复制文本到剪贴板（uni.setClipboardData），成功/失败均 resolve boolean
 function writeText(text, toast) {
   return new Promise((resolve) => {
     uni.setClipboardData({
@@ -283,9 +296,11 @@ function writeText(text, toast) {
     });
   });
 }
+// 是否支持 Blob 下载（H5 端能力检测）
 function canDownload() {
   return typeof document !== "undefined" && typeof Blob !== "undefined" && typeof URL !== "undefined" && typeof URL.createObjectURL === "function";
 }
+// 触发 Blob 下载（创建临时 a 标签 click，1500ms 后释放 URL）
 function downloadBlob(blob, filename) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -298,6 +313,7 @@ function downloadBlob(blob, filename) {
     a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
+// Blob → Uint8Array（优先 arrayBuffer，回退 FileReader）
 function blobToBytes(blob) {
   if (blob.arrayBuffer)
     return blob.arrayBuffer().then((b) => new Uint8Array(b));
@@ -308,6 +324,7 @@ function blobToBytes(blob) {
     fr.readAsArrayBuffer(blob);
   });
 }
+// Uint8Array → base64 字符串（无依赖，兼容大数组）
 function bytesToBase64(bytes) {
   const CH = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
   let out = "";
@@ -320,6 +337,7 @@ function bytesToBase64(bytes) {
   }
   return out;
 }
+// 非 H5 端兜底：写入 USER_DATA_PATH 后图片存相册 / 文档打开选择器
 function saveAppFile(bytes, filename, isImage) {
   try {
     const filePath = `${uni.env.USER_DATA_PATH}/${filename}`;
@@ -342,6 +360,7 @@ function saveAppFile(bytes, filename, isImage) {
     uni.showToast({ title: "\u5F53\u524D\u73AF\u5883\u4E0D\u652F\u6301\u6587\u4EF6\u5BFC\u51FA", icon: "none" });
   }
 }
+// 文件交付统一入口：H5 走 Blob 下载，非 H5 走 saveAppFile 兜底
 async function deliverFile(blob, filename, bytes, isImage, customToast) {
   if (canDownload()) {
     downloadBlob(blob, filename);
@@ -352,10 +371,12 @@ async function deliverFile(blob, filename, bytes, isImage, customToast) {
   saveAppFile(data, filename, isImage);
   return true;
 }
+// 生成安全文件名：标题清洗 + 时间戳，避免特殊字符与重名
 function exportFilename(title, ext) {
   const safe = String(title || "\u5BFC\u51FA\u6570\u636E").replace(/[\\/:*?"<>|\s]+/g, "_").slice(0, 40);
   return `${safe}_${stampText().replace(/[-: ]/g, "")}.${ext}`;
 }
+// 表格复制/导出统一入口：按 copyMode 走 text / excel / png 三条路径，失败降级文本
 async function copyTable(p) {
   const {
     title = "",
@@ -396,6 +417,7 @@ async function copyTable(p) {
     return writeText(plain, "");
   }
 }
+// 纯文本复制快捷方法（直接调用 writeText）
 function copyPlain(text, toast) {
   return writeText(text, toast);
 }

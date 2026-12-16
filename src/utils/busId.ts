@@ -1,4 +1,9 @@
 // @ts-nocheck — 纯 JS 语义（无类型标注）：Vite 与 CI/Node 20 均可直接 import
+//
+// busId.ts — 车辆编号还原（busId = MD5(自编号)）
+//   - 枚举 0~200000 建 MD5→自编号 反查字典，分片异步（每片 8000 + setTimeout）防卡 UI
+//   - 就绪前 decryptBusId() 返回 null，页面须用 onBusIdReady(cb) 二次刷新
+//   - 终止条件必须 end >= DICT_MAX；预置 7 个已知 ID 走快路径
 import { md5 } from "./md5";
 const DICT_MAX = 2e5;
 const CHUNK_SIZE = 8e3;
