@@ -68,7 +68,7 @@
 </template>
 
 <script>
-import { fetchPlanTime, decryptBusId, onBusIdReady, isBusIdReady } from "../utils/api.ts"
+import { boundlessFetch, decryptBusId, onBusIdReady, isBusIdReady } from "../utils/api.ts"
 import { buildLineCode } from '../config.js'
 import { isLoopLine } from "../utils/lineIndex.ts"
 import { copyTable } from "../utils/clipboard.ts"
@@ -288,7 +288,9 @@ export default {
     },
     // 单个方向的计划发车（/detailPlanTime 用 lineId，格式与 lineCode 相同）
     async fetchDir(no, dir) {
-      const data = await fetchPlanTime(buildLineCode(no, dir))
+      const res = await boundlessFetch('detail-plan-time', { lineId: buildLineCode(no, dir) })
+      if (!res.ok) throw new Error(res.error)
+      const data = res.data
       const arr = Array.isArray(data) ? data : []
       return arr.map((p) => ({
         ...p,

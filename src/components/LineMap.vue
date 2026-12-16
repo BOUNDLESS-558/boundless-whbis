@@ -811,7 +811,7 @@
 
 <script>
 import { markRaw as _markRaw } from 'vue'
-import { fetchRealTime, fetchLine, decryptBusId, onBusIdReady } from "../utils/api.ts"
+import { boundlessFetch, decryptBusId, onBusIdReady } from "../utils/api.ts"
 import { fetchRoadRoute } from "../utils/osrm.ts"
 import { APP_CONFIG, buildLineCode, useNativeMap } from '../config.js'
 import { getAmapKey, bumpAmapUsage } from "../utils/settings.ts"
@@ -2140,8 +2140,9 @@ export default {
       const missing = [0, 1].filter((d) => !(this.stopsByDir[d] && this.stopsByDir[d].length))
       for (const d of missing) {
         try {
-          const data = await fetchLine(buildLineCode(this.lineNo, d))
-          this.stopsByDir[d] = cleanStops((data && data.stopDetailList) || []).stops
+          const res = await boundlessFetch('line', { lineCode: buildLineCode(this.lineNo, d) })
+          if (!res.ok) throw new Error(res.error)
+          this.stopsByDir[d] = cleanStops((res.data && res.data.stopDetailList) || []).stops
         } catch (e) {
           this.stopsByDir[d] = []
         }
@@ -2572,9 +2573,10 @@ export default {
     },
     // 拉取并解析某方向在线车辆
     async fetchDirLive(dir) {
-      const data = await fetchRealTime(buildLineCode(this.lineNo, dir))
+      const res = await boundlessFetch('detail-data', { lineId: buildLineCode(this.lineNo, dir) })
+      if (!res.ok) throw new Error(res.error)
       // 用官方 arrived 的跨轮跃变标注本轮到站/离站事件（首帧无跃变，走距离兜底）
-      const list = annotateArrival((data && data.lineBusDtoList) || [], this.lineNo, dir)
+      const list = annotateArrival((res.data && res.data.lineBusDtoList) || [], this.lineNo, dir)
       const out = []
       list.forEach((b) => {
         const lat = parseFloat(b.latitude)

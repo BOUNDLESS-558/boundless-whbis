@@ -25,7 +25,7 @@
  *     - 自动跟随（周期性重扫）默认关闭，档位最低 5 分钟，且开启时明确提示代价；
  *     - 扫描在浏览器里并发直发，**不要**改成让 Worker 扇出（免费档单次调用只允许 50 个子请求）。
  */
-import { fetchRealTime } from './api.js'
+import { boundlessFetch } from './api.js'
 import { decryptBusId } from './busId.js'
 import { annotateArrival } from './busArrival.js'
 import { md5 } from './md5.js'
@@ -365,8 +365,9 @@ export async function sweepCity(opts = {}) {
       if (i >= dirs.length) return
       const d = dirs[i]
       try {
-        const data = await fetchRealTime(d.id)
-        const list = annotateArrival((data && data.lineBusDtoList) || [], d.no, d.dir)
+        const res = await boundlessFetch('detail-data', { lineId: d.id })
+        if (!res.ok) throw new Error(res.error)
+        const list = annotateArrival((res.data && res.data.lineBusDtoList) || [], d.no, d.dir)
         list.forEach((b) => {
           const busId = b.busId || b.busNo
           if (!busId || seen.has(busId)) return
@@ -450,8 +451,9 @@ export async function fetchLineVehicles(lineNo) {
   let failed = 0
   await Promise.all(dirs.map(async (d) => {
     try {
-      const data = await fetchRealTime(d.id)
-      const list = annotateArrival((data && data.lineBusDtoList) || [], d.no, d.dir)
+      const res = await boundlessFetch('detail-data', { lineId: d.id })
+      if (!res.ok) throw new Error(res.error)
+      const list = annotateArrival((res.data && res.data.lineBusDtoList) || [], d.no, d.dir)
       list.forEach((b) => {
         const busId = b.busId || b.busNo
         if (!busId || seen.has(busId)) return

@@ -307,7 +307,7 @@
 </template>
 
 <script>
-import { fetchLine, fetchRealTime, decryptBusId, onBusIdReady } from "../utils/api.ts"
+import { boundlessFetch, decryptBusId, onBusIdReady } from "../utils/api.ts"
 import { matchBusesToStops } from "../utils/geo.ts"
 import { annotateArrival } from "../utils/busArrival.ts"
 import { buildLineCode } from '../config.js'
@@ -824,9 +824,10 @@ export default {
         }
       } catch (e) { /* 资产不可用：走实时接口 */ }
       try {
-        const data = await fetchLine(code)
-        this.diagram[dir].base = (data && data.lineDetailBaseDto) || {}
-        const stops = cleanStops((data && data.stopDetailList) || []).stops
+        const res = await boundlessFetch('line', { lineCode: code })
+        if (!res.ok) throw new Error(res.error)
+        this.diagram[dir].base = (res.data && res.data.lineDetailBaseDto) || {}
+        const stops = cleanStops((res.data && res.data.stopDetailList) || []).stops
         this.diagram[dir].cols = stops.map((s) => ({ ...s, buses: [] }))
       } catch (e) {
         this.diagram[dir].cols = []
@@ -864,8 +865,9 @@ export default {
       }
       const stops = cols.map(({ buses, ...rest }) => rest)
       if (!stops.length) return []
-      const data = await fetchRealTime(code)
-      const list = annotateArrival((data && data.lineBusDtoList) || [], this.lineNo, dir)
+      const res = await boundlessFetch('detail-data', { lineId: code })
+      if (!res.ok) throw new Error(res.error)
+      const list = annotateArrival((res.data && res.data.lineBusDtoList) || [], this.lineNo, dir)
       const buses = list.map((b) => {
         const lat = parseFloat(b.latitude)
         const lng = parseFloat(b.longitude)
