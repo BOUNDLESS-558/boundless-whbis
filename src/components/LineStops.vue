@@ -945,19 +945,19 @@ export default {
   gap: 10rpx;
   margin: 0 20rpx 18rpx;
   padding: 12rpx 16rpx;
-  border-radius: 14rpx;
+  border-radius: 20rpx;
   font-size: 21rpx;
   line-height: 1.4;
   color: rgba(255, 255, 255, 0.62);
   background: rgba(255, 255, 255, 0.05);
   border: 2rpx solid rgba(255, 255, 255, 0.08);
 }
-.st-foreign-logo { flex: 0 0 auto; width: 36rpx; height: 36rpx; border-radius: 8rpx; }
+.st-foreign-logo { flex: 0 0 auto; width: 36rpx; height: 36rpx; border-radius: 14rpx; }
 /* 模块卡：整卡包裹（背景/圆角/描边/阴影），内部只靠 .mod-row + .mod-div 分块 */
 .mod {
   position: relative;
   box-sizing: border-box;
-  border-radius: 28rpx;
+  border-radius: 32rpx;
   /* 顶部一层极淡反光，与 FloatWin 的玻璃质感呼应；卡片越往下越透明 */
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0, rgba(255, 255, 255, 0.012) 60rpx, transparent 140rpx),
@@ -1031,7 +1031,7 @@ export default {
   letter-spacing: 1rpx;
   font-variant-numeric: tabular-nums;
   color: #fff;
-  border-radius: 20rpx;
+  border-radius: 26rpx;
   background: linear-gradient(135deg, var(--ac), var(--ac-2));
   box-shadow: 0 10rpx 26rpx rgba(var(--ac-rgb), 0.35), inset 0 1rpx 0 rgba(255, 255, 255, 0.34);
 }
@@ -1076,7 +1076,7 @@ export default {
   align-self: center;
   margin-right: 8rpx;
   padding: 1rpx 9rpx;
-  border-radius: 7rpx;
+  border-radius: 14rpx;
   font-size: 19rpx;
   font-weight: 800;
   color: #0b1020;
@@ -1181,7 +1181,7 @@ export default {
 .ops-click {
   cursor: pointer;
   padding: 8rpx 0;
-  border-radius: 16rpx;
+  border-radius: 22rpx;
   transition: background 0.2s, transform 0.1s;
 }
 .ops-click:hover {
@@ -1204,7 +1204,7 @@ export default {
   box-sizing: border-box;
   background: rgba(255, 255, 255, 0.06);
   border: 2rpx solid rgba(255, 255, 255, 0.10);
-  border-radius: 16rpx;
+  border-radius: 22rpx;
 }
 .seg-groove.grow {
   flex: 0 0 auto;
@@ -1222,7 +1222,7 @@ export default {
   line-height: 1;
   white-space: nowrap;
   color: rgba(255, 255, 255, 0.68);
-  border-radius: 12rpx;
+  border-radius: 18rpx;
   cursor: pointer;
   transition: background 0.18s, color 0.18s;
 }
@@ -1344,7 +1344,7 @@ export default {
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
   border: 2rpx solid rgba(255, 255, 255, 0.16);
-  border-radius: 22rpx;
+  border-radius: 28rpx;
   box-shadow: 0 18rpx 44rpx rgba(0, 0, 0, 0.5);
 }
 .rm-item {
@@ -1352,7 +1352,7 @@ export default {
   align-items: center;
   gap: 12rpx;
   padding: 16rpx;
-  border-radius: 16rpx;
+  border-radius: 22rpx;
   cursor: pointer;
 }
 .rm-item:hover {
@@ -1397,7 +1397,7 @@ export default {
   max-width: calc(100vw - 16px);
   box-sizing: border-box;
   padding: 18rpx 20rpx 16rpx;
-  border-radius: 32rpx;
+  border-radius: 36rpx;
   background: rgba(11, 16, 32, 0.86);
   backdrop-filter: blur(30px) saturate(180%);
   -webkit-backdrop-filter: blur(30px) saturate(180%);
@@ -1410,7 +1410,7 @@ export default {
   position: absolute;
   top: 0; left: 24rpx; right: 24rpx;
   height: 4rpx;
-  border-radius: 0 0 6rpx 6rpx;
+  border-radius: 0 0 12rpx 12rpx;
   pointer-events: none;
 }
 .bus-tip.d0::before { background: linear-gradient(90deg, rgba(34, 211, 238, 0.1), rgba(34, 211, 238, 0.9) 30%, rgba(6, 182, 212, 0.9) 70%, rgba(34, 211, 238, 0.1)); box-shadow: 0 0 12rpx rgba(34, 211, 238, 0.4); }
@@ -1554,7 +1554,7 @@ export default {
   height: 6rpx;
   background: #06b6d4; /* 不支持 CSS 变量时的兜底 */
   background: linear-gradient(90deg, var(--line-a), var(--line-b));
-  border-radius: 3rpx;
+  border-radius: 10rpx;
 }
 .seg.first { left: 50%; }
 .seg.last { right: 50%; }
@@ -1614,7 +1614,7 @@ export default {
   font-weight: 700;
   line-height: 1.4;
   padding: 1rpx 10rpx;
-  border-radius: 8rpx;
+  border-radius: 14rpx;
   color: #ffffff;
 }
 .nb-first {
@@ -1658,7 +1658,7 @@ export default {
   color: #c4b5fd;
   background: rgba(var(--ac-rgb), 0.16);
   border: 2rpx solid rgba(var(--ac-rgb), 0.3);
-  border-radius: 8rpx;
+  border-radius: 14rpx;
   padding: 2rpx 12rpx;
   margin-bottom: 6rpx;
   white-space: nowrap;
@@ -1674,7 +1674,7 @@ export default {
   height: 24rpx;
   line-height: 24rpx;
   text-align: center;
-  border-radius: 7rpx;
+  border-radius: 20rpx;
   background: #7c3aed;
   color: #fff;
   font-size: 15rpx;
@@ -1686,7 +1686,7 @@ export default {
 .bchip {
   min-width: 130rpx;
   box-sizing: border-box;
-  border-radius: 14rpx;
+  border-radius: 20rpx;
   padding: 8rpx 12rpx;
   margin-bottom: 10rpx;
   text-align: center;
@@ -1781,7 +1781,7 @@ export default {
   font-size: 22rpx;
   font-weight: 700;
   padding: 4rpx 14rpx;
-  border-radius: 20rpx;
+  border-radius: 26rpx;
   line-height: 1.4;
 }
 .min-dir-label.up {
@@ -1802,7 +1802,7 @@ export default {
   align-items: center;
   gap: 10rpx;
   padding: 14rpx 16rpx;
-  border-radius: 14rpx;
+  border-radius: 20rpx;
   background: rgba(255, 255, 255, 0.04);
   border: 2rpx solid rgba(255, 255, 255, 0.06);
   font-size: 26rpx;
@@ -1815,7 +1815,7 @@ export default {
   font-weight: 800;
   color: #0b1020;
   padding: 2rpx 8rpx;
-  border-radius: 6rpx;
+  border-radius: 12rpx;
   line-height: 1.5;
 }
 .min-terminal-tag.first {
@@ -1853,7 +1853,7 @@ export default {
   color: rgba(255, 255, 255, 0.62);
   background: rgba(255, 255, 255, 0.07);
   padding: 5rpx 12rpx;
-  border-radius: 10rpx;
+  border-radius: 16rpx;
   white-space: nowrap;
 }
 .min-price-tag {
@@ -2031,7 +2031,7 @@ export default {
   color: #c4b5fd;
   background: rgba(var(--ac-rgb), 0.16);
   border: 2rpx solid rgba(var(--ac-rgb), 0.3);
-  border-radius: 8rpx;
+  border-radius: 14rpx;
   padding: 2rpx 8rpx;
   white-space: nowrap;
 }
@@ -2042,7 +2042,7 @@ export default {
   height: 24rpx;
   line-height: 24rpx;
   text-align: center;
-  border-radius: 7rpx;
+  border-radius: 20rpx;
   background: #7c3aed;
   color: #fff;
   font-size: 15rpx;
@@ -2067,7 +2067,7 @@ export default {
   color: #67e8f9;
   background: rgba(103, 232, 249, 0.12);
   padding: 2rpx 10rpx;
-  border-radius: 8rpx;
+  border-radius: 14rpx;
   white-space: nowrap;
   max-width: 120rpx;
   overflow: hidden;

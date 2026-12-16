@@ -242,7 +242,7 @@ export default {
   padding: 10rpx;
   /* 贴底时 max-height 会压缩菜单，内部滚动即可，顶边仍留在按钮下沿 */
   overflow-y: auto;
-  border-radius: 20rpx;
+  border-radius: 26rpx;
   background: rgba(15, 20, 34, 0.98);
   border: 2rpx solid rgba(255, 255, 255, 0.16);
   box-shadow: 0 22rpx 52rpx rgba(0, 0, 0, 0.58), inset 0 1rpx 0 rgba(255, 255, 255, 0.1);
@@ -252,7 +252,7 @@ export default {
   align-items: center;
   gap: 12rpx;
   padding: 12rpx 14rpx;
-  border-radius: 12rpx;
+  border-radius: 18rpx;
   cursor: pointer;
   transition: background 0.15s ease;
 }

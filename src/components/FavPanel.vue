@@ -141,7 +141,7 @@ export default {
 .fav-panel:not(.is-plain) {
   background: rgba(11, 16, 32, 0.88);
   border: 2rpx solid rgba(255, 255, 255, 0.12);
-  border-radius: 28rpx;
+  border-radius: 32rpx;
   box-shadow: 0 18rpx 48rpx rgba(0, 0, 0, 0.32), inset 0 1rpx 0 rgba(255, 255, 255, 0.14);
 }
 
@@ -159,13 +159,13 @@ export default {
     transparent 1px, transparent 9px);
   mask-image: linear-gradient(to top, rgba(0,0,0,1), rgba(0,0,0,0));
   -webkit-mask-image: linear-gradient(to top, rgba(0,0,0,1), rgba(0,0,0,0));
-  border-radius: 0 0 28rpx 28rpx;
+  border-radius: 0 0 32rpx 32rpx;
 }
 
 /* ── 概览条 ── */
 .fp-hero { display: flex; align-items: center; gap: 18rpx; }
 .fp-hero-ico {
-  flex: 0 0 auto; width: 68rpx; height: 68rpx; border-radius: 20rpx;
+  flex: 0 0 auto; width: 68rpx; height: 68rpx; border-radius: 26rpx;
   display: flex; align-items: center; justify-content: center;
   font-size: 34rpx; color: #fff;
   background: linear-gradient(135deg, rgba(var(--ac-rgb), 0.95), rgba(var(--ac-rgb), 0.42));
@@ -211,7 +211,7 @@ export default {
 .fp-item {
   position: relative; overflow: hidden;
   display: flex; align-items: center; gap: 14rpx;
-  padding: 18rpx 18rpx 18rpx 22rpx; border-radius: 18rpx;
+  padding: 18rpx 18rpx 18rpx 22rpx; border-radius: 24rpx;
   background: rgba(255, 255, 255, 0.045);
   border: 2rpx solid rgba(255, 255, 255, 0.08);
   cursor: pointer;
@@ -225,7 +225,7 @@ export default {
 .fp-stripe { position: absolute; left: 0; top: 0; bottom: 0; width: 6rpx; opacity: 0.85; }
 .fp-idx { flex: 0 0 auto; font-size: 20rpx; color: rgba(255, 255, 255, 0.28); font-variant-numeric: tabular-nums; }
 .fp-logo {
-  flex: 0 0 auto; width: 54rpx; height: 54rpx; border-radius: 14rpx;
+  flex: 0 0 auto; width: 54rpx; height: 54rpx; border-radius: 20rpx;
   display: flex; align-items: center; justify-content: center;
   background: rgba(255, 255, 255, 0.92);
   box-shadow: inset 0 0 0 2rpx rgba(0, 0, 0, 0.06);

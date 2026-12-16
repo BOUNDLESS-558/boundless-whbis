@@ -580,7 +580,7 @@ export default {
   justify-content: center;
   height: 34rpx;
   padding: 0 10rpx;
-  border-radius: 8rpx;
+  border-radius: 14rpx;
   font-size: 20rpx;
   font-weight: 800;
 }
@@ -642,7 +642,7 @@ export default {
 .plan-badge {
   flex: 0 0 auto;
   padding: 2rpx 12rpx;
-  border-radius: 10rpx;
+  border-radius: 16rpx;
   font-size: 19rpx;
   font-weight: 700;
   line-height: 1.4;

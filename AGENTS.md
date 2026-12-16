@@ -8,6 +8,7 @@
 远端 `origin = BOUNDLESS-558/boundless-whbis`
 - `main`：稳定主干
 - `BETA`：开发分支（所有新功能在此开发，验证后合并入 main）
+- `ui`：**UI 专用分支**（2026-12-16 起，专门用于 UI 改进；完成后合并入 BETA → main）
 - **GitHub Pages 已关闭，pages 分支已删除**
 
 ---

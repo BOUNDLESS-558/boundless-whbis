@@ -73,7 +73,7 @@ export default {
   align-items: stretch;
   min-height: 236rpx;
   background: #f7f7f2;
-  border-radius: 10rpx;
+  border-radius: 16rpx;
   overflow: hidden;
   box-shadow: 0 10rpx 28rpx rgba(0, 0, 0, 0.45);
 }

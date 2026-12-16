@@ -510,7 +510,7 @@ export default {
 .db-mod {
   position: relative;
   box-sizing: border-box;
-  border-radius: 28rpx;
+  border-radius: 32rpx;
   background: rgba(17, 22, 33, 0.86);
   backdrop-filter: blur(30px) saturate(170%);
   -webkit-backdrop-filter: blur(30px) saturate(170%);
@@ -525,7 +525,7 @@ export default {
   flex: 0 0 auto;
   width: 40rpx;
   height: 40rpx;
-  border-radius: 10rpx;
+  border-radius: 16rpx;
 }
 /* 裸形态：只去掉卡壳，内边距与细线分区照旧（窗体自己留边） */
 .db-mod.plain {
@@ -551,7 +551,7 @@ export default {
     transparent 1px, transparent 9px);
   mask-image: linear-gradient(to top, rgba(0,0,0,1), rgba(0,0,0,0));
   -webkit-mask-image: linear-gradient(to top, rgba(0,0,0,1), rgba(0,0,0,0));
-  border-radius: 0 0 28rpx 28rpx;
+  border-radius: 0 0 32rpx 32rpx;
 }
 .db-mod.plain + .db-mod.plain {
   margin-top: 22rpx;
@@ -624,7 +624,7 @@ export default {
   box-sizing: border-box;
   background: rgba(255, 255, 255, 0.06);
   border: 2rpx solid rgba(255, 255, 255, 0.10);
-  border-radius: 18rpx;
+  border-radius: 24rpx;
 }
 .db-search-icon {
   font-size: 26rpx;
@@ -725,7 +725,7 @@ export default {
   min-width: 96rpx;
   text-align: center;
   padding: 8rpx 14rpx;
-  border-radius: 14rpx;
+  border-radius: 20rpx;
   font-size: 26rpx;
   font-weight: 800;
   color: #062a33;
@@ -752,7 +752,7 @@ export default {
 .rt-tag {
   flex: 0 0 auto;
   padding: 1rpx 8rpx;
-  border-radius: 6rpx;
+  border-radius: 12rpx;
   font-size: 18rpx;
   font-weight: 800;
   color: #0b1020;
@@ -811,7 +811,7 @@ export default {
   min-width: 40rpx;
   padding: 6rpx 8rpx;
   text-align: center;
-  border-radius: 10rpx;
+  border-radius: 16rpx;
   background: rgba(120, 160, 220, 0.1);
   cursor: pointer;
 }
@@ -825,7 +825,7 @@ export default {
   white-space: nowrap;
   text-align: center;
   color: var(--ac-hi);
-  border-radius: 14rpx;
+  border-radius: 20rpx;
   background: rgba(var(--ac-rgb), 0.12);
   border: 2rpx solid rgba(var(--ac-rgb), 0.3);
   cursor: pointer;
@@ -848,7 +848,7 @@ export default {
   text-align: center;
   font-size: 23rpx;
   color: rgba(255, 255, 255, 0.62);
-  border-radius: 12rpx;
+  border-radius: 18rpx;
   cursor: pointer;
 }
 .db-pg-num:hover { background: rgba(255, 255, 255, 0.07); color: #fff; }
@@ -916,7 +916,7 @@ export default {
   max-width: 92vw;
   box-sizing: border-box;
   padding: 30rpx 30rpx 26rpx;
-  border-radius: 30rpx;
+  border-radius: 34rpx;
   background: rgba(20, 26, 40, 0.97);
   border: 2rpx solid rgba(255, 255, 255, 0.12);
   box-shadow: 0 30rpx 80rpx rgba(0, 0, 0, 0.6);
@@ -935,7 +935,7 @@ export default {
     transparent 1px, transparent 9px);
   mask-image: linear-gradient(to top, rgba(0,0,0,1), rgba(0,0,0,0));
   -webkit-mask-image: linear-gradient(to top, rgba(0,0,0,1), rgba(0,0,0,0));
-  border-radius: 0 0 30rpx 30rpx;
+  border-radius: 0 0 34rpx 34rpx;
 }
 .db-pop-head {
   display: flex;
@@ -946,7 +946,7 @@ export default {
   min-width: 104rpx;
   text-align: center;
   padding: 8rpx 16rpx;
-  border-radius: 16rpx;
+  border-radius: 22rpx;
   font-size: 34rpx;
   font-weight: 800;
   color: #062a33;
@@ -989,7 +989,7 @@ export default {
   flex-direction: column;
   gap: 8rpx;
   padding: 18rpx 20rpx;
-  border-radius: 18rpx;
+  border-radius: 24rpx;
   background: rgba(255, 255, 255, 0.05);
   border: 2rpx solid rgba(255, 255, 255, 0.08);
 }
@@ -1006,7 +1006,7 @@ export default {
 .db-pop-note {
   margin-top: 22rpx;
   padding: 16rpx 18rpx;
-  border-radius: 16rpx;
+  border-radius: 22rpx;
   font-size: 22rpx;
   line-height: 1.5;
   color: #cbd5e1;
@@ -1023,7 +1023,7 @@ export default {
   height: 76rpx;
   line-height: 76rpx;
   text-align: center;
-  border-radius: 18rpx;
+  border-radius: 24rpx;
   font-size: 26rpx;
   font-weight: 700;
   color: rgba(255, 255, 255, 0.8);
@@ -1038,13 +1038,13 @@ export default {
 }
 
 /* 统一面板风格：玻璃底 + 顶部强调色发光条 + 搜索凹槽聚焦描边 */
-.db-mod:not(.plain) { background: linear-gradient(180deg, rgba(255,255,255,0.065) 0, rgba(255,255,255,0.016) 68rpx, transparent 156rpx), rgba(11, 16, 32, 0.88); border: 2rpx solid rgba(255, 255, 255, 0.16); box-shadow: 0 24rpx 64rpx rgba(0, 0, 0, 0.5), inset 0 1rpx 0 rgba(255, 255, 255, 0.18); border-radius: 32rpx; }
-.db-mod:not(.plain)::before { content: ''; position: absolute; top: 0; left: 24rpx; right: 24rpx; height: 4rpx; border-radius: 0 0 6rpx 6rpx; pointer-events: none; z-index: 1; background: linear-gradient(90deg, rgba(var(--ac-rgb), 0.1), rgba(var(--ac-rgb), 0.9) 30%, rgba(var(--ac-rgb), 0.9) 70%, rgba(var(--ac-rgb), 0.1)); box-shadow: 0 0 12rpx rgba(var(--ac-rgb), 0.4); }
+.db-mod:not(.plain) { background: linear-gradient(180deg, rgba(255,255,255,0.065) 0, rgba(255,255,255,0.016) 68rpx, transparent 156rpx), rgba(11, 16, 32, 0.88); border: 2rpx solid rgba(255, 255, 255, 0.16); box-shadow: 0 24rpx 64rpx rgba(0, 0, 0, 0.5), inset 0 1rpx 0 rgba(255, 255, 255, 0.18); border-radius: 36rpx; }
+.db-mod:not(.plain)::before { content: ''; position: absolute; top: 0; left: 24rpx; right: 24rpx; height: 4rpx; border-radius: 0 0 12rpx 12rpx; pointer-events: none; z-index: 1; background: linear-gradient(90deg, rgba(var(--ac-rgb), 0.1), rgba(var(--ac-rgb), 0.9) 30%, rgba(var(--ac-rgb), 0.9) 70%, rgba(var(--ac-rgb), 0.1)); box-shadow: 0 0 12rpx rgba(var(--ac-rgb), 0.4); }
 .db-search { border-radius: 999rpx; transition: border-color 0.18s, background 0.18s, box-shadow 0.18s; }
 .db-search:focus-within { background: rgba(255, 255, 255, 0.09); border-color: rgba(var(--ac-rgb), 0.6); box-shadow: 0 0 0 4rpx rgba(var(--ac-rgb), 0.16); }
 
 /* —— 线路详情弹层：统一车辆详情窗风格（AGENTS.md 悬浮面板 UI 规范） —— */
-.db-pop { padding: 0 28rpx 26rpx; border-radius: 32rpx; overflow: hidden;
+.db-pop { padding: 0 28rpx 26rpx; border-radius: 36rpx; overflow: hidden;
   background: linear-gradient(180deg, rgba(255,255,255,0.065) 0, rgba(255,255,255,0.016) 68rpx, transparent 156rpx), rgba(11, 16, 32, 0.94);
   border: 2rpx solid rgba(255, 255, 255, 0.16); box-shadow: 0 26rpx 70rpx rgba(0, 0, 0, 0.55), inset 0 1rpx 0 rgba(255, 255, 255, 0.18); }
 .db-pop::before { content: ''; position: absolute; top: 0; left: 24rpx; right: 24rpx; height: 4rpx; border-radius: 0 0 6rpx 6rpx; pointer-events: none;
@@ -1070,7 +1070,7 @@ export default {
 .db-pop-grid .db-cell-wide { width: 100%; flex-basis: 100%; padding-left: 0 !important; border-left: none !important; }
 .db-pop-grid .db-k { font-size: 19rpx; font-weight: 500; color: rgba(255, 255, 255, 0.4); letter-spacing: 0.5rpx; }
 .db-pop-grid .db-v { font-size: 30rpx; font-weight: 800; color: #fff; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.db-pop-note { margin-top: 14rpx; border-radius: 20rpx; border-width: 1rpx; background: rgba(255, 255, 255, 0.035); border-color: rgba(255, 255, 255, 0.08); color: rgba(255, 255, 255, 0.62); }
+.db-pop-note { margin-top: 14rpx; border-radius: 26rpx; border-width: 1rpx; background: rgba(255, 255, 255, 0.035); border-color: rgba(255, 255, 255, 0.08); color: rgba(255, 255, 255, 0.62); }
 .db-pop-btns { margin-top: 24rpx; align-items: center; }
 .db-pop-btns .db-pbtn { flex: 1; border-radius: 999rpx; padding: 18rpx 0; text-align: center; font-size: 26rpx; font-weight: 700; }
 .db-pop-btns .db-pbtn.primary { color: #fff; background: linear-gradient(135deg, var(--ac), var(--ac-2)); border: none; box-shadow: 0 6rpx 18rpx rgba(var(--ac-rgb), 0.35); }

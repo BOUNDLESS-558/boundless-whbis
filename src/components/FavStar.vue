@@ -74,7 +74,7 @@ export default {
   text-align: center;
   font-size: 32rpx;
   color: rgba(255, 255, 255, 0.38);
-  border-radius: 12rpx;
+  border-radius: 18rpx;
   transition: color .15s, background .15s, transform .15s;
 }
 .fav-star:hover { color: #fbbf24; background: rgba(251, 191, 36, 0.1); }

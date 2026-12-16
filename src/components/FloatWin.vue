@@ -316,7 +316,7 @@ export default {
     linear-gradient(180deg, rgba(255, 255, 255, 0.065) 0, rgba(255, 255, 255, 0.016) 68rpx, transparent 156rpx),
     rgba(11, 16, 32, 0.94);
   border: 2rpx solid rgba(255, 255, 255, 0.17);
-  border-radius: 32rpx;
+  border-radius: 36rpx;
   box-shadow: 0 26rpx 70rpx rgba(0, 0, 0, 0.52), 0 2rpx 8rpx rgba(0, 0, 0, 0.28), inset 0 1rpx 0 rgba(255, 255, 255, 0.2);
   /* 圆角裁切：标题栏右侧 padding 小于这里的 border-radius，72rpx 圆形关闭/固定按钮贴边时
      会在圆弧处支出直角（2026-12-04 修复）。overflow:hidden 不影响 position:fixed 的
@@ -343,7 +343,7 @@ export default {
     transparent 1px, transparent 9px);
   mask-image: linear-gradient(to top, rgba(0,0,0,1), rgba(0,0,0,0));
   -webkit-mask-image: linear-gradient(to top, rgba(0,0,0,1), rgba(0,0,0,0));
-  border-radius: 0 0 32rpx 32rpx;
+  border-radius: 0 0 36rpx 36rpx;
 }
 .float-win.ready {
   opacity: 1;
@@ -463,7 +463,7 @@ export default {
   left: 24rpx;
   right: 24rpx;
   height: 4rpx;
-  border-radius: 0 0 6rpx 6rpx;
+  border-radius: 0 0 12rpx 12rpx;
   pointer-events: none;
   background: linear-gradient(90deg, rgba(var(--ac-rgb), 0.1), rgba(var(--ac-rgb), 0.9) 30%, rgba(var(--ac-rgb), 0.9) 70%, rgba(var(--ac-rgb), 0.1));
   box-shadow: 0 0 12rpx rgba(var(--ac-rgb), 0.4);
@@ -490,7 +490,7 @@ export default {
     height: auto !important;
     max-height: calc(100dvh - var(--whbis-bar-h, 0px) - 220rpx) !important;
     z-index: 30;
-    border-radius: 30rpx 30rpx 0 0;
+    border-radius: 34rpx 34rpx 0 0;
     border-left: none;
     border-right: none;
     border-bottom: none;

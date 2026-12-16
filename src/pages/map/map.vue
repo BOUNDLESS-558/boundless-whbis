@@ -1449,7 +1449,7 @@ export default {
     position: absolute;
     top: 0; left: 18%; right: 18%;
     height: 4rpx;
-    border-radius: 0 0 6rpx 6rpx;
+    border-radius: 0 0 12rpx 12rpx;
     background: linear-gradient(90deg, rgba(var(--ac-rgb), 0.05), rgba(var(--ac-rgb), 0.85) 30%, rgba(var(--ac-rgb), 0.85) 70%, rgba(var(--ac-rgb), 0.05));
     box-shadow: 0 0 12rpx rgba(var(--ac-rgb), 0.35);
   }
@@ -1484,11 +1484,11 @@ export default {
   .at-ico {
     width: 64rpx;
     height: 46rpx;
-    line-height: 46rpx;
-    text-align: center;
-    border-radius: 16rpx;
-    font-size: 30rpx;
-    background: rgba(255, 255, 255, 0.06);
+line-height: 46rpx;
+  text-align: center;
+  border-radius: 22rpx;
+  font-size: 30rpx;
+  background: rgba(255, 255, 255, 0.06);
     filter: grayscale(0.45);
     opacity: 0.72;
     transition: background 0.18s, opacity 0.18s;
@@ -1566,7 +1566,7 @@ export default {
 }
 .ac-pager-btn {
   padding: 6rpx 24rpx;
-  border-radius: 16rpx;
+  border-radius: 22rpx;
   font-size: 22rpx;
   color: rgba(255, 255, 255, 0.7);
   background: rgba(255, 255, 255, 0.06);
@@ -1592,7 +1592,7 @@ export default {
   height: 76rpx;
   line-height: 76rpx;
   text-align: center;
-  border-radius: 18rpx;
+  border-radius: 24rpx;
   font-size: 27rpx;
   font-weight: 700;
   letter-spacing: 2rpx;
@@ -1696,7 +1696,7 @@ export default {
   color: #eef1ff;
   background: rgba(255, 255, 255, 0.06);
   border: 2rpx solid rgba(255, 255, 255, 0.14);
-  border-radius: 14rpx;
+  border-radius: 20rpx;
 }
 .acct-name-ph {
   color: rgba(255, 255, 255, 0.32);
@@ -1707,7 +1707,7 @@ export default {
   height: 64rpx;
   line-height: 64rpx;
   padding: 0 26rpx;
-  border-radius: 14rpx;
+  border-radius: 20rpx;
   font-size: 24rpx;
   font-weight: 600;
   color: #fff;
@@ -1744,7 +1744,7 @@ export default {
   height: 52rpx;
   line-height: 52rpx;
   padding: 0 22rpx;
-  border-radius: 12rpx;
+  border-radius: 24rpx;
   font-size: 22rpx;
   color: rgba(255, 255, 255, 0.78);
   background: rgba(255, 255, 255, 0.08);
@@ -1836,7 +1836,7 @@ export default {
 .acct-fold-btn {
   flex: 0 0 auto;
   padding: 6rpx 16rpx;
-  border-radius: 10rpx;
+  border-radius: 22rpx;
   font-size: 20rpx;
   color: rgba(255, 255, 255, 0.72);
   background: rgba(255, 255, 255, 0.06);
@@ -1853,7 +1853,7 @@ export default {
   display: flex;
   gap: 0;
   padding: 4rpx;
-  border-radius: 14rpx;
+  border-radius: 20rpx;
   background: rgba(255, 255, 255, 0.05);
   border: 2rpx solid rgba(255, 255, 255, 0.08);
 }
@@ -1862,7 +1862,7 @@ export default {
   height: 56rpx;
   line-height: 56rpx;
   text-align: center;
-  border-radius: 11rpx;
+  border-radius: 24rpx;
   font-size: 23rpx;
   font-weight: 500;
   color: rgba(255, 255, 255, 0.5);
@@ -1889,7 +1889,7 @@ export default {
   justify-content: space-between;
   gap: 12rpx;
   padding: 14rpx 18rpx;
-  border-radius: 14rpx;
+  border-radius: 20rpx;
   background: rgba(255, 255, 255, 0.04);
   border: 2rpx solid rgba(255, 255, 255, 0.08);
 }
@@ -1914,7 +1914,7 @@ export default {
   margin-top: 14rpx;
   padding: 0 18rpx;
   height: 72rpx;
-  border-radius: 14rpx;
+  border-radius: 20rpx;
   background: rgba(255, 255, 255, 0.04);
   border: 2rpx solid rgba(255, 255, 255, 0.08);
 }
@@ -1935,7 +1935,7 @@ export default {
   height: 60rpx;
   line-height: 60rpx;
   text-align: center;
-  border-radius: 14rpx;
+  border-radius: 20rpx;
   font-size: 22rpx;
   font-weight: 600;
   color: rgba(255, 255, 255, 0.7);
@@ -1996,7 +1996,7 @@ export default {
 .amap-quota {
   margin-top: 18rpx;
   padding: 18rpx 20rpx;
-  border-radius: 16rpx;
+  border-radius: 22rpx;
   background: rgba(255, 255, 255, 0.04);
   border: 2rpx solid rgba(255, 255, 255, 0.08);
 }
@@ -2056,7 +2056,7 @@ export default {
 .amap-note {
   margin-top: 16rpx;
   padding: 14rpx 18rpx;
-  border-radius: 14rpx;
+  border-radius: 20rpx;
   background: rgba(255, 196, 128, 0.06);
   border: 2rpx solid rgba(255, 196, 128, 0.14);
   font-size: 20rpx;
@@ -2076,7 +2076,7 @@ export default {
 .ac-cat-chip {
   flex-shrink: 0;
   padding: 6rpx 20rpx;
-  border-radius: 20rpx;
+  border-radius: 26rpx;
   font-size: 22rpx;
   color: rgba(255, 255, 255, 0.55);
   background: rgba(255, 255, 255, 0.06);
@@ -2125,7 +2125,7 @@ export default {
   min-width: calc(50% - 10rpx);
   box-sizing: border-box;
   padding: 14rpx 18rpx;
-  border-radius: 14rpx;
+  border-radius: 20rpx;
   background: rgba(255, 255, 255, 0.05);
   border: 2rpx solid transparent;
   cursor: pointer;
@@ -2168,7 +2168,7 @@ export default {
   height: 76rpx;
   line-height: 76rpx;
   text-align: center;
-  border-radius: 16rpx;
+  border-radius: 22rpx;
   font-size: 28rpx;
   font-weight: 600;
   cursor: pointer;

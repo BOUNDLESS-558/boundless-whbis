@@ -312,7 +312,7 @@ export default {
 .mod {
   position: relative;
   box-sizing: border-box;
-  border-radius: 28rpx;
+  border-radius: 32rpx;
   background: rgba(17, 22, 33, 0.86);
   backdrop-filter: blur(30px) saturate(170%);
   -webkit-backdrop-filter: blur(30px) saturate(170%);
@@ -334,7 +334,7 @@ export default {
     transparent 1px, transparent 9px);
   mask-image: linear-gradient(to top, rgba(0,0,0,1), rgba(0,0,0,0));
   -webkit-mask-image: linear-gradient(to top, rgba(0,0,0,1), rgba(0,0,0,0));
-  border-radius: 0 0 28rpx 28rpx;
+  border-radius: 0 0 32rpx 32rpx;
 }
 /* 主控卡必须压在联想遮罩之上，否则面板会被遮罩盖住 */
 .mod-main {
@@ -393,7 +393,7 @@ export default {
 .mod-main.is-plain .search-groove {
   height: 52rpx;
   padding: 0 14rpx;
-  border-radius: 14rpx;
+  border-radius: 20rpx;
 }
 .mod-main.is-plain .search-icon {
   font-size: 24rpx;
@@ -409,7 +409,7 @@ export default {
   padding: 0 22rpx;
   letter-spacing: 0;
   font-size: 24rpx;
-  border-radius: 14rpx;
+  border-radius: 20rpx;
 }
 .mod-main.is-plain .sug-panel {
   /* 贴在搜索行下沿，宽度取整张控制卡（左侧不再内缩），看起来像卡片向下展开一层 */
@@ -426,7 +426,7 @@ export default {
   flex-shrink: 0;
   padding: 10rpx;
   box-sizing: border-box;
-  border-radius: 22rpx;
+  border-radius: 28rpx;
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.06));
   border: 2rpx solid rgba(255, 255, 255, 0.14);
   box-shadow: 0 12rpx 30rpx rgba(0, 0, 0, 0.32), inset 0 1rpx 0 rgba(255, 255, 255, 0.22);
@@ -486,7 +486,7 @@ export default {
   box-sizing: border-box;
   background: rgba(255, 255, 255, 0.06);
   border: 2rpx solid rgba(255, 255, 255, 0.10);
-  border-radius: 16rpx;
+  border-radius: 22rpx;
 }
 .seg-tab {
   flex: 1 0 auto;
@@ -501,7 +501,7 @@ export default {
   line-height: 1;
   white-space: nowrap;
   color: rgba(255, 255, 255, 0.68);
-  border-radius: 12rpx;
+  border-radius: 18rpx;
   cursor: pointer;
   transition: background 0.18s, color 0.18s;
 }
@@ -609,7 +609,7 @@ export default {
   box-sizing: border-box;
   background: rgba(255, 255, 255, 0.06);
   border: 2rpx solid rgba(255, 255, 255, 0.10);
-  border-radius: 18rpx;
+  border-radius: 24rpx;
   transition: background 0.2s, border-color 0.2s;
 }
 .search-groove:focus-within {
@@ -637,7 +637,7 @@ export default {
   height: 72rpx;
   line-height: 72rpx;
   padding: 0 32rpx;
-  border-radius: 18rpx;
+  border-radius: 24rpx;
   font-size: 26rpx;
   font-weight: 700;
   letter-spacing: 2rpx;
@@ -662,7 +662,7 @@ export default {
   right: 0;
   z-index: 43;
   padding: 10rpx;
-  border-radius: 26rpx;
+  border-radius: 30rpx;
   background: rgba(12, 18, 36, 0.96);
   backdrop-filter: blur(26px) saturate(170%);
   -webkit-backdrop-filter: blur(26px) saturate(170%);
@@ -705,7 +705,7 @@ export default {
   height: 56rpx;
   padding: 0 14rpx;
   box-sizing: border-box;
-  border-radius: 14rpx;
+  border-radius: 20rpx;
   background: rgba(255, 255, 255, 0.05);
   border: 2rpx solid rgba(255, 255, 255, 0.08);
   cursor: pointer;
@@ -722,7 +722,7 @@ export default {
   flex: 0 0 auto;
   width: 28rpx;
   height: 28rpx;
-  border-radius: 8rpx;
+  border-radius: 14rpx;
 }
 .sug-no {
   flex: 0 0 auto;
@@ -789,7 +789,7 @@ export default {
   height: 56rpx;
   line-height: 56rpx;
   padding: 0 22rpx;
-  border-radius: 14rpx;
+  border-radius: 20rpx;
   font-size: 24rpx;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -839,8 +839,8 @@ export default {
 }
 
 /* 统一面板风格：玻璃底 + 顶部强调色发光条 + 胶囊搜索框 / 分段 */
-.mod:not(.is-plain) { background: linear-gradient(180deg, rgba(255,255,255,0.065) 0, rgba(255,255,255,0.016) 68rpx, transparent 156rpx), rgba(11, 16, 32, 0.88); border: 2rpx solid rgba(255, 255, 255, 0.16); box-shadow: 0 24rpx 64rpx rgba(0, 0, 0, 0.5), inset 0 1rpx 0 rgba(255, 255, 255, 0.18); border-radius: 32rpx; }
-.mod:not(.is-plain)::before { content: ''; position: absolute; top: 0; left: 24rpx; right: 24rpx; height: 4rpx; border-radius: 0 0 6rpx 6rpx; pointer-events: none; z-index: 1; background: linear-gradient(90deg, rgba(var(--ac-rgb), 0.1), rgba(var(--ac-rgb), 0.9) 30%, rgba(var(--ac-rgb), 0.9) 70%, rgba(var(--ac-rgb), 0.1)); box-shadow: 0 0 12rpx rgba(var(--ac-rgb), 0.4); }
+.mod:not(.is-plain) { background: linear-gradient(180deg, rgba(255,255,255,0.065) 0, rgba(255,255,255,0.016) 68rpx, transparent 156rpx), rgba(11, 16, 32, 0.88); border: 2rpx solid rgba(255, 255, 255, 0.16); box-shadow: 0 24rpx 64rpx rgba(0, 0, 0, 0.5), inset 0 1rpx 0 rgba(255, 255, 255, 0.18); border-radius: 36rpx; }
+.mod:not(.is-plain)::before { content: ''; position: absolute; top: 0; left: 24rpx; right: 24rpx; height: 4rpx; border-radius: 0 0 12rpx 12rpx; pointer-events: none; z-index: 1; background: linear-gradient(90deg, rgba(var(--ac-rgb), 0.1), rgba(var(--ac-rgb), 0.9) 30%, rgba(var(--ac-rgb), 0.9) 70%, rgba(var(--ac-rgb), 0.1)); box-shadow: 0 0 12rpx rgba(var(--ac-rgb), 0.4); }
 .search-groove, .seg-groove { border-radius: 999rpx; }
 .seg-tab, .search-btn { border-radius: 999rpx; }
 .search-groove { transition: border-color 0.18s, background 0.18s, box-shadow 0.18s; }

@@ -606,7 +606,7 @@ export default {
   min-height: 0;
   background: rgba(11, 16, 32, 0.9);
   border: 2rpx solid rgba(255, 255, 255, 0.16);
-  border-radius: 32rpx;
+  border-radius: 36rpx;
   box-shadow: 0 24rpx 64rpx rgba(0, 0, 0, 0.55), 0 4rpx 16rpx rgba(0, 0, 0, 0.3), inset 0 1rpx 0 rgba(255, 255, 255, 0.18);
   /* 不用 overflow:hidden：头部导出胶囊的下拉要能溢出显示 */
   overflow: visible;
@@ -627,7 +627,7 @@ export default {
     transparent 1px, transparent 9px);
   mask-image: linear-gradient(to top, rgba(0,0,0,1), rgba(0,0,0,0));
   -webkit-mask-image: linear-gradient(to top, rgba(0,0,0,1), rgba(0,0,0,0));
-  border-radius: 0 0 32rpx 32rpx;
+  border-radius: 0 0 36rpx 36rpx;
 }
 /* 顶部 4rpx 渐变发光条：两端渐隐，颜色取主题强调色 */
 .rank-card.dc-panel::before {
@@ -637,7 +637,7 @@ export default {
   left: 24rpx;
   right: 24rpx;
   height: 4rpx;
-  border-radius: 0 0 6rpx 6rpx;
+  border-radius: 0 0 12rpx 12rpx;
   pointer-events: none;
   z-index: 2;
   background: linear-gradient(90deg, rgba(var(--ac-rgb), 0), rgba(var(--ac-rgb), 0.9) 30%, rgba(var(--ac-rgb), 0.9) 70%, rgba(var(--ac-rgb), 0));
@@ -679,7 +679,7 @@ export default {
   cursor: grab;
   user-select: none;
   padding: 6rpx;
-  border-radius: 10rpx;
+  border-radius: 16rpx;
   background: rgba(255, 255, 255, 0.05);
 }
 .rk-grip.dc-grip:active { cursor: grabbing; color: var(--ac-text); background: rgba(var(--ac-rgb), 0.2); }
@@ -747,7 +747,7 @@ export default {
   justify-content: center;
   gap: 6rpx;
   padding: 16rpx 8rpx 14rpx;
-  border-radius: 24rpx;
+  border-radius: 30rpx;
   border: 2rpx solid rgba(255, 255, 255, 0.1);
   background: rgba(255, 255, 255, 0.05);
   color: rgba(255, 255, 255, 0.62);
@@ -776,7 +776,7 @@ export default {
   gap: 10rpx;
   margin: 20rpx 20rpx 14rpx;
   padding: 14rpx 18rpx;
-  border-radius: 16rpx;
+  border-radius: 22rpx;
   border-top: 1rpx solid rgba(255, 255, 255, 0.06);
   border-left: 4rpx solid var(--ac);
   border-bottom: 1rpx solid rgba(255, 255, 255, 0.04);
@@ -792,7 +792,7 @@ export default {
   left: 0; top: 0; bottom: 0;
   width: 3rpx;
   background: var(--ac);
-  border-radius: 0 3rpx 3rpx 0;
+  border-radius: 0 8rpx 8rpx 0;
 }
 .dc-ctl-head:hover { background: rgba(var(--ac-rgb), 0.12); }
 /* 折叠态收紧留白、去掉底部分割线（与营运明细一致） */
@@ -1005,7 +1005,7 @@ export default {
   flex: 0 0 auto;
   margin: 20rpx 20rpx 14rpx;
   padding: 14rpx 18rpx;
-  border-radius: 16rpx;
+  border-radius: 22rpx;
   border-top: 1rpx solid rgba(255, 255, 255, 0.06);
   border-left: 4rpx solid var(--ac);
   background: rgba(var(--ac-rgb), 0.08);
@@ -1021,7 +1021,7 @@ export default {
   bottom: 0;
   width: 3rpx;
   background: var(--ac);
-  border-radius: 0 3rpx 3rpx 0;
+  border-radius: 0 8rpx 8rpx 0;
 }
 /* 不再用 `.dc-section text` 一刀切：它会把摘要文字也顶成标题字号，
    与「榜单设置」那行一大一小。每个子类各自控字号（见下方 .dc-sec-*）。 */

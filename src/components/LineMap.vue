@@ -532,21 +532,26 @@
                 <text class="bus-group-count">{{ g.buses.length }} 辆</text>
               </view>
               <view class="bus-item" v-for="(bus, i) in g.buses" :key="bus.dir + '-' + i" @click="selectBus(bus)" @mouseenter="showBusTip($event, bus)" @mouseleave="hideBusTip">
-                <view class="bus-left">
-                  <!-- ★ 自编号（由 MD5 加密值还原，补全车型字母，如 325F311） -->
-                  <view class="bus-org" :title="bus.orgId ? (fmtNo(bus.orgId) + ' · ' + (busModel(bus.orgId) || '车型未知')) : '未知'">{{ bus.orgId ? fmtNo(bus.orgId) : '未知' }}</view>
-                  <!-- 车辆具体型号（来自 buspedia 自编号映射，无数据显示「车型未知」） -->
-                  <view class="bus-model">🚌 {{ busModel(bus.orgId) || '车型未知' }}</view>
-                  <!-- 所在站点：K-d Tree 最近一站，与复制/Tooltip 同口径；MD5 沉底作备查 -->
-                  <view class="bus-stop">📍 {{ nearStopOf(bus) }}</view>
-                  <view class="bus-hash">{{ bus.busNo }}</view>
-                </view>
-                <view class="bus-right">
-                  <view class="bus-speed">
-                    <text class="bus-state" :class="busStateCls(bus)">{{ busStateText(bus) }}</text>
-                    <text class="bus-kmh">{{ bus.gpsSpeed }} km/h</text>
+                <!-- 上行：自编号 + 车型（左） / 车速（右） -->
+                <view class="bus-main">
+                  <view class="bus-ident">
+                    <!-- 自编号（由 MD5 加密值还原，补全车型字母，如 325F311） -->
+                    <view class="bus-org" :title="bus.orgId ? (fmtNo(bus.orgId) + ' · ' + (busModel(bus.orgId) || '车型未知')) : '未知'">{{ bus.orgId ? fmtNo(bus.orgId) : '未知' }}</view>
+                    <!-- 车辆具体型号（来自 buspedia 自编号映射，无数据显示「车型未知」） -->
+                    <view class="bus-model">{{ busModel(bus.orgId) || '车型未知' }}</view>
                   </view>
-                  <view class="bus-time">🕐 {{ bus.time }}</view>
+                  <view class="bus-speed" title="当前 GPS 车速">
+                    <text class="bus-kmh">{{ bus.gpsSpeed }}</text>
+                    <text class="bus-unit">km/h</text>
+                  </view>
+                </view>
+                <!-- 下行：到离站状态与所在站点合并为一组（左） / 更新时间（右） -->
+                <view class="bus-foot">
+                  <view class="bus-loc">
+                    <text class="bus-state" :class="busStateCls(bus)">{{ busStateText(bus) }}</text>
+                    <text class="bus-stop" :title="'所在站点：' + nearStopOf(bus)">📍 {{ nearStopOf(bus) }}</text>
+                  </view>
+                  <text class="bus-time" :title="'GPS 更新时间 ' + bus.time">{{ bus.time }}</text>
                 </view>
               </view>
             </view>
@@ -5361,7 +5366,7 @@ export default {
 .ln {
   width: 26rpx;
   height: 6rpx;
-  border-radius: 3rpx;
+  border-radius: 16rpx;
   margin-right: 8rpx;
   display: inline-block;
 }
@@ -5390,7 +5395,7 @@ export default {
   backdrop-filter: blur(28px) saturate(160%);
   -webkit-backdrop-filter: blur(28px) saturate(160%);
   border: 2rpx solid rgba(255, 255, 255, 0.14);
-  border-radius: 16rpx;
+  border-radius: 28rpx;
   box-shadow: 0 10rpx 28rpx rgba(0, 0, 0, 0.42), inset 0 1rpx 0 rgba(255, 255, 255, 0.08);
   /* 高于 .side-col(20)/.city-data-dock(23) 之外的常规右侧栏：中等宽度下两张卡会被
      rpx 换算撑到接近全宽而重叠，控制卡内的模式切换 / 搜索必须始终可点。
@@ -5421,7 +5426,7 @@ export default {
   height: 44rpx;
   line-height: 44rpx;
   text-align: center;
-  border-radius: 14rpx;
+  border-radius: 26rpx;
   font-size: 32rpx;
   color: rgba(255, 255, 255, 0.8);
   background: rgba(255, 255, 255, 0.07);
@@ -5453,7 +5458,7 @@ export default {
   font-weight: 700;
   color: #fff;
   background: linear-gradient(135deg, var(--ac), var(--ac-2));
-  border-radius: 12rpx;
+  border-radius: 24rpx;
   cursor: pointer;
   transition: filter 0.18s;
 }
@@ -5552,7 +5557,7 @@ export default {
   backdrop-filter: blur(28px) saturate(160%);
   -webkit-backdrop-filter: blur(28px) saturate(160%);
   border: 2rpx solid rgba(255, 255, 255, 0.16);
-  border-radius: 32rpx;
+  border-radius: 36rpx;
   padding: 28rpx;
   box-sizing: border-box;
   box-shadow: 0 16rpx 48rpx rgba(0, 0, 0, 0.4);
@@ -5594,11 +5599,11 @@ export default {
     position: relative;
     flex: 0 0 auto;
     display: flex;
-    gap: 8rpx;
-    padding: 24rpx 16rpx 10rpx;
-    border-radius: 30rpx 30rpx 0 0;
-    background: rgba(11, 16, 32, 0.94);
-    border: 2rpx solid rgba(255, 255, 255, 0.16);
+gap: 8rpx;
+  padding: 24rpx 16rpx 10rpx;
+  border-radius: 34rpx 34rpx 0 0;
+  background: rgba(11, 16, 32, 0.94);
+  border: 2rpx solid rgba(255, 255, 255, 0.16);
     border-bottom: none;
   }
   .sheet-tabs::before {
@@ -5647,11 +5652,11 @@ export default {
   .side-col .panel,
   .side-col .plan-side {
     max-height: none;
-    flex: 1 1 auto;
-    padding: 16rpx 20rpx 20rpx;
-    border-radius: 0 0 30rpx 30rpx;
-    border: 2rpx solid rgba(255, 255, 255, 0.16);
-    border-top: none;
+flex: 1 1 auto;
+  padding: 16rpx 20rpx 20rpx;
+  border-radius: 0 0 34rpx 34rpx;
+  border: 2rpx solid rgba(255, 255, 255, 0.16);
+  border-top: none;
   }
   .side-col:not(.plan-on) .plan-side,
   .side-col.plan-on .panel { display: none; }
@@ -5703,11 +5708,12 @@ export default {
   /* ---- 移动端字号统一放大（1rpx≈0.5px，原 18~22rpx 在手机上仅 9~11px 偏小） ---- */
   .st-n { font-size: 24rpx; }
   .side-col .bus-org { font-size: 38rpx; }
-  .bus-model { font-size: 26rpx; }
+  .bus-model { font-size: 24rpx; }
   .bus-stop { font-size: 24rpx; }
-  .bus-hash { font-size: 22rpx; }
-  .bus-right { font-size: 28rpx; }
-  .bus-state { font-size: 22rpx; }
+  .bus-state { font-size: 21rpx; }
+  .bus-kmh { font-size: 36rpx; }
+  .bus-unit { font-size: 21rpx; }
+  .bus-time { font-size: 22rpx; }
   .bus-dir { font-size: 24rpx; }
   .bus-group-count { font-size: 24rpx; }
   .empty { font-size: 28rpx; }
@@ -5746,14 +5752,14 @@ export default {
   gap: 10rpx;
   margin-bottom: 16rpx;
   padding: 12rpx 14rpx;
-  border-radius: 14rpx;
+  border-radius: 26rpx;
   font-size: 20rpx;
   line-height: 1.4;
   color: rgba(255, 255, 255, 0.62);
   background: rgba(255, 255, 255, 0.05);
   border: 2rpx solid rgba(255, 255, 255, 0.08);
 }
-.fn-logo { flex: 0 0 auto; width: 34rpx; height: 34rpx; border-radius: 8rpx; }
+.fn-logo { flex: 0 0 auto; width: 34rpx; height: 34rpx; border-radius: 14rpx; }
 /* 折叠态：只收车辆列表，高度自然收缩 */
 .panel.collapsed .panel-header {
   margin-bottom: 0;
@@ -5854,7 +5860,7 @@ export default {
   backdrop-filter: blur(28px) saturate(160%);
   -webkit-backdrop-filter: blur(28px) saturate(160%);
   border: 2rpx solid rgba(255, 255, 255, 0.16);
-  border-radius: 32rpx;
+  border-radius: 36rpx;
   padding: 28rpx;
   box-shadow: 0 16rpx 48rpx rgba(0, 0, 0, 0.4);
 }
@@ -5965,7 +5971,7 @@ export default {
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
   border: 2rpx solid rgba(255, 255, 255, 0.16);
-  border-radius: 22rpx;
+  border-radius: 28rpx;
   box-shadow: 0 18rpx 44rpx rgba(0, 0, 0, 0.5);
 }
 .rm-item {
@@ -5973,7 +5979,7 @@ export default {
   align-items: center;
   gap: 12rpx;
   padding: 16rpx;
-  border-radius: 16rpx;
+  border-radius: 22rpx;
   cursor: pointer;
 }
 .rm-item:hover {
@@ -6038,10 +6044,21 @@ export default {
    改为顶部对齐后两栏的「主信息行」在同一条水平线上，内容本身不变，只是对齐方式调整 */
 .bus-item {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  border-top: 2rpx solid rgba(255, 255, 255, 0.08);
-  padding: 16rpx 0;
+  flex-direction: column;
+  gap: 10rpx;
+  padding: 16rpx 18rpx;
+  margin-top: 12rpx;
+  border: 2rpx solid rgba(255, 255, 255, 0.08);
+  border-radius: 24rpx;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.018));
+  box-shadow: inset 0 1rpx 0 rgba(255, 255, 255, 0.05);
+  box-sizing: border-box;
+  cursor: pointer;
+  transition: background 0.18s, border-color 0.18s;
+}
+.bus-item:hover {
+  border-color: rgba(var(--ac-rgb), 0.35);
+  background: linear-gradient(145deg, rgba(var(--ac-rgb), 0.1), rgba(255, 255, 255, 0.03));
 }
 
 /* ── 实时车辆行·自定义悬浮提示（2026-12-04）──────────────────────────
@@ -6056,7 +6073,7 @@ export default {
   max-width: calc(100vw - 16px);
   box-sizing: border-box;
   padding: 18rpx 20rpx 16rpx;
-  border-radius: 32rpx;
+  border-radius: 36rpx;
   background: rgba(11, 16, 32, 0.86);
   backdrop-filter: blur(30px) saturate(180%);
   -webkit-backdrop-filter: blur(30px) saturate(180%);
@@ -6070,7 +6087,7 @@ export default {
   position: absolute;
   top: 0; left: 24rpx; right: 24rpx;
   height: 4rpx;
-  border-radius: 0 0 6rpx 6rpx;
+  border-radius: 0 0 12rpx 12rpx;
   pointer-events: none;
 }
 .bus-tip.d0::before { background: linear-gradient(90deg, rgba(34, 211, 238, 0.1), rgba(34, 211, 238, 0.9) 30%, rgba(6, 182, 212, 0.9) 70%, rgba(34, 211, 238, 0.1)); box-shadow: 0 0 12rpx rgba(34, 211, 238, 0.4); }
@@ -6143,7 +6160,7 @@ export default {
   max-width: calc(100vw - 16px);
   box-sizing: border-box;
   padding: 18rpx 20rpx 16rpx;
-  border-radius: 32rpx;
+  border-radius: 36rpx;
   background: rgba(11, 16, 32, 0.86);
   backdrop-filter: blur(30px) saturate(180%);
   -webkit-backdrop-filter: blur(30px) saturate(180%);
@@ -6156,7 +6173,7 @@ export default {
   position: absolute;
   top: 0; left: 24rpx; right: 24rpx;
   height: 4rpx;
-  border-radius: 0 0 6rpx 6rpx;
+  border-radius: 0 0 12rpx 12rpx;
   pointer-events: none;
 }
 .plan-tip.d0::before { background: linear-gradient(90deg, rgba(34, 211, 238, 0.1), rgba(34, 211, 238, 0.9) 30%, rgba(6, 182, 212, 0.9) 70%, rgba(34, 211, 238, 0.1)); box-shadow: 0 0 12rpx rgba(34, 211, 238, 0.4); }
@@ -6220,69 +6237,79 @@ export default {
   font-variant-numeric: tabular-nums;
   font-size: 19rpx;
 }
-.bus-left {
+/* 车辆卡片上行：左侧自编号 + 车型，右侧车速 */
+.bus-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+}
+.bus-ident {
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  min-width: 0;
-  flex: 1 1 auto;
+  gap: 2rpx;
 }
 .bus-org {
   font-size: 34rpx;
+  line-height: 1.15;
   font-weight: 800;
   color: var(--ac-hi);
   font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-/* 车辆型号：紧跟自编号下方的小字，过长省略不撑破卡片 */
+/* 车辆型号：自编号下方弱化小字，过长省略不撑破卡片 */
 .bus-model {
-  font-size: 22rpx;
-  color: rgba(var(--ac-rgb), 0.85);
-  margin-top: 2rpx;
+  font-size: 20rpx;
+  color: rgba(255, 255, 255, 0.46);
+  letter-spacing: 0.3rpx;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-/* 所在站点：介于自编号与 MD5 之间的次要信息，青灰醒目但不抢主色 */
-.bus-stop {
-  font-size: 21rpx;
-  color: rgba(255, 255, 255, 0.62);
-  margin-top: 3rpx;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.bus-hash {
-  font-size: 18rpx;
-  color: rgba(255, 255, 255, 0.3);
-  margin-top: 3rpx;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.bus-right {
-  font-size: 24rpx;
-  text-align: right;
-  flex-shrink: 0;
-  margin-left: 16rpx;
-  /* 顶部对齐后，右栏首行字号（19~24rpx）比左栏自编号（34rpx）小，补一点顶部间距让
-     两者的视觉中心更接近，而不是生硬地贴着容器顶边 */
-  padding-top: 4rpx;
 }
 .bus-speed {
+  flex: 0 0 auto;
   display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8rpx;
+  align-items: baseline;
+  gap: 4rpx;
   color: #67e8f9;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.bus-kmh { white-space: nowrap; }
-/* 运行状态徽标：到站绿 / 行驶青 / 停靠琥珀，字号小于速度，不抢主信息 */
+.bus-kmh {
+  font-size: 32rpx;
+  line-height: 1;
+  font-weight: 800;
+}
+.bus-unit {
+  font-size: 18rpx;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.42);
+}
+/* 车辆卡片下行：到离站状态 + 所在站点合并成同一视觉组，右侧只留更新时间 */
+.bus-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12rpx;
+}
+.bus-loc {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+}
+/* 运行状态徽标：到站绿 / 离站橙 / 行驶青 / 停靠琥珀，紧贴所在站点不再左右分裂 */
 .bus-state {
+  flex: 0 0 auto;
   padding: 1rpx 10rpx;
-  border-radius: 8rpx;
-  font-size: 19rpx;
-  line-height: 1.5;
+  border-radius: 999rpx;
+  font-size: 18rpx;
+  line-height: 1.55;
   font-weight: 700;
   background: rgba(255, 255, 255, 0.08);
   color: rgba(255, 255, 255, 0.7);
@@ -6292,9 +6319,21 @@ export default {
 .bus-state.departed { color: #fb923c; background: rgba(249, 115, 22, 0.15); }
 .bus-state.moving { color: #67e8f9; background: rgba(6, 182, 212, 0.16); }
 .bus-state.stopped { color: #fcd34d; background: rgba(245, 158, 11, 0.14); }
+/* 所在站点：与状态徽标同行，剩余宽度自适应省略 */
+.bus-stop {
+  flex: 1;
+  min-width: 0;
+  font-size: 21rpx;
+  color: rgba(255, 255, 255, 0.72);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* GPS 更新时间：弱化到右下角，只保留时刻本身 */
 .bus-time {
-  margin-top: 6rpx;
-  color: rgba(255, 255, 255, 0.55);
+  flex: 0 0 auto;
+  font-size: 19rpx;
+  color: rgba(255, 255, 255, 0.38);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -6311,7 +6350,7 @@ export default {
   line-height: 1.3;
   color: rgba(251, 191, 36, 0.85);
   padding: 3rpx 12rpx;
-  border-radius: 8rpx;
+  border-radius: 14rpx;
   background: rgba(251, 191, 36, 0.08);
   margin-top: 2rpx;
 }
@@ -6322,7 +6361,7 @@ export default {
   justify-content: center;
   height: 34rpx;
   padding: 0 10rpx;
-  border-radius: 8rpx;
+  border-radius: 14rpx;
   font-size: 20rpx;
   font-weight: 800;
   margin-left: 12rpx;
@@ -6375,7 +6414,7 @@ export default {
   backdrop-filter: blur(30px) saturate(180%);
   -webkit-backdrop-filter: blur(30px) saturate(180%);
   border: 2rpx solid rgba(255, 255, 255, 0.16);
-  border-radius: 32rpx;
+  border-radius: 36rpx;
   padding: 0 24rpx 24rpx;
   box-sizing: border-box;
   box-shadow: 0 24rpx 64rpx rgba(0, 0, 0, 0.5), inset 0 1rpx 0 rgba(255, 255, 255, 0.18);
@@ -6406,7 +6445,7 @@ export default {
   mask-image: linear-gradient(to top, rgba(0,0,0,1), rgba(0,0,0,0));
   -webkit-mask-image: linear-gradient(to top, rgba(0,0,0,1), rgba(0,0,0,0));
 }
-.panel::after, .plan-side::after, .bus-sheet::after { border-radius: 0 0 32rpx 32rpx; }
+.panel::after, .plan-side::after, .bus-sheet::after { border-radius: 0 0 36rpx 36rpx; }
 /* .ctrl 内容比上面三个密实得多（没有大片留白），纹理矮一档（22%），避免叠在按钮文字上 */
 .ctrl::after {
   content: '';
@@ -6420,7 +6459,7 @@ export default {
     transparent 1px, transparent 9px);
   mask-image: linear-gradient(to top, rgba(0,0,0,1), rgba(0,0,0,0));
   -webkit-mask-image: linear-gradient(to top, rgba(0,0,0,1), rgba(0,0,0,0));
-  border-radius: 0 0 16rpx 16rpx;
+  border-radius: 0 0 22rpx 22rpx;
 }
 /* 顶缘方向光线：方向色渐变细线贴窗顶，与走向图配色同源（上行青 / 下行玫红 / 环线紫）。
    站点窗（stop-sheet）不挂方向类，::before 不渲染 */
@@ -6433,7 +6472,7 @@ export default {
   left: 24rpx;
   right: 24rpx;
   height: 4rpx;
-  border-radius: 0 0 6rpx 6rpx;
+  border-radius: 0 0 12rpx 12rpx;
   pointer-events: none;
 }
 .bus-sheet.dir-0::before { background: linear-gradient(90deg, rgba(34, 211, 238, 0.1), rgba(34, 211, 238, 0.9) 30%, rgba(6, 182, 212, 0.9) 70%, rgba(34, 211, 238, 0.1)); box-shadow: 0 0 12rpx rgba(34, 211, 238, 0.4); }
@@ -6483,7 +6522,7 @@ export default {
   left: 24rpx;
   right: 24rpx;
   height: 4rpx;
-  border-radius: 0 0 6rpx 6rpx;
+  border-radius: 0 0 12rpx 12rpx;
   pointer-events: none;
 }
 .bus-sheet.dir-0::before,
@@ -6553,7 +6592,7 @@ export default {
   width: 6rpx;
 }
 .st-list::-webkit-scrollbar-thumb {
-  border-radius: 6rpx;
+  border-radius: 18rpx;
   background: linear-gradient(180deg, rgba(var(--ac-rgb), 0.6), rgba(139, 92, 246, 0.5));
 }
 /* 换乘卡：带内高光的玻璃质感 + 细亮边，整张卡有"抬起来"的层次。
@@ -6567,7 +6606,7 @@ export default {
   gap: 10rpx;
   padding: 14rpx 14rpx 16rpx 18rpx;
   border: 2rpx solid rgba(255, 255, 255, 0.1);
-  border-radius: 18rpx;
+  border-radius: 30rpx;
   background: linear-gradient(145deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.025));
   box-shadow: inset 0 1rpx 0 rgba(255, 255, 255, 0.08), 0 6rpx 18rpx rgba(0, 0, 0, 0.18);
   cursor: pointer;
@@ -6582,7 +6621,7 @@ export default {
   top: 16rpx;
   bottom: 16rpx;
   width: 5rpx;
-  border-radius: 0 6rpx 6rpx 0;
+  border-radius: 0 12rpx 12rpx 0;
   background: linear-gradient(180deg, rgba(var(--ac-rgb), 0.9), rgba(139, 92, 246, 0.7));
   opacity: 0.45;
   transition: opacity 0.22s;
@@ -6634,7 +6673,7 @@ export default {
   text-overflow: ellipsis;
   text-align: center;
   white-space: nowrap;
-  border-radius: 10rpx;
+  border-radius: 22rpx;
   background: linear-gradient(160deg, rgba(var(--ac-rgb), 0.96), rgba(var(--ac-rgb), 0.72));
   color: #ffffff;
   font-size: 26rpx;
@@ -6725,7 +6764,7 @@ export default {
   color: rgba(255, 255, 255, 0.5);
   padding: 20rpx 8rpx;
   text-align: center;
-  border-radius: 14rpx;
+  border-radius: 26rpx;
   background: rgba(255, 255, 255, 0.03);
   border: 2rpx dashed rgba(255, 255, 255, 0.1);
 }
@@ -7222,7 +7261,7 @@ export default {
   flex-direction: column;
   gap: 3rpx;
   padding: 5rpx 10rpx;
-  border-radius: 12rpx;
+  border-radius: 24rpx;
   background: rgba(255, 255, 255, 0.03);
 }
 /* 指标组：数字重、标签轻，靠字号与透明度分层；格子之间一条极淡竖线断开，不各自套背景 */
@@ -7357,7 +7396,7 @@ export default {
   display: flex;
   gap: 8rpx;
   padding: 6rpx;
-  border-radius: 20rpx;
+  border-radius: 32rpx;
   background: rgba(255, 255, 255, 0.05);
   border: 1rpx solid rgba(255, 255, 255, 0.09);
 }
@@ -7370,7 +7409,7 @@ export default {
   gap: 2rpx;
   padding: 10rpx 14rpx;
   box-sizing: border-box;
-  border-radius: 14rpx;
+  border-radius: 26rpx;
   border: 2rpx solid transparent;
   background: rgba(255, 255, 255, 0.04);
   cursor: pointer;
@@ -7449,7 +7488,7 @@ export default {
   /* 手机端按钮横向排列会超出屏幕；限宽后靠 overflow-x:auto 横向滑动 */
   max-width: calc(100vw - 24rpx);
   padding: 8rpx 10rpx;
-  border-radius: 28rpx;
+  border-radius: 36rpx;
   background: rgba(11, 16, 32, 0.86);
   backdrop-filter: blur(20px) saturate(160%);
   -webkit-backdrop-filter: blur(20px) saturate(160%);
@@ -7492,7 +7531,7 @@ export default {
   height: 68rpx;
   padding: 4rpx 10rpx;
   box-sizing: border-box;
-  border-radius: 18rpx;
+  border-radius: 30rpx;
   cursor: pointer;
   transition: background 0.16s, color 0.16s, transform 0.12s;
   flex-shrink: 0;
@@ -7537,7 +7576,7 @@ export default {
   /* 页面底部改由 APP 标签栏占据，地图快捷栏整体上移到它上面 */
   .bottom-bar {
     padding: 6rpx 8rpx;
-    border-radius: 22rpx;
+    border-radius: 32rpx;
     bottom: calc(12rpx + var(--whbis-tab-h, 0px));
   }
   /* 单行工具条：去掉组名、图标与文字并排，整条高度压到 ~44px。
@@ -7593,7 +7632,7 @@ export default {
   color: rgba(255, 255, 255, 0.86);
   background: rgba(255, 255, 255, 0.07);
   border: 2rpx solid rgba(255, 255, 255, 0.1);
-  border-radius: 12rpx;
+  border-radius: 24rpx;
   cursor: pointer;
   transition: background 0.18s, border-color 0.18s, transform 0.12s;
 }
@@ -7633,7 +7672,7 @@ export default {
   height: 72rpx;
   padding: 0 20rpx;
   box-sizing: border-box;
-  border-radius: 14rpx;
+  border-radius: 26rpx;
   font-size: 23rpx;
   color: #fff;
   background: rgba(255, 255, 255, 0.05);
@@ -7646,7 +7685,7 @@ export default {
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 14rpx;
+  border-radius: 26rpx;
   font-size: 23rpx;
   font-weight: 700;
   color: #fff;
@@ -7680,7 +7719,7 @@ export default {
 .os-count-n { font-size: 26rpx; font-weight: 800; color: var(--ac-hi); }
 .os-count-key {
   padding: 3rpx 12rpx;
-  border-radius: 10rpx;
+  border-radius: 22rpx;
   font-size: 18rpx;
   color: #fcd34d;
   background: rgba(252, 211, 77, 0.1);
@@ -7699,7 +7738,7 @@ export default {
 .os-row {
   padding: 14rpx 16rpx;
   margin-bottom: 8rpx;
-  border-radius: 14rpx;
+  border-radius: 26rpx;
   background: rgba(255, 255, 255, 0.04);
   border: 2rpx solid transparent;
   cursor: pointer;
@@ -7713,7 +7752,7 @@ export default {
   min-width: 0;
 }
 .osr-no { font-size: 25rpx; font-weight: 800; color: #fff; white-space: nowrap; }
-.osr-dir { padding: 1rpx 9rpx; border-radius: 7rpx; font-size: 18rpx; }
+.osr-dir { padding: 1rpx 9rpx; border-radius: 20rpx; font-size: 18rpx; }
 .osr-dir.d0 { color: #67e8f9; background: rgba(6, 182, 212, 0.18); }
 .osr-dir.d1 { color: #fda4af; background: rgba(225, 29, 72, 0.18); }
 .osr-org { font-size: 20rpx; font-weight: 600; color: #fcd34d; white-space: nowrap; }
@@ -7762,7 +7801,7 @@ export default {
 .os-miss {
   margin-top: 18rpx;
   padding: 16rpx 18rpx;
-  border-radius: 14rpx;
+  border-radius: 26rpx;
   background: rgba(255, 196, 128, 0.06);
   border: 2rpx solid rgba(255, 196, 128, 0.16);
   font-size: 20rpx;
@@ -7781,7 +7820,7 @@ export default {
   flex-direction: column;
   gap: 8rpx;
   padding: 14rpx 20rpx;
-  border-radius: 20rpx;
+  border-radius: 32rpx;
   background: rgba(11, 16, 32, 0.68);
   border: 2rpx solid rgba(255, 255, 255, 0.12);
   backdrop-filter: blur(20px);
@@ -7894,7 +7933,7 @@ export default {
 .stop-sheet.dir-0 .ss-org { color: #a5f3fc; background: rgba(34, 211, 238, 0.12); border-color: rgba(34, 211, 238, 0.4); }
 .stop-sheet.dir-1 .ss-org { color: #fecdd3; background: rgba(251, 113, 133, 0.12); border-color: rgba(251, 113, 133, 0.4); }
 .stop-sheet.dir-loop .ss-org { color: #ddd6fe; background: rgba(167, 139, 250, 0.12); border-color: rgba(167, 139, 250, 0.4); }
-.stop-sheet .st-chip { border-radius: 20rpx; border-color: rgba(255, 255, 255, 0.08); background: rgba(255, 255, 255, 0.035); box-shadow: inset 0 1rpx 0 rgba(255, 255, 255, 0.06); }
+.stop-sheet .st-chip { border-radius: 32rpx; border-color: rgba(255, 255, 255, 0.08); background: rgba(255, 255, 255, 0.035); box-shadow: inset 0 1rpx 0 rgba(255, 255, 255, 0.06); }
 .stop-sheet .st-chip::before { display: none; }
 .stop-sheet .st-to { font-size: 19rpx; font-weight: 500; color: rgba(255, 255, 255, 0.4); letter-spacing: 0.5rpx; }
 .stop-sheet .st-dest { font-size: 24rpx; font-weight: 700; color: #ffffff; }
@@ -7907,7 +7946,7 @@ export default {
 .panel, .plan-side { border-radius: 32rpx; }
 .panel::before,
 .plan-side::before,
-.ctrl::before { content: ''; position: absolute; top: 0; left: 24rpx; right: 24rpx; height: 4rpx; border-radius: 0 0 6rpx 6rpx; pointer-events: none; z-index: 1; background: linear-gradient(90deg, rgba(var(--ac-rgb), 0.1), rgba(var(--ac-rgb), 0.9) 30%, rgba(var(--ac-rgb), 0.9) 70%, rgba(var(--ac-rgb), 0.1)); box-shadow: 0 0 12rpx rgba(var(--ac-rgb), 0.4); }
+.ctrl::before { content: ''; position: absolute; top: 0; left: 24rpx; right: 24rpx; height: 4rpx; border-radius: 0 0 12rpx 12rpx; pointer-events: none; z-index: 1; background: linear-gradient(90deg, rgba(var(--ac-rgb), 0.1), rgba(var(--ac-rgb), 0.9) 30%, rgba(var(--ac-rgb), 0.9) 70%, rgba(var(--ac-rgb), 0.1)); box-shadow: 0 0 12rpx rgba(var(--ac-rgb), 0.4); }
 .panel-title { font-size: 34rpx; font-weight: 800; letter-spacing: 0.5rpx; text-shadow: 0 2rpx 6rpx rgba(0, 0, 0, 0.3); }
 .panel-tools { padding-bottom: 14rpx; border-bottom: 1rpx solid rgba(255, 255, 255, 0.06); }
 
@@ -7916,12 +7955,12 @@ export default {
 .os-input { border-radius: 999rpx; padding: 0 28rpx; transition: border-color 0.18s, box-shadow 0.18s; }
 .os-input:focus { border-color: rgba(var(--ac-rgb), 0.6); box-shadow: 0 0 0 4rpx rgba(var(--ac-rgb), 0.16); background: rgba(255, 255, 255, 0.09); }
 .os-go { border-radius: 999rpx; }
-.os-row { border-radius: 20rpx; border-color: rgba(255, 255, 255, 0.08); background: rgba(255, 255, 255, 0.035); box-shadow: inset 0 1rpx 0 rgba(255, 255, 255, 0.06); }
+.os-row { border-radius: 26rpx; border-color: rgba(255, 255, 255, 0.08); background: rgba(255, 255, 255, 0.035); box-shadow: inset 0 1rpx 0 rgba(255, 255, 255, 0.06); }
 .os-row:active { transform: scale(0.985); }
 .os-count-key { border-radius: 999rpx; }
 
 /* 顶部控制卡：内边距加大、圆角与面板一致，内部两行由 LineSearch 自排 */
-.ctrl { padding: 16rpx 16rpx 14rpx; border-radius: 30rpx; }
+.ctrl { padding: 16rpx 16rpx 14rpx; border-radius: 34rpx; }
 
 
 /* ==== MOBILE-FONT-BOOST-20261211 ==== */
@@ -7939,11 +7978,12 @@ export default {
   .st-tab { font-size: 32rpx !important; }
   .st-n { font-size: 29rpx !important; }
   .side-col .pt-hint { font-size: 31rpx !important; }
-  .bus-model { font-size: 31rpx !important; }
+  .bus-model { font-size: 27rpx !important; }
   .bus-stop { font-size: 30rpx !important; }
-  .bus-hash { font-size: 27rpx !important; }
-  .bus-right { font-size: 33rpx !important; }
-  .bus-state { font-size: 28rpx !important; }
+  .bus-state { font-size: 26rpx !important; }
+  .bus-kmh { font-size: 38rpx !important; }
+  .bus-unit { font-size: 24rpx !important; }
+  .bus-time { font-size: 27rpx !important; }
   .bus-dir { font-size: 29rpx !important; }
   .bus-group-count { font-size: 29rpx !important; }
   .empty { font-size: 35rpx !important; }

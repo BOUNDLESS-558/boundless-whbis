@@ -292,7 +292,7 @@ export default {
   box-sizing: border-box;
   background: rgba(255, 255, 255, 0.06);
   border: 2rpx solid rgba(255, 255, 255, 0.10);
-  border-radius: 20rpx;
+  border-radius: 26rpx;
   transition: background 0.2s, border-color 0.2s;
 }
 .lc-field:focus-within {
@@ -332,7 +332,7 @@ export default {
   margin-top: 36rpx;
   height: 88rpx;
   line-height: 88rpx;
-  border-radius: 22rpx;
+  border-radius: 28rpx;
   text-align: center;
   font-size: 30rpx;
   font-weight: 800;
@@ -357,7 +357,7 @@ export default {
   width: 34rpx;
   height: 34rpx;
   box-sizing: border-box;
-  border-radius: 9rpx;
+  border-radius: 16rpx;
   border: 2rpx solid rgba(255, 255, 255, 0.32);
   background: rgba(255, 255, 255, 0.05);
   display: flex;
