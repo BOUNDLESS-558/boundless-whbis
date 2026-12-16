@@ -65,10 +65,10 @@
       <view class="mod-row dir-row">
         <view class="seg-groove grow">
           <!-- 环形线没有上下行：不给上/下切换，只留一个不可点的「环形」 -->
-          <view class="seg-tab loop on" v-if="isLoop">◆ 环形</view>
+          <view class="seg-tab loop on" v-if="isLoop">⭕ 环形</view>
           <template v-else>
-            <view class="seg-tab up" :class="{ on: dir === 0 }" @click="setDir(0)">▲ 上行</view>
-            <view class="seg-tab down" :class="{ on: dir === 1 }" @click="setDir(1)">▼ 下行</view>
+            <view class="seg-tab up" :class="{ on: dir === 0 }" @click="setDir(0)">⬆️ 上行</view>
+            <view class="seg-tab down" :class="{ on: dir === 1 }" @click="setDir(1)">⬇️ 下行</view>
           </template>
         </view>
         <!-- 刷新控件：与地图页 .refresh-pill 同一套设计 ——
@@ -198,7 +198,7 @@
         <view class="min-tools">
           <view class="min-dir-seg">
             <!-- 环形线没有上下行：只留一个不可点的「环形」 -->
-            <view class="min-dir-btn loop on" v-if="isLoop">🔄 环形</view>
+            <view class="min-dir-btn loop on" v-if="isLoop">⭕ 环形</view>
             <template v-else>
               <view class="min-dir-btn" :class="{ on: dir === 0, up: dir === 0 }" @click="setDir(0)">⬆️ 上行</view>
               <view class="min-dir-btn" :class="{ on: dir === 1, down: dir === 1 }" @click="setDir(1)">⬇️ 下行</view>
