@@ -36,33 +36,41 @@
       <text class="pft-text">已折叠，点标题栏右侧展开以显示发车时刻</text>
     </view>
     <view class="plan-body" v-show="!collapsed">
-      <view class="plan-group" v-for="g in groups" :key="g.key" :class="g.loop ? 'loop' : 'd' + g.dir">
-        <!-- 分组头：方向徽标（与车辆列表的 .bus-dir 同一尺寸与着色） + 该方向班次数 -->
-        <view class="pg-head">
-          <text class="pg-dir" :class="g.loop ? 'loop' : 'd' + g.dir">{{ g.label }}</text>
-          <text class="pg-count">{{ g.plans.length }} 班</text>
-          <view class="pg-rule"></view>
-        </view>
-
-        <view class="plan-row" v-for="(p, i) in g.plans" :key="planKey(p)" @mouseenter="showPlanTip($event, p, g)" @mouseleave="hidePlanTip">
-          <!-- 左列：自编号 + 车型（沿用车辆面板字体与 🚌 图标）；右列：发车时间 + 状态徽标 -->
-          <view class="plan-left">
-            <text class="plan-org" v-if="p.bus">{{ fmtNo(p.bus) }}</text>
-            <text class="plan-org unknown" v-else>未知编号</text>
-            <text class="plan-model" v-if="p.bus && busModel(p.bus)">{{ busModel(p.bus) }}</text>
-          </view>
-          <view class="plan-right">
-            <text class="plan-time">{{ p.planStartTime || '--' }}</text>
-            <text class="plan-badge departed" v-if="planStatus(p) === 'departed'">已发</text>
-            <text class="plan-badge pending" v-else-if="planStatus(p) === 'pending'">待发</text>
-          </view>
-        </view>
-
-        <view class="plan-empty" v-if="!g.plans.length">
-          <view class="empty-icon">{{ loading ? '⏳' : '🚏' }}</view>
-          <text class="empty-text">{{ loading ? '时刻表加载中…' : (g.loop ? '暂无环形计划发车数据' : '暂无' + g.name + '计划发车数据') }}</text>
-        </view>
+      <!-- 出营或未到营运时间：显示居中文本提示 -->
+      <view v-if="isOffService" class="off-service-tip">
+        <text class="ost-icon">🚏</text>
+        <text class="ost-text">{{ isOffService.reason === 'before' ? '当前线路未开班' : '当前线路已收班' }},暂无待发车辆信息。</text>
       </view>
+      <!-- 其余情况显示分组列表 -->
+      <template v-else>
+        <view class="plan-group" v-for="g in groups" :key="g.key" :class="g.loop ? 'loop' : 'd' + g.dir">
+          <!-- 分组头：方向徽标（与车辆列表的 .bus-dir 同一尺寸与着色） + 该方向班次数 -->
+          <view class="pg-head">
+            <text class="pg-dir" :class="g.loop ? 'loop' : 'd' + g.dir">{{ g.label }}</text>
+            <text class="pg-count">{{ g.plans.length }} 班</text>
+            <view class="pg-rule"></view>
+          </view>
+
+          <view class="plan-row" v-for="(p, i) in g.plans" :key="planKey(p)" @mouseenter="showPlanTip($event, p, g)" @mouseleave="hidePlanTip">
+            <!-- 左列：自编号 + 车型（沿用车辆面板字体与 🚌 图标）；右列：发车时间 + 状态徽标 -->
+            <view class="plan-left">
+              <text class="plan-org" v-if="p.bus">{{ fmtNo(p.bus) }}</text>
+              <text class="plan-org unknown" v-else>未知编号</text>
+              <text class="plan-model" v-if="p.bus && busModel(p.bus)">{{ busModel(p.bus) }}</text>
+            </view>
+            <view class="plan-right">
+              <text class="plan-time">{{ p.planStartTime || '--' }}</text>
+              <text class="plan-badge departed" v-if="planStatus(p) === 'departed'">已发</text>
+              <text class="plan-badge pending" v-else-if="planStatus(p) === 'pending'">待发</text>
+            </view>
+          </view>
+
+          <view class="plan-empty" v-if="!g.plans.length">
+            <view class="empty-icon">{{ loading ? '⏳' : '🚏' }}</view>
+            <text class="empty-text">{{ loading ? '时刻表加载中…' : (g.loop ? '暂无环形计划发车数据' : '暂无' + g.name + '计划发车数据') }}</text>
+          </view>
+        </view>
+      </template>
     </view>
   </view>
 </template>
@@ -122,6 +130,27 @@ export default {
     // 是否环形线路：环形无上下行，合并成一组「环形」
     isLoop() {
       return isLoopLine(this.lineNo)
+    },
+    // 当前时间是否超出营运时间（首班之前 / 末班之后）
+    isOffService() {
+      const b = this.busInfo
+      if (!b || !b.earlyHour || !b.lastHour) return false
+      const now = new Date()
+      const hh = now.getHours()
+      const mm = now.getMinutes()
+      const currentTime = parseInt(hh, 10) * 100 + mm
+
+      // 解析首班 / 末班（如 "06:00" -> 600）
+      const [sH, sM] = String(b.earlyHour).split(':').map(Number)
+      const [eH, eM] = String(b.lastHour).split(':').map(Number)
+      const firstTime = parseInt(sH, 10) * 100 + sM
+      const lastTime = parseInt(eH, 10) * 100 + eM
+
+      // 在首班之前
+      if (currentTime < firstTime) return { reason: 'before', label: '未开班' }
+      // 在末班之后
+      if (currentTime > lastTime) return { reason: 'after', label: '已收班' }
+      return false
     },
     // 各方向按计划发车时间升序、并剔除已发班次（后端 startOrder 不可靠，序号由排序生成）
     sortedByDir() {
