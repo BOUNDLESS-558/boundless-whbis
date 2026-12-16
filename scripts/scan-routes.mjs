@@ -116,13 +116,13 @@ const FORCE = has('force')
 // 解析试运行开关
 const DRY = has('dry')
 // 增量变化检测：强制重新探测上游 /line，按站点序列签名与基线比对，
-// 仅对「站点变化的线路」刷新 stops 并登记到 .changed-lines.txt，
+// 仅对「站点变化的线路」刷新 stops 并登记到 .cache/state/changed-lines.txt，
 // 供 scan-routes-amap.mjs --only-changed 增量重拉高德走向（省配额，实现「线路更新后获取最新走向」）。
 const DETECT = has('detect-changes')
 // 计算站点签名基线文件路径
 const SIG_PATH = path.resolve(argOf('sig', 'scripts/.stops-sig.json'))
 // 计算变化线路清单输出路径
-const CHANGED_PATH = path.resolve(argOf('changed', 'scripts/.changed-lines.txt'))
+const CHANGED_PATH = path.resolve(argOf('changed', '.cache/state/changed-lines.txt'))
 // 创建站点签名存储对象
 const sigStore = {}
 // 记录签名基线快照用于幂等写入

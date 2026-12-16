@@ -25,7 +25,7 @@
  *
  * 设计：
  *   - Playwright + Edge 渲染（该站 API 需登录且 Node 直连不稳，浏览器渲染最可靠）；
- *   - 强重试 + 断点续跑：每抓一个车型立即落盘 .busnumber-runtime.json，中断后重跑自动续；
+ *   - 强重试 + 断点续跑：每抓一个车型立即落盘 .cache/state/busnumber-runtime.json，中断后重跑自动续；
  *   - 认证靠浏览器登录后 localStorage 的 JWT，Cookie 过期会重新登录。
  *
  * 依赖：playwright-core（脚本内按需从 .tmp-pw 加载；CI 用 npx playwright 或预装）。
@@ -41,8 +41,14 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 // 求项目根目录
 const ROOT = path.resolve(__dirname, '..')
+// 运行时状态目录（.cache/state：不入库、不进 H5 产物）
+const STATE_DIR = path.resolve(ROOT, '.cache/state')
+// 确保状态目录存在（后续写断点与登录态文件前需要）
+fs.mkdirSync(STATE_DIR, { recursive: true })
 // 定义断点续跑状态文件路径
-const RUNTIME = path.join(__dirname, '.busnumber-runtime.json')
+const RUNTIME = path.join(STATE_DIR, 'busnumber-runtime.json')
+// 定义 buspedia 浏览器登录态文件路径
+const BP_STATE = path.join(STATE_DIR, 'buspedia-state.json')
 // 定义最终映射表输出路径
 const OUT = path.resolve(ROOT, 'src/static/data/bus-number-map.json')
 // 定义 Edge 可执行文件路径，可用环境变量覆盖
@@ -297,7 +303,7 @@ function savedAuth() {
   // 进入读取尝试
   try {
     // 读取 Playwright 存储状态文件
-    const s = JSON.parse(fs.readFileSync(path.join(__dirname, '.buspedia-state.json'), 'utf8'))
+    const s = JSON.parse(fs.readFileSync(BP_STATE, 'utf8'))
     // 找到含 buspedia 的来源项
     const origin = s.origins.find((o) => o.origin.includes('buspedia'))
     // 解析本地存储中的认证信息
@@ -416,7 +422,7 @@ async function ctxStorageSave(p, c) {
     // 导出上下文存储状态
     const state = await c.storageState()
     // 写入状态文件
-    fs.writeFileSync(path.join(__dirname, '.buspedia-state.json'), JSON.stringify(state, null, 2))
+    fs.writeFileSync(BP_STATE, JSON.stringify(state, null, 2))
   // 保存失败则忽略
   } catch {}
 // 函数结束

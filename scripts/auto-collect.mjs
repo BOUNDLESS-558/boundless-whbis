@@ -335,7 +335,7 @@ if (FULL_SCAN) {
 
 // ── 2. 走向几何（B：OSRM 免 Key 驾车路网近似；高德未收录的线路兜底）──
 //   非全量轮次开启 --detect-changes：强制重探上游 /line，按站点签名变化登记「变化线路」
-//   （scripts/.changed-lines.txt），供步骤 3 增量重拉高德走向（实现「线路更新后获取最新走向」）。
+//   （.cache/state/changed-lines.txt），供步骤 3 增量重拉高德走向（实现「线路更新后获取最新走向」）。
 if (FULL_SCAN) {
   // 执行全量路网贴路步骤
   step('走向几何（OSRM 贴路）', ['scripts/scan-routes.mjs', '--delay', '60', '--osrm-delay', '400'])
@@ -418,13 +418,12 @@ const DATA_PATHS = [
   'src/static/net',
   // 报告目录路径
   'reports',
-  // 进度文件路径
-  'scripts/.amap-progress.json',
-  // 站点签名文件路径
+  // 站点签名基线文件路径（已入库，用于跨轮次增量对比）
   'scripts/.stops-sig.json',
 // 数组结束
 ]
-// 部分路径（如 .amap-progress.json）仅在对应采集步骤运行时才生成；CI 未配 AMAP_KEY 时该文件不存在。
+// 注：采集中间状态（amap 进度台账、变更线路清单等）统一写在 .cache/state/（整目录 gitignore），
+// 不属于入库数据，故不在此 add。
 // 直接 git add 会因 pathspec 不匹配整体报错退出（status 128），故先过滤出实际存在的路径再 add，
 // 兼容任意 git 版本（避免依赖 --ignore-missing 的版本相关行为）。
 const existingPaths = DATA_PATHS.filter((p) => fs.existsSync(p))

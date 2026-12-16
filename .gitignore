@@ -26,14 +26,9 @@ dist
 # 预置账号明文清单（含 13 位口令）：仅本地存储，不入库、不进 H5 产物、不推远端
 accounts.txt
 
-# 增量采集中间产物（每轮自动生成，仅本机/CI 运行用，不入库）
-scripts/.changed-lines.txt
-# 高德采集进度台账（运行时产物，CI 每轮从资产自动回填，不入库）
-scripts/.amap-progress.json
-# buspedia 登录态（含 token）与完整编号采集进度：仅本地采集用，不入库
-scripts/.buspedia-state.json
+# 采集中间状态文件（变更线路清单 / 高德进度台账 / buspedia 登录态 / 断点续跑进度）：
+# 统一写入 .cache/state/，整目录由下方 .cache/ 规则忽略，不入库、不进 H5 产物
 scripts/.buspedia-cookie.txt
-scripts/.busnumber-runtime.json
 # 车辆营运采集的 MD5 反查字典缓存（CI 由 actions/cache 恢复，不入库）
 .cache/
 # 车辆营运采集产物：数据已直写 Neon 数据库，高频静态 JSON 仅本机备份不入库

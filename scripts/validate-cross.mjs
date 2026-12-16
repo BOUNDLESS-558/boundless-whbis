@@ -41,7 +41,7 @@ let progress = {}
 // 读取 try 开始
 try {
   // 读取并取出 lines 段
-  progress = (JSON.parse(fs.readFileSync(path.resolve('scripts/.amap-progress.json'), 'utf8')) || {}).lines || {}
+  progress = (JSON.parse(fs.readFileSync(path.resolve('.cache/state/amap-progress.json'), 'utf8')) || {}).lines || {}
 // 读取失败分支
 } catch {
   /* 无台账 */
