@@ -922,4 +922,48 @@ export default {
   .plan-export { font-size: 29rpx !important; }
 }
 /* ==== /MOBILE-FONT-BOOST-20261211 ==== */
+/* 出营或未到营运时间：居中文本提示 */
+.off-service-tip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 48rpx 0;
+}
+.ost-icon {
+  font-size: 56rpx;
+  opacity: 0.55;
+  margin-bottom: 12rpx;
+  line-height: 1;
+}
+.ost-text {
+  font-size: 26rpx;
+  color: rgba(255, 255, 255, 0.5);
+  text-align: center;
+  line-height: 1.4;
+}
+
+@media (max-width: 720px) {
+  .ost-icon { font-size: 65rpx !important; }
+  .ost-text { font-size: 32rpx !important; }
+}
+
+/* ==== MOBILE-FONT-BOOST-20261211 ==== */
+@media (max-width: 720px) {
+
+  .ost-icon { font-size: 65rpx !important; }
+  .ost-text { font-size: 32rpx !important; }
+
+  .pli-badge { font-size: 31rpx !important; }
+  .org-no { font-size: 33rpx !important; }
+  .org-name { font-size: 27rpx !important; }
+  .pft-text { font-size: 33rpx !important; }
+  .pg-dir { font-size: 29rpx !important; }
+  .pg-count { font-size: 29rpx !important; }
+  .plan-badge { font-size: 26rpx !important; }
+  .plan-model { font-size: 27rpx !important; }
+  .ds-chip { font-size: 29rpx !important; height: 48rpx !important; }
+  .ds-sep { font-size: 29rpx !important; }
+  .empty-text { font-size: 35rpx !important; }
+}
+/* ==== /MOBILE-FONT-BOOST-20261211 ==== */
 </style>
