@@ -181,7 +181,7 @@ npm run test:ops      # 营运信息写库回归
 - 清洗规则 `utils/routeClean.ts` 唯一真源，回归 `npm run test:routeclean`
 
 ### 接口协议（三条铁律）
-后端 `https://customized.wuhanbus.com/gps-resapi/wechat/bus`，完整文档见根目录 **`武汉公交实时API接口文档.md`**
+后端 `https://customized.wuhanbus.com/gps-resapi/wechat/bus`，完整文档见 **`docs/武汉公交实时API接口文档.md`**
 
 1. 必须 `POST + application/json`，GET 不支持
 2. **`openId` 必须放请求头**；放 query/body 返回 `90001`。值不校验——`src/config.js` 任意非空字符串即可
@@ -330,8 +330,9 @@ boundless-whbis/
 ├── src/static/vehicle-ops/    # 仅 archive/ 月度归档入库；本地采集缓存已移至 .cache/vehicle-ops/
 ├── README.md
 ├── AGENTS.md                  # 本文档
-├── TODO.md                    # 待办清单
-└── 武汉公交实时API接口文档.md   # 上游接口完整文档
+├── docs/                      # 项目文档（TODO + 上游接口文档）
+│   ├── TODO.md                # 待办清单
+│   └── 武汉公交实时API接口文档.md  # 上游接口完整文档
 ```
 
 ### TS 迁移进度（截至 2026-12-11）
@@ -348,6 +349,9 @@ boundless-whbis/
 ## 更新日志
 
 > 按日期倒序。更早的历史见 git log。
+
+### 2026-12-16
+- **`scripts/` 按职责细分目录 + 项目文档归入 `docs/`**：`scripts/` 平铺 33 个脚本拆为 `scan/`（采集器）、`build/`（资产构建）、`validate/`（校验审计）、`test/`（单测）、`probes/`（页面探针）、`tools/`（运维工具）、`lib/`（共享模块）。脚本内 `ROOT` 推导改 `'..','..'`、`../src/utils/*.ts` 改 `../../src/utils/*.ts`、共享模块改 `../lib/*`；`auto-collect.mjs` 留在 `scripts/` 根（CI 直接调用），`amap-cookie.json` / `.stops-sig.json` 原位保留。同步 `package.json`、`vercel.json`、3 个 workflow（含 `hashFiles` 缓存键）、README / AGENTS / API 文档。根目录 `TODO.md`、`武汉公交实时API接口文档.md` 移入 `docs/`，根目录仅留 README 与 AGENTS。顺带修复 `npm run test:ops`（TS 迁移后 `api/vehicle-ops.js` 已不存在、空 `buses` 与按日表 `speed_count` 语义已变，11 项断言更新后全 PASS）。
 
 ### 2026-12-11
 - **界面字体扩充至 300 档 + 按页预载**：`settings.js` / `settings.ts` 的 `FONT_OPTS` 从 106 档扩到 300 档（新增 194 档均为真实开源字体包名，走 `@fontsource` CDN 无版本路径 `/400.css`，加载失败回退系统字体）。新增档带 `cat` 标签，`map.vue` 的 `filteredFontOpts` 按标签归入原分类；每页 20 档共 15 页。`ensureFontPreviews(opts)` 改为按页预载（原全量 300 档会注入 600+ `<link>` 拖慢首屏），翻页/切分类由 `fontPage`/`fontCat` watcher 传当前页可见档位预载。主题色本就有 1500 档（`fillAccentTo1500` 自动生成），保持不变。

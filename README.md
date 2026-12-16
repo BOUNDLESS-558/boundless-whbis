@@ -55,7 +55,7 @@ npm run test:ops        # 营运信息写库回归
 
 ### 请求与接口协议（三条铁律）
 
-后端 `https://customized.wuhanbus.com/gps-resapi/wechat/bus`，完整文档见根目录 **`武汉公交实时API接口文档.md`**。
+后端 `https://customized.wuhanbus.com/gps-resapi/wechat/bus`，完整文档见 **`docs/武汉公交实时API接口文档.md`**。
 
 1. 必须 `POST + application/json`，GET 不支持。
 2. **`openId` 必须放请求头**；放 query/body 返回 `90001`。值不校验——`src/config.js` 任意非空字符串即可。
@@ -265,8 +265,9 @@ boundless-whbis/
 ├── src/static/vehicle-ops/    # 仅 archive/ 月度归档入库；本地采集缓存已移至 .cache/vehicle-ops/
 ├── README.md
 ├── AGENTS.md                  # 工作规约
-├── TODO.md                    # 待办清单
-└── 武汉公交实时API接口文档.md   # 上游接口完整文档
+├── docs/                      # 项目文档（TODO + 上游接口文档）
+│   ├── TODO.md                # 待办清单
+│   └── 武汉公交实时API接口文档.md  # 上游接口完整文档
 ```
 
 ---
@@ -291,6 +292,7 @@ boundless-whbis/
 > 按日期倒序。更早、更细的逐条历史见 git log。
 
 ### 2026-12-16
+- **项目文档归入 `docs/`**：根目录 `TODO.md`、`武汉公交实时API接口文档.md` 移入 `docs/`，根目录只保留 `README.md` 与 `AGENTS.md` 两份规约。README / AGENTS 的接口文档引用与目录树同步更新；`deploy/CLOUDFLARE-CRON.md` 属部署目录自带说明，保持原位。
 - **`scripts/` 按职责细分目录**：33 个脚本从平铺根目录拆为 `scan/`（10 个采集器）、`build/`（3 个资产构建）、`validate/`（2 个校验审计）、`test/`（4 个单测）、`probes/`（8 个页面探针）、`tools/`（4 个运维工具）、`lib/`（3 个共享模块：`_loadRouteClean` / `_geo` / `_validate`）。`auto-collect.mjs` 仍留在 `scripts/` 根（CI workflow 直接调用），`amap-cookie.json` 与 `.stops-sig.json` 原位不动（用户明确保留：前者 CI 读取、后者入库做跨轮次增量基线）。
 - **路径依赖全量同步**：脚本内部 `ROOT` 推导由 `'..'` 改为 `'..', '..'`（多下沉一层）、`../src/utils/*.ts` 相对 import 改为 `../../src/utils/*.ts`、`_loadRouteClean`/`_geo`/`_validate` 改为 `../lib/*`；`auto-collect.mjs` 的 16 处子进程路径、`package.json` 19 条 npm script、`vercel.json` 的 `buildCommand`、三个 workflow（`city-snapshot` / `vehicle-ops` / `vehicle-ops-archive`，含 `hashFiles` 缓存键）、README / AGENTS / API 文档全部同步。
 - **顺带修复 `npm run test:ops` 长期失效**（TS 迁移遗留，非本次搬迁引入）：① 测试脚本仍在复制 `api/vehicle-ops.js`，该文件已随 TS 迁移删除，改为复制 `api/vehicle-ops.ts` 并以 `.mjs` 扩展名落到临时目录加载（`package.json` 无 `type: module`，`.ts` 会被当 CJS 报错）；② 文案与断言过期——空 `buses` 现在只做过期清理（2 条 DELETE）而非零 SQL，按日表 `speed_count` 已由取最大值改为累加；改为按 `INSERT INTO vehicle_ops` 过滤写入语句并更新断言，11 项全 PASS。
