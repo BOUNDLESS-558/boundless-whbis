@@ -43,8 +43,8 @@ export const APP_CONFIG = {
   authApi: '/api/auth',
 
   // boundless/api 统一 API 协议转接服务（Cloudflare Worker，见 deploy/boundless-api-worker.js）。
-  // 把武汉公交实时 API / Vercel 认证 API / Vercel 营运 API 三个异构上游统一为
-  //   POST /boundless/api/:service/:action → { ok, data|error, source, at }
+  // 把武汉公交实时 API 的四个接口（/line /detailData /detailPlanTime /station）统一为
+  //   POST /boundless/api/:action → { ok, data|error, source, at }
   // 留空时不启用网关路由，各业务模块走原有直连链路。
   boundlessApi: '',
 }

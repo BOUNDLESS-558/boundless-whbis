@@ -3,11 +3,12 @@ main = "boundless-api-worker.js"
 compatibility_date = "2026-11-26"
 
 # boundless/api 统一 API 协议转接服务
+# 把武汉公交实时 API 的四个接口统一为 POST /boundless/api/:action：
+#   line / detail-data / detail-plan-time / station
 # 部署：wrangler deploy --config deploy/wrangler-api.toml
 # 拿到形如 https://whbis-api.<子域>.workers.dev 的地址后，
 # 填入 src/config.js 的 APP_CONFIG.boundlessApi 即可启用。
 
 # 环境变量（可选，未设置时使用代码内默认值）：
-#   wrangler secret put VERCEL_APP     # https://boundless-whbis.vercel.app
 #   wrangler secret put BUS_UPSTREAM   # https://customized.wuhanbus.com/gps-resapi/wechat/bus
 #   wrangler secret put OPENID          # wx_openid_dev_001
