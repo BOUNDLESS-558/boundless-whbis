@@ -96,7 +96,7 @@
       </view>
       <view class="db-div"></view>
 
-      <view class="db-item" v-for="l in visibleLines" :key="l.no" @click="openDetail(l)">
+      <view class="db-item" v-for="l in visibleLines" :key="l.no" :class="{ located: l.no === locatedLineNo }" @click="openDetail(l)">
         <image class="db-org-logo" :src="orgLogo(l)" mode="aspectFit" />
         <text class="db-no">{{ l.no }}</text>
         <view class="db-item-body">
@@ -243,6 +243,8 @@ export default {
         { key: 'off', label: '已停运' },
       ],
       page: 1,
+      // 双击公司徽标跳入时携带的线路号，用于在列表中高亮定位
+      locatedLineNo: '',
       // 每页条数由用户选择（10/20/50/100），全站记忆
       pageSize: getPageSize(),
       pageSizeOpts: PAGE_SIZE_OPTS,
@@ -354,6 +356,11 @@ export default {
         this.jtOrg = jt
         this.prefix = '全部'
         this.page = 1
+        // 携带线路号时同步到关键词框，使列表直接定位到目标线路，并打高亮标记
+        if (f.lineNo) {
+          this.kw = f.lineNo
+          this.locatedLineNo = f.lineNo
+        }
         this.$emit('company-filter-consumed')
       },
     },
@@ -719,6 +726,12 @@ export default {
 }
 .db-item:active {
   background: rgba(255, 255, 255, 0.075);
+}
+/* 双击公司徽标跳入时高亮定位到的目标线路：主题色边框 + 微光背景，与其它行明显区分 */
+.db-item.located {
+  border: 2rpx solid var(--ac);
+  background: rgba(var(--ac-rgb), 0.1);
+  box-shadow: 0 0 0 4rpx rgba(var(--ac-rgb), 0.08), 0 6rpx 20rpx rgba(0, 0, 0, 0.2);
 }
 .db-no {
   flex: 0 0 auto;

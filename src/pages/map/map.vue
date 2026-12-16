@@ -1023,7 +1023,12 @@ export default {
     // 线路库 FloatWin 需 hasLine 才挂载；无选中线路时先切到地图再提示，避免用户迷失。
     onGoCompany(f) {
       if (!f || (!f.org && !f.jtOrg)) return
-      this.pendingCompanyFilter = { org: f.org || '全部', jtOrg: f.jtOrg || '全部' }
+      this.pendingCompanyFilter = {
+        org: f.org || '全部',
+        jtOrg: f.jtOrg || '全部',
+        // 携带当前线路号，让线路库能直接定位到目标线路（而不只是筛选到该公司）
+        lineNo: f.lineNo || ''
+      }
       // 无选中线路时先切回地图并提示用户选线，暂不跳转线路库
       if (!this.hasLine) {
         this.view = 'map'

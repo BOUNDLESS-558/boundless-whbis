@@ -524,32 +524,58 @@
           <text class="pft-text">已折叠，点标题栏右侧展开以显示车辆列表</text>
         </view>
         <view class="panel-body" v-show="!panelCollapsed">
+          <!-- 线路营运时间条：开班/收班取自线路资产 base（earlyHour/lastHour），缺失时回退线路库索引（仅实时车辆面板显示，发车时刻面板不重复） -->
+          <view class="line-hours" v-if="lineHours.ready">
+            <view class="lh-item open">
+              <text class="lh-ico">🌅</text>
+              <view class="lh-txt">
+                <text class="lh-k">开班</text>
+                <text class="lh-v">{{ lineHours.early }}</text>
+              </view>
+            </view>
+            <view class="lh-item close">
+              <text class="lh-ico">🌇</text>
+              <view class="lh-txt">
+                <text class="lh-k">收班</text>
+                <text class="lh-v">{{ lineHours.last }}</text>
+              </view>
+            </view>
+          </view>
           <!-- 普通 view + overflow-y 自己滚：不用 <scroll-view>，它在 flex 限高下内层会涨到内容高（宿主 overflow 可视），车一多就画到卡外面 -->
           <view class="bus-list" v-if="shownBuses.length">
-            <view class="bus-group" v-for="g in groupedBuses" :key="'g' + g.dir">
+            <view class="bus-group" v-for="g in groupedBuses" :key="'g' + g.dir" :class="g.loop ? 'loop' : 'd' + g.dir">
               <view class="bus-group-head">
                 <text class="bus-dir" :class="g.loop ? 'loop' : 'd' + g.dir">{{ g.name }}</text>
                 <text class="bus-group-count">{{ g.buses.length }} 辆</text>
+                <view class="bus-group-rule"></view>
               </view>
               <view class="bus-item" v-for="(bus, i) in g.buses" :key="bus.dir + '-' + i" @click="selectBus(bus)" @mouseenter="showBusTip($event, bus)" @mouseleave="hideBusTip">
-                <!-- 上行：自编号 + 车型（左） / 车速（右） -->
-                <view class="bus-main">
-                  <view class="bus-ident">
+                <!-- 卡片左列：上行自编号 + 车型，下行到离站状态 + 所在站点 + 临近地铁 -->
+                <view class="bus-left">
+                  <view class="bus-head">
                     <!-- 自编号（由 MD5 加密值还原，补全车型字母，如 325F311） -->
-                    <view class="bus-org" :title="bus.orgId ? (fmtNo(bus.orgId) + ' · ' + (busModel(bus.orgId) || '车型未知')) : '未知'">{{ bus.orgId ? fmtNo(bus.orgId) : '未知' }}</view>
+                    <text class="bus-org" :title="bus.orgId ? (fmtNo(bus.orgId) + ' · ' + (busModel(bus.orgId) || '车型未知')) : '未知'">{{ bus.orgId ? fmtNo(bus.orgId) : '未知' }}</text>
                     <!-- 车辆具体型号（来自 buspedia 自编号映射，无数据显示「车型未知」） -->
-                    <view class="bus-model">{{ busModel(bus.orgId) || '车型未知' }}</view>
+                    <text class="bus-model">🚌 {{ busModel(bus.orgId) || '车型未知' }}</text>
                   </view>
-                  <view class="bus-speed" title="当前 GPS 车速">
-                    <text class="bus-kmh">{{ bus.gpsSpeed }}</text>
-                    <text class="bus-unit">km/h</text>
-                  </view>
-                </view>
-                <!-- 下行：到离站状态与所在站点合并为一组（左） / 更新时间（右） -->
-                <view class="bus-foot">
                   <view class="bus-loc">
                     <text class="bus-state" :class="busStateCls(bus)">{{ busStateText(bus) }}</text>
-                    <text class="bus-stop" :title="'所在站点：' + nearStopOf(bus)">📍 {{ nearStopOf(bus) }}</text>
+                    <view class="bus-place">
+                      <text class="bus-stop" :title="'所在站点：' + nearStopOf(bus)">📍 {{ nearStopOf(bus) }}</text>
+                      <!-- 临近地铁：取所在站点 transferInfos（与线路站点面板同一数据源），专用地铁图标 + 线路号，最多平铺 2 枚 -->
+                      <view class="bus-metro" v-for="t in nearStopTransfers(bus).slice(0, 2)" :key="t.subwayLineNo" :style="metroTagStyle(t)" :title="'临近地铁 ' + t.subwayLineNo + ' 号线'">
+                        <text class="metro-ico"></text>
+                        <text class="metro-no">{{ t.subwayLineNo }}</text>
+                      </view>
+                      <text class="bus-metro-more" v-if="nearStopTransfers(bus).length > 2" :title="'另有 ' + (nearStopTransfers(bus).length - 2) + ' 条地铁线路'">+{{ nearStopTransfers(bus).length - 2 }}</text>
+                    </view>
+                  </view>
+                </view>
+                <!-- 卡片右列：按速度档着色的车速 + GPS 更新时间，上下两行收拢成同一列 -->
+                <view class="bus-right">
+                  <view class="bus-speed" :style="speedStyle(bus)" :title="`当前 GPS 车速 ${bus.gpsSpeed} km/h（速度档 ${speedBandText(bus)}）`">
+                    <text class="bus-kmh">{{ bus.gpsSpeed }}</text>
+                    <text class="bus-unit">km/h</text>
                   </view>
                   <text class="bus-time" :title="'GPS 更新时间 ' + bus.time">{{ bus.time }}</text>
                 </view>
@@ -709,7 +735,14 @@
         </view>
         <view class="sg-cell sg-cell-wide">
           <text class="sg-k">所在站点</text>
-          <view class="sg-v sg-stop" :title="'最近站点：' + nearStopOf(selectedBus)">📍 {{ nearStopOf(selectedBus) }}</view>
+          <view class="sg-v sg-stop sg-stop-rich" :title="'最近站点：' + nearStopOf(selectedBus)">
+            <text class="sg-stop-name">📍 {{ nearStopOf(selectedBus) }}</text>
+            <!-- 临近地铁：与实时车辆列表同一套专用地铁图标与线路色 -->
+            <view class="bus-metro" v-for="t in nearStopTransfers(selectedBus).slice(0, 3)" :key="t.subwayLineNo" :style="metroTagStyle(t)" :title="'临近地铁 ' + t.subwayLineNo + ' 号线'">
+              <text class="metro-ico"></text>
+              <text class="metro-no">{{ t.subwayLineNo }}</text>
+            </view>
+          </view>
         </view>
         <view class="sg-cell sg-col-a">
           <text class="sg-k">GPS 时间</text>
@@ -1181,6 +1214,8 @@ export default {
       lineNo: '',
       direction: 0,
       lineName: '',
+      // 各方向线路基础营运信息（取自线路静态资产 base.earlyHour/lastHour，缺省回退线路库索引）
+      lineBaseByDir: { 0: null, 1: null },
       // 搜索框输入的线路号
       searchNo: '',
       // 车辆视角方向：0 上行 / 1 下行 / 2 全部（默认双方向同屏）
@@ -1470,6 +1505,24 @@ export default {
       return dirs
         .map((d) => ({ dir: d, name: name[d], buses: this.busesByDir[d] || [] }))
         .filter((g) => g.buses.length)
+    },
+    // 当前线路的开班 / 收班时间：优先取当前视角方向的线路资产 base，缺失回退线路库索引（early/last）
+    lineHours() {
+      const dirs = this.dirFilter === 2 ? [0, 1] : [this.dirFilter]
+      let early = ''
+      let last = ''
+      // 逐个方向读取资产基础信息，首个非空值作为线路时间
+      for (const d of dirs) {
+        const base = this.lineBaseByDir[d]
+        if (base) {
+          if (!early) early = String(base.earlyHour || base.early || '').trim()
+          if (!last) last = String(base.lastHour || base.last || '').trim()
+        }
+      }
+      const hit = findLine(this.lineNo || this.lineName || '')
+      if (!early) early = String((hit && hit.early) || '').trim()
+      if (!last) last = String((hit && hit.last) || '').trim()
+      return { early: early || '--', last: last || '--', ready: !!(early || last) }
     },
     // 是否环形线路（408内环/外环…）：无上下行，换独立配色、隐藏方向切换、时刻表用「环形」
     isLoop() {
@@ -2035,6 +2088,7 @@ export default {
       this.routeState = { 0: 'idle', 1: 'idle' }
       this.assetSnapped = { 0: false, 1: false }
       this.amapOfficial = { 0: false, 1: false }
+      this.lineBaseByDir = { 0: null, 1: null }
       this.busesByDir = { 0: [], 1: [] }
       this.selectedBus = null
       this.camInited = false
@@ -2162,6 +2216,7 @@ export default {
       this.routeState = { 0: 'idle', 1: 'idle' }
       this.assetSnapped = { 0: false, 1: false }
       this.amapOfficial = { 0: false, 1: false }
+      this.lineBaseByDir = { 0: null, 1: null }
       this.busesByDir = { 0: [], 1: [] }
       this.selectedBus = null
       // 新线路需要重新自适应视角（丢弃旧线路记住的视野）
@@ -2185,6 +2240,7 @@ export default {
         // 遍历两个方向分别读取静态资产中的站点与轨迹
         for (const d of [0, 1]) {
           const row = assetDir(asset, d)
+          if (row && row.base) this.lineBaseByDir[d] = row.base
           if (!row || !Array.isArray(row.stops) || row.stops.length < 2) continue
           // 资产里可能残留改线前的旧站（同序号+同名的新旧两版），渲染前剔除
           this.stopsByDir[d] = dedupLegacyStops(row.stops)
@@ -4912,13 +4968,28 @@ export default {
      * 依赖 this.routeByDir[dir]（路线几何）。无路线时退化为最近站搜索。
      */
     nearStopOf(b) {
+      const s = this.nearStop(b)
+      return (s && s.stopName) || '未知站点'
+    },
+    // 车辆所在站点（带坐标缓存：同一渲染帧内模板多处调用不重复做路线投影）
+    nearStop(b) {
+      const key = `${this.lineNo || ''}|${b && b.dir}|${b && b.lat}|${b && b.lng}|${((this.stopsByDir && this.stopsByDir[b && b.dir]) || []).length}`
+      const cache = this._nearStopCache || (this._nearStopCache = new Map())
+      if (cache.has(key)) return cache.get(key)
+      const s = this.computeNearStop(b)
+      if (cache.size > 800) cache.clear()
+      cache.set(key, s)
+      return s
+    },
+    // 按路线投影 / 最近站算法计算车辆所在站点对象（同一方向站点与走向的定位口径）
+    computeNearStop(b) {
       const dir = b.dir
       const stops = this.stopsByDir[dir]
       const route = this.routeByDir[dir]
-      if (!stops?.length) return '未知站点'
+      if (!stops?.length) return null
       const lat = parseFloat(b.lat) || 0
       const lng = parseFloat(b.lng) || 0
-      if (isNaN(lat) || isNaN(lng)) return '未知站点'
+      if (isNaN(lat) || isNaN(lng)) return null
 
       // —— 辅助：route 统一为 [{lat,lng}] ——
       function normRoute(raw) {
@@ -4945,11 +5016,11 @@ export default {
           // 二分查找车辆累计距离落在的站点区间索引
           while (lo < hi) { const m = (lo + hi + 1) >> 1; cumStops[m] <= cumDist ? (lo = m) : (hi = m - 1) }
           const i = lo
-          if (i >= stops.length - 1) return stops[stops.length - 1].stopName || '终点站'
+          if (i >= stops.length - 1) return stops[stops.length - 1]
           // —— 步骤3：比较 haversine 距离，取较近站 ——
           const dPrev = distance(lat, lng, parseFloat(stops[i].latitude), parseFloat(stops[i].longitude))
           const dNext = distance(lat, lng, parseFloat(stops[i + 1].latitude), parseFloat(stops[i + 1].longitude))
-          return dNext <= dPrev ? (stops[i + 1].stopName || '未知站点') : (stops[i].stopName || '未知站点')
+          return dNext <= dPrev ? stops[i + 1] : stops[i]
         }
       }
 
@@ -4962,11 +5033,47 @@ export default {
         // 距离更近时更新最近站点索引与距离
         if (d < bestD) { bestD = d; bestI = i }
       }
-      if (bestI < 0) return '未知站点'
+      if (bestI < 0) return null
       const dCur = bestD
       const dPrev = bestI > 0 ? distance(lat, lng, parseFloat(stops[bestI - 1].latitude), parseFloat(stops[bestI - 1].longitude)) : Infinity
       const dNext = bestI < stops.length - 1 ? distance(lat, lng, parseFloat(stops[bestI + 1].latitude), parseFloat(stops[bestI + 1].longitude)) : Infinity
-      return dNext <= dCur && dNext < dPrev ? (stops[bestI + 1].stopName || '未知站点') : (stops[bestI].stopName || '未知站点')
+      return dNext <= dCur && dNext < dPrev ? stops[bestI + 1] : stops[bestI]
+    },
+    // 车辆所在站点临近的地铁换乘列表（transferInfos，无数据返回空数组）
+    nearStopTransfers(b) {
+      const s = this.nearStop(b)
+      return (s && Array.isArray(s.transferInfos)) ? s.transferInfos : []
+    },
+    // 车速等级配色：复用全站 SPEED_BANDS（静止灰 / 低速绿 / 中速琥珀 / 高速红）
+    speedColor(bus) {
+      const band = speedBandOf(Number(bus && bus.gpsSpeed) || 0)
+      return (SPEED_BANDS[band] && SPEED_BANDS[band].color) || '#e2e8f0'
+    },
+    // 车速胶囊样式：主色 + 同色系淡底/描边（按速度档区分，一眼读出速度层级）
+    speedStyle(bus) {
+      const hex = this.speedColor(bus)
+      const m = /^#([0-9a-fA-F]{6})$/.exec(hex)
+      if (!m) return { color: hex }
+      const n = parseInt(m[1], 16)
+      const r = (n >> 16) & 255
+      const g = (n >> 8) & 255
+      const b = n & 255
+      return {
+        color: hex,
+        background: `rgba(${r}, ${g}, ${b}, 0.14)`,
+        borderColor: `rgba(${r}, ${g}, ${b}, 0.38)`,
+      }
+    },
+    // 车速等级文案：用于悬浮提示补充分档说明
+    speedBandText(bus) {
+      const band = speedBandOf(Number(bus && bus.gpsSpeed) || 0)
+      return (SPEED_BANDS[band] && SPEED_BANDS[band].label) || ''
+    },
+    // 地铁换乘徽标着色：优先使用站点换乘信息里的线路色，非法色值回退统一样式
+    metroTagStyle(t) {
+      const c = String((t && t.color) || '').trim()
+      const hex = /^#?[0-9a-fA-F]{6}$/.test(c) ? (c[0] === '#' ? c : '#' + c) : ''
+      return hex ? { color: hex, borderColor: hex + '66', background: hex + '1F' } : null
     },
     // 在线车辆悬浮提示：方向 / 编号 / 营运公司 / 所在站点 / 时间 / 速度 / 状态 / 经纬度
 
@@ -5020,10 +5127,12 @@ export default {
       if (badge.short) return { org: 'JT', jtOrg: badge.short }
       return null
     },
-    // 双击营运公司徽标 → 跳转线路库并按该公司筛选
+    // 双击营运公司徽标 → 跳转线路库并按该公司筛选，同时定位到当前线路
     goCompany(badge) {
       const f = this.companyFilterOfBadge(badge)
       if (!f) return
+      // 携带当前线路号，让线路库能直接定位到目标线路（而不只是筛选到该公司）
+      f.lineNo = this.lineName || this.lineNo || ''
       this.$emit('go-company', f)
     },
     // 返回车辆悬浮提示中展示的内容
@@ -5711,11 +5820,18 @@ flex: 1 1 auto;
   .bus-model { font-size: 24rpx; }
   .bus-stop { font-size: 24rpx; }
   .bus-state { font-size: 21rpx; }
+  .bus-metro { font-size: 21rpx; height: 32rpx; }
+  .metro-ico { width: 23rpx; height: 23rpx; }
+  .bus-metro-more { font-size: 20rpx; }
   .bus-kmh { font-size: 36rpx; }
   .bus-unit { font-size: 21rpx; }
   .bus-time { font-size: 22rpx; }
   .bus-dir { font-size: 24rpx; }
   .bus-group-count { font-size: 24rpx; }
+  .ds-chip { font-size: 24rpx; height: 44rpx; padding: 0 16rpx; }
+  .ds-sep { font-size: 25rpx; }
+  .lh-k { font-size: 22rpx; }
+  .lh-v { font-size: 29rpx; }
   .empty { font-size: 28rpx; }
   .side-col .pli-badge { font-size: 26rpx; height: 36rpx; padding: 0 16rpx; }
   .org-no { font-size: 28rpx; }
@@ -5791,7 +5907,7 @@ flex: 1 1 auto;
   display: flex;
   align-items: center;
   gap: 14rpx;
-  margin: 12rpx 0 18rpx;
+  margin: 4rpx 0 10rpx;
 }
 .panel.collapsed .panel-tools {
   margin-bottom: 0;
@@ -6039,27 +6155,8 @@ flex: 1 1 auto;
     max-height: none;
   }
 }
-/* 排版对齐优化（2026-11-30）：原来 align-items: center 让右栏（状态速度 + 时间，2行）
-   相对左栏（自编号/车型/站点/哈希，4行）整体垂直居中悬浮，右栏第一行对不齐左栏第一行（自编号）。
-   改为顶部对齐后两栏的「主信息行」在同一条水平线上，内容本身不变，只是对齐方式调整 */
-.bus-item {
-  display: flex;
-  flex-direction: column;
-  gap: 10rpx;
-  padding: 16rpx 18rpx;
-  margin-top: 12rpx;
-  border: 2rpx solid rgba(255, 255, 255, 0.08);
-  border-radius: 24rpx;
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.018));
-  box-shadow: inset 0 1rpx 0 rgba(255, 255, 255, 0.05);
-  box-sizing: border-box;
-  cursor: pointer;
-  transition: background 0.18s, border-color 0.18s;
-}
-.bus-item:hover {
-  border-color: rgba(var(--ac-rgb), 0.35);
-  background: linear-gradient(145deg, rgba(var(--ac-rgb), 0.1), rgba(255, 255, 255, 0.03));
-}
+/* 旧的 .bus-item 竖排规则（2026-11-30 版）已移除：与本轮「左身份 / 右车速」两列式卡片冲突，
+   同选择器后者会覆盖新的 flex-direction:row，导致车速掉到下一行、卡片被撑高。 */
 
 /* ── 实时车辆行·自定义悬浮提示（2026-12-04）──────────────────────────
    替代原生 title（浏览器系统绘制，CSS 无法改色），改为跟方向色联动的自绘提示框。
@@ -6237,21 +6334,144 @@ flex: 1 1 auto;
   font-variant-numeric: tabular-nums;
   font-size: 19rpx;
 }
-/* 车辆卡片上行：左侧自编号 + 车型，右侧车速 */
-.bus-main {
+/* 线路营运时间条：开班 / 收班两格并排，仅实时车辆面板展示 */
+.line-hours {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 16rpx;
+  gap: 12rpx;
+  margin-bottom: 14rpx;
+  padding: 12rpx 16rpx;
+  border-radius: 20rpx;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.02));
+  border: 1rpx solid rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1rpx 0 rgba(255, 255, 255, 0.05);
 }
-.bus-ident {
+.lh-item {
   flex: 1;
   min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10rpx;
+}
+.lh-ico {
+  flex: 0 0 auto;
+  font-size: 26rpx;
+  line-height: 1;
+}
+.lh-txt {
   display: flex;
   flex-direction: column;
   gap: 2rpx;
 }
+.lh-k {
+  font-size: 18rpx;
+  font-weight: 600;
+  line-height: 1;
+  color: rgba(255, 255, 255, 0.42);
+}
+.lh-v {
+  font-size: 28rpx;
+  font-weight: 800;
+  line-height: 1;
+  color: #eef2ff;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.5rpx;
+}
+.lh-item.open .lh-v { color: #a7f3d0; }
+.lh-item.close .lh-v { color: #fde68a; }
+/* 方向汇总条：与发车时刻面板共用的「X 上行 · X 下行」醒目胶囊 */
+.dir-sum {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8rpx;
+  margin-bottom: 12rpx;
+}
+.ds-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6rpx;
+  height: 38rpx;
+  padding: 0 14rpx;
+  border-radius: 999rpx;
+  font-size: 21rpx;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.3rpx;
+  border: 2rpx solid transparent;
+  box-sizing: border-box;
+  white-space: nowrap;
+}
+.ds-chip.d0 {
+  color: #67e8f9;
+  background: rgba(6, 182, 212, 0.16);
+  border-color: rgba(34, 211, 238, 0.45);
+  box-shadow: 0 0 16rpx rgba(34, 211, 238, 0.12);
+}
+.ds-chip.d1 {
+  color: #fda4af;
+  background: rgba(225, 29, 72, 0.18);
+  border-color: rgba(251, 113, 133, 0.45);
+  box-shadow: 0 0 16rpx rgba(251, 113, 133, 0.12);
+}
+.ds-chip.loop {
+  color: #ddd6fe;
+  background: rgba(139, 92, 246, 0.18);
+  border-color: rgba(167, 139, 250, 0.45);
+}
+.ds-sep {
+  flex: 0 0 auto;
+  font-size: 22rpx;
+  font-weight: 800;
+  color: rgba(255, 255, 255, 0.35);
+}
+/* 分组方向色变量：驱动卡片左侧方向色竖条，与方向徽标 / 汇总胶囊同色 */
+.bus-group.d0 { --dir-rgb: 34, 211, 238; }
+.bus-group.d1 { --dir-rgb: 251, 113, 133; }
+.bus-group.loop { --dir-rgb: 167, 139, 250; }
+/* 车辆卡片：左列「自编号 + 车型 / 状态 + 站点 + 地铁」，右列「车速胶囊 + 时间」，
+   整张卡共享方向色左描边与圆角卡面，不再用竖线把两列割裂成表格 */
+.bus-item {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  gap: 12rpx;
+  padding: 14rpx 16rpx 14rpx 18rpx;
+  margin-top: 12rpx;
+  border: 2rpx solid rgba(255, 255, 255, 0.08);
+  border-left: 6rpx solid rgba(var(--dir-rgb, 34, 211, 238), 0.78);
+  border-radius: 22rpx;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.022));
+  box-shadow: inset 0 1rpx 0 rgba(255, 255, 255, 0.06);
+  box-sizing: border-box;
+  cursor: pointer;
+  transition: background 0.18s, border-color 0.18s;
+}
+.bus-item:hover {
+  border-color: rgba(var(--ac-rgb), 0.35);
+  border-left-color: rgba(var(--dir-rgb, 34, 211, 238), 0.95);
+  background: linear-gradient(145deg, rgba(var(--ac-rgb), 0.12), rgba(255, 255, 255, 0.03));
+}
+.bus-left {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6rpx;
+}
+.bus-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10rpx;
+  min-width: 0;
+}
 .bus-org {
+  flex: 0 1 auto;
+  min-width: 0;
   font-size: 34rpx;
   line-height: 1.15;
   font-weight: 800;
@@ -6261,20 +6481,122 @@ flex: 1 1 auto;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* 车辆型号：自编号下方弱化小字，过长省略不撑破卡片 */
+/* 车辆型号：与自编号同排的弱化小字，过长省略不撑破卡片 */
 .bus-model {
+  flex: 1 1 auto;
+  min-width: 0;
   font-size: 20rpx;
-  color: rgba(255, 255, 255, 0.46);
-  letter-spacing: 0.3rpx;
+  color: rgba(255, 255, 255, 0.44);
+  letter-spacing: 0.2rpx;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.bus-speed {
+.bus-loc {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  min-width: 0;
+}
+/* 运行状态徽标：到站绿 / 离站橙 / 行驶青 / 停靠琥珀，前带状态圆点，与所在站点同一行 */
+.bus-state {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5rpx;
+  padding: 2rpx 10rpx;
+  border-radius: 999rpx;
+  border: 1rpx solid transparent;
+  font-size: 18rpx;
+  line-height: 1.4;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.7);
+}
+.bus-state::before {
+  content: '';
+  width: 8rpx;
+  height: 8rpx;
+  border-radius: 50%;
+  background: currentColor;
+  flex: 0 0 auto;
+}
+.bus-state.arrived { color: #6ee7b7; background: rgba(16, 185, 129, 0.16); border-color: rgba(16, 185, 129, 0.35); }
+/* 已离站：车辆明显离开上一站（>500m），但 GPS 速度尚未恢复，区别于「停靠」*/
+.bus-state.departed { color: #fb923c; background: rgba(249, 115, 22, 0.15); border-color: rgba(249, 115, 22, 0.35); }
+.bus-state.moving { color: #67e8f9; background: rgba(6, 182, 212, 0.16); border-color: rgba(6, 182, 212, 0.35); }
+.bus-state.stopped { color: #fcd34d; background: rgba(245, 158, 11, 0.14); border-color: rgba(245, 158, 11, 0.35); }
+/* 站点名 + 临近地铁：同一行文本次序，剩余宽度自适应省略 */
+.bus-place {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6rpx;
+}
+.bus-stop {
+  flex: 0 1 auto;
+  min-width: 0;
+  font-size: 21rpx;
+  color: rgba(255, 255, 255, 0.8);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* 地铁徽标：专用地铁图标（mask 着色当前线路色）+ 线路号 */
+.bus-metro {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4rpx;
+  height: 30rpx;
+  padding: 0 8rpx 0 6rpx;
+  border-radius: 9rpx;
+  box-sizing: border-box;
+  font-size: 18rpx;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.2rpx;
+  color: #cbd5e1;
+  background: rgba(148, 163, 184, 0.14);
+  border: 1rpx solid rgba(148, 163, 184, 0.32);
+  white-space: nowrap;
+}
+.metro-ico {
+  flex: 0 0 auto;
+  width: 22rpx;
+  height: 22rpx;
+  background-color: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23000' d='M18 11V6c0-1.11-.89-2-2-2H8c-1.11 0-2 .89-2 2v5c0 1.1.9 2 2 2h1v2H4v2h16v-2h-5v-2h1c1.1 0 2-.9 2-2M8 6h8v4H8V6m1 9c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1m6 0c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23000' d='M18 11V6c0-1.11-.89-2-2-2H8c-1.11 0-2 .89-2 2v5c0 1.1.9 2 2 2h1v2H4v2h16v-2h-5v-2h1c1.1 0 2-.9 2-2M8 6h8v4H8V6m1 9c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1m6 0c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.metro-no {
+  line-height: 1;
+}
+.bus-metro-more {
+  flex: 0 0 auto;
+  font-size: 17rpx;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.48);
+}
+/* 卡片右列：按速度档着色的车速胶囊在上、GPS 更新时间在下；不画竖线，靠留白与对齐成列 */
+.bus-right {
   flex: 0 0 auto;
   display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 5rpx;
+  padding-left: 4rpx;
+}
+.bus-speed {
+  display: inline-flex;
   align-items: baseline;
   gap: 4rpx;
+  padding: 4rpx 10rpx;
+  border-radius: 14rpx;
+  border: 1rpx solid transparent;
+  background: rgba(103, 232, 249, 0.12);
   color: #67e8f9;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -6285,57 +6607,28 @@ flex: 1 1 auto;
   font-weight: 800;
 }
 .bus-unit {
-  font-size: 18rpx;
-  font-weight: 600;
-  color: rgba(255, 255, 255, 0.42);
-}
-/* 车辆卡片下行：到离站状态 + 所在站点合并成同一视觉组，右侧只留更新时间 */
-.bus-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12rpx;
-}
-.bus-loc {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 8rpx;
-}
-/* 运行状态徽标：到站绿 / 离站橙 / 行驶青 / 停靠琥珀，紧贴所在站点不再左右分裂 */
-.bus-state {
-  flex: 0 0 auto;
-  padding: 1rpx 10rpx;
-  border-radius: 999rpx;
-  font-size: 18rpx;
-  line-height: 1.55;
+  font-size: 17rpx;
   font-weight: 700;
-  background: rgba(255, 255, 255, 0.08);
-  color: rgba(255, 255, 255, 0.7);
+  color: inherit;
+  opacity: 0.68;
 }
-.bus-state.arrived { color: #6ee7b7; background: rgba(16, 185, 129, 0.16); }
-/* 已离站：车辆明显离开上一站（>500m），但 GPS 速度尚未恢复，区别于「停靠」*/
-.bus-state.departed { color: #fb923c; background: rgba(249, 115, 22, 0.15); }
-.bus-state.moving { color: #67e8f9; background: rgba(6, 182, 212, 0.16); }
-.bus-state.stopped { color: #fcd34d; background: rgba(245, 158, 11, 0.14); }
-/* 所在站点：与状态徽标同行，剩余宽度自适应省略 */
-.bus-stop {
-  flex: 1;
-  min-width: 0;
-  font-size: 21rpx;
-  color: rgba(255, 255, 255, 0.72);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-/* GPS 更新时间：弱化到右下角，只保留时刻本身 */
 .bus-time {
   flex: 0 0 auto;
-  font-size: 19rpx;
+  font-size: 18rpx;
   color: rgba(255, 255, 255, 0.38);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+/* 站点详情窗内「所在站点」：站名可换行，地铁徽标紧跟其后 */
+.sg-stop-rich {
+  flex-wrap: wrap;
+  align-items: center;
+  row-gap: 6rpx;
+  white-space: normal;
+}
+.sg-stop-name {
+  min-width: 0;
+  word-break: break-all;
 }
 .empty {
   text-align: center;
@@ -6359,11 +6652,12 @@ flex: 1 1 auto;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 34rpx;
-  padding: 0 10rpx;
+  height: 38rpx;
+  padding: 0 12rpx;
   border-radius: 14rpx;
-  font-size: 20rpx;
+  font-size: 22rpx;
   font-weight: 800;
+  letter-spacing: 0.3rpx;
   margin-left: 12rpx;
   vertical-align: middle;
 }
@@ -6387,18 +6681,26 @@ flex: 1 1 auto;
   display: flex;
   align-items: center;
   gap: 12rpx;
-  padding: 14rpx 0 6rpx;
+  padding: 14rpx 0 8rpx;
 }
 .bus-group-head .bus-dir {
   margin-left: 0;
 }
 .bus-group-count {
-  flex: 1;
+  flex: 0 0 auto;
   min-width: 0;
-  font-size: 20rpx;
-  color: rgba(255, 255, 255, 0.42);
-  text-align: right;
+  font-size: 22rpx;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.55);
+  text-align: left;
   white-space: nowrap;
+}
+.bus-group-rule {
+  flex: 1;
+  min-width: 16rpx;
+  height: 2rpx;
+  border-radius: 2rpx;
+  background: linear-gradient(90deg, rgba(var(--dir-rgb, 34, 211, 238), 0.65), rgba(var(--dir-rgb, 34, 211, 238), 0.08));
 }
 /* 车辆详情窗：可拖动浮窗（默认居中贴底；拖动过后改用 left/top 绝对定位） */
 .bus-sheet {
@@ -7948,7 +8250,7 @@ flex: 1 1 auto;
 .plan-side::before,
 .ctrl::before { content: ''; position: absolute; top: 0; left: 24rpx; right: 24rpx; height: 4rpx; border-radius: 0 0 12rpx 12rpx; pointer-events: none; z-index: 1; background: linear-gradient(90deg, rgba(var(--ac-rgb), 0.1), rgba(var(--ac-rgb), 0.9) 30%, rgba(var(--ac-rgb), 0.9) 70%, rgba(var(--ac-rgb), 0.1)); box-shadow: 0 0 12rpx rgba(var(--ac-rgb), 0.4); }
 .panel-title { font-size: 34rpx; font-weight: 800; letter-spacing: 0.5rpx; text-shadow: 0 2rpx 6rpx rgba(0, 0, 0, 0.3); }
-.panel-tools { padding-bottom: 14rpx; border-bottom: 1rpx solid rgba(255, 255, 255, 0.06); }
+.panel-tools { padding-bottom: 10rpx; border-bottom: 1rpx solid rgba(255, 255, 255, 0.06); margin: 4rpx 0 12rpx; }
 
 /* 自编号查车（数据中心第 4 档）：档内控件沿用全站胶囊 / 玻璃口径 */
 .org-embedded { padding: 12rpx 8rpx 8rpx; }
@@ -7981,11 +8283,18 @@ flex: 1 1 auto;
   .bus-model { font-size: 27rpx !important; }
   .bus-stop { font-size: 30rpx !important; }
   .bus-state { font-size: 26rpx !important; }
+  .bus-metro { font-size: 25rpx !important; height: 36rpx !important; }
+  .metro-ico { width: 26rpx !important; height: 26rpx !important; }
+  .bus-metro-more { font-size: 24rpx !important; }
   .bus-kmh { font-size: 38rpx !important; }
   .bus-unit { font-size: 24rpx !important; }
   .bus-time { font-size: 27rpx !important; }
   .bus-dir { font-size: 29rpx !important; }
   .bus-group-count { font-size: 29rpx !important; }
+  .ds-chip { font-size: 29rpx !important; height: 48rpx !important; }
+  .ds-sep { font-size: 29rpx !important; }
+  .lh-k { font-size: 27rpx !important; }
+  .lh-v { font-size: 33rpx !important; }
   .empty { font-size: 35rpx !important; }
   .side-col .pli-badge { font-size: 35rpx !important; }
   .foreign-note { font-size: 29rpx !important; }
