@@ -291,6 +291,10 @@ boundless-whbis/
 
 > 按日期倒序。更早、更细的逐条历史见 git log。
 
+### 2026-12-16（续）
+- **实时线路面板公司徽标位置调整**：`LineStops.vue` 将营运公司徽标从窗头起讫站行右侧（`.hd-orgs`）移至竖版模式方向按钮后（`.min-orgs`），双击徽标可定位到线路库；CSS 类名同步从 `.dir-orgs` 改为 `.min-orgs`，移动端网格列从 `auto 1fr` 改为 `auto auto 1fr` 为徽标让位
+- **线路库公司定位关闭实时面板**：`map.vue` 的 `onGoCompany` 在切到线路库前先关闭实时线路面板（`stopsOpen = false`），避免被浮窗遮挡
+
 ### 2026-12-16
 - **车辆品牌信息显示（集成到面板与导出）**：新增 `src/utils/busBrand.ts` 加载 `src/static/data/bus-brand-map.json`，提供品牌查询函数。在 **实时车辆面板**（`LineMap.vue`）、**发车时刻面板**（`LinePlan.vue`）、**实时线路面板**（`LineStops.vue`）、**数据面板**（`SpeedRank.vue`）中显示车辆品牌，格式统一为 `🚌 品牌 | 型号`（如 `🚌 中车 | SGD6120LGEV3`）。导出功能（文本/Excel/图片）自动包含品牌信息，复制表格时品牌与型号一并输出。
 

@@ -99,6 +99,8 @@ export default {
     companyLogo: { type: String, default: '' },
     // 方向过滤：2=双向同屏（默认），0=仅上行，1=仅下行；跟随地图控制卡方向按钮
     dirFilter: { type: Number, default: 2 },
+    // 线路基础信息（含首末班，用于判断是否处于营业时间内）
+    busInfo: { type: Object, default: null },
   },
   // 初始化组件响应式数据：编号映射版本、双方向班次、加载状态、已发记录与折叠状态
   data() {

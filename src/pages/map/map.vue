@@ -1036,6 +1036,8 @@ export default {
         uni.showToast({ title: '请先选择一条线路', icon: 'none' })
         return
       }
+      // 关闭实时线路面板，让线路库面板出来
+      this.stopsOpen = false
       this.view = 'db'
     },
     // 底部栏「实时线路」按钮：切到线路内容视图（显式开合，不再随选线自动弹出）

@@ -15,13 +15,6 @@
             <text class="hd-arrow">⇌</text>
             <text class="hd-tag hd-tag-last">终</text>
             <text class="hd-end">{{ activeBase.endStop || endStop || '终点' }}</text>
-            <!-- 营运公司（由车辆自编号首位推断）：跟在起讫站右侧同一行 -->
-            <view class="hd-orgs" v-if="operatorCompanies.length">
-              <view class="org-tag" v-for="c in operatorCompanies" :key="c.no">
-                <text class="org-no">{{ c.no }}</text>
-                <text class="org-name" :title="c.label">{{ c.short }}</text>
-              </view>
-            </view>
           </view>
         </view>
         <!-- 收藏当前线路：与搜索联想 / 线路库 / 地图面板共用同一份收藏夹 -->
@@ -214,6 +207,17 @@
               <view class="min-dir-btn" :class="{ on: dir === 0, up: dir === 0 }" @click="setDir(0)">⬆️ 上行</view>
               <view class="min-dir-btn" :class="{ on: dir === 1, down: dir === 1 }" @click="setDir(1)">⬇️ 下行</view>
             </template>
+          </view>
+          <!-- 营运公司徽标：紧跟上下行按钮后，双击定位到线路库 -->
+          <view class="min-orgs" v-if="operatorCompanies.length || (isForeignLine && foreignCompany)">
+            <view class="org-tag" v-for="c in operatorCompanies" :key="c.no" :title="`${c.label}（双击定位到线路库）`" @dblclick="goCompany(c)">
+              <text class="org-no">{{ c.no }}</text>
+              <text class="org-name">{{ c.short }}</text>
+            </view>
+            <view class="org-tag foreign" v-if="isForeignLine && foreignCompany" :title="`${foreignCompany.full}（双击定位到线路库）`" @dblclick="goCompany(foreignCompany)">
+              <image class="org-logo" :src="companyLogo" mode="aspectFit" />
+              <text class="org-name">{{ foreignCompany.label }}</text>
+            </view>
           </view>
           <!-- 复制出口统一走 utils/clipboard.js 的 copyTable；档位由 CopyPill 右半的三档下拉决定，
                与车辆面板 / 发车时刻 / 线路库的复制按钮共享同一份设置 -->
@@ -1291,21 +1295,19 @@ export default {
   white-space: nowrap;
   color: rgba(255, 255, 255, 0.62);
 }
-/* 方向行：分段 + 营运公司徽标 + 刷新胶囊 + 统计 */
+/* 方向行：分段 + 刷新胶囊 + 统计 */
 .dir-row {
   padding: 16rpx 22rpx;
   gap: 14rpx;
 }
-/* 营运公司徽标容器：紧跟方向分段之后，与实时车辆面板同款风格 */
-.dir-orgs {
-  flex: 0 0 auto;
+/* 竖版模式：上下行按钮后的营运公司徽标 */
+.min-orgs {
   display: flex;
   align-items: center;
   gap: 6rpx;
   flex-wrap: wrap;
 }
-/* 营运公司徽标：与 LineMap.vue / LinePlan.vue 逐字同款 */
-.dir-orgs .org-tag {
+.min-orgs .org-tag {
   display: inline-flex;
   align-items: center;
   max-width: 100%;
@@ -1318,7 +1320,7 @@ export default {
   white-space: nowrap;
   box-shadow: inset 0 1rpx 0 rgba(255, 255, 255, 0.14), 0 3rpx 8rpx rgba(251, 191, 36, 0.12);
 }
-.dir-orgs .org-no {
+.min-orgs .org-no {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1334,7 +1336,7 @@ export default {
   margin-right: 10rpx;
   flex-shrink: 0;
 }
-.dir-orgs .org-name {
+.min-orgs .org-name {
   font-size: 18rpx;
   line-height: 1;
   font-weight: 700;
@@ -1345,18 +1347,18 @@ export default {
   white-space: nowrap;
   text-shadow: 0 1rpx 2rpx rgba(0, 0, 0, 0.3);
 }
-.dir-orgs .org-logo {
+.min-orgs .org-logo {
   width: 36rpx;
   height: 36rpx;
   border-radius: 50%;
   margin-right: 10rpx;
   flex-shrink: 0;
 }
-.dir-orgs .org-tag.foreign {
+.min-orgs .org-tag.foreign {
   background: rgba(255, 255, 255, 0.07);
   border-color: rgba(255, 255, 255, 0.18);
 }
-.dir-orgs .org-tag.foreign .org-name {
+.min-orgs .org-tag.foreign .org-name {
   color: rgba(255, 255, 255, 0.9);
   font-weight: 700;
 }
@@ -2188,13 +2190,14 @@ export default {
   .mod-min-head { padding: 18rpx 20rpx 14rpx; gap: 12rpx; }
   .min-tools {
     display: grid;
-    grid-template-columns: auto 1fr;
+    grid-template-columns: auto auto 1fr;
     align-items: center;
     gap: 10rpx 12rpx;
     padding-top: 14rpx;
   }
   .min-dir-seg { grid-column: 1; grid-row: 1; }
-  .min-refresh { grid-column: 2; grid-row: 1; justify-self: end; }
+  .min-orgs { grid-column: 2; grid-row: 1; }
+  .min-refresh { grid-column: 3; grid-row: 1; justify-self: end; }
   .min-copy-group { grid-column: 1 / -1; grid-row: 2; }
   .min-stop { padding: 14rpx 20rpx; }
 }
@@ -2249,8 +2252,8 @@ export default {
   .min-stop-no { font-size: 29rpx !important; }
   .min-bus-chip { font-size: 31rpx !important; }
   .min-bus-more { font-size: 27rpx !important; }
-  .dir-orgs .org-no { font-size: 33rpx !important; }
-  .dir-orgs .org-name { font-size: 27rpx !important; }
+  .min-orgs .org-no { font-size: 33rpx !important; }
+  .min-orgs .org-name { font-size: 27rpx !important; }
 }
 /* ==== /MOBILE-FONT-BOOST-20261211 ==== */
 </style>
