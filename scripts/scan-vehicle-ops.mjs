@@ -29,7 +29,7 @@ import path from 'node:path'
 // 导入从模块地址转文件路径的函数
 import { fileURLToPath } from 'node:url'
 // 导入_md5_哈希工具函数
-import { md5 } from '../src/utils/md5.js'
+import { md5 } from '../src/utils/md5.ts'
 
 // 计算当前脚本所在目录路径
 const __dirname = path.dirname(fileURLToPath(import.meta.url))

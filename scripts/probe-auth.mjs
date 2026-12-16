@@ -18,7 +18,7 @@
  * 自包含：不依赖调用方的 evalV（部分探针没有它），自己走 Runtime.evaluate。
  */
 // 导入：内嵌预置账号表（真实名单，避免手工维护）
-import { EMBEDDED_ACCOUNTS } from '../src/utils/auth.js'
+import { EMBEDDED_ACCOUNTS } from '../src/utils/auth.ts'
 
 // storage 键：会话
 const SESSION_KEY = 'whbis:session'

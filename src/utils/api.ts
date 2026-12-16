@@ -16,8 +16,13 @@ import { decryptBusId, decryptBusIds, warmUp, onBusIdReady, isBusIdReady } from 
 const PROXY_PREFIX = "/api";
 // 上游接口直连基址（三段切换的最后一档）
 const DIRECT_BASE = "https://customized.wuhanbus.com/gps-resapi/wechat/bus";
-// 本项目固定按 H5 语义运行（App 端同样复用此逻辑）
+// 按 uni-app 条件编译分端：H5 端有 CORS 限制，需要三段基址降级；App/小程序无 CORS，直连
+// #ifdef H5
 const isH5 = true;
+// #endif
+// #ifndef H5
+const isH5 = false;
+// #endif
 // 去掉基址尾部多余斜杠，避免拼出双斜杠
 const trimBase = (u) => String(u).replace(/\/+$/, "");
 // 生产环境候选基址：Vercel 同域转发优先，其次 Cloudflare Worker 反代，过滤空值并统一去尾斜杠

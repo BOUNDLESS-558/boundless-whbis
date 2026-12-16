@@ -25,9 +25,9 @@ import path from 'node:path'
 // 导入 URL→文件路径转换工具
 import { fileURLToPath } from 'node:url'
 // 导入 MD5 摘要实现
-import { md5 } from '../src/utils/md5.js'
+import { md5 } from '../src/utils/md5.ts'
 // 导入到站/离站事件判定（与前端同口径）
-import { annotateArrival } from '../src/utils/busArrival.js'
+import { annotateArrival } from '../src/utils/busArrival.ts'
 
 // 项目根目录
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
