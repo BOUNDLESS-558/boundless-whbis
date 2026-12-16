@@ -216,9 +216,17 @@
           <text class="dp-fg-arrow">{{ openGroups.date ? '▴' : '▾' }}</text>
         </view>
         <view class="dp-fg-body" v-if="openGroups.date">
-          <view class="dp-chips">
-            <view v-for="y in yearOpts" :key="'y' + y" class="dp-chip" :class="{ on: fy === y }" @click="pickYear(y)">{{ y === '全部' ? '全部年' : y }}</view>
-            <view v-for="m in monthOpts" :key="'m' + m" class="dp-chip" :class="{ on: fm === m }" @click="pickMonth(m)">{{ m === '全部' ? '全部月' : m + '月' }}</view>
+          <view class="dp-date-row">
+            <text class="dp-date-lbl">年份</text>
+            <view class="dp-chips">
+              <view v-for="y in yearOpts" :key="'y' + y" class="dp-chip" :class="{ on: fy === y }" @click="pickYear(y)">{{ y === '全部' ? '全部年' : y }}</view>
+            </view>
+          </view>
+          <view class="dp-date-row">
+            <text class="dp-date-lbl">月份</text>
+            <view class="dp-chips">
+              <view v-for="m in monthOpts" :key="'m' + m" class="dp-chip" :class="{ on: fm === m }" @click="pickMonth(m)">{{ m === '全部' ? '全部月' : m + '月' }}</view>
+            </view>
           </view>
         </view>
       </view>
@@ -971,11 +979,24 @@ export default {
           const r = await fetch(assetUrl(PROFILE_URL), { cache: 'no-store' })
           if (!r.ok) throw new Error('HTTP ' + r.status)
           const j = await r.json()
-          this.localAll = Object.values(j.buses || {}).map((b) => normalize(b))
+          // 静态 profile.json 是「每车一条」的累计档案，没有按日明细。统一挂到最新采集日，
+          // 否则 normalize() 给静态行的 date 是空串，任何具体年/月/日过滤都会把行全清空——
+          // 这正是「只有全部年/全部月才有数据，其余年月无效」的根因。
+          const days = Array.isArray(j.days) ? j.days : []
+          const latestDay = days.length ? days[days.length - 1] : String(j.updated || '').slice(0, 10)
+          this.localAll = Object.values(j.buses || {}).map((b) => {
+            const row = normalize(b)
+            row.date = latestDay
+            return row
+          })
           this.stamp = j.updated || ''
           this.speedLimit = j.speedLimit || 60
-          this.allDays = j.days || []
-          this.rebuildOptions(this.allDays, [], [])
+          this.allDays = days
+          // 静态档案没有服务端下发的 companies/lines 列表，从实际行里提取，
+          // 否则筛选下拉只剩「全部公司 / 全部线路」，缺其他公司选项。
+          const companies = [...new Set(this.localAll.map((x) => x.company).filter(Boolean))]
+          const lines = [...new Set(this.localAll.reduce((acc, x) => acc.concat([x.lineNo], x.lines || []), []).filter(Boolean))]
+          this.rebuildOptions(this.allDays, companies, lines)
           return true
         } catch (e) {
           console.warn('[DataPanel] 静态读取失败', e)
@@ -1312,6 +1333,11 @@ export default {
 .dp-chips { display: flex; flex-wrap: wrap; gap: 8rpx; max-height: 220rpx; overflow-y: auto; }
 .dp-chip { padding: 7rpx 16rpx; border-radius: 999rpx; background: rgba(255,255,255,0.05); font-size: 20rpx; color: #9aa6bd; cursor: pointer; white-space: nowrap; border: 1px solid transparent; transition: background .15s, color .15s, border-color .15s; }
 .dp-chip.on { background: var(--ac, #6366f1); color: #fff; border-color: transparent; }
+/* 年 / 月拆成两行独立带标签的子行：避免「全部年·2026·全部月·01月…」混排成一坨看不清 */
+.dp-date-row { display: flex; align-items: flex-start; gap: 12rpx; margin-bottom: 10rpx; }
+.dp-date-row:last-child { margin-bottom: 0; }
+.dp-date-lbl { flex: 0 0 52rpx; font-size: 19rpx; line-height: 38rpx; color: rgba(255,255,255,0.45); font-weight: 600; }
+.dp-date-row .dp-chips { flex: 1 1 auto; min-width: 0; max-height: none; }
 
 /* 搜索：独立竖排布局，不污染上方主工具栏的横排 space-between */
 .dp-toolbar-search { display: flex; flex-direction: column; gap: 10rpx; margin-bottom: 12rpx; }
@@ -1569,6 +1595,7 @@ export default {
   .dp-fg-val { font-size: 28rpx !important; }
   .dp-fg-arrow { font-size: 27rpx !important; }
   .dp-chip { font-size: 29rpx !important; }
+  .dp-date-lbl { font-size: 27rpx !important; line-height: 52rpx; flex-basis: 62rpx; }
   .dp-search { font-size: 33rpx !important; }
   .dp-search-ph { font-size: 33rpx !important; }
   .dp-cell { font-size: 31rpx !important; }
