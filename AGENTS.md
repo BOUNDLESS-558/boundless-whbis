@@ -24,12 +24,15 @@
 
 2. **提交并推送两分支**  
    ```bash
+   git fetch origin
+   git merge origin/main          # 如有资产冲突：git checkout --ours -- <file>
    git add -A
    git commit -m "feat: 描述"
    git push origin main
    git push origin BETA
    ```
    - `main` 和 `BETA` 最终必须同步（`git rev-parse origin/main == origin/BETA`）
+   - **远端有更新时先拉取再提交**：commit 前必须先 `git fetch origin` 并 `git merge origin/main`，把 CI 自动采集的资产更新合入本地，否则 push 会被 reject（`fetch first`）
 
 3. **推送前处理 CI 采集分叉**  
    ```bash
