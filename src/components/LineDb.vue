@@ -245,6 +245,8 @@ export default {
       page: 1,
       // 双击公司徽标跳入时携带的线路号，用于在列表中高亮定位
       locatedLineNo: '',
+      // 标记跳入时已由 watcher 定位好页码，created() 不再用旧页码覆盖（见下方注释）
+      _locatedByCompany: false,
       // 每页条数由用户选择（10/20/50/100），全站记忆
       pageSize: getPageSize(),
       pageSizeOpts: PAGE_SIZE_OPTS,
@@ -347,6 +349,8 @@ export default {
       // 消费外部定位筛选参数，设置筛选条件并回到第一页
       handler(f) {
         if (!f) return
+        // 先回到第 1 页（在设关键词之前，避免 kw 的 watcher 重复触发）
+        this.page = 1
         const org = f.org && f.org !== '全部' ? f.org : '全部'
         // 集团二级档仅在集团内生效；跳到非集团公司时 jtOrg 一并回落「全部」
         const jt = org === 'JT' && f.jtOrg && f.jtOrg !== '全部' ? f.jtOrg : '全部'
@@ -355,12 +359,20 @@ export default {
         this.org = org
         this.jtOrg = jt
         this.prefix = '全部'
-        this.page = 1
         // 携带线路号时同步到关键词框，使列表直接定位到目标线路，并打高亮标记
         if (f.lineNo) {
           this.kw = f.lineNo
           this.locatedLineNo = f.lineNo
         }
+        // 标记本次 page 已由定位流程接管，created() 不得用旧页码覆盖
+        this._locatedByCompany = true
+        // 下一帧 DOM 更新后把目标线路滚入视野，避免停在列表顶部看不见
+        this.$nextTick(() => {
+          setTimeout(() => {
+            const el = this.$refs.listRoot && this.$refs.listRoot.querySelector('.db-item.located')
+            if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center', behavior: 'smooth' })
+          }, 80)
+        })
         this.$emit('company-filter-consumed')
       },
     },
@@ -387,7 +399,9 @@ export default {
   // ⚠ 组件不触发页面生命周期：原来写成 onLoad 会永远不执行，列表恒空
   created() {
     this.all = allLines()
-    this.page = readPage()
+    // 双击公司徽标跳入时，immediate watcher 已经把页码与关键词都设好了；
+    // 这里不得用旧页码覆盖，否则筛选后目标线路会藏在第 N 页（列表看似为空）
+    if (!this._locatedByCompany) this.page = readPage()
   },
   methods: {
     // 返回线路当前的三态运营状态
@@ -731,7 +745,6 @@ export default {
 .db-item.located {
   border: 2rpx solid var(--ac);
   background: rgba(var(--ac-rgb), 0.1);
-  box-shadow: 0 0 0 4rpx rgba(var(--ac-rgb), 0.08), 0 6rpx 20rpx rgba(0, 0, 0, 0.2);
 }
 .db-no {
   flex: 0 0 auto;

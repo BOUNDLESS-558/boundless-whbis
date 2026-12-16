@@ -71,6 +71,17 @@
             <view class="seg-tab down" :class="{ on: dir === 1 }" @click="setDir(1)">⬇️ 下行</view>
           </template>
         </view>
+        <!-- 营运公司徽标：上行/下行徽标后紧跟显示，双击可定位到线路库 -->
+        <view class="dir-orgs" v-if="operatorCompanies.length || (isForeignLine && foreignCompany)">
+          <view class="org-tag" v-for="c in operatorCompanies" :key="c.no" :title="`${c.label}（双击定位到线路库）`" @dblclick="goCompany(c)">
+            <text class="org-no">{{ c.no }}</text>
+            <text class="org-name">{{ c.short }}</text>
+          </view>
+          <view class="org-tag foreign" v-if="isForeignLine && foreignCompany" :title="`${foreignCompany.full}（双击定位到线路库）`" @dblclick="goCompany(foreignCompany)">
+            <image class="org-logo" :src="companyLogo" mode="aspectFit" />
+            <text class="org-name">{{ foreignCompany.label }}</text>
+          </view>
+        </view>
         <!-- 刷新控件：与地图页 .refresh-pill 同一套设计 ——
              左半 ↻ 立即拉一次，右半显示当前间隔并可展开 手动 / 15 / 20 / 30 秒 -->
         <view class="refresh-wrap">
@@ -322,6 +333,7 @@ import { companyKeyOfNo, orgInfo } from "../utils/companies.ts"
 import { isLoopLine } from "../utils/lineIndex.ts"
 import { assetUrl } from "../utils/asset.ts"
 import { formatBusNo, getBusModel, onBusNumberReady } from "../utils/busNumber.ts"
+import { getBrand } from "../utils/busBrand.ts"
 import FavStar from './FavStar.vue'
 import CopyPill from './CopyPill.vue'
 
@@ -342,7 +354,7 @@ export default {
     // 极简站牌模式：隐藏多余控件，只保留线路头 + 候车信息 + 站点序列
     minMode: { type: Boolean, default: false },
   },
-  emits: ['set-dir', 'updated'],
+  emits: ['set-dir', 'updated', 'go-company'],
   // 初始化线路站牌组件的响应式数据，包括双方向站点、刷新设置与提示状态
   data() {
     return {
@@ -533,10 +545,13 @@ export default {
       void this.mapVersion
       return formatBusNo(orgId)
     },
-    // 按车辆自编号查询其车辆型号
+    // 按车辆自编号查询其车辆型号 + 品牌（格式：🚌 品牌 | 型号）
     busModel(orgId) {
       void this.mapVersion
-      return getBusModel(orgId)
+      const model = getBusModel(orgId)
+      if (!model) return ''
+      const brand = getBrand(model)
+      return '🚌 ' + brand + ' | ' + model
     },
     // 刷新间隔下拉：展开权交给全站仲裁器，点复制胶囊等其它菜单时自动收起
     toggleRefreshMenu() { if (this._dd) this._dd.toggle() },
@@ -548,6 +563,23 @@ export default {
       this.applyDir(dir)
       // 方向由宿主统一持有（地图视图 / 时刻表视图要同步）
       this.$emit('set-dir', dir)
+    },
+    // 双击营运公司徽标 → 跳转线路库并按该公司筛选，同时定位到当前线路
+    goCompany(badge) {
+      if (!badge) return
+      let f = null
+      // 非集团线路：按公司 key 筛
+      if (badge.foreign || badge.key) {
+        const key = badge.key || (this.foreignCompany ? this.foreignCompany.key : '')
+        if (key) f = { org: key, jtOrg: '全部' }
+      } else if (badge.short) {
+        // 集团下属营运公司：short 如「三公司」，映射到 JT + jtOrg
+        f = { org: 'JT', jtOrg: badge.short }
+      }
+      if (f) {
+        f.lineNo = this.lineName || this.lineNo || ''
+        this.$emit('go-company', f)
+      }
     },
     // 应用指定方向，用于宿主页方向变化时同步视图
     applyDir(dir) {
@@ -1259,10 +1291,74 @@ export default {
   white-space: nowrap;
   color: rgba(255, 255, 255, 0.62);
 }
-/* 方向行：分段 + 刷新胶囊 + 统计 */
+/* 方向行：分段 + 营运公司徽标 + 刷新胶囊 + 统计 */
 .dir-row {
   padding: 16rpx 22rpx;
   gap: 14rpx;
+}
+/* 营运公司徽标容器：紧跟方向分段之后，与实时车辆面板同款风格 */
+.dir-orgs {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6rpx;
+  flex-wrap: wrap;
+}
+/* 营运公司徽标：与 LineMap.vue / LinePlan.vue 逐字同款 */
+.dir-orgs .org-tag {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  min-width: 0;
+  cursor: pointer;
+  background: linear-gradient(135deg, rgba(251, 191, 36, 0.18), rgba(251, 191, 36, 0.06));
+  border: 2rpx solid rgba(251, 191, 36, 0.42);
+  border-radius: 999rpx;
+  padding: 2rpx 18rpx 2rpx 2rpx;
+  white-space: nowrap;
+  box-shadow: inset 0 1rpx 0 rgba(255, 255, 255, 0.14), 0 3rpx 8rpx rgba(251, 191, 36, 0.12);
+}
+.dir-orgs .org-no {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36rpx;
+  height: 36rpx;
+  border-radius: 50%;
+  font-size: 24rpx;
+  font-weight: 800;
+  color: #1a1205;
+  background: linear-gradient(135deg, #fde68a, #fbbf24 45%, #f59e0b);
+  box-shadow: 0 4rpx 12rpx rgba(251, 191, 36, 0.5), inset 0 1rpx 0 rgba(255, 255, 255, 0.6),
+    inset 0 -2rpx 4rpx rgba(180, 83, 9, 0.3);
+  margin-right: 10rpx;
+  flex-shrink: 0;
+}
+.dir-orgs .org-name {
+  font-size: 18rpx;
+  line-height: 1;
+  font-weight: 700;
+  color: #fde68a;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-shadow: 0 1rpx 2rpx rgba(0, 0, 0, 0.3);
+}
+.dir-orgs .org-logo {
+  width: 36rpx;
+  height: 36rpx;
+  border-radius: 50%;
+  margin-right: 10rpx;
+  flex-shrink: 0;
+}
+.dir-orgs .org-tag.foreign {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.18);
+}
+.dir-orgs .org-tag.foreign .org-name {
+  color: rgba(255, 255, 255, 0.9);
+  font-weight: 700;
 }
 /* 刷新控件：与地图页同一套设计 —— 左半 ↻ 立即刷一次，右半显示当前间隔并可展开设置 */
 .refresh-wrap {
@@ -2153,6 +2249,8 @@ export default {
   .min-stop-no { font-size: 29rpx !important; }
   .min-bus-chip { font-size: 31rpx !important; }
   .min-bus-more { font-size: 27rpx !important; }
+  .dir-orgs .org-no { font-size: 33rpx !important; }
+  .dir-orgs .org-name { font-size: 27rpx !important; }
 }
 /* ==== /MOBILE-FONT-BOOST-20261211 ==== */
 </style>

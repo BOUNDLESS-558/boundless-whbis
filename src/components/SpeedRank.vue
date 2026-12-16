@@ -180,6 +180,7 @@ import { bindFloatDrag } from "../utils/panelPos.ts"
 import { createResizable } from "../utils/panelResize.ts"
 import { SPEED_BANDS, fetchLineVehicles } from "../utils/cityBus.ts"
 import { formatBusNo, getBusModel, onBusNumberReady } from "../utils/busNumber.ts"
+import { getBrand } from "../utils/busBrand.ts"
 import { loadLineAsset, assetDir } from "../utils/lineAsset.ts"
 import { distance } from "../utils/geo.ts"
 import { copyTable } from "../utils/clipboard.ts"
@@ -499,10 +500,13 @@ export default {
       void this.mapVersion // 依赖版本号，映射就绪后重渲染
       return formatBusNo(orgId)
     },
-    // 按自编号查询车辆型号，依赖映射版本号触发刷新
+    // 按自编号查询车辆型号 + 品牌，依赖映射版本号触发刷新（格式：🚌 品牌 | 型号）
     busModel(orgId) {
       void this.mapVersion
-      return getBusModel(orgId)
+      const model = getBusModel(orgId)
+      if (!model) return ''
+      const brand = getBrand(model)
+      return '🚌 ' + brand + ' | ' + model
     },
     // 异步预取榜单车辆的站点明细：按线路号去重，命中静态资产分片（内存缓存，不重复请求）。
     // 与自编号查车 fillOrgStopNames 同源同口径，复制到来的瞬间只做同步查表。

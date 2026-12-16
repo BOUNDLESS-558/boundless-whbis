@@ -465,8 +465,10 @@
       <!-- 实时车辆面板（可折叠，列表随视角方向过滤） -->
       <view class="panel" :class="{ collapsed: panelCollapsed, 'menu-open': refreshMenu }">
         <view class="panel-header">
-          <view class="panel-identity" v-if="lineName">
-            <view class="pli-badge">{{ lineName }}{{ roadUnit ? '路' : '' }}</view>
+          <view class="panel-title-row">
+            <view class="pli-badge" v-if="lineName">{{ lineName }}{{ roadUnit ? '路' : '' }}</view>
+            <view class="panel-title">实时车辆</view>
+            <view class="panel-count">{{ shownBuses.length }} 辆</view>
             <view class="pli-companies" v-if="operatorCompanies.length || orgBadge">
               <view class="org-tag" v-for="c in operatorCompanies" :key="c.no" :title="`${c.label}（双击定位到线路库）`" @dblclick="goCompany(c)">
                 <text class="org-no">{{ c.no }}</text>
@@ -478,9 +480,10 @@
               </view>
             </view>
           </view>
-          <view class="panel-title">实时车辆（{{ shownBuses.length }}辆）</view>
-          <FavStar v-if="lineNo && !cityOn" :line="favLine" small />
-          <view class="collapse-btn" :class="{ folded: panelCollapsed }" @click="panelCollapsed = !panelCollapsed" :title="panelCollapsed ? '展开' : '折叠'">▾</view>
+          <view class="panel-actions">
+            <FavStar v-if="lineNo && !cityOn" :line="favLine" small />
+            <view class="collapse-btn" :class="{ folded: panelCollapsed }" @click="panelCollapsed = !panelCollapsed" :title="panelCollapsed ? '展开' : '折叠'">▾</view>
+          </view>
         </view>
         <!-- 非集团线路：高德只提供静态站点与走向，没有实时车辆，明确标注避免误以为是故障 -->
         <view class="foreign-note" v-if="isForeignLine && !cityOn">
@@ -531,21 +534,14 @@
           <text class="pft-text">已折叠，点标题栏右侧展开以显示车辆列表</text>
         </view>
         <view class="panel-body" v-show="!panelCollapsed">
-          <!-- 线路营运时间条：开班/收班取自线路资产 base（earlyHour/lastHour），缺失时回退线路库索引（仅实时车辆面板显示，发车时刻面板不重复） -->
           <view class="line-hours" v-if="lineHours.ready">
             <view class="lh-item open">
-              <text class="lh-ico">🌅</text>
-              <view class="lh-txt">
-                <text class="lh-k">开班</text>
-                <text class="lh-v">{{ lineHours.early }}</text>
-              </view>
+              <text class="lh-k">首班</text>
+              <text class="lh-v">{{ lineHours.early }}</text>
             </view>
             <view class="lh-item close">
-              <text class="lh-ico">🌇</text>
-              <view class="lh-txt">
-                <text class="lh-k">收班</text>
-                <text class="lh-v">{{ lineHours.last }}</text>
-              </view>
+              <text class="lh-k">末班</text>
+              <text class="lh-v">{{ lineHours.last }}</text>
             </view>
           </view>
           <!-- 普通 view + overflow-y 自己滚：不用 <scroll-view>，它在 flex 限高下内层会涨到内容高（宿主 overflow 可视），车一多就画到卡外面 -->
@@ -562,8 +558,7 @@
                   <view class="bus-head">
                     <!-- 自编号（由 MD5 加密值还原，补全车型字母，如 325F311）独占主行 -->
                     <text class="bus-org" :title="bus.orgId ? fmtNo(bus.orgId) : '未知'">{{ bus.orgId ? fmtNo(bus.orgId) : '未知' }}</text>
-                    <!-- 车型独立成行：带 🚌 图标的浅色胶囊标签，不再与自编号挤在同一行 -->
-                    <text class="bus-model">🚌 {{ busModel(bus.orgId) || '车型未知' }}</text>
+                    <text class="bus-model">{{ busModel(bus.orgId) || '车型未知' }}</text>
                   </view>
                   <view class="bus-loc">
                     <text class="bus-state" :class="busStateCls(bus)">{{ busStateText(bus) }}</text>
@@ -884,6 +879,7 @@ import { loadLineAsset, assetDir } from "../utils/lineAsset.ts"
 const markRaw = (v) => (v && typeof v === 'object' && Object.isExtensible(v) ? _markRaw(v) : v)
 import { orgCompanyOf, routeOf } from "../utils/speedRank.ts"
 import { formatBusNo, getBusModel, onBusNumberReady } from "../utils/busNumber.ts"
+import { getBrand } from "../utils/busBrand.ts"
 import { copyTable } from "../utils/clipboard.ts"
 import { attachDropdown } from "../utils/dropdown.ts"
 import { orgInfo, COMPANIES, companyKeyOfNo, companyOf } from "../utils/companies.ts"
@@ -2022,10 +2018,13 @@ export default {
       void this.mapVersion
       return formatBusNo(orgId)
     },
-    // 车辆具体型号（来自 buspedia 自编号映射的 model 字段，映射就绪后重渲染）
+    // 车辆具体型号 + 品牌（来自 buspedia 自编号映射的 model 字段，格式：🚌 品牌 | 型号）
     busModel(orgId) {
       void this.mapVersion
-      return getBusModel(orgId)
+      const model = getBusModel(orgId)
+      if (!model) return ''
+      const brand = getBrand(model)
+      return '🚌 ' + brand + ' | ' + model
     },
     // 刷新间隔下拉：展开权交给全站仲裁器，点复制 / 搜索联想等其它菜单时自动收起
     toggleRefreshMenu() { if (this._dd) this._dd.toggle() },
@@ -5776,35 +5775,27 @@ flex: 1 1 auto;
   }
   .side-col:not(.plan-on) .plan-side,
   .side-col.plan-on .panel { display: none; }
-  /* 手机端：线路号 / 营运公司徽标并入标题行左侧，与收藏 + 折叠同排，
-     工具栏紧跟其后——三块内容在一个连续的顶栏里，不再用绝对定位浮着 */
+  /* 手机端：线路徽标 + 公司徽标 + 操作按钮同排，标题文字隐藏（分档栏已显示名称） */
   .side-col .panel-header {
     justify-content: space-between;
     align-items: center;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     min-height: 48rpx;
     margin-bottom: 4rpx;
     gap: 8rpx;
   }
-  .side-col .panel-header .panel-title { display: none; }
-  .side-col .panel-identity {
-    display: flex;
-    align-items: center;
-    order: 0;
+  .side-col .panel-title-row {
     flex: 1 1 auto;
-    width: auto;
+    min-width: 0;
     gap: 8rpx;
-    min-width: 0;
-    padding: 0;
-    border-bottom: none;
-    overflow: hidden;
   }
-  .side-col .panel-identity .pli-badge { flex-shrink: 0; }
-  .side-col .panel-identity .pli-companies {
-    margin-left: 0;
-    flex: 1 1 auto;
+  .side-col .panel-title { display: none; }
+  .side-col .panel-count { font-size: 20rpx; padding: 2rpx 10rpx; }
+  .side-col .panel-title-row .pli-companies {
+    flex: 0 1 auto;
     min-width: 0;
     overflow: hidden;
+    flex-wrap: nowrap;
   }
   /* 工具栏：紧贴身份行下方，不再用 margin-top:56rpx 去清绝对定位 */
   .side-col .panel-tools {
@@ -5851,65 +5842,92 @@ flex: 1 1 auto;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 10rpx;
-  margin-bottom: 18rpx;
+  gap: 12rpx;
+  margin-bottom: 14rpx;
 }
-/* 线路号 + 营运公司身份组：桌面端独占标题下方整行（与改造前一致）；
-   手机端由 media query 收回标题行内同排。order/flex-basis 负责换行定位 */
-.panel-identity {
+.panel-title-row {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  flex-wrap: wrap;
+}
+.pli-badge {
+  flex-shrink: 0;
+  height: 42rpx;
+  padding: 0 14rpx;
+  border-radius: 10rpx;
+  background: rgba(var(--ac-rgb), 0.16);
+  border: 1rpx solid rgba(var(--ac-rgb), 0.32);
+  font-size: 22rpx;
+  font-weight: 800;
+  color: #bff7ff;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  letter-spacing: 0.4rpx;
+}
+.panel-title {
+  font-size: 30rpx;
+  font-weight: 800;
+  color: rgba(255, 255, 255, 0.96);
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.panel-count {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 42rpx;
+  padding: 0 14rpx;
+  border-radius: 10rpx;
+  font-size: 20rpx;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.72);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1rpx solid rgba(255, 255, 255, 0.08);
+  white-space: nowrap;
+  box-sizing: border-box;
+}
+.panel-actions {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  margin-left: auto;
+}
+.panel-meta {
   order: 2;
   flex: 0 0 100%;
   width: 100%;
+  min-width: 0;
+  margin-top: -2rpx;
+}
+.pli-companies {
   display: flex;
   align-items: center;
   gap: 8rpx;
   min-width: 0;
-  padding: 10rpx 4rpx 14rpx;
-  border-bottom: 1rpx solid rgba(255, 255, 255, 0.06);
+  flex-wrap: wrap;
 }
-.panel-identity .pli-companies { margin-left: auto; }
 /* 非集团线路的数据来源说明条 */
 .foreign-note {
   flex-shrink: 0;
   display: flex;
   align-items: center;
   gap: 10rpx;
-  margin-bottom: 16rpx;
-  padding: 12rpx 14rpx;
-  border-radius: 26rpx;
+  margin-bottom: 12rpx;
+  padding: 10rpx 12rpx;
+  border-radius: 14rpx;
   font-size: 20rpx;
-  line-height: 1.4;
-  color: rgba(255, 255, 255, 0.62);
-  background: rgba(255, 255, 255, 0.05);
-  border: 2rpx solid rgba(255, 255, 255, 0.08);
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.58);
+  background: rgba(255, 255, 255, 0.04);
 }
-.fn-logo { flex: 0 0 auto; width: 34rpx; height: 34rpx; border-radius: 14rpx; }
-/* 折叠态：只收车辆列表，高度自然收缩 */
-.panel.collapsed .panel-header {
-  margin-bottom: 0;
-}
-.pli-badge {
-  flex-shrink: 0;
-  height: 32rpx;
-  padding: 0 14rpx;
-  border-radius: 999rpx;
-  background: rgba(var(--ac-rgb), 0.18);
-  border: 2rpx solid rgba(var(--ac-rgb), 0.45);
-  font-size: 22rpx;
-  font-weight: 800;
-  color: var(--ac-text);
-  line-height: 1;
-  display: inline-flex;
-  align-items: center;
-}
-.pli-companies {
-  display: flex;
-  align-items: center;
-  gap: 6rpx;
-  margin-left: auto;
-  flex-shrink: 0;
-}
+.fn-logo { flex: 0 0 auto; width: 32rpx; height: 32rpx; border-radius: 8rpx; }
+.panel.collapsed .panel-header { margin-bottom: 0; }
 /* 刷新行：标题栏下方的独立一行，按钮宽度不被标题挤压而竖排换行 */
 .panel-tools {
   flex-shrink: 0;
@@ -5945,15 +5963,15 @@ flex: 1 1 auto;
   color: rgba(255, 255, 255, 0.45);
 }
 .collapse-btn {
-  width: 72rpx;
-  height: 72rpx;
-  line-height: 72rpx;
+  width: 42rpx;
+  height: 42rpx;
+  line-height: 42rpx;
   text-align: center;
-  border-radius: 50%;
-  font-size: 32rpx;
-  color: #fff;
-  background: rgba(255, 255, 255, 0.1);
-  border: 2rpx solid rgba(255, 255, 255, 0.18);
+  border-radius: 10rpx;
+  font-size: 24rpx;
+  color: rgba(255,255,255,0.8);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1rpx solid rgba(255, 255, 255, 0.1);
   cursor: pointer;
   transition: transform 0.25s, background 0.2s;
 }
@@ -5993,29 +6011,22 @@ flex: 1 1 auto;
 .panel.collapsed + .plan-side {
   max-height: 66vh;
 }
-.panel-title {
-  font-size: 30rpx;
-  font-weight: 700;
-  color: #fff;
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-/* 工具条：刷新段与导出段合并为一组同款深灰玻璃胶囊，统一 56rpx 高、圆角描边，
-   取代原先「青色渐变刷新 + 深色导出 + 右侧提示文字」三者割裂突兀的排布 */
+/* 工具条：单一胶囊整体——刷新 + 导出无缝拼合，无分隔线，统一深灰玻璃底 */
 .tool-bar {
   flex-shrink: 0;
   display: inline-flex;
   align-items: stretch;
-  height: 60rpx;
+  height: 58rpx;
   box-sizing: border-box;
-  border-radius: 20rpx;
+  border-radius: 999rpx;
   background: rgba(255, 255, 255, 0.06);
   border: 1rpx solid rgba(255, 255, 255, 0.12);
-  box-shadow: inset 0 1rpx 0 rgba(255, 255, 255, 0.06);
   overflow: visible;
+  transition: border-color 0.18s, background 0.18s;
+}
+.tool-bar:hover {
+  border-color: rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.08);
 }
 .tool-seg {
   display: flex;
@@ -6026,8 +6037,7 @@ flex: 1 1 auto;
   display: flex;
   align-items: stretch;
   align-self: stretch;
-  padding: 0 4rpx;
-  border-left: 1rpx solid rgba(255, 255, 255, 0.1);
+  /* 无分隔线：刷新与导出段无缝拼合为同一胶囊 */
 }
 /* 刷新控件：左半 ↻ + 「刷新」，右半显示间隔并可展开档位（手动 / 15 / 20 / 30 秒）。
    两段与导出段共用同一深灰底，只在悬停/进行中时透出主题色 */
@@ -6043,30 +6053,22 @@ flex: 1 1 auto;
 .refresh-wrap.menu-open {
   z-index: 30;
 }
-.tool-seg.refresh-seg {
-  height: 100%;
-  border-radius: 20rpx 0 0 20rpx;
-}
+.tool-seg.refresh-seg { height: 100%; }
 .rp-refresh {
   display: flex;
   align-items: center;
   gap: 8rpx;
-  padding: 0 18rpx;
-  border-radius: 20rpx 0 0 20rpx;
+  padding: 0 14rpx;
   cursor: pointer;
   transition: background 0.18s;
   white-space: nowrap;
 }
-.rp-refresh:hover {
-  background: rgba(var(--ac-rgb), 0.18);
-}
-.tool-seg.busy .rp-refresh {
-  opacity: 0.55;
-}
+.rp-refresh:hover { background: rgba(255, 255, 255, 0.06); }
+.tool-seg.busy .rp-refresh { opacity: 0.6; }
 .rp-ico {
-  font-size: 26rpx;
+  font-size: 24rpx;
   line-height: 1;
-  color: var(--ac-hi);
+  color: rgba(255, 255, 255, 0.78);
 }
 .rp-ico.spin {
   animation: rp-spin 0.9s linear infinite;
@@ -6077,46 +6079,36 @@ flex: 1 1 auto;
   }
 }
 .tool-label {
-  font-size: 23rpx;
-  font-weight: 700;
-  color: rgba(255, 255, 255, 0.82);
+  font-size: 22rpx;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.72);
   white-space: nowrap;
 }
-.rp-split {
-  width: 1rpx;
-  margin: 12rpx 0;
-  background: rgba(255, 255, 255, 0.14);
-}
+.rp-split { width: 1rpx; margin: 14rpx 0; background: rgba(255, 255, 255, 0.1); }
 .rp-mode {
   display: flex;
   align-items: center;
   gap: 6rpx;
-  padding: 0 16rpx;
+  padding: 0 14rpx;
   cursor: pointer;
   transition: background 0.18s;
   white-space: nowrap;
 }
-.rp-mode:hover {
-  background: rgba(var(--ac-rgb), 0.18);
-}
+.rp-mode:hover { background: rgba(255, 255, 255, 0.06); }
 .rp-txt {
   font-size: 22rpx;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.7);
+  color: rgba(255, 255, 255, 0.62);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
-.rp-caret {
-  font-size: 18rpx;
-  color: rgba(255, 255, 255, 0.5);
-  transition: transform 0.2s;
-}
-/* 导出段内的 CopyPill 去掉自身深色胶囊壳，融入工具条 */
+.rp-caret { font-size: 18rpx; color: rgba(255, 255, 255, 0.42); transition: transform 0.2s; }
+/* 导出段内的 CopyPill 去掉自身深色胶囊壳，无缝融入工具条整体胶囊 */
 .export-seg .copy-pill {
   height: 100%;
   background: transparent !important;
   border: none !important;
-  border-radius: 0 20rpx 20rpx 0;
+  border-radius: 0 !important;
   box-shadow: none !important;
 }
 .export-seg .copy-pill .cp-main,
@@ -6126,7 +6118,7 @@ flex: 1 1 auto;
   align-items: center;
 }
 .export-seg .copy-pill:hover {
-  background: rgba(var(--ac-rgb), 0.12) !important;
+  background: rgba(255, 255, 255, 0.06) !important;
 }
 .rp-caret.open {
   transform: rotate(180deg);
@@ -6397,53 +6389,34 @@ flex: 1 1 auto;
   font-variant-numeric: tabular-nums;
   font-size: 19rpx;
 }
-/* 线路营运时间条：开班 / 收班两格并排，仅实时车辆面板展示 */
 .line-hours {
   flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  gap: 12rpx;
-  margin-bottom: 14rpx;
-  padding: 12rpx 16rpx;
-  border-radius: 20rpx;
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.02));
-  border: 1rpx solid rgba(255, 255, 255, 0.08);
-  box-shadow: inset 0 1rpx 0 rgba(255, 255, 255, 0.05);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-bottom: 12rpx;
+  border-radius: 12rpx;
+  background: rgba(255, 255, 255, 0.03);
+  overflow: hidden;
 }
 .lh-item {
-  flex: 1;
   min-width: 0;
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: center;
   gap: 10rpx;
+  padding: 12rpx 10rpx;
 }
-.lh-ico {
-  flex: 0 0 auto;
-  font-size: 26rpx;
-  line-height: 1;
-}
-.lh-txt {
-  display: flex;
-  flex-direction: column;
-  gap: 2rpx;
-}
-.lh-k {
-  font-size: 18rpx;
-  font-weight: 600;
-  line-height: 1;
-  color: rgba(255, 255, 255, 0.42);
-}
+.lh-item + .lh-item { border-left: 1rpx solid rgba(255, 255, 255, 0.06); }
+.lh-k { font-size: 18rpx; font-weight: 500; color: rgba(255, 255, 255, 0.42); }
 .lh-v {
-  font-size: 28rpx;
-  font-weight: 800;
+  font-size: 26rpx;
+  font-weight: 700;
   line-height: 1;
-  color: #eef2ff;
+  color: rgba(255, 255, 255, 0.88);
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.5rpx;
 }
-.lh-item.open .lh-v { color: #a7f3d0; }
-.lh-item.close .lh-v { color: #fde68a; }
+.lh-item.open .lh-v { color: #86efac; }
+.lh-item.close .lh-v { color: #fcd34d; }
 /* 方向汇总条：与发车时刻面板共用的「X 上行 · X 下行」醒目胶囊 */
 .dir-sum {
   flex-shrink: 0;
@@ -6495,73 +6468,60 @@ flex: 1 1 auto;
 .bus-group.d0 { --dir-rgb: 34, 211, 238; }
 .bus-group.d1 { --dir-rgb: 251, 113, 133; }
 .bus-group.loop { --dir-rgb: 167, 139, 250; }
-/* 车辆卡片：左列「自编号 + 车型 / 状态 + 站点 + 地铁」，右列「车速胶囊 + 时间」，
-   整张卡共享方向色左描边与圆角卡面，不再用竖线把两列割裂成表格 */
+/* 车辆卡片：低噪声信息卡，左侧方向色描边保留辨识 */
 .bus-item {
   position: relative;
   display: flex;
-  align-items: stretch;
-  gap: 12rpx;
-  padding: 14rpx 16rpx 14rpx 18rpx;
-  margin-top: 12rpx;
-  border: 2rpx solid rgba(255, 255, 255, 0.08);
-  border-left: 6rpx solid rgba(var(--dir-rgb, 34, 211, 238), 0.78);
-  border-radius: 22rpx;
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.022));
-  box-shadow: inset 0 1rpx 0 rgba(255, 255, 255, 0.06);
+  align-items: center;
+  gap: 14rpx;
+  padding: 14rpx 14rpx 14rpx 16rpx;
+  margin-top: 10rpx;
+  border-radius: 16rpx;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1rpx solid rgba(255, 255, 255, 0.06);
+  border-left: 4rpx solid rgba(var(--dir-rgb, 34, 211, 238), 0.72);
   box-sizing: border-box;
   cursor: pointer;
   transition: background 0.18s, border-color 0.18s;
 }
 .bus-item:hover {
-  border-color: rgba(var(--ac-rgb), 0.35);
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.1);
   border-left-color: rgba(var(--dir-rgb, 34, 211, 238), 0.95);
-  background: linear-gradient(145deg, rgba(var(--ac-rgb), 0.12), rgba(255, 255, 255, 0.03));
 }
 .bus-left {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  gap: 6rpx;
+  gap: 8rpx;
 }
 .bus-head {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 6rpx;
+  gap: 4rpx;
   min-width: 0;
 }
 .bus-org {
-  flex: 0 1 auto;
   min-width: 0;
-  font-size: 34rpx;
+  font-size: 32rpx;
   line-height: 1.15;
   font-weight: 800;
-  color: var(--ac-hi);
+  color: #f4fdff;
   font-variant-numeric: tabular-nums;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* 车辆型号：独立成行的浅色胶囊标签（🚌 + 型号），不再与自编号挤在同一行 */
 .bus-model {
-  flex: 0 1 auto;
-  align-self: flex-start;
   max-width: 100%;
-  padding: 2rpx 12rpx;
-  border-radius: 10rpx;
-  font-size: 19rpx;
+  font-size: 20rpx;
   line-height: 1.35;
-  color: rgba(255, 255, 255, 0.68);
-  background: rgba(255, 255, 255, 0.07);
-  border: 1rpx solid rgba(255, 255, 255, 0.09);
-  letter-spacing: 0.2rpx;
+  color: rgba(255, 255, 255, 0.5);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  box-sizing: border-box;
 }
 .bus-loc {
   display: flex;
@@ -6569,20 +6529,18 @@ flex: 1 1 auto;
   gap: 8rpx;
   min-width: 0;
 }
-/* 运行状态徽标：到站绿 / 离站橙 / 行驶青 / 停靠琥珀，前带状态圆点，与所在站点同一行 */
 .bus-state {
   flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
-  gap: 5rpx;
-  padding: 2rpx 10rpx;
+  gap: 6rpx;
+  padding: 2rpx 8rpx;
   border-radius: 999rpx;
-  border: 1rpx solid transparent;
   font-size: 18rpx;
   line-height: 1.4;
-  font-weight: 700;
-  background: rgba(255, 255, 255, 0.08);
-  color: rgba(255, 255, 255, 0.7);
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.72);
 }
 .bus-state::before {
   content: '';
@@ -6609,7 +6567,7 @@ flex: 1 1 auto;
   flex: 0 1 auto;
   min-width: 0;
   font-size: 21rpx;
-  color: rgba(255, 255, 255, 0.8);
+  color: rgba(255, 255, 255, 0.68);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -6650,43 +6608,31 @@ flex: 1 1 auto;
   font-weight: 700;
   color: rgba(255, 255, 255, 0.48);
 }
-/* 卡片右列：按速度档着色的车速胶囊在上、GPS 更新时间在下；不画竖线，靠留白与对齐成列 */
 .bus-right {
   flex: 0 0 auto;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
   justify-content: center;
-  gap: 5rpx;
-  padding-left: 4rpx;
+  gap: 6rpx;
+  min-width: 96rpx;
 }
 .bus-speed {
   display: inline-flex;
   align-items: baseline;
   gap: 4rpx;
-  padding: 4rpx 10rpx;
-  border-radius: 14rpx;
-  border: 1rpx solid transparent;
-  background: rgba(103, 232, 249, 0.12);
+  padding: 6rpx 10rpx;
+  border-radius: 10rpx;
+  background: rgba(103, 232, 249, 0.1);
   color: #67e8f9;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.bus-kmh {
-  font-size: 32rpx;
-  line-height: 1;
-  font-weight: 800;
-}
-.bus-unit {
-  font-size: 17rpx;
-  font-weight: 700;
-  color: inherit;
-  opacity: 0.68;
-}
+.bus-kmh { font-size: 30rpx; line-height: 1; font-weight: 800; }
+.bus-unit { font-size: 17rpx; font-weight: 600; color: inherit; opacity: 0.72; }
 .bus-time {
-  flex: 0 0 auto;
   font-size: 18rpx;
-  color: rgba(255, 255, 255, 0.38);
+  color: rgba(255, 255, 255, 0.4);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -6751,27 +6697,22 @@ flex: 1 1 auto;
 .bus-group-head {
   display: flex;
   align-items: center;
-  gap: 12rpx;
-  padding: 14rpx 0 8rpx;
+  gap: 10rpx;
+  padding: 12rpx 0 4rpx;
 }
-.bus-group-head .bus-dir {
-  margin-left: 0;
-}
+.bus-group-head .bus-dir { margin-left: 0; }
 .bus-group-count {
   flex: 0 0 auto;
-  min-width: 0;
-  font-size: 22rpx;
+  font-size: 20rpx;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.55);
-  text-align: left;
+  color: rgba(255, 255, 255, 0.46);
   white-space: nowrap;
 }
 .bus-group-rule {
   flex: 1;
   min-width: 16rpx;
-  height: 2rpx;
-  border-radius: 2rpx;
-  background: linear-gradient(90deg, rgba(var(--dir-rgb, 34, 211, 238), 0.65), rgba(var(--dir-rgb, 34, 211, 238), 0.08));
+  height: 1rpx;
+  background: linear-gradient(90deg, rgba(var(--dir-rgb, 34, 211, 238), 0.45), rgba(255, 255, 255, 0));
 }
 /* 车辆详情窗：可拖动浮窗（默认居中贴底；拖动过后改用 left/top 绝对定位） */
 .bus-sheet {
@@ -8312,15 +8253,13 @@ flex: 1 1 auto;
 .stop-sheet .st-dest { font-size: 24rpx; font-weight: 700; color: #ffffff; }
 .stop-sheet .st-chip.cur { border-color: rgba(252, 211, 77, 0.55); background: linear-gradient(145deg, rgba(252, 211, 77, 0.14), rgba(251, 191, 36, 0.04)); }
 
-/* —— 统一面板风格（见 AGENTS.md「悬浮面板 UI 风格规范」）：实时车辆 / 发车时刻 / 左上控制卡 —— */
+/* —— 统一面板风格：实时车辆 / 发车时刻 低噪声深色面板，控制卡保留原识别性 —— */
 .panel,
 .plan-side,
-.ctrl { background: linear-gradient(180deg, rgba(255,255,255,0.065) 0, rgba(255,255,255,0.016) 68rpx, transparent 156rpx), rgba(11, 16, 32, 0.88); border: 2rpx solid rgba(255, 255, 255, 0.16); box-shadow: 0 24rpx 64rpx rgba(0, 0, 0, 0.5), inset 0 1rpx 0 rgba(255, 255, 255, 0.18); }
-.panel, .plan-side { border-radius: 32rpx; }
-.panel::before,
-.plan-side::before,
+.ctrl { background: rgba(13, 18, 34, 0.9); border: 1rpx solid rgba(255, 255, 255, 0.1); box-shadow: 0 20rpx 56rpx rgba(0, 0, 0, 0.42); backdrop-filter: blur(24px) saturate(140%); -webkit-backdrop-filter: blur(24px) saturate(140%); }
+.panel, .plan-side { border-radius: 28rpx; }
 .ctrl::before { content: ''; position: absolute; top: 0; left: 24rpx; right: 24rpx; height: 4rpx; border-radius: 0 0 12rpx 12rpx; pointer-events: none; z-index: 1; background: linear-gradient(90deg, rgba(var(--ac-rgb), 0.1), rgba(var(--ac-rgb), 0.9) 30%, rgba(var(--ac-rgb), 0.9) 70%, rgba(var(--ac-rgb), 0.1)); box-shadow: 0 0 12rpx rgba(var(--ac-rgb), 0.4); }
-.panel-title { font-size: 34rpx; font-weight: 800; letter-spacing: 0.5rpx; text-shadow: 0 2rpx 6rpx rgba(0, 0, 0, 0.3); }
+.panel-title { font-size: 30rpx; font-weight: 800; color: rgba(255,255,255,0.96); line-height: 1.2; white-space: nowrap; }
 .panel-tools { padding-bottom: 10rpx; border-bottom: 1rpx solid rgba(255, 255, 255, 0.06); margin: 4rpx 0 12rpx; }
 
 /* 自编号查车（数据中心第 4 档）：档内控件沿用全站胶囊 / 玻璃口径 */

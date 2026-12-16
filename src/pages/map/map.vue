@@ -88,6 +88,7 @@
           :end-stop="endStop"
           :min-mode="minStopsMode"
           @set-dir="onSetDir"
+          @go-company="onGoCompany"
         />
       </FloatWin>
 
