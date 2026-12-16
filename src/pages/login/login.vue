@@ -112,7 +112,7 @@ export default {
   computed: {
     // 返回品牌 logo 的资源地址
     logoUrl() {
-      return assetUrl('/static/img/logo.png')
+      return assetUrl('/static/img/brand/logo.png')
     },
   },
   // 页面加载时放行已登录用户并回填记住的账号密码

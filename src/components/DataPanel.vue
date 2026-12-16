@@ -534,7 +534,7 @@ export default {
     // 返回当前筛选结果总数，接口模式直接取服务端返回的总数
     filteredCount() { return this.apiMode ? this.total : this.localFiltered.length },
     // 车辆列表按输入过滤：完整编号 / 纯数字 / 公司 / 线路
-    groupLogo() { return assetUrl('/static/img/logo.png') },
+    groupLogo() { return assetUrl('/static/img/brand/logo.png') },
     // 按输入关键词过滤车辆清单，匹配自编号、车型、公司或线路
     filteredVehicles() {
       const kw = String(this.vehicleQuery || '').trim().toLowerCase()

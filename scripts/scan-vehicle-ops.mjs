@@ -3,9 +3,9 @@
  *
  * 遍历 lines.json 全部在运线路 × 所有方向，逐车采集 detailData 实时数据，
  * 按「自编号 orgId」聚合出每辆车的营运档案，按日期时间分片落盘到
- *   src/static/vehicle-ops/YYYY-MM-DD/HHMM.json
+ *   .cache/vehicle-ops/YYYY-MM-DD/HHMM.json
  * 维护一份跨分片累计档案
- *   src/static/vehicle-ops/profile.json  （数据面板「同步」读取此文件）
+ *   .cache/vehicle-ops/profile.json  （本地备份，不入库；数据面板静态兜底读取 /static/vehicle-ops/profile.json）
  *
  * 单车档案字段（数据面板展示）：
  *   orgId        自编号
@@ -37,8 +37,8 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(__dirname, '..')
 // 拼装线路库文件路径
 const LINES_FILE = path.resolve(ROOT, 'src/static/lines/lines.json')
-// 拼装营运数据输出目录路径
-const OUT_DIR = path.resolve(ROOT, 'src/static/vehicle-ops')
+// 拼装营运数据输出目录路径（本地缓存，放在 .cache 下避免被 uni-app 打进 dist）
+const OUT_DIR = path.resolve(ROOT, '.cache/vehicle-ops')
 // 拼装累计档案文件路径
 const PROFILE_FILE = path.resolve(OUT_DIR, 'profile.json')
 // 读取上游反代地址，缺省为官方接口

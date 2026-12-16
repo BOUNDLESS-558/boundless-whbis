@@ -94,7 +94,7 @@ npm run test:ops        # 营运信息写库回归
 - `api/vehicle-ops.ts`：GET 读 / POST 写（`x-api-key` 鉴权），按日明细保留 `VEHICLE_OPS_KEEP_DAYS`（默认 31）天，累计表不清。`DATABASE_URL` 由 Vercel 注入，写库环境变量 `VEHICLE_OPS_API` / `VEHICLE_OPS_TOKEN` 存 GitHub Secrets。
 - `api/init.sql`：建表留档（首次请求自动 `CREATE TABLE IF NOT EXISTS`）。
 - `api/` 下三个文件全是 `.ts`（`auth.ts` / `vehicle-ops.ts`）+ `init.sql`，没有 `.js` 副本。
-- `src/static/vehicle-ops/` 已 gitignore（直写数据库，不落静态 JSON）；月度归档子目录 `archive/` 在 `.gitignore` 中显式例外，需入库。
+- 采集本地缓存写入 `.cache/vehicle-ops/`（`profile.json` + `YYYY-MM-DD/HHMM.json`，已 gitignore，不放进 `src/static` 以免被打进 dist）；`src/static/vehicle-ops/archive/` 为月度归档（入库静态文件，前端只读）。
 
 ---
 
@@ -252,7 +252,7 @@ boundless-whbis/
 │   ├── components/            # 地图、线路、站点、车速榜、数据面板等
 │   ├── utils/                 # 接口、编号还原、geo、缓存、收藏等
 │   └── static/                # 线路资产（jt/cc/ml/hq 分片）、线网、映射表、图片
-├── src/static/vehicle-ops/    # gitignore（直写数据库）；archive/ 子目录例外入库
+├── src/static/vehicle-ops/    # 仅 archive/ 月度归档入库；本地采集缓存已移至 .cache/vehicle-ops/
 ├── README.md
 ├── AGENTS.md                  # 工作规约
 ├── TODO.md                    # 待办清单
@@ -281,6 +281,7 @@ boundless-whbis/
 > 按日期倒序。更早、更细的逐条历史见 git log。
 
 ### 2026-12-16
+- **`src/static` 资产归类**：`img/` 拆为 `img/brand/`（`logo.png`、`logo-cc/hq/ml.svg`、`background.jpg` 共 5 个品牌图）与 `img/map/`（`bus-live-0/1`、`bus-city-0..3`、`bus-city-cluster`、`stop-dot-0/1`、`stop-end-0/1` 共 11 个地图标注图标），删除 3 个全仓库无引用的旧图（`logo-jt.svg`、`bus-live.png`、`stop-dot.png`）；同步更新 `index.html`、`src/manifest.json`、`src/App.vue`、`src/utils/companies.ts`、`LineMap.vue`、`DataPanel.vue`、`LineSearch.vue`、`login.vue` 共 8 个文件的路径引用。`scripts/scan-vehicle-ops.mjs` 的本地输出 `OUT_DIR` 从 `src/static/vehicle-ops` 改为 `.cache/vehicle-ops`（`profile.json` + 日期分片，已 gitignore，不再被 uni-app 原样拷入 `dist`），现有本地缓存已迁移到 `.cache/vehicle-ops/`；`src/static/vehicle-ops/archive/` 月度归档保持原地不动。
 - **全仓库代码注释补全 + 100% 注释规范写入 AGENTS.md**：在 `AGENTS.md`「开发规范」新增第 0 条强制规范——全仓库源码注释率 100%，粒度分两类：`.vue` 组件按**函数级注释**（methods/computed/watch/生命周期/普通函数各一条中文注释说明实现功能，template/style 不动），`.js/.ts/.mjs` 按**严格逐行注释**；附编码安全（合法 UTF-8）与 esbuild minify 等价性校验（必须 `IDENTICAL`）要求。本次据此补全全部源码：26 个 `src/utils/*.ts`、2 个 `api/*.ts`、2 个 `deploy/*.js`、33 个 `scripts/*.mjs`、`src/config.js`/`main.js`/`vite.config.js`、16 个 `.vue`（含 `LineMap.vue` 230 个函数、`DataPanel.vue` 77、`map.vue` 51 等，合计约 567 个函数注释）。全部改动为「只插入注释行」，逐文件用 esbuild 压缩原文与改后比对确认 `IDENTICAL`（Vue 另校验 template/style 逐字未变），代码零改动。**顺带修复历史 mojibake**：`scripts/probe-auth.mjs`(12 行)、`test-md5.mjs`(4 行) 的注释在 `f52a2791` TS 迁移时被截断成非法 UTF-8 字节（编辑器回退 GBK 则整片乱码），已从干净的 `b1ad816b` 原文逐行还原；全仓库 234 个文本文件非法 UTF-8 归零。
 - **车辆编号还原改用静态字典（大幅提升加载性能）**：基于已有 `src/static/data/bus-number-map.json`（约 18,614 条真实完整编号），生成静态 CMD5 反查字典 `src/static/data/bus-id-dict.json`，前端直接异步加载（~20kb），不再枚举 0~200000 慢速构建。`busId.ts` 改为 `loadStaticDict()` 路径，预置的 7 个已知 ID 仍保留作为超现实编号的快路径；构建耗时从 ~400ms 降至网络拉取 ~100ms，页面渲染无损。生成脚本 `scripts/generate-busid-dict.mjs` 已入库，后续定期重新生成即可。
 - **修复发车时刻同车多班次被误合并**：`/detailPlanTime` 返回的是发车班次计划，同一辆车（如 2219）可排多个不同时刻的班次（11:10、11:15），但 `LinePlan.vue` 的 `planKey` 此前只取 `busId`（车辆 MD5），因 `||` 短路丢掉 `planStartTime`，导致同车多班拿到同一个 key——Vue 列表重复 key、环形线去重误删一班、已发标记连带误伤。`planKey` 改为 `busId/自编号 + 发车时刻` 组合，三处统一复用（列表 `:key`、环形线去重、`departedIds`）。数据本身正常，非上游 BUG。

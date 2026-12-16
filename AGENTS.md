@@ -213,8 +213,8 @@ npm run test:ops      # 营运信息写库回归
 ### 数据库（Vercel Serverless + Neon）
 - `api/vehicle-ops.js`：GET 读 / POST 写（`x-api-key` 鉴权）
 - `api/init.sql`：建表留档（首次请求自动 `CREATE TABLE IF NOT EXISTS`）
-- `src/static/vehicle-ops/` 已 gitignore（直写数据库，不落静态 JSON）
-- **月度归档子目录 `archive/` 显式例外入库**
+- 采集本地缓存写入 `.cache/vehicle-ops/`（`profile.json` + `YYYY-MM-DD/HHMM.json`，已 gitignore，不放进 `src/static` 以免被打进 dist）
+- **`src/static/vehicle-ops/archive/` 为月度归档（入库静态文件，前端只读）**
 
 ---
 
@@ -317,7 +317,7 @@ boundless-whbis/
 │   ├── components/            # 地图、线路、站点、车速榜、数据面板等（.vue）
 │   ├── utils/                 # 接口、编号还原、geo、缓存、收藏等（TS 迁移中：*.ts）
 │   └── static/                # 线路资产（jt/cc/ml/hq 分片）、线网、映射表、图片
-├── src/static/vehicle-ops/    # gitignore（直写数据库）；archive/ 子目录例外入库
+├── src/static/vehicle-ops/    # 仅 archive/ 月度归档入库；本地采集缓存已移至 .cache/vehicle-ops/
 ├── README.md
 ├── AGENTS.md                  # 本文档
 ├── TODO.md                    # 待办清单

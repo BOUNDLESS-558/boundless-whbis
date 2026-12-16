@@ -16,11 +16,11 @@ const COMPANIES = {
     name: "\u6B66\u6C49\u516C\u4EA4\u96C6\u56E2",
     // 展示用简称
     short: "\u516C\u4EA4\u96C6\u56E2",
-    // 集团徽标用官方蓝色 e 标（static/img/logo.png），与品牌行 / favicon 同一张图；
+    // 集团徽标用官方蓝色 e 标（static/img/brand/logo.png），与品牌行 / favicon 同一张图；
     // 不再用旧的 logo-jt.svg（靛蓝方块 + 公交简笔画），保持全站品牌一致
     color: "#6366f1",
     // 徽标图片路径
-    logo: "/static/img/logo.png",
+    logo: "/static/img/brand/logo.png",
     // 号段正则：数字 / 电 / BRT / K / D / YX 开头
     prefixRe: /^(\d|电|BRT|K|D|YX)/i
   },
@@ -37,7 +37,7 @@ const COMPANIES = {
     // 公司主题色（琥珀）
     color: "#f59e0b",
     // 公司徽标
-    logo: "/static/img/logo-cc.svg",
+    logo: "/static/img/brand/logo-cc.svg",
     // 号段正则：C + 数字
     prefixRe: /^C\d/i,
     // 高德返回的公司名关键词，用于归属判定
@@ -56,7 +56,7 @@ const COMPANIES = {
     // 公司主题色（翠绿）
     color: "#10b981",
     // 公司徽标
-    logo: "/static/img/logo-ml.svg",
+    logo: "/static/img/brand/logo-ml.svg",
     // 号段正则：P + 数字
     prefixRe: /^P\d/i,
     // 高德返回的公司名关键词
@@ -75,7 +75,7 @@ const COMPANIES = {
     // 公司主题色（紫罗兰）
     color: "#a855f7",
     // 公司徽标
-    logo: "/static/img/logo-hq.svg",
+    logo: "/static/img/brand/logo-hq.svg",
     // 号段正则：汉奇 或 HQ 开头
     prefixRe: /^(汉奇|HQ)/i,
     // 高德返回的公司名关键词
