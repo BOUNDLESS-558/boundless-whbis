@@ -69,7 +69,7 @@ npm run test:ops      # 营运信息写库回归
 ## 开发规范（★ 用户明确要求，后续不再反复强调）
 
 ### 0. 代码注释率 100%（★ 强制）
-- **全仓库源码的注释率必须达到 100%**：范围含 `src/utils/*.js|*.ts`、`src/components/*.vue`、`src/pages/**`、`src/App.vue`、`src/config.js`、`src/main.js`、`vite.config.js`、`api/*.ts`、`deploy/*.js`、`scripts/*.mjs`。
+- **全仓库源码的注释率必须达到 100%**：范围含 `src/utils/*.js|*.ts`、`src/components/*.vue`、`src/pages/**`、`src/App.vue`、`src/config.js`、`src/main.js`、`vite.config.js`、`api/*.ts`、`deploy/*.js`、`scripts/**/*.mjs`。
 - **粒度分两类**：
   - **`.vue` 组件采用函数级注释**：在每个函数（methods / computed / watch / 生命周期钩子 / 组件内普通函数）定义前加一条中文注释，描述该函数的实现功能。`<template>` 与 `<style>` 区块不做逐行注释（保持现状）。
   - **其余源码（`.js`/`.ts`/`.mjs`）采用严格逐行**：每一行代码前都要有一条中文注释，覆盖 import、变量声明、分支、循环、函数定义、每个对象属性行、每个数组元素行、return、export 等。已有注释行、空行不重复加。
@@ -202,7 +202,7 @@ npm run test:ops      # 营运信息写库回归
 `busId.ts`：`busId = MD5(自编号)`，直接加载预生成的静态字典 `src/static/data/bus-id-dict.json`（~18.6K 条真实编号）
 - 异步加载字典（`uni.request`），加载期间 `decryptBusId()` 返回 null，页面用 `onBusIdReady(cb)` 二次刷新
 - 预置 7 个超现实编号的已知 ID 作为快路径（即使在字典未就绪时也能返回）
-- 生成脚本 `scripts/generate-busid-dict.mjs` 基于 `src/static/data/bus-number-map.json` 同步生成静态字典
+- 生成脚本 `scripts/tools/generate-busid-dict.mjs` 基于 `src/static/data/bus-number-map.json` 同步生成静态字典
 
 ### 本地账号（`auth.js`）
 - 预置账号制，默认口令 = `genPass(账号)`（确定性 md5 派生，不落地）
@@ -307,7 +307,17 @@ npm run test:ops      # 营运信息写库回归
 ```
 boundless-whbis/
 ├── package.json               # npm 命令
-├── scripts/                   # 采集、构建、测试、探针脚本
+├── scripts/                   # 脚本根目录（按职责分子目录）
+│   ├── scan/                  # 采集器：线路/站点/走向/全市快照/营运档案
+│   ├── build/                 # 资产构建：manifest、线网底图
+│   ├── validate/              # 校验审计：几何贴合、交叉验证
+│   ├── test/                  # 单测：md5 / busid / routeclean / 写库回归
+│   ├── probes/                # 页面回归探针（CDP）
+│   ├── tools/                 # 运维/一次性：归档、字典生成、base 设置、JS-TS 比对
+│   ├── lib/                   # 共享模块：清洗规则载入、几何、几何校验
+│   ├── auto-collect.mjs       # CI 编排器（保持根目录，workflow 直接调用）
+│   ├── amap-cookie.json       # 免 Key Cookie 桥梁（CI 读取）
+│   └── .stops-sig.json        # 站点签名基线（跨轮次增量，入库）
 ├── api/                       # Vercel Serverless（vehicle-ops / auth）+ init.sql (ALL .ts)
 ├── deploy/                    # Cloudflare Worker 反向代理 + Cron 调度
 ├── .github/workflows/         # daily-collect / vehicle-ops / vehicle-ops-archive
@@ -328,7 +338,7 @@ boundless-whbis/
 - ✅ `api/` 下全部 `.ts`（`auth.ts`, `vehicle-ops.ts`），旧 `.js` 已移除
 - ✅ `src/utils/` 下全部 26 个模块为 `.ts`（`// @ts-nocheck` 兜底，保留纯 JS 语义）
 - ✅ 13 个 Vue 单文件组件（`src/App.vue` + `src/components/*.vue`）导入路径全部切到 `.ts`
-- ✅ `scripts/*.mjs` 中 5 个脚本的 import 路径已切到 `.ts`
+- ✅ `scripts/` 下脚本的 import 路径已切到 `.ts`（`src/utils/*.ts`）
 - ⚠️ `src/utils/*.js` 保留（部分脚本以源码方式 readFileSync 读取，逐步迁移中）
 - ⚠️ Vue 单文件组件仍用 `<script>`（无 TS），因 uni-app 对 TS 组件支持有限
 - ✅ 构建 `npm run build:h5` 验证通过

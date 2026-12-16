@@ -5,7 +5,7 @@ name: 车辆营运信息月度归档
 # 拉成静态 JSON 入库，前端「数据面板 → 月度归档」可直接回看，不再依赖数据库保留期。
 #
 # GitHub Actions 的 cron 不支持“每月最后一天”，因此 28-31 日都触发，
-# 由 scripts/archive-vehicle-ops.mjs --check-last-day 按北京时间判定是否真跑。
+# 由 scripts/tools/archive-vehicle-ops.mjs --check-last-day 按北京时间判定是否真跑。
 
 on:
   schedule:
@@ -49,7 +49,7 @@ jobs:
           # 手动触发不检查“月末”，便于补历史月份
           if [ -n "$MANUAL" ]; then ARGS=""; fi
           if [ -n "$MONTH" ]; then ARGS="$ARGS --month=$MONTH"; fi
-          node scripts/archive-vehicle-ops.mjs $ARGS
+          node scripts/tools/archive-vehicle-ops.mjs $ARGS
 
       - name: 提交归档文件
         if: always()

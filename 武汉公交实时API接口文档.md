@@ -881,9 +881,9 @@ $env:AMAP_KEY="你的高德Web服务Key"
 $env:AMAP_WEB_COOKIE="..."        # 默认模式需 Cookie 定向
 $env:NODE_USE_ENV_PROXY="1"       # 本机需代理时
 
-node scripts/scan-amap-ids.mjs --only 337,681,243 --dry   # 小样本先验证
+node scripts/scan/scan-amap-ids.mjs --only 337,681,243 --dry   # 小样本先验证
 npm run scan:amap-ids                                      # 全量回填（只补 amap.id）
-node scripts/scan-amap-ids.mjs --no-verify                 # 不调网页接口，按 dirs 顺序粗分配
+node scripts/scan/scan-amap-ids.mjs --no-verify                 # 不调网页接口，按 dirs 顺序粗分配
 ```
 
 只补强不降级：已有 `amap.id` 的方向跳过（`--force` 才重写），
@@ -970,8 +970,8 @@ D 定制线与少数 P 线（`P128` / `P83` 等），`inputtips` 确认无精确
 
 ```
 npm run scan:routes:amap            # 全量采集
-node scripts/scan-routes-amap.mjs --only 337,909,273   # 小样本验证
-node scripts/scan-routes-amap.mjs --retry-unmatched   # 只重试未命中线
+node scripts/scan/scan-routes-amap.mjs --only 337,909,273   # 小样本验证
+node scripts/scan/scan-routes-amap.mjs --retry-unmatched   # 只重试未命中线
 ```
 
 **流程**：
@@ -993,8 +993,8 @@ node scripts/scan-routes-amap.mjs --retry-unmatched   # 只重试未命中线
 
 ```
 npm run scan:foreign              # 全量（C/P + 汉奇）
-node scripts/scan-foreign.mjs --hanqi-only     # 只跑汉奇
-node scripts/scan-foreign.mjs --only C1,P2     # 只采指定号
+node scripts/scan/scan-foreign.mjs --hanqi-only     # 只跑汉奇
+node scripts/scan/scan-foreign.mjs --only C1,P2     # 只采指定号
 ```
 
 **C/P 链路**（蔡城 C、木兰 P）：按号段枚举关键词 `C1`~`C20`、`P1`~`P130`，
@@ -1023,12 +1023,12 @@ $env:AMAP_WEB_COOKIE = "amap_new_version_flag=1; ...; isg=..."
 $env:NODE_USE_ENV_PROXY = "1"          # 本机需代理时（Node 24+ 让 fetch 读 HTTPS_PROXY）
 
 npm run scan:poi-newbus                             # 全量（无需 AMAP_KEY）
-node scripts/scan-poi-newbus.mjs --only 337,909,273 # 小样本先验证 Cookie 是否有效
-node scripts/scan-poi-newbus.mjs --overwrite         # 用 newbus 的 xs/ys 覆盖 route/stops
-node scripts/scan-poi-newbus.mjs --dry               # 只统计、不落盘
+node scripts/scan/scan-poi-newbus.mjs --only 337,909,273 # 小样本先验证 Cookie 是否有效
+node scripts/scan/scan-poi-newbus.mjs --overwrite         # 用 newbus 的 xs/ys 覆盖 route/stops
+node scripts/scan/scan-poi-newbus.mjs --dry               # 只统计、不落盘
 
 # 历史资产还没重跑主链路（无 amap.id）时，可直接指定 POI id 试跑，脚本会顺手回填 amap.id
-node scripts/scan-poi-newbus.mjs --ids 337:0:900000128833,681:0:900000162531 --only 337,681 --dry
+node scripts/scan/scan-poi-newbus.mjs --ids 337:0:900000128833,681:0:900000162531 --only 337,681 --dry
 #                                     线路号:方向:POIid（方向省略默认 0）
 ```
 
@@ -1127,7 +1127,7 @@ npm run scan:routes:amap            # 全量，按免费额度限速（--delay 1
 
 # 方案 B（省额度）：只补路网缺失的问题线
 npm run scan:manifest               # 刷新 manifest，筛出 source=osrm 且 chord 多的线
-node scripts/scan-routes-amap.mjs --only <问题线号列表>
+node scripts/scan/scan-routes-amap.mjs --only <问题线号列表>
 ```
 
 采集器自带断点续跑：已是 `source:'amap'` 的行自动跳过，`--retry-unmatched`
@@ -1140,9 +1140,9 @@ node scripts/scan-routes-amap.mjs --only <问题线号列表>
 ```powershell
 $env:AMAP_KEY="你的Key"
 npm run scan:foreign                 # 全量（C/P + 汉奇）
-node scripts/scan-foreign.mjs --hanqi-only     # 只跑汉奇（linename 配额耗尽时用）
-node scripts/scan-foreign.mjs --hanqi-deep     # 汉奇深度枚举（发现更多漏线）
-node scripts/scan-foreign.mjs --only C1,P2     # 只采指定号
+node scripts/scan/scan-foreign.mjs --hanqi-only     # 只跑汉奇（linename 配额耗尽时用）
+node scripts/scan/scan-foreign.mjs --hanqi-deep     # 汉奇深度枚举（发现更多漏线）
+node scripts/scan/scan-foreign.mjs --only C1,P2     # 只采指定号
 ```
 
 采集器「只补强不降级」：每次先读回已有摘要与分片再合并，本次未命中的线路不会被删。
@@ -1204,7 +1204,7 @@ $env:NODE_USE_ENV_PROXY = "1"     # 前提是 HTTPS_PROXY / HTTP_PROXY 已指向
 2. F12 → Network → 筛选 `getPoiNewbus` → 点该请求 → Headers → Request Headers；
 3. 复制整行 `cookie:` 的**值**（一长串，含 `isg` / `diu` / `x-csrf-token` / `cna`）；
 4. 粘到 `AMAP_WEB_COOKIE`。**不要写进任何仓库文件**，只放环境变量。
-5. 验证：`node scripts/scan-poi-newbus.mjs --only 337 --dry` 应输出「命中 1」；
+5. 验证：`node scripts/scan/scan-poi-newbus.mjs --only 337 --dry` 应输出「命中 1」；
    若提示 302，说明 Cookie 失效，回到第 1 步重抓。
 
 > 环境变量只在当前 PowerShell 会话有效；换窗口要重设。
@@ -1226,7 +1226,7 @@ console.log('amap方向',a,'已带id',w,'覆盖率',(w/a*100).toFixed(1)+'%')"
 ##### 步骤 2 — 回填线路 POI id（仅首次或新增线路时需要）
 
 ```powershell
-node scripts/scan-amap-ids.mjs --only 337,681,243 --dry   # 先小样本验证（不落盘）
+node scripts/scan/scan-amap-ids.mjs --only 337,681,243 --dry   # 先小样本验证（不落盘）
 npm run scan:amap-ids                                      # 全量回填，可中断、可重跑
 ```
 
@@ -1240,7 +1240,7 @@ npm run scan:amap-ids                                      # 全量回填，可�
 ##### 步骤 3 — 刷新站点信息（兼容模式，日常只需这一步）
 
 ```powershell
-node scripts/scan-poi-newbus.mjs --only 337,909,273 --dry  # 先 dry 验证 Cookie 与返回
+node scripts/scan/scan-poi-newbus.mjs --only 337,909,273 --dry  # 先 dry 验证 Cookie 与返回
 npm run scan:poi-newbus                                     # 全量补充（免 Web 服务 Key）
 ```
 
@@ -1250,8 +1250,8 @@ npm run scan:poi-newbus                                     # 全量补充（免
 
 若确认要用高德 `xs`/`ys` 走向**替换**现有走向（会覆盖 `route` 与 `stops`，谨慎）：
 ```powershell
-node scripts/scan-poi-newbus.mjs --only 337 --overwrite    # 先单线看效果
-node scripts/scan-poi-newbus.mjs --overwrite                # 再全量
+node scripts/scan/scan-poi-newbus.mjs --only 337 --overwrite    # 先单线看效果
+node scripts/scan/scan-poi-newbus.mjs --overwrite                # 再全量
 ```
 
 预期输出：`命中 N / M，未响应 0；补充地铁换乘 X 站`。
@@ -1313,7 +1313,7 @@ npm run scan:manifest    # 最后刷新索引
 | 连走向一起换成高德 `xs`/`ys` | `npm run scan:poi-newbus -- --overwrite` | 同上（**会覆盖**，先单线试） |
 | 站点名称/坐标（不重算走向） | `npm run scan:routes:stops` | 上游 `/line` |
 | 官方 polyline 走向（A 源） | `npm run scan:routes:amap` | `AMAP_KEY` |
-| 新增线路后补 POI id | `node scripts/scan-amap-ids.mjs --only <新线路号>` | `AMAP_KEY` + Cookie |
+| 新增线路后补 POI id | `node scripts/scan/scan-amap-ids.mjs --only <新线路号>` | `AMAP_KEY` + Cookie |
 | 蔡城 / 木兰 / 汉奇 | `npm run scan:foreign` | `AMAP_KEY` |
 | 只刷新索引 | `npm run scan:manifest` | — |
 
@@ -1325,11 +1325,11 @@ npm run scan:manifest    # 最后刷新索引
 
 | 文件 | 作用 |
 | ---- | ---- |
-| `scripts/scan-routes-amap.mjs` | 集团线路高德官方轨迹采集器（A） |
-| `scripts/scan-routes.mjs` | 集团线路 OSRM 贴路采集器（B，兜底） |
-| `scripts/scan-foreign.mjs` | 非集团线路（蔡城/木兰/汉奇）高德采集器 |
-| `scripts/build-foreign-net.mjs` | 非集团线网底图生成器 |
-| `scripts/_loadRouteClean.mjs` | 离线脚本载入 `routeClean.ts` 的 data: URL 适配器 |
+| `scripts/scan/scan-routes-amap.mjs` | 集团线路高德官方轨迹采集器（A） |
+| `scripts/scan/scan-routes.mjs` | 集团线路 OSRM 贴路采集器（B，兜底） |
+| `scripts/scan/scan-foreign.mjs` | 非集团线路（蔡城/木兰/汉奇）高德采集器 |
+| `scripts/build/build-foreign-net.mjs` | 非集团线网底图生成器 |
+| `scripts/lib/_loadRouteClean.mjs` | 离线脚本载入 `routeClean.ts` 的 data: URL 适配器 |
 | `src/utils/routeClean.ts` | 站点序列清洗 + 几何工具（唯一真源） |
 | `src/utils/lineAsset.js` | 静态资产运行时懒加载 |
 | `src/utils/companies.ts` | 营运公司字典（唯一真源） |
@@ -1338,6 +1338,6 @@ npm run scan:manifest    # 最后刷新索引
 | `src/static/lines/foreign-lines.json` | 非集团线路库摘要 |
 | `src/static/lines/manifest.json` | 资产索引（开发者用） |
 | `.cache/state/amap-progress.json` | 高德采集进度台账（本地/CI 运行时状态，不进仓库） |
-| `scripts/scan-poi-newbus.mjs` | 兼容模式采集器（`getPoiNewbus`，免 Web 服务 Key / 需 `AMAP_WEB_COOKIE`，`npm run scan:poi-newbus`） |
-| `scripts/scan-amap-ids.mjs` | 历史资产 `amap.id` 回填（`inputtips` 独立配额池，`npm run scan:amap-ids`） |
+| `scripts/scan/scan-poi-newbus.mjs` | 兼容模式采集器（`getPoiNewbus`，免 Web 服务 Key / 需 `AMAP_WEB_COOKIE`，`npm run scan:poi-newbus`） |
+| `scripts/scan/scan-amap-ids.mjs` | 历史资产 `amap.id` 回填（`inputtips` 独立配额池，`npm run scan:amap-ids`） |
 | — | **复现更新站点信息**：先读 C.3.0.2（原理），再照 C.6.7（标准作业程序 5 步）执行 |

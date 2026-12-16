@@ -51,7 +51,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .cache/vehicle-ops-md5-dict.json
-          key: md5-dict-${{ hashFiles('src/utils/md5.ts', 'scripts/scan-vehicle-ops.mjs') }}
+          key: md5-dict-${{ hashFiles('src/utils/md5.ts', 'scripts/scan/scan-vehicle-ops.mjs') }}
 
       - name: 清理无营运方向的旧记录
         if: ${{ inputs.reset_dir_missing }}
@@ -63,7 +63,7 @@ jobs:
 
       - name: 采集全车营运信息（直写 Neon 数据库）
         # 写库失败会非零退出（见脚本末尾 process.exitCode），Actions 不再静默 success。
-        run: node scripts/scan-vehicle-ops.mjs
+        run: node scripts/scan/scan-vehicle-ops.mjs
         # 不再 git commit/push 静态 JSON：高频采集会把 main 历史与 Vercel 构建撑爆。
         # 数据经 /api/vehicle-ops 直写 Neon，前端数据面板实时读库；静态 JSON 仅本机留存。
 

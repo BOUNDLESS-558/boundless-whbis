@@ -325,11 +325,11 @@ function writeStationSourceReport() {
 // ── 1. 线路枚举：全量(周) / 仅规范化(日) ──
 if (FULL_SCAN) {
   // 执行全量线路枚举步骤
-  step('线路枚举（全量 + 环线）', ['scripts/scan-lines.mjs', '--from', '1', '--to', '999', '--loops', '--merge', '--no-dir1', '--delay', '80'])
+  step('线路枚举（全量 + 环线）', ['scripts/scan/scan-lines.mjs', '--from', '1', '--to', '999', '--loops', '--merge', '--no-dir1', '--delay', '80'])
 // 否则分支
 } else {
   // 日更不重新打 API：仅把现有资产重新规范化/排序，保持 lines.json 可复现、稳定
-  step('线路枚举（规范化）', ['scripts/scan-lines.mjs', '--normalize-only', '--merge'])
+  step('线路枚举（规范化）', ['scripts/scan/scan-lines.mjs', '--normalize-only', '--merge'])
 // 条件结束
 }
 
@@ -338,18 +338,18 @@ if (FULL_SCAN) {
 //   （.cache/state/changed-lines.txt），供步骤 3 增量重拉高德走向（实现「线路更新后获取最新走向」）。
 if (FULL_SCAN) {
   // 执行全量路网贴路步骤
-  step('走向几何（OSRM 贴路）', ['scripts/scan-routes.mjs', '--delay', '60', '--osrm-delay', '400'])
+  step('走向几何（OSRM 贴路）', ['scripts/scan/scan-routes.mjs', '--delay', '60', '--osrm-delay', '400'])
 // 否则分支
 } else {
   // 执行增量检测走向步骤
-  step('走向几何 + 增量检测（OSRM 贴路）', ['scripts/scan-routes.mjs', '--delay', '60', '--osrm-delay', '400', '--detect-changes'])
+  step('走向几何 + 增量检测（OSRM 贴路）', ['scripts/scan/scan-routes.mjs', '--delay', '60', '--osrm-delay', '400', '--detect-changes'])
 // 条件结束
 }
 
 // ── 2.5 营运公司（在线车辆自编号反推，只补强不降级）──
 //   每轮捞当时有在线车的线路补 org；单次覆盖有限，靠定时反复跑累积（buspedia 未收录的 D/K/YX 线靠它补）。
 //   注意顺序：必须在步骤 1 的 scan-lines --merge 之后跑，否则新写 org 可能被那一步的规范化覆盖。
-step('营运公司（在线车辆反推）', ['scripts/scan-org-live.mjs'], { optional: true })
+step('营运公司（在线车辆反推）', ['scripts/scan/scan-org-live.mjs'], { optional: true })
 
 // ── 3~6. 高德相关（主辅链路，失败不阻断）──
 // 主方案 = SSR（ditu.amap.com/ssr/api，免 Web 服务 Key，仅需会话 Cookie）：
@@ -365,14 +365,14 @@ step('营运公司（在线车辆反推）', ['scripts/scan-org-live.mjs'], { op
 // ① POI id 回填：SSR 的前置，把 amap.id 写进资产（无 Key 时跳过，SSR 用已有 id）
 if (AMAP_KEY) {
   // 执行站点编号回填步骤
-  step('高德 POI id 回填（SSR 前置）', ['scripts/scan-amap-ids.mjs'], { optional: true })
+  step('高德 POI id 回填（SSR 前置）', ['scripts/scan/scan-amap-ids.mjs'], { optional: true })
 // 条件结束
 }
 
 // ② SSR 主方案：--overwrite 让 SSR 的站点/走向成为最终数据；无 Key 也能独立跑
 if (AMAP_COOKIE) {
   // 执行高德主方案采集步骤
-  step('高德 SSR 主方案（站点·走向·换乘）', ['scripts/scan-poi-newbus.mjs', '--overwrite', '--delay', '350'], { optional: true })
+  step('高德 SSR 主方案（站点·走向·换乘）', ['scripts/scan/scan-poi-newbus.mjs', '--overwrite', '--delay', '350'], { optional: true })
 // 否则分支
 } else {
   // 打印跳过主方案提示
@@ -383,12 +383,12 @@ if (AMAP_COOKIE) {
 // ③ 主链路辅助补漏 + ④ 站点补齐（需 AMAP_KEY）
 if (AMAP_KEY) {
   // 执行非集团线路采集步骤
-  step('非集团线路（蔡城/木兰/汉奇）', ['scripts/scan-foreign.mjs', '--delay', '1200'], { optional: true })
+  step('非集团线路（蔡城/木兰/汉奇）', ['scripts/scan/scan-foreign.mjs', '--delay', '1200'], { optional: true })
   // 辅助：只处理台账未完成的线路（SSR 覆盖的大多在台账为 done，自动跳过），不再全量覆盖。
   // --batch-size 3 + queryAmap 内 3 次退避重试，降低限流导致的「查无此线」误判。
-  step('高德主链路（辅助补漏）', ['scripts/scan-routes-amap.mjs', '--retry-unmatched', '--batch-size', '3', '--delay', '1100', '--ci-log'], { optional: true })
+  step('高德主链路（辅助补漏）', ['scripts/scan/scan-routes-amap.mjs', '--retry-unmatched', '--batch-size', '3', '--delay', '1100', '--ci-log'], { optional: true })
   // 补齐仍残留的半成品：source 已是 amap、但站点还是集团 MD5 站号；已换高德站的不动。
-  step('高德站点补齐（集团站 → 高德站）', ['scripts/scan-routes-amap.mjs', '--backfill-stops', '--delay', '1100', '--ci-log'], { optional: true })
+  step('高德站点补齐（集团站 → 高德站）', ['scripts/scan/scan-routes-amap.mjs', '--backfill-stops', '--delay', '1100', '--ci-log'], { optional: true })
 // 否则分支
 } else {
   // 打印跳过辅助步骤提示
@@ -397,12 +397,12 @@ if (AMAP_KEY) {
 }
 
 // ── 7. 资产清单 + 线网底图 ──
-step('资产清单 manifest', ['scripts/build-manifest.mjs'])
+step('资产清单 manifest', ['scripts/build/build-manifest.mjs'])
 // 执行非集团线网底图步骤
-step('非集团线网底图', ['scripts/build-foreign-net.mjs'])
+step('非集团线网底图', ['scripts/build/build-foreign-net.mjs'])
 
 // ── 8. 交叉验证（官方 vs 高德，输出质量报告）──
-step('交叉验证报告', ['scripts/validate-cross.mjs'], { optional: true })
+step('交叉验证报告', ['scripts/validate/validate-cross.mjs'], { optional: true })
 
 // ── 8.5 规则：逐线路标注站点来源（高德 API / OSRM 兜底）──
 //   Actions 日志逐条打印全部线路的站点来源（公司/线路/文件名），随 reports 提交 OSRM 清单。
