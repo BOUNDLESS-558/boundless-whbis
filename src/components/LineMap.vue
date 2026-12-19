@@ -6295,12 +6295,17 @@ flex: 1 1 auto;
   border: none !important;
   border-radius: 0 !important;
   box-shadow: none !important;
+  /* 让内层整块（图标 + 文案）在胶囊内水平居中，与 .tool-btn 的居中对齐口径一致；
+     旧版只设 width:100% 让内层 flex 左对齐，导致导出文字整体偏左 */
+  justify-content: center;
 }
 .export-btn .copy-pill .cp-main {
   height: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
+  /* 宽度交给内容自适应，由外层 .copy-pill 居中；设 100% 时内层 flex 会按满宽左对齐 */
+  width: auto;
 }
 .export-btn .copy-pill:hover {
   background: transparent !important;
