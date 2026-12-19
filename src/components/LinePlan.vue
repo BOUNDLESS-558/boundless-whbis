@@ -745,10 +745,14 @@ export default {
 .ph-fold.folded {
   transform: rotate(-90deg);
 }
-/* ---- 班次列表：上下行两组同屏，卡高不够时整块自己滚 ---- */
+/* ---- 班次列表：上下行两组同屏，卡高不够时整块自己滚 ----
+   必须 display:flex + column：否则内部 .plan-empty.all / .off-service-tip 的 flex:1
+   在 block 容器里不生效，空态只按 min-height 显示，卡片下方留大片空白 */
 .plan-body {
   flex: 1 1 auto;
   min-height: 0;
+  display: flex;
+  flex-direction: column;
   overflow-y: auto;
   overflow-x: hidden;
   -webkit-overflow-scrolling: touch;
@@ -1020,6 +1024,8 @@ export default {
 /* ==== /MOBILE-FONT-BOOST-20261211 ==== */
 /* 出营或未到营运时间：居中图标徽章 + 文案，与折叠提示同一视觉语言 */
 .off-service-tip {
+  /* 吃掉 .plan-body 的全部剩余高度，空态卡片铺满整张卡，下方不留白 */
+  flex: 1 1 auto;
   display: flex;
   flex-direction: column;
   align-items: center;
