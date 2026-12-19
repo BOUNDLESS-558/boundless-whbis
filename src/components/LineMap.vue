@@ -33,9 +33,12 @@
       </view>
       <!-- 自绘渲染层（H5）：Canvas 2D 立即绘制（原 SVG v-for 会产生上千 DOM 节点，1300+ 车点时
            拖动/缩放严重掉帧）。算法层（投影/贴路/聚合/数据数组）完全不动，drawCanvas() 只读取
-           renderSchematic() 已算好的数组逐图层绘制；点击命中改为坐标半径反查，见 onCanvasClick。 -->
+           renderSchematic() 已算好的数组逐图层绘制；点击命中改为坐标半径反查，见 onCanvasClick。
+           注意：不能直接用 uni 的 <canvas> 组件——uni-h5 的 hidpi 猴补会在 ctx.__hidpi__ 为真时
+           把绘制坐标再乘 pixelRatio，与自管 DPR 背板叠加成双重缩放导致全线错位；这里改用普通
+           <view> 容器 + drawCanvas() 动态创建原生 <canvas>，背板尺寸与变换完全自控。 -->
       <!-- #ifdef H5 -->
-      <canvas class="route-canvas" id="routeCanvas" canvas-id="routeCanvas"></canvas>
+      <view class="route-canvas" id="routeCanvas"></view>
       <!-- #endif -->
       <!-- #ifndef H5 -->
       <!-- 非 H5 端（App 自绘回退）保留 SVG 渲染，避免条件编译导致的空白 -->
@@ -4255,13 +4258,21 @@ export default {
     // 只读取 renderSchematic/renderCityLayer/renderCityNet 生成的数组，不改任何算法数据。
     drawCanvas() {
       // #ifdef H5
-      // uni-app H5 会把 <canvas> 编译成 <uni-canvas> 包装，真正的 2D 画板在其内部 <canvas>
+      // 容器 <view id="routeCanvas"> 内动态创建原生 <canvas>（不用 uni-canvas：
+      // 它的 hidpi 猴补会在 ctx.__hidpi__ 为真时把坐标再乘 pixelRatio，与自管 DPR 叠加导致错位）
       const host = document.getElementById('routeCanvas')
       if (!host) return
-      const cv = host.tagName === 'CANVAS' ? host : (host.querySelector ? host.querySelector('canvas') : null)
-      if (!cv || !cv.getContext) return
+      let cv = host.tagName === 'CANVAS' ? host : (host.querySelector ? host.querySelector('canvas') : null)
+      if (!cv) {
+        cv = document.createElement('canvas')
+        cv.style.cssText = 'display:block;width:100%;height:100%'
+        host.appendChild(cv)
+      }
+      if (!cv.getContext) return
       const ctx = cv.getContext('2d')
       if (!ctx) return
+      // 防御：即使原型被 uni 的 hidpi 猴补过，也强制走原生坐标（不走 pixelRatio 额外缩放）
+      try { ctx.__hidpi__ = false } catch (e) { /* 忽略 */ }
       const w = this.canvas.w
       const h = this.canvas.h
       if (!w || !h) return
@@ -5484,6 +5495,12 @@ export default {
   width: 100%;
   height: 100%;
   display: block;
+}
+/* 容器内动态创建的原生 canvas 同样铺满（背板尺寸由 drawCanvas 自控，CSS 只负责显示大小） */
+.route-canvas canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 /* 非 H5 端（App 自绘回退）的 SVG 渲染层样式 */
 .route-svg {
