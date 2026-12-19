@@ -31,6 +31,14 @@
         <!-- 瓦片是浅色的，压一层暗色蒙版保证白字站名/车号可读 -->
         <view class="tile-shade"></view>
       </view>
+      <!-- 自绘渲染层（H5）：Canvas 2D 立即绘制（原 SVG v-for 会产生上千 DOM 节点，1300+ 车点时
+           拖动/缩放严重掉帧）。算法层（投影/贴路/聚合/数据数组）完全不动，drawCanvas() 只读取
+           renderSchematic() 已算好的数组逐图层绘制；点击命中改为坐标半径反查，见 onCanvasClick。 -->
+      <!-- #ifdef H5 -->
+      <canvas class="route-canvas" id="routeCanvas" canvas-id="routeCanvas"></canvas>
+      <!-- #endif -->
+      <!-- #ifndef H5 -->
+      <!-- 非 H5 端（App 自绘回退）保留 SVG 渲染，避免条件编译导致的空白 -->
       <svg class="route-svg" :viewBox="`0 0 ${canvas.w} ${canvas.h}`" preserveAspectRatio="none">
         <!-- 经纬网格（随相机平移缩放） -->
         <line
@@ -125,6 +133,7 @@
           />
         </g>
       </svg>
+      <!-- #endif -->
       <!-- 站名 / 车号文字：SVG 里的 <text> 会被 uni-app 编译成 uni-text 而无法渲染，故用 HTML 层叠加 -->
       <view class="label-layer">
         <view
@@ -1140,6 +1149,31 @@ function smoothPath(pts, snapped) {
   return d
 }
 
+// Canvas 化：把 smoothPath / pathOf 产出的 SVG path（仅 M/L/C 三种指令 + 可选 Z）
+// 解析成 Canvas 2D 指令。避免依赖 Path2D（App 端 WebView 不一定可用），纯字符串解析。
+// 所有坐标都是屏幕像素（renderSchematic 已投影），无需任何坐标变换。
+function tracePath(ctx, d) {
+  if (!d) return
+  // 提取命令字与后面的数值，兼容 "M 1.0 2.0 L 3 4" 与 "M1,2L3,4" 两种写法
+  const tokens = String(d).match(/[MLCZ]|-?\d+(?:\.\d+)?/g)
+  if (!tokens || !tokens.length) return
+  let i = 0
+  const num = () => parseFloat(tokens[i++]) || 0
+  ctx.beginPath()
+  while (i < tokens.length) {
+    const cmd = tokens[i++]
+    if (cmd === 'M') {
+      ctx.moveTo(num(), num())
+    } else if (cmd === 'L') {
+      ctx.lineTo(num(), num())
+    } else if (cmd === 'C') {
+      ctx.bezierCurveTo(num(), num(), num(), num(), num(), num())
+    } else if (cmd === 'Z') {
+      ctx.closePath()
+    }
+  }
+}
+
 // 把屏幕点吸附到折线最近线段的垂足。走向线经过 sideShift 分轨 + 贴路几何重采样后，
 // 已经不再穿过站台的原始经纬度投影点，若站点圆点仍用原始坐标画，就会与线路系统性错开
 // （弯道 / 上下行同屏时最明显）。超过 maxDist 说明这条走向确实不经过该站点，保留原点，
@@ -2039,7 +2073,7 @@ export default {
       // #endif
       this._onWinResize = null
       // 取消待执行的重绘 / 量测帧，避免卸载后仍跑一次全市全量投影或 layout
-      for (const k of ['_raf', '_measureRaf']) {
+      for (const k of ['_raf', '_measureRaf', '_pulseRaf']) {
         // 遍历待取消的动画帧键，逐项取消并清空引用
         if (this[k]) {
           if (typeof window !== 'undefined' && window.cancelAnimationFrame) window.cancelAnimationFrame(this[k])
@@ -2876,7 +2910,7 @@ export default {
       try { uni.setStorageSync(CITY_NET_MODE_KEY, this.cityNetMode) } catch (e) { /* 忽略 */ }
       // 原生模式重建折线覆盖物；自绘模式重画线网
       if (this.useMap) this.mapKey++
-      else this.renderCityNet(zoomScale(this.cam.zoom), this.canvas.w, this.canvas.h)
+      else { this.renderCityNet(zoomScale(this.cam.zoom), this.canvas.w, this.canvas.h); this.drawCanvas() }
       uni.showToast({ title: this.cityNetModeLabel, icon: 'none' })
     },
     // 载入全市线网底图。几何本体挂 this._net 而不是 data：五万多个数字进 Vue 深代理
@@ -3780,6 +3814,10 @@ export default {
       el.addEventListener('mousemove', this.onDragMove)
       el.addEventListener('mouseup', this.onDragEnd)
       el.addEventListener('mouseleave', this.onDragEnd)
+      // #ifdef H5
+      // Canvas 自绘层：点击命中检测（原 SVG 是各圆点 @click，现统一在容器上按坐标反查）
+      el.addEventListener('click', this.onCanvasClick)
+      // #endif
       el.addEventListener('wheel', this.onWheel, { passive: false })
       el.addEventListener('touchstart', this.onTouchStart, { passive: true })
       el.addEventListener('touchmove', this.onTouchMove, { passive: false })
@@ -3794,6 +3832,7 @@ export default {
       el.removeEventListener('mousemove', this.onDragMove)
       el.removeEventListener('mouseup', this.onDragEnd)
       el.removeEventListener('mouseleave', this.onDragEnd)
+      el.removeEventListener('click', this.onCanvasClick)
       el.removeEventListener('wheel', this.onWheel)
       el.removeEventListener('touchstart', this.onTouchStart)
       el.removeEventListener('touchmove', this.onTouchMove)
@@ -3920,6 +3959,7 @@ export default {
       // 全市态：线网 + 车点 + 自编号；站点与本线车辆全部让位，否则一千多个点压在线路上什么都看不清
       if (this.cityOn) {
         this.renderCityLayer()
+        this.drawCanvas()
         return
       }
       const dirs = this.dirFilter === 2 ? [0, 1] : [this.dirFilter]
@@ -4208,6 +4248,149 @@ export default {
       })())
 
       this.gridLines = markRaw(this.buildGrid(s, w, h))
+      // 数据算完后统一交给 Canvas 绘制（原 SVG 靠模板 v-for 自动 diff，现在改为立即绘制）
+      this.drawCanvas()
+    },
+    // Canvas 2D 立即绘制：按 SVG 原图层顺序把已算好的数组画到背板。
+    // 只读取 renderSchematic/renderCityLayer/renderCityNet 生成的数组，不改任何算法数据。
+    drawCanvas() {
+      // #ifdef H5
+      // uni-app H5 会把 <canvas> 编译成 <uni-canvas> 包装，真正的 2D 画板在其内部 <canvas>
+      const host = document.getElementById('routeCanvas')
+      if (!host) return
+      const cv = host.tagName === 'CANVAS' ? host : (host.querySelector ? host.querySelector('canvas') : null)
+      if (!cv || !cv.getContext) return
+      const ctx = cv.getContext('2d')
+      if (!ctx) return
+      const w = this.canvas.w
+      const h = this.canvas.h
+      if (!w || !h) return
+      // 高分屏背板缩放：CSS 尺寸 = w/h，实际像素 = w*dpr，绘制坐标系仍按 CSS 像素
+      const dpr = Math.min((window.devicePixelRatio || 1), 2)
+      const bw = Math.round(w * dpr)
+      const bh = Math.round(h * dpr)
+      if (cv.width !== bw || cv.height !== bh) { cv.width = bw; cv.height = bh }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+      ctx.clearRect(0, 0, w, h)
+      ctx.lineCap = 'round'
+      ctx.lineJoin = 'round'
+      // ① 经纬网格
+      ctx.strokeStyle = 'rgba(148, 163, 255, 0.10)'
+      ctx.lineWidth = 1
+      this.gridLines.forEach((g) => {
+        ctx.beginPath(); ctx.moveTo(g.x1, g.y1); ctx.lineTo(g.x2, g.y2); ctx.stroke()
+      })
+      // ② 走向线外发光（固定 18 / 0.12）
+      this.svgRoutes.forEach((r) => {
+        ctx.globalAlpha = 0.12; ctx.strokeStyle = r.color; ctx.lineWidth = 18
+        tracePath(ctx, r.d); ctx.stroke()
+      })
+      // ③ 走向线主线（dash / w / op）
+      this.svgRoutes.forEach((r) => {
+        ctx.globalAlpha = r.op; ctx.strokeStyle = r.color; ctx.lineWidth = r.w
+        ctx.setLineDash(r.dash && r.dash !== 'none' ? String(r.dash).split(' ').map(Number) : [])
+        tracePath(ctx, r.d); ctx.stroke()
+      })
+      ctx.setLineDash([])
+      // ④ 行进方向箭头（白填充 + 方向色描边）
+      this.routeArrows.forEach((a) => {
+        ctx.save()
+        ctx.translate(a.x, a.y)
+        ctx.rotate((a.deg * Math.PI) / 180)
+        ctx.beginPath(); ctx.moveTo(-6, -5); ctx.lineTo(6, 0); ctx.lineTo(-6, 5); ctx.closePath()
+        ctx.globalAlpha = 1; ctx.fillStyle = '#fff'; ctx.fill()
+        ctx.strokeStyle = a.color; ctx.lineWidth = 1.8; ctx.stroke()
+        ctx.restore()
+      })
+      // ⑤ 站点：首末站实心 + 白环，其余空心环取方向色
+      this.svgStops.forEach((s) => {
+        const r = s.terminal ? 6 : 4
+        ctx.globalAlpha = 1
+        ctx.beginPath(); ctx.arc(s.x, s.y, r, 0, Math.PI * 2)
+        ctx.fillStyle = s.terminal ? s.color : '#0b1020'; ctx.fill()
+        ctx.strokeStyle = s.terminal ? '#ffffff' : s.color
+        ctx.lineWidth = s.terminal ? 2.5 : 2; ctx.stroke()
+      })
+      // ⑥ 全市线网（始终在车点层之下）
+      this.cityNetPaths.forEach((r) => {
+        ctx.globalAlpha = r.op; ctx.strokeStyle = r.color; ctx.lineWidth = r.w
+        ctx.setLineDash(r.dash && r.dash !== 'none' ? String(r.dash).split(' ').map(Number) : [])
+        tracePath(ctx, r.d); ctx.stroke()
+      })
+      ctx.setLineDash([])
+      // ⑦ 实时车辆：光晕 + 白环车点
+      this.svgBuses.forEach((b) => {
+        ctx.globalAlpha = 0.16; ctx.fillStyle = b.color
+        ctx.beginPath(); ctx.arc(b.x, b.y, 15, 0, Math.PI * 2); ctx.fill()
+        ctx.globalAlpha = 1
+        ctx.beginPath(); ctx.arc(b.x, b.y, b.selected ? 9 : 6.5, 0, Math.PI * 2)
+        ctx.fillStyle = b.color; ctx.fill()
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = b.selected ? 3 : 2.2; ctx.stroke()
+      })
+      // ⑧ 全市车点：聚合团 / 单车
+      this.cityDots.forEach((d) => {
+        ctx.globalAlpha = 0.18; ctx.fillStyle = d.color
+        ctx.beginPath(); ctx.arc(d.x, d.y, d.r + 6, 0, Math.PI * 2); ctx.fill()
+        ctx.globalAlpha = 1
+        ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2)
+        ctx.fillStyle = d.color; ctx.fill()
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = d.bus ? 1.8 : 2.4; ctx.stroke()
+      })
+      // ⑨ 定位扩散环（locatedBus）：rAF 动画 1.2s，scale 1→3.4、opacity .95→0
+      this._paintLocated(ctx)
+      ctx.globalAlpha = 1
+      // #endif
+    },
+    // 定位车辆扩散环：用 rAF 自绘替代原 CSS .bus-pulse 动画（Canvas 无 CSS 动画）
+    _paintLocated(ctx) {
+      const targets = []
+      this.svgBuses.forEach((b) => { if (b.located) targets.push({ x: b.x, y: b.y, color: b.color, r: 9 }) })
+      this.cityDots.forEach((d) => { if (d.located) targets.push({ x: d.x, y: d.y, color: d.color, r: d.r }) })
+      if (!targets.length) return
+      const t0 = this._pulseT0 || (this._pulseT0 = Date.now())
+      const p = ((Date.now() - t0) % 1200) / 1200
+      const scale = 1 + p * 2.4
+      const alpha = 0.95 * (1 - p)
+      ctx.globalAlpha = alpha
+      targets.forEach((t) => {
+        ctx.strokeStyle = t.color; ctx.lineWidth = 2.4
+        ctx.beginPath(); ctx.arc(t.x, t.y, t.r * scale, 0, Math.PI * 2); ctx.stroke()
+      })
+      ctx.globalAlpha = 1
+      // 只在有定位环时驱动动画帧，避免常驻 rAF 空转
+      if (!this._pulseRaf) {
+        const tick = () => {
+          this._pulseRaf = null
+          if (!this.svgBuses.some((b) => b.located) && !this.cityDots.some((d) => d.located)) { this._pulseT0 = 0; return }
+          this.drawCanvas()
+          this._pulseRaf = (typeof window !== 'undefined' && window.requestAnimationFrame)
+            ? window.requestAnimationFrame(tick) : setTimeout(tick, 50)
+        }
+        this._pulseRaf = (typeof window !== 'undefined' && window.requestAnimationFrame)
+          ? window.requestAnimationFrame(tick) : setTimeout(tick, 50)
+      }
+    },
+    // Canvas 点击命中：按坐标对车点/站点/全市车点做半径反查，复用原有 handler 业务逻辑
+    onCanvasClick(e) {
+      if (this.useMap) return
+      if (this._suppressClick) return
+      // 点击源自 HTML 标签层（.stop-label 等自带 @click）时不走 Canvas 反查，避免双触发
+      const tgt = e && e.target
+      if (tgt && tgt.closest && tgt.closest('.label-layer')) return
+      // 用当前元素的矩形刷新坐标基准，再换算画布内坐标
+      this._cacheRect(e)
+      const p = this._pointOf(e)
+      // 车辆优先（最小命中半径，避免被站点抢）
+      const bus = this.svgBuses.find((b) => Math.hypot(b.x - p.x, b.y - p.y) <= 12)
+      if (bus) { this.onBusTap(bus.bus); return }
+      // 全市车点 / 聚合团
+      if (this.cityOn) {
+        const dot = this.cityDots.slice().reverse().find((d) => Math.hypot(d.x - p.x, d.y - p.y) <= d.r + 6)
+        if (dot) { this.onCityDotTap(dot); return }
+      }
+      // 站点
+      const stop = this.svgStops.find((s) => Math.hypot(s.x - p.x, s.y - p.y) <= 9)
+      if (stop) { this.onStopTap(stop) }
     },
     // 经纬网格：间距换算到像素后再取整档，随相机移动。
     // 有底图时不画（底图自带路网背景），免得两层线打架；线路态与全市态共用。
@@ -4856,6 +5039,8 @@ export default {
     // 定位后的扩散波（只自绘图有；原生地图靠缩放级别自明）
     flashLocated(bus) {
       this.locatedBus = bus
+      // 扩散环动画从本次定位时刻重新计时（Canvas 自绘替代 CSS .bus-pulse）
+      this._pulseT0 = 0
       this.renderSchematic()
       if (this._locTimer) clearTimeout(this._locTimer)
       this._locTimer = setTimeout(() => {
@@ -5291,6 +5476,16 @@ export default {
   height: 100%;
   background: rgba(7, 11, 24, 0.40);
 }
+/* Canvas 自绘层：CSS 尺寸铺满容器，背板像素由 drawCanvas() 按 DPR 设置（高分屏不模糊） */
+.route-canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+/* 非 H5 端（App 自绘回退）的 SVG 渲染层样式 */
 .route-svg {
   position: absolute;
   left: 0;
@@ -5299,7 +5494,7 @@ export default {
   height: 100%;
   display: block;
 }
-/* 站名 / 车号叠加层：SVG 的 <text> 会被 uni-app 编译为 uni-text 而无法渲染，改用 HTML 定位 */
+/* 站名 / 车号叠加层：Canvas 无法用 DOM 承载可交互文本，仍用 HTML 绝对定位叠加 */
 .label-layer {
   position: absolute;
   left: 0;
