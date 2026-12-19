@@ -502,24 +502,26 @@
           <image v-if="foreignCompany" class="fn-logo" :src="companyLogo" mode="aspectFit" />
           <text>{{ foreignCompany ? foreignCompany.label : '其它公交' }} · 高德静态数据：含站点与走向，无实时车辆/发车计划</text>
         </view>
-        <!-- 工具条：刷新 / 导出 两个同规格独立胶囊成组左对齐（分组清晰、等间距），
-             右侧显示带状态点的刷新状态；窄屏下两按钮平分整行、状态文字隐藏 -->
+        <!-- 工具条：刷新 / 导出两颗独立胶囊同排（消除合并壳的拥挤感，导出文字由外层胶囊统一居中，不再有双层圆角错位），
+             右侧仅保留自动刷新状态点（手动刷新是静默默认态，不占文案）；折叠时整组工具随工具组隐藏 -->
         <view class="panel-tools">
-          <view class="tool-group">
+          <view class="tool-group" v-if="!panelCollapsed">
             <!-- 刷新按钮：单段「↻ 刷新」，点一次立即拉取；间隔由「账号与设置 → 刷新间隔」全局配置，
                  当前档位通过 title 提示 -->
             <view class="tool-btn refresh-btn" :class="{ busy: loading }" @click="refreshNow" :title="refreshTitle">
               <text class="rp-ico" :class="{ spin: loading }">↻</text>
               <text class="tool-label">刷新</text>
             </view>
-            <!-- 导出按钮：同规格胶囊，内嵌 CopyPill（去掉其自带外壳，与按钮融为一体） -->
+            <!-- 导出按钮：独立胶囊，内嵌 CopyPill（去掉其自带外壳与内边距，由外层 .tool-btn 统一提供高度/圆角/边框，
+                 图标与文字在胶囊内水平垂直居中，不再因双层壳错位） -->
             <view class="tool-btn export-btn">
               <CopyPill label="导出" :disabled="!shownBuses.length" @copy="copyOnlineBuses" />
             </view>
           </view>
-          <view class="pt-hint" :class="{ auto: refreshSec > 0 }">
+          <!-- 自动刷新状态点：仅自动刷新时显示（手动刷新为静默默认态，不再占文案） -->
+          <view class="pt-hint auto" v-if="refreshSec > 0">
             <text class="pt-dot"></text>
-            <text class="pt-hint-txt">{{ refreshSec > 0 ? '自动刷新中' : '手动刷新' }}</text>
+            <text class="pt-hint-txt">自动刷新中</text>
           </view>
         </view>
         <!-- 折叠态提示：标题栏 + 工具栏仍显示，列表区被隐藏；参考 .plan-empty / .empty 同款
@@ -5999,9 +6001,8 @@ flex: 1 1 auto;
   .side-col .tool-btn .cp-main {
     justify-content: center;
   }
-  .side-col .pt-hint {
-    display: none;
-  }
+  /* 移动端不再全局隐藏状态提示：折叠态由 .panel.collapsed .pt-hint 统一兜底，
+     展开时让自动刷新状态点正常显示（旧规则把整栏提示一刀切关掉，与本轮设计冲突） */
   /* 分档栏已有的顶部发光条与卡片连成一体，不再额外画分隔线 */
   .side-col.plan-on .plan-side { border-top: none; }
   /* 底部工具条的 z-index 已在基础规则里统一定为 24（高于本断点内 side-col 的 18），
@@ -6144,6 +6145,10 @@ flex: 1 1 auto;
   color: rgba(255, 255, 255, 0.42);
   white-space: nowrap;
 }
+/* 折叠时隐藏刷新状态提示 */
+.panel.collapsed .pt-hint {
+  display: none;
+}
 .pt-dot {
   flex-shrink: 0;
   width: 10rpx;
@@ -6280,8 +6285,8 @@ flex: 1 1 auto;
   color: rgba(255, 255, 255, 0.72);
   white-space: nowrap;
 }
-/* 导出按钮内嵌 CopyPill：去掉其自带胶囊壳与内边距（高度/圆角/边框/内边距统一交给 .tool-btn，
-   保证与刷新按钮等宽等高、窄屏 flex:1 平分时不留 18px 偏差），填满按钮 */
+/* 导出按钮内嵌 CopyPill：去掉其自带胶囊壳与内边距（高度/圆角/边框统一交给外层 .tool-btn，
+   图标与文字由 CopyPill 的 .cp-main 在胶囊内居中，不再因双层圆角错位） */
 .export-btn .copy-pill {
   flex: 1 1 auto;
   height: 100%;
@@ -6295,6 +6300,7 @@ flex: 1 1 auto;
   height: 100%;
   display: flex;
   align-items: center;
+  justify-content: center;
 }
 .export-btn .copy-pill:hover {
   background: transparent !important;
@@ -8418,7 +8424,6 @@ flex: 1 1 auto;
   .org-name { font-size: 27rpx !important; }
   .st-tab { font-size: 32rpx !important; }
   .st-n { font-size: 29rpx !important; }
-  .side-col .pt-hint { font-size: 31rpx !important; }
   .bus-model { font-size: 27rpx !important; }
   .tool-label { font-size: 31rpx !important; }
   .bus-stop { font-size: 30rpx !important; }
