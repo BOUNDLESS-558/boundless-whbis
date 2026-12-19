@@ -455,7 +455,7 @@
 
     <!-- 右侧栏：实时车辆面板在上，发车时刻表面板独立挂在它下方（两张卡各自成块，不共用一个面板壳）。
          全市态整栏隐藏：这里的内容属于「当前这一条线」，与全市分布不是一个作用域，且要把画面让给车点 -->
-    <view class="side-col" :class="{ 'menu-open': refreshMenu, 'plan-on': busTab === 'plan' }" v-if="!cityOn && busPanelsOpen" v-show="!hidePanels">
+    <view class="side-col" :class="{ 'plan-on': busTab === 'plan' }" v-if="!cityOn && busPanelsOpen" v-show="!hidePanels">
       <!-- 手机端：实时车辆与发车时刻共用一张卡，顶部分档切换；PC 隐藏本行，仍保持两卡独立 -->
       <view class="sheet-tabs">
         <!-- 分档直接带数量；卡内重复的「实时车辆（N辆）/ 发车时刻（共N班）」标题在手机端隐藏 -->
@@ -463,7 +463,7 @@
         <view class="st-tab" :class="{ on: busTab === 'plan' }" @click="busTab = 'plan'">🕐 班次 <text class="st-n">{{ planCount }}</text></view>
       </view>
       <!-- 实时车辆面板（可折叠，列表随视角方向过滤） -->
-      <view class="panel" :class="{ collapsed: panelCollapsed, 'menu-open': refreshMenu }">
+      <view class="panel" :class="{ collapsed: panelCollapsed }">
         <view class="panel-header">
           <view class="panel-title-row">
             <view class="pli-badge" v-if="lineName">{{ lineName }}{{ roadUnit ? '路' : '' }}</view>
@@ -493,31 +493,12 @@
         <!-- 工具条：刷新与导出合并为一组同款胶囊，统一深灰玻璃底、同高对齐，不再有突兀的青色大按钮 -->
         <view class="panel-tools">
           <view class="tool-bar">
-            <!-- 刷新组：左半 ↻ 立即拉一次，右半显示间隔并可展开档位；两段与导出段同底同高 -->
-            <view class="refresh-wrap" :class="{ 'menu-open': refreshMenu }">
-              <view class="tool-seg refresh-seg" :class="{ busy: loading }">
-                <view class="rp-refresh" @click="refreshNow" :title="loading ? '刷新中…' : '立即刷新'">
-                  <text class="rp-ico" :class="{ spin: loading }">↻</text>
-                  <text class="tool-label">刷新</text>
-                </view>
-                <view class="rp-split"></view>
-                <view class="rp-mode" @click="toggleRefreshMenu" :title="refreshTitle">
-                  <text class="rp-txt">{{ refreshLabel }}</text>
-                  <text class="rp-caret" :class="{ open: refreshMenu }">▾</text>
-                </view>
-              </view>
-              <view class="refresh-menu" v-if="refreshMenu">
-                <view
-                  class="rm-item"
-                  v-for="opt in refreshOptions"
-                  :key="opt.sec"
-                  :class="{ on: refreshSec === opt.sec }"
-                  @click="setRefreshSec(opt.sec)"
-                >
-                  <text class="rm-label">{{ opt.label }}</text>
-                  <text class="rm-tip">{{ opt.tip }}</text>
-                  <text class="rm-check" v-if="refreshSec === opt.sec">✓</text>
-                </view>
+            <!-- 刷新按钮：单段「↻ 刷新」，点一次立即拉取；间隔由「账号与设置 → 刷新间隔」全局配置，
+                 当前档位通过 title 提示，不再在按钮上做档位下拉 -->
+            <view class="tool-seg refresh-seg" :class="{ busy: loading }">
+              <view class="rp-refresh" @click="refreshNow" :title="refreshTitle">
+                <text class="rp-ico" :class="{ spin: loading }">↻</text>
+                <text class="tool-label">刷新</text>
               </view>
             </view>
             <!-- 导出段：与刷新段同款胶囊，深灰底 + 图标文字，不用青色渐变主按钮 -->
@@ -584,6 +565,12 @@
               </view>
             </view>
           </view>
+          <!-- 在线车辆空态：出营 / 未开班时给出明确提示，与发车时刻面板同规格；
+               否则保留原有「没有在线车辆」文案（环形线路不拼方向词） -->
+          <view class="off-service-tip" v-else-if="isOffService">
+            <text class="ost-icon">🚏</text>
+            <text class="ost-text">{{ isOffService.reason === 'before' ? '当前线路未开班' : '当前线路已收班' }}，暂无在线车辆信息。</text>
+          </view>
           <view class="empty" v-else>当前{{ dirFilterLabel === '全部' ? '' : dirFilterLabel }}没有在线车辆</view>
         </view>
       </view>
@@ -638,9 +625,6 @@
       <view class="pt-row"><text class="pt-k">计划发车</text><text class="pt-v">{{ planTipData.time }}</text></view>
       <view class="pt-row" v-if="planTipData.hash"><text class="pt-k">车辆编号</text><text class="pt-v pt-coord">{{ planTipData.hash }}</text></view>
     </view>
-
-    <!-- 刷新间隔下拉的"点外部关闭"透明遮罩：面板带 backdrop-filter 会形成包含块，遮罩只能放在面板外 -->
-    <view class="rm-mask" v-if="refreshMenu" @click="closeRefreshMenu"></view>
 
     <!-- 车辆详情窗：单击地图标记 / 示意图车辆 / 右侧列表项弹出。可拖动、可固定位置、可关闭；
          不带全屏遮罩 —— 窗口开着时地图仍可拖拽缩放，不遮挡操作 -->
@@ -870,7 +854,7 @@ import {
 import LinePlan from './LinePlan.vue'
 import SpeedRank from './SpeedRank.vue'
 import {
-  getRefreshSec, setRefreshSec as saveRefreshSec, onRefreshSecChange, REFRESH_OPTS,
+  getRefreshSec, onRefreshSecChange,
   accentRgba, getAccent,
 } from "../utils/settings.ts"
 import { cleanStops, dedupLegacyStops, pointsOf, fromFlat } from "../utils/routeClean.ts"
@@ -882,7 +866,6 @@ import { orgCompanyOf, routeOf } from "../utils/speedRank.ts"
 import { formatBusNo, getBusModel, onBusNumberReady } from "../utils/busNumber.ts"
 import { getBrand } from "../utils/busBrand.ts"
 import { copyTable } from "../utils/clipboard.ts"
-import { attachDropdown } from "../utils/dropdown.ts"
 import { orgInfo, COMPANIES, companyKeyOfNo, companyOf } from "../utils/companies.ts"
 import { build as kdtreeBuild, nearest as kdtreeNearest } from "../utils/kdtree.ts"
 import { estimateDirection, heading } from "../utils/busDir.ts"
@@ -1272,10 +1255,8 @@ export default {
       // 是否已按屏幕宽度初始化过 busPanelsOpen——只在第一次真正拿到线路时判断一次，
       // 之后换线路不重判，避免覆盖用户手动开关过的选择（见 applyHostLine/initBusPanelsOpen）
       _busPanelsInited: false,
-      // 刷新间隔（秒）：0 = 手动刷新；15 / 20 / 30 = 自动刷新
+      // 刷新间隔（秒）：0 = 手动刷新；其余 = 自动刷新。真源在设置面板，本组件只读跟随
       refreshSec: 0,
-      // 刷新间隔下拉是否展开
-      refreshMenu: false,
       // 原生地图缩放级别（regionchange 时同步，重建地图后保持用户视角）
       mapScale: 13,
       mapCenter: { lat: 30.5, lng: 114.2 },
@@ -1528,6 +1509,23 @@ export default {
       if (!last) last = String((hit && hit.last) || '').trim()
       return { early: early || '--', last: last || '--', ready: !!(early || last) }
     },
+    // 当前时间是否超出营运时间（首班之前 / 末班之后）：与 LinePlan.isOffService 同口径，
+    // 数据源用 lineHours 的早/末班；非集团线路无实时车辆不走此判据（保留其静态数据提示）
+    isOffService() {
+      const b = this.lineHours
+      if (this.isForeignLine || !b.early || !b.last || b.early === '--' || b.last === '--') return false
+      const now = new Date()
+      const currentTime = parseInt(now.getHours(), 10) * 100 + now.getMinutes()
+      // 解析首班 / 末班（如 "06:00" -> 600）
+      const [sH, sM] = String(b.early).split(':').map(Number)
+      const [eH, eM] = String(b.last).split(':').map(Number)
+      if (!isFinite(sH) || !isFinite(sM) || !isFinite(eH) || !isFinite(eM)) return false
+      const firstTime = parseInt(sH, 10) * 100 + sM
+      const lastTime = parseInt(eH, 10) * 100 + eM
+      if (currentTime < firstTime) return { reason: 'before', label: '未开班' }
+      if (currentTime > lastTime) return { reason: 'after', label: '已收班' }
+      return false
+    },
     // 是否环形线路（408内环/外环…）：无上下行，换独立配色、隐藏方向切换、时刻表用「环形」
     isLoop() {
       return isLoopLine(this.lineName || this.lineNo)
@@ -1540,17 +1538,10 @@ export default {
     dirModeText() {
       return this.dirFilter === 0 ? '仅上行' : this.dirFilter === 1 ? '仅下行' : '双向'
     },
-    // 刷新间隔按钮上的文字：手动 / 15秒 / 20秒 / 30秒
-    refreshLabel() {
-      return this.refreshSec > 0 ? `${this.refreshSec}秒` : '手动'
-    },
-    // 返回刷新按钮的悬停提示文案
+    // 刷新按钮悬停提示：说明当前间隔档位与全局设置入口（间隔不再在按钮上切换）
     refreshTitle() {
-      return this.refreshSec > 0 ? `每 ${this.refreshSec} 秒自动刷新` : '手动刷新（点 ↻ 拉取）'
-    },
-    // 返回刷新间隔下拉框的选项列表
-    refreshOptions() {
-      return REFRESH_OPTS
+      const cur = this.refreshSec > 0 ? `当前每 ${this.refreshSec} 秒自动刷新` : '当前为手动刷新'
+      return `立即刷新（${cur}，间隔可在「账号与设置 → 刷新间隔」修改）`
     },
     // 走向尚未贴路时的提示（初屏/服务故障时画的是站间直连，必须说明白）
     routeAlert() {
@@ -1959,7 +1950,6 @@ export default {
       // 重绘线路走向图自绘层：车辆点旁的完整编号标签（svgBuses.label）依赖映射表
       try { this.renderSchematic() } catch (e) {}
     })
-    attachDropdown(this, 'refreshMenu', 'refresh-map')
     // 恢复详情窗上次拖动过的位置（车辆窗 / 站点窗共用同一套浮窗与位置）
     // 此刻浮窗还没渲染，先按估算尺寸夹一次；开窗后 bindSheetDrag 会用实际尺寸再夹
     if (!this.sheetPos) this.sheetPos = clampPanelPos(readPanelPos('bus-sheet'), 320, 360)
@@ -2027,8 +2017,6 @@ export default {
       const brand = getBrand(model)
       return '🚌 ' + brand + ' | ' + model
     },
-    // 刷新间隔下拉：展开权交给全站仲裁器，点复制 / 搜索联想等其它菜单时自动收起
-    toggleRefreshMenu() { if (this._dd) this._dd.toggle() },
     // 实时车辆 + 发车时刻面板显式开合（底部栏「实时车辆」按钮），默认收起不占地图空间（2026-11-30）
     toggleBusPanels() {
       this.busPanelsOpen = !this.busPanelsOpen
@@ -2041,11 +2029,8 @@ export default {
       this._busPanelsInited = true
       this.busPanelsOpen = this.canvas.w >= 720
     },
-    // 关闭刷新间隔下拉菜单
-    closeRefreshMenu() { if (this._dd) this._dd.close() },
     // 组件/页面卸载时统一清理（解绑手势、悬停、详情窗拖动、定位定时器、自动刷新）
     cleanup() {
-      if (this._dd) this._dd.dispose()
       // #ifdef H5
       if (this._onWinResize) window.removeEventListener('resize', this._onWinResize)
       if (this._onFsKey) window.removeEventListener('keydown', this._onFsKey)
@@ -2802,17 +2787,6 @@ export default {
     refreshNow() {
       if (this.loading) return
       this.loadLive()
-    },
-    // 选择刷新间隔：写入全站唯一真源，由广播驱动地图页 + 其余所有刷新控件
-    setRefreshSec(sec) {
-      this.closeRefreshMenu()
-      // 设置值与当前值相同时直接返回避免重复刷新
-      if (sec === this.refreshSec) {
-        this.restartAutoRefresh()
-        return
-      }
-      saveRefreshSec(sec)
-      uni.showToast({ title: sec > 0 ? `已开启：每 ${sec} 秒自动刷新` : '已改为手动刷新', icon: 'none' })
     },
     // 重建定时器（0 = 手动，不建定时器）
     restartAutoRefresh() {
@@ -5649,13 +5623,8 @@ export default {
   display: flex;
   flex-direction: column;
   gap: 20rpx;
-  /* 高于刷新下拉遮罩（19），低于车辆详情窗（30）。
-     展开间隔下拉时整列提到遮罩之上，否则窄屏 side-col 会降到 18，
-     .rm-mask(19) 盖住菜单选项，表现为移动端点 15/20/30 秒毫无反应。 */
+  /* 低于车辆详情窗（30），高于普通地图控件 */
   z-index: 20;
-}
-.side-col.menu-open {
-  z-index: 28;
 }
 /* 手机端两卡合一的分档：PC 不渲染这张条，布局与以前完全一致 */
 .sheet-tabs { display: none; }
@@ -5818,7 +5787,6 @@ flex: 1 1 auto;
   .bus-model { font-size: 24rpx; }
   .tool-bar { height: 68rpx; }
   .tool-label { font-size: 26rpx; }
-  .rp-txt { font-size: 25rpx; }
   .bus-stop { font-size: 24rpx; }
   .bus-state { font-size: 21rpx; }
   .bus-metro { font-size: 21rpx; height: 32rpx; }
@@ -6042,18 +6010,7 @@ flex: 1 1 auto;
 }
 /* 刷新控件：左半 ↻ + 「刷新」，右半显示间隔并可展开档位（手动 / 15 / 20 / 30 秒）。
    两段与导出段共用同一深灰底，只在悬停/进行中时透出主题色 */
-.refresh-wrap {
-  position: relative;
-  flex: 0 0 auto;
-  display: flex;
-  align-items: stretch;
-  align-self: stretch;
-}
-/* 菜单内的 z-index 出不了 .panel 的 backdrop-filter 层叠上下文；
-   展开期给胶囊壳再提一层，与 .side-col.menu-open 配合保证选项可命中 */
-.refresh-wrap.menu-open {
-  z-index: 30;
-}
+/* 刷新按钮：单段「↻ 刷新」，间隔由设置面板全局配置，按钮上无档位下拉 */
 .tool-seg.refresh-seg { height: 100%; }
 .rp-refresh {
   display: flex;
@@ -6085,25 +6042,6 @@ flex: 1 1 auto;
   color: rgba(255, 255, 255, 0.72);
   white-space: nowrap;
 }
-.rp-split { width: 1rpx; margin: 14rpx 0; background: rgba(255, 255, 255, 0.1); }
-.rp-mode {
-  display: flex;
-  align-items: center;
-  gap: 6rpx;
-  padding: 0 14rpx;
-  cursor: pointer;
-  transition: background 0.18s;
-  white-space: nowrap;
-}
-.rp-mode:hover { background: rgba(255, 255, 255, 0.06); }
-.rp-txt {
-  font-size: 22rpx;
-  font-weight: 600;
-  color: rgba(255, 255, 255, 0.62);
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-.rp-caret { font-size: 18rpx; color: rgba(255, 255, 255, 0.42); transition: transform 0.2s; }
 /* 导出段内的 CopyPill 去掉自身胶囊壳，无缝融入工具条整体胶囊（单段结构，无切分线） */
 .export-seg .copy-pill {
   height: 100%;
@@ -6119,78 +6057,6 @@ flex: 1 1 auto;
 }
 .export-seg .copy-pill:hover {
   background: rgba(255, 255, 255, 0.06) !important;
-}
-.rp-caret.open {
-  transform: rotate(180deg);
-}
-/* 间隔下拉展开时把整卡提到发车时刻卡之上：
-   .panel 带 backdrop-filter 会形成层叠上下文，内部下拉的 z-index 出不了卡，
-   而 .plan-side 是 DOM 靠后的兄弟（也各自成层叠上下文），同层按序绘制会盖住下拉；
-   故展开期间给 .panel 显式 z-index，收回后移除、不影响原层级 */
-.panel.menu-open {
-  z-index: 1;
-}
-/* 间隔下拉：从按钮左缘向下展开（按钮右侧还有提示文字，右对齐会溢出到面板外） */
-.refresh-menu {
-  position: absolute;
-  top: calc(100% + 14rpx);
-  left: 0;
-  z-index: 20;
-  width: 300rpx;
-  padding: 10rpx;
-  background: rgba(17, 24, 44, 0.96);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border: 2rpx solid rgba(255, 255, 255, 0.16);
-  border-radius: 28rpx;
-  box-shadow: 0 18rpx 44rpx rgba(0, 0, 0, 0.5);
-}
-.rm-item {
-  display: flex;
-  align-items: center;
-  gap: 12rpx;
-  padding: 16rpx;
-  border-radius: 22rpx;
-  cursor: pointer;
-}
-.rm-item:hover {
-  background: rgba(255, 255, 255, 0.08);
-}
-.rm-item.on {
-  background: rgba(6, 182, 212, 0.22);
-}
-.rm-label {
-  font-size: 24rpx;
-  font-weight: 600;
-  color: #fff;
-  white-space: nowrap;
-}
-.rm-tip {
-  flex: 1;
-  font-size: 19rpx;
-  color: rgba(255, 255, 255, 0.42);
-  text-align: right;
-  white-space: nowrap;
-}
-.rm-check {
-  font-size: 22rpx;
-  color: #67e8f9;
-}
-/* 下拉的"点外部关闭"透明遮罩：面板带 backdrop-filter 会形成包含块，遮罩只能放在面板外层 */
-.rm-mask {
-  position: fixed;
-  left: 0;
-  top: 0;
-  width: 100vw;
-  height: 100vh;
-  z-index: 19;
-}
-/* 窄屏（手机）面板贴在屏幕底部：下拉改为向上展开，否则会被视口底边裁掉 */
-@media (max-width: 720px) {
-  .refresh-menu {
-    top: auto;
-    bottom: calc(100% + 14rpx);
-  }
 }
 .bus-list {
   flex: 1 1 auto;
@@ -6652,6 +6518,25 @@ flex: 1 1 auto;
   color: rgba(255, 255, 255, 0.5);
   font-size: 26rpx;
   padding: 40rpx 0;
+}
+/* 出营 / 未开班空态：与发车时刻面板 .off-service-tip 同规格（大图标 + 居中文字） */
+.off-service-tip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 48rpx 0;
+}
+.ost-icon {
+  font-size: 56rpx;
+  opacity: 0.55;
+  margin-bottom: 12rpx;
+  line-height: 1;
+}
+.ost-text {
+  font-size: 26rpx;
+  color: rgba(255, 255, 255, 0.5);
+  text-align: center;
+  line-height: 1.4;
 }
 /* 走向尚未贴路（计算中/失败）的提示，避免把站间直连当成真实走向 */
 .view-alert {
@@ -8292,7 +8177,6 @@ flex: 1 1 auto;
   .side-col .pt-hint { font-size: 31rpx !important; }
   .bus-model { font-size: 27rpx !important; }
   .tool-label { font-size: 31rpx !important; }
-  .rp-txt { font-size: 30rpx !important; }
   .bus-stop { font-size: 30rpx !important; }
   .bus-state { font-size: 26rpx !important; }
   .bus-metro { font-size: 25rpx !important; height: 36rpx !important; }
@@ -8308,17 +8192,14 @@ flex: 1 1 auto;
   .lh-k { font-size: 27rpx !important; }
   .lh-v { font-size: 33rpx !important; }
   .empty { font-size: 35rpx !important; }
+  .ost-icon { font-size: 65rpx !important; }
+  .ost-text { font-size: 32rpx !important; }
   .side-col .pli-badge { font-size: 35rpx !important; }
   .foreign-note { font-size: 29rpx !important; }
   .pli-badge { font-size: 31rpx !important; }
   .pt-hint { font-size: 29rpx !important; }
   .pft-text { font-size: 33rpx !important; }
   .rp-ico { font-size: 35rpx !important; }
-  .rp-txt { font-size: 33rpx !important; }
-  .rp-caret { font-size: 27rpx !important; }
-  .rm-label { font-size: 33rpx !important; }
-  .rm-tip { font-size: 28rpx !important; }
-  .rm-check { font-size: 31rpx !important; }
   .bt-dir { font-size: 29rpx !important; }
   .bt-no { font-size: 33rpx !important; }
   .bt-org { font-size: 28rpx !important; }

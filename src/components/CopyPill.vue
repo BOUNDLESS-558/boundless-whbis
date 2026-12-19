@@ -1,12 +1,11 @@
 <template>
-  <!-- 全站统一的导出胶囊：单段按钮（📤 + 文案 + 当前方式小角标）。
-       点击按当前档位立即导出；档位切换入口已移到「账号与设置 → 导出方式」，
-       任一处切换后所有胶囊角标同步跟随（全局真源 + onCopyModeChange 订阅）。 -->
+  <!-- 全站统一的导出胶囊：单段按钮（📤 + 文案），点击按当前档位立即导出。
+       导出方式由「账号与设置 → 导出方式」全局配置，按钮本身不显示方式角标，
+       悬浮 title 会说明当前方式；任一处切换后所有按钮行为同步（全局真源订阅）。 -->
   <view class="copy-pill" :class="{ disabled: disabled }" @click="run" :title="runTitle">
     <view class="cp-main">
       <text class="cp-ico">📤</text>
       <text class="cp-label">{{ label }}</text>
-      <text class="cp-mode-tag">·{{ cur.short }}</text>
     </view>
   </view>
 </template>
@@ -113,20 +112,12 @@ export default {
 .cp-label {
   font-size: 20rpx;
 }
-/* 当前导出方式小角标：比主文案更小、透明度更低，内容取真源 short */
-.cp-mode-tag {
-  font-size: 17rpx;
-  font-weight: 600;
-  color: rgba(255, 255, 255, 0.45);
-  line-height: 1;
-}
 
 /* ==== MOBILE-FONT-BOOST-20261211 ==== */
 @media (max-width: 720px) {
   .copy-pill { font-size: 29rpx !important; }
   .cp-ico { font-size: 29rpx !important; }
   .cp-label { font-size: 29rpx !important; }
-  .cp-mode-tag { font-size: 25rpx !important; }
 }
 /* ==== /MOBILE-FONT-BOOST-20261211 ==== */
 </style>

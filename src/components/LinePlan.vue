@@ -25,7 +25,6 @@
         <view class="plan-export" :class="{ disabled: !totalCount }" @click="copyPlans" :title="copyTitle">
           <text class="pe-ico">📤</text>
           <text class="pe-txt">导出</text>
-          <text class="pe-mode-tag">·{{ cur.short }}</text>
         </view>
         <view class="ph-fold" :class="{ folded: collapsed }" @click="collapsed = !collapsed" :title="collapsed ? '展开' : '折叠'">▾</view>
       </view>
@@ -580,13 +579,6 @@ export default {
   opacity: 0.4;
   cursor: not-allowed;
 }
-/* 当前导出方式小角标：与 CopyPill 同规格，取真源 short，比主文案更小更淡 */
-.pe-mode-tag {
-  font-size: 17rpx;
-  font-weight: 600;
-  color: rgba(255, 255, 255, 0.45);
-  line-height: 1;
-}
 .panel-title-row {
   flex: 1 1 auto;
   min-width: 0;
@@ -949,7 +941,6 @@ export default {
   .ds-sep { font-size: 29rpx !important; }
   .empty-text { font-size: 35rpx !important; }
   .plan-export { font-size: 29rpx !important; }
-  .pe-mode-tag { font-size: 25rpx !important; }
 }
 /* ==== /MOBILE-FONT-BOOST-20261211 ==== */
 /* 出营或未到营运时间：居中文本提示 */

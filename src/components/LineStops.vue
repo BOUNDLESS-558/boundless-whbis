@@ -54,7 +54,7 @@
     </view>
 
     <!-- 卡2：控制卡 —— 方向分段 + 刷新胶囊 -->
-    <view class="mod mod-ctrl" :class="{ 'menu-open': refreshMenu }">
+    <view class="mod mod-ctrl">
       <view class="mod-row dir-row">
         <view class="seg-groove grow">
           <!-- 环形线没有上下行：不给上/下切换，只留一个不可点的「环形」 -->
@@ -75,31 +75,10 @@
             <text class="org-name">{{ foreignCompany.label }}</text>
           </view>
         </view>
-        <!-- 刷新控件：与地图页 .refresh-pill 同一套设计 ——
-             左半 ↻ 立即拉一次，右半显示当前间隔并可展开 手动 / 15 / 20 / 30 秒 -->
-        <view class="refresh-wrap">
-          <view class="refresh-pill" :class="{ busy: loading, auto: refreshSec > 0 }">
-            <view class="rp-refresh" @click="onRefresh" :title="loading ? '刷新中…' : '立即刷新'">
-              <text class="rp-ico" :class="{ spin: loading }">↻</text>
-            </view>
-            <view class="rp-split"></view>
-            <view class="rp-mode" @click="toggleRefreshMenu" :title="refreshTitle">
-              <text class="rp-txt">{{ refreshLabel }}</text>
-              <text class="rp-caret" :class="{ open: refreshMenu }">▾</text>
-            </view>
-          </view>
-          <view class="refresh-menu" v-if="refreshMenu">
-            <view
-              class="rm-item"
-              v-for="opt in refreshOptions"
-              :key="opt.sec"
-              :class="{ on: refreshSec === opt.sec }"
-              @click="setRefreshSec(opt.sec)"
-            >
-              <text class="rm-label">{{ opt.label }}</text>
-              <text class="rm-tip">{{ opt.tip }}</text>
-              <text class="rm-check" v-if="refreshSec === opt.sec">✓</text>
-            </view>
+        <!-- 刷新控件：单段「↻ 立即刷新」，间隔由「账号与设置 → 刷新间隔」全局配置，当前档位用 title 提示 -->
+        <view class="refresh-pill" :class="{ busy: loading, auto: refreshSec > 0 }">
+          <view class="rp-refresh" @click="onRefresh" :title="refreshTitle">
+            <text class="rp-ico" :class="{ spin: loading }">↻</text>
           </view>
         </view>
         <text class="lt-count">共 {{ activeCols.length }} 站 · {{ onlineCount }} 辆在线</text>
@@ -226,29 +205,9 @@
             <CopyPill label="导出站点信息" :disabled="!activeCols.length" @copy="copyStopsInfo" />
             <CopyPill label="导出在线车辆" :disabled="!onlineCount" @copy="copyOnlineBuses" />
           </view>
-          <view class="refresh-wrap min-refresh" :class="{ 'menu-open': refreshMenu }">
-            <view class="refresh-pill" :class="{ busy: loading, auto: refreshSec > 0 }">
-              <view class="rp-refresh" @click="onRefresh" :title="loading ? '刷新中…' : '立即刷新'">
-                <text class="rp-ico" :class="{ spin: loading }">↻</text>
-              </view>
-              <view class="rp-split"></view>
-              <view class="rp-mode" @click="toggleRefreshMenu" :title="refreshTitle">
-                <text class="rp-txt">{{ refreshLabel }}</text>
-                <text class="rp-caret" :class="{ open: refreshMenu }">▾</text>
-              </view>
-            </view>
-            <view class="refresh-menu" v-if="refreshMenu">
-              <view
-                class="rm-item"
-                v-for="opt in refreshOptions"
-                :key="opt.sec"
-                :class="{ on: refreshSec === opt.sec }"
-                @click="setRefreshSec(opt.sec)"
-              >
-                <text class="rm-label">{{ opt.label }}</text>
-                <text class="rm-tip">{{ opt.tip }}</text>
-                <text class="rm-check" v-if="refreshSec === opt.sec">✓</text>
-              </view>
+          <view class="refresh-pill min-refresh" :class="{ busy: loading, auto: refreshSec > 0 }">
+            <view class="rp-refresh" @click="onRefresh" :title="refreshTitle">
+              <text class="rp-ico" :class="{ spin: loading }">↻</text>
             </view>
           </view>
         </view>
@@ -294,13 +253,9 @@
       </view>
     </template>
 
-    <!-- 完整 / 极简两种模式共用的「点外部关闭」遮罩：放在 v-if / v-else 之外，
-         否则会打断模板配对；两种模式的下拉同一时刻只会渲染一个 -->
-    <view class="rm-mask" v-if="refreshMenu" @click="closeRefreshMenu"></view>
-
     <!-- 车辆行·自定义悬浮提示（横版 .bchip / 竖版 .min-bus-chip 共用）：与实时车辆
          （待发车辆）面板的 .bus-tip 完全同构 —— 方向色徽标 + 编号 + 公司，车型/所在站点/
-         状态/坐标逐行对齐。渲染在组件根节点（与 .rm-mask 同级），避免被 .mod 的毛玻璃
+         状态/坐标逐行对齐。渲染在组件根节点，避免被 .mod 的毛玻璃
          包含块锁住；定位用鼠标的视口坐标 clientX/clientY + position:fixed，不跟手指针微动。 -->
     <view
       class="bus-tip"
@@ -327,12 +282,11 @@ import { matchBusesToStops } from "../utils/geo.ts"
 import { annotateArrival } from "../utils/busArrival.ts"
 import { buildLineCode } from '../config.js'
 import {
-  getRefreshSec, setRefreshSec as saveRefreshSec, onRefreshSecChange, REFRESH_OPTS,
+  getRefreshSec, onRefreshSecChange,
 } from "../utils/settings.ts"
 import { cleanStops } from "../utils/routeClean.ts"
 import { loadLineAsset, assetDir } from "../utils/lineAsset.ts"
 import { copyTable, renderRoutePng } from "../utils/clipboard.ts"
-import { attachDropdown } from "../utils/dropdown.ts"
 import { companyKeyOfNo, orgInfo } from "../utils/companies.ts"
 import { isLoopLine } from "../utils/lineIndex.ts"
 import { assetUrl } from "../utils/asset.ts"
@@ -371,8 +325,8 @@ export default {
         1: { cols: [], base: {} },
       },
       loading: false,
+      // 刷新间隔（秒）：真源在设置面板，本组件只读跟随用于自动刷新定时器
       refreshSec: 15,
-      refreshMenu: false,
       // 车辆行自定义悬浮提示：数据 + 触发点的视口坐标（clientX/clientY，与 position:fixed 同源）
       busTipData: null,
       _busTipPos: null,
@@ -459,17 +413,10 @@ export default {
       const lines = Math.min(Math.max(this.maxNameLines, 1), 4)
       return { minHeight: lines * 36 + 'rpx' }
     },
-    // 刷新控件右半显示的文案（与地图页一致：0 → 手动，其余 → N秒）
-    refreshLabel() {
-      return this.refreshSec > 0 ? `${this.refreshSec}秒` : '手动'
-    },
-    // 生成刷新控件的悬停提示文案
+    // 刷新按钮悬停提示：说明当前间隔档位与全局设置入口（间隔不再在按钮上切换）
     refreshTitle() {
-      return this.refreshSec > 0 ? `每 ${this.refreshSec} 秒自动刷新` : '手动刷新（点 ↻ 拉取）'
-    },
-    // 返回自动刷新间隔的可选档位列表
-    refreshOptions() {
-      return REFRESH_OPTS
+      const cur = this.refreshSec > 0 ? `当前每 ${this.refreshSec} 秒自动刷新` : '当前为手动刷新'
+      return `立即刷新（${cur}，间隔可在「账号与设置 → 刷新间隔」修改）`
     },
     // 车辆悬浮提示定位：视口坐标定 fixed，右侧不够翻到左侧，底部不够翻到光标上方；
     // 绝不依赖 transform/backdrop-filter 祖先，避免提示框被「锁在左上角」。
@@ -518,7 +465,6 @@ export default {
   // 组件挂载后监听全局刷新事件，并在数据到达后绑定站点条滚动
   mounted() {
     this.refreshSec = getRefreshSec()
-    attachDropdown(this, 'refreshMenu', 'refresh-stops')
     // 任意一处刷新控件改动都会广播到这里，保证完整模式 / 极简模式胶囊显示一致
     this._offRefresh = onRefreshSecChange((sec) => this.applyRefreshSec(sec))
     this.loadAll()
@@ -530,7 +476,6 @@ export default {
   },
   // 组件卸载前清理全局刷新监听与站点条事件绑定
   beforeUnmount() {
-    if (this._dd) this._dd.dispose()
     // 存在全局刷新监听时先解绑，避免重复订阅
     if (this._offRefresh) {
       this._offRefresh()
@@ -557,10 +502,6 @@ export default {
       const brand = getBrand(model)
       return '🚌 ' + brand + ' | ' + model
     },
-    // 刷新间隔下拉：展开权交给全站仲裁器，点复制胶囊等其它菜单时自动收起
-    toggleRefreshMenu() { if (this._dd) this._dd.toggle() },
-    // 关闭自动刷新的下拉菜单
-    closeRefreshMenu() { if (this._dd) this._dd.close() },
     // 切换当前行车方向并通知宿主页同步
     setDir(dir) {
       if (this.dir === dir) return
@@ -588,7 +529,6 @@ export default {
     // 应用指定方向，用于宿主页方向变化时同步视图
     applyDir(dir) {
       this.dir = dir
-      this.closeRefreshMenu()
     },
     // 手动刷新实时车辆（点胶囊左半的 ↻）
     async onRefresh() {
@@ -607,18 +547,6 @@ export default {
     // 兼容宿主 fire() 的历史转发入口（设置面板改值时也可直接推过来）
     onGlobalRefresh(sec) {
       this.applyRefreshSec(sec)
-    },
-    // 选择间隔：写入全站唯一真源，由广播驱动本视图 + 其余所有刷新控件
-    setRefreshSec(sec) {
-      this.closeRefreshMenu()
-      // 选择的刷新间隔与当前一致时不重复触发设置更新
-      if (sec === this.refreshSec) {
-        // 重复点同一项：把计时器拨回起点（相当于“从现在开始重新计数”）
-        this.restartAutoRefresh()
-        return
-      }
-      saveRefreshSec(sec)
-      uni.showToast({ title: sec > 0 ? `已开启：每 ${sec} 秒自动刷新` : '已改为手动刷新', icon: 'none' })
     },
     // 重建自动刷新定时器（间隔改变、宿主页面重新显示时调用；先清旧再建，避免叠多个）
     restartAutoRefresh() {
@@ -1007,14 +935,6 @@ export default {
 .mod-ctrl {
   z-index: 20;
 }
-/* 下拉展开期间把整卡 / 胶囊壳提到「点外部关闭」遮罩(z-index:29)之上：
-   形成层叠上下文的容器会把内部下拉的 z-index:30 困住，
-   若不提层，全屏 .rm-mask 会盖住菜单，点任何选项都只触发遮罩关闭（表现为选项点不动）。
-   收回后移除，不影响原层级 —— 与 LineMap 的 .panel.menu-open 同一套解法 */
-.mod-ctrl.menu-open,
-.refresh-wrap.menu-open {
-  z-index: 31;
-}
 /* 线路带要裁掉横向滚动内容的圆角溢出 */
 .mod-strip {
   overflow: hidden;
@@ -1362,14 +1282,11 @@ export default {
   color: rgba(255, 255, 255, 0.9);
   font-weight: 700;
 }
-/* 刷新控件：与地图页同一套设计 —— 左半 ↻ 立即刷一次，右半显示当前间隔并可展开设置 */
-.refresh-wrap {
-  position: relative;
-  flex-shrink: 0;
-}
+/* 刷新按钮：单段「↻ 立即刷新」，间隔由设置面板全局配置，按钮上无档位下拉 */
 .refresh-pill {
   display: flex;
   align-items: stretch;
+  flex-shrink: 0;
   border-radius: 999rpx;
   overflow: hidden;
   background: linear-gradient(135deg, var(--ac), var(--ac-2));
@@ -1386,7 +1303,7 @@ export default {
 .rp-refresh {
   display: flex;
   align-items: center;
-  padding: 12rpx 16rpx 12rpx 24rpx;
+  padding: 12rpx 22rpx;
   cursor: pointer;
 }
 .rp-ico {
@@ -1401,89 +1318,6 @@ export default {
   to {
     transform: rotate(360deg);
   }
-}
-.rp-split {
-  width: 2rpx;
-  margin: 14rpx 0;
-  background: rgba(255, 255, 255, 0.38);
-}
-.rp-mode {
-  display: flex;
-  align-items: center;
-  gap: 6rpx;
-  padding: 12rpx 22rpx 12rpx 16rpx;
-  cursor: pointer;
-}
-.rp-txt {
-  font-size: 24rpx;
-  font-weight: 700;
-  color: #fff;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-.rp-caret {
-  font-size: 18rpx;
-  color: rgba(255, 255, 255, 0.88);
-  transition: transform 0.2s;
-}
-.rp-caret.open {
-  transform: rotate(180deg);
-}
-/* 间隔下拉：按钮贴在行尾，右对齐向左展开，否则会顶出页面右边界 */
-.refresh-menu {
-  position: absolute;
-  top: calc(100% + 14rpx);
-  right: 0;
-  z-index: 30;
-  width: 310rpx;
-  max-width: calc(100vw - 40rpx);
-  padding: 10rpx;
-  background: rgba(17, 24, 44, 0.96);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border: 2rpx solid rgba(255, 255, 255, 0.16);
-  border-radius: 28rpx;
-  box-shadow: 0 18rpx 44rpx rgba(0, 0, 0, 0.5);
-}
-.rm-item {
-  display: flex;
-  align-items: center;
-  gap: 12rpx;
-  padding: 16rpx;
-  border-radius: 22rpx;
-  cursor: pointer;
-}
-.rm-item:hover {
-  background: rgba(255, 255, 255, 0.08);
-}
-.rm-item.on {
-  background: rgba(6, 182, 212, 0.22);
-}
-.rm-label {
-  font-size: 24rpx;
-  font-weight: 600;
-  color: #fff;
-  white-space: nowrap;
-}
-.rm-tip {
-  flex: 1;
-  font-size: 19rpx;
-  color: rgba(255, 255, 255, 0.42);
-  text-align: right;
-  white-space: nowrap;
-}
-.rm-check {
-  font-size: 22rpx;
-  color: #67e8f9;
-}
-/* 下拉的“点外部关闭”透明遮罩：压在菜单之下、其余内容之上 */
-.rm-mask {
-  position: fixed;
-  left: 0;
-  top: 0;
-  width: 100vw;
-  height: 100vh;
-  z-index: 29;
 }
 /* ── 车辆行·自定义悬浮提示：与实时车辆（待发车辆）面板 .bus-tip 完全同构 ──
    深色玻璃底 + 方向色顶缘发光条 + 圆角面板；固定在触发行的鼠标视口坐标旁，
@@ -1571,13 +1405,6 @@ export default {
 .bt-coord {
   font-variant-numeric: tabular-nums;
   font-size: 19rpx;
-}
-/* 窄屏浮窗贴底：下拉向上展开，避免被视口底边 / .fw-body 滚动容器裁掉 */
-@media (max-width: 720px) {
-  .refresh-menu {
-    top: auto;
-    bottom: calc(100% + 14rpx);
-  }
 }
 /* 连通式线路带 */
 .route-strip {
@@ -2020,7 +1847,7 @@ export default {
   margin-left: 8rpx;
   flex-wrap: wrap;
 }
-/* 三个胶囊并排：单段按钮（📤 + 文案 + 方式角标）整体收窄一档，避免把操作条挤成两行 */
+/* 三个胶囊并排：单段按钮（📤 + 文案）整体收窄一档，避免把操作条挤成两行 */
 .min-copy-group .copy-pill {
   height: 52rpx;
   background: rgba(255, 255, 255, 0.06);
@@ -2033,15 +1860,11 @@ export default {
 .min-copy-group .copy-pill .cp-ico {
   font-size: 20rpx;
 }
-/* 当前导出方式角标（文本 / Excel / 图片）收窄一档 */
-.min-copy-group .copy-pill .cp-mode-tag {
-  font-size: 19rpx;
-}
 /* 极简模式刷新胶囊：与上下行按钮同行、靠右对齐，复用完整模式那一套胶囊样式 */
 .min-refresh {
   margin-left: auto;
 }
-.min-refresh .refresh-pill {
+.refresh-pill.min-refresh {
   box-shadow: none;
 }
 
@@ -2214,11 +2037,6 @@ export default {
   .seg-tab { font-size: 33rpx !important; }
   .lt-count { font-size: 30rpx !important; }
   .rp-ico { font-size: 38rpx !important; }
-  .rp-txt { font-size: 33rpx !important; }
-  .rp-caret { font-size: 27rpx !important; }
-  .rm-label { font-size: 33rpx !important; }
-  .rm-tip { font-size: 28rpx !important; }
-  .rm-check { font-size: 31rpx !important; }
   .bt-dir { font-size: 29rpx !important; }
   .bt-no { font-size: 33rpx !important; }
   .bt-org { font-size: 28rpx !important; }
@@ -2243,7 +2061,6 @@ export default {
   .min-dir-btn { font-size: 32rpx !important; }
   .min-copy-group .copy-pill .cp-main { font-size: 31rpx !important; }
   .min-copy-group .copy-pill .cp-ico { font-size: 29rpx !important; }
-  .min-copy-group .copy-pill .cp-mode-tag { font-size: 28rpx !important; }
   .min-stop-name { font-size: 36rpx !important; }
   .min-metro-tag { font-size: 27rpx !important; }
   .min-metro-m { font-size: 24rpx !important; }

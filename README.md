@@ -292,6 +292,8 @@ boundless-whbis/
 > 按日期倒序。更早、更细的逐条历史见 git log。
 
 ### 2026-12-19
+- **实时车辆面板增加「未开班 / 已收班」空态提示**：`LineMap.vue` 新增 `isOffService` computed（对齐 `LinePlan.vue` 口径，数据源用 `lineHours.early/last`，加 `isFinite` 与 `!isForeignLine` 守卫）；在线车辆为空且出营时优先显示「当前线路未开班/已收班，暂无在线车辆信息。」居中提示，与发车时刻面板同规格，否则保留原「没有在线车辆」。新增 `.off-service-tip/.ost-*` 样式。
+- **导出/刷新按钮简化为单段**：`CopyPill.vue` 与 `LinePlan.vue` 去掉导出按钮的「·文本/Excel/图片」角标，改为纯「📤 导出」单段按钮（当前方式仍经 `title` 提示，导出行为由设置面板全局真源决定）。`LineMap.vue` / `LineStops.vue`（完整+竖版）的刷新控件去掉右半间隔档位与下拉菜单，改为单段「↻ 刷新」按钮，间隔由「账号与设置 → 刷新间隔」全局配置；保留 `refreshSec` 跟随与自动刷新定时器，清理 dropdown 仲裁与死样式。
 - **账号与设置面板 UI 重构（胶囊化 + 同类聚合）**：把「刷新间隔 / 导出方式 / 主题色 / 界面字体」四个平铺分区收进单个「偏好设置」分区，内部用 `ac-cat-chip` 子标签切换（刷新/导出/主题色/字体），分区数由 7 减至 4；折叠摘要 `acctSecSummary.pref` 显示「当前子项 · 当前值」，子标签 `prefTab` 本机记忆。头像操作（更换/恢复默认）改为 `acct-seg` 胶囊行；高德 Cookie/KEY 操作按钮统一为 `acct-seg` 胶囊行（primary 用 --ac）；两处 `amap-note` 精简为单行要点 + 「查看详情」折叠。保留全部折叠总控与 `acctSec` 本机记忆，不改任何设置真源。
 - **全站导出按钮统一样式 + 新增导出方式设置项**：`CopyPill.vue` 由两段式（左执行 + 右档位下拉）改为单段按钮，外观套用 `LinePlan.vue` 的 `.plan-export` 规格（42rpx 胶囊 / 三态），按钮内加当前方式小角标（取 `settings.ts` 真源 `short`，订阅 `onCopyModeChange` 实时刷新）；移除档位下拉与 `dropdown` 仲裁注册。`map.vue`「账号与设置」窗新增「导出方式」分区（`acctSec` 折叠记忆 + `acctSecSummary` 摘要），复用 `COPY_MODE_OPTS` 三档切换，全局真源仍为 `whbis:copy-mode`。`LinePlan.vue` 的 `.plan-export` 同步加角标；`LineMap.vue` / `LineStops.vue` 针对 CopyPill 的覆写样式按单段结构调整。
 - **修复 GitHub Actions 加载 .ts 失败**：`scan-vehicle-ops.mjs` / `scan-city-snapshot.mjs` / `test-md5.mjs` 中静态 `import ... from '../../src/utils/md5.ts'`（及 `busArrival.ts`）在 Node 20 下触发 `ERR_UNKNOWN_FILE_EXTENSION`。改为沿用 `scan-foreign.mjs` 的 data URL 动态 import（`readFileSync` → base64 → `await import('data:text/javascript;base64,...')`），保持导出名不变；`package.json` 未加 `type:module`。`npm run test:md5` 全 PASS，三脚本 `node --check` 通过。
