@@ -6133,10 +6133,9 @@ flex: 1 1 auto;
 .panel.collapsed .panel-tools {
   margin-bottom: 0;
 }
-/* 刷新状态提示：小圆点 + 文案，自动刷新时圆点亮青绿 */
+/* 刷新状态提示：小圆点 + 文案，固定宽度靠右（不再 flex:1 拉伸），自动刷新时圆点亮青绿 */
 .pt-hint {
-  flex: 1;
-  min-width: 0;
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -6224,15 +6223,19 @@ flex: 1 1 auto;
 .panel.collapsed + .plan-side {
   max-height: 66vh;
 }
-/* 工具条按钮组：刷新 / 导出 两个同规格独立胶囊并排，等间距、左对齐 */
+/* 工具条按钮组：刷新 / 导出 两个同规格独立胶囊 —— PC 端等宽铺开（各占一半、等间距对齐），
+   右侧留给刷新状态；窄屏下整行平分、状态隐藏 */
 .tool-group {
-  display: inline-flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
   align-items: center;
   gap: 10rpx;
-  flex-shrink: 0;
 }
-/* 单个工具按钮：统一高度 / 圆角 / 玻璃底，与面板胶囊风格一致；点击有轻微缩放反馈 */
+/* 单个工具按钮：统一高度 / 圆角 / 玻璃底，等宽（flex:1）撑满按钮组；点击有轻微缩放反馈 */
 .tool-btn {
+  flex: 1 1 0;
+  min-width: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
