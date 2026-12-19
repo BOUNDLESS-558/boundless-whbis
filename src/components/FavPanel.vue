@@ -18,14 +18,13 @@
     <view class="fp-bar"><view class="fp-bar-in" :style="{ width: progress }"></view></view>
 
     <view class="fp-tools">
-      <text class="fp-hint">点一条直达实时公交 · 最多 {{ max }} 条</text>
+      <text class="fp-hint">点一条直达实时公交</text>
       <view class="fp-clear" v-if="list.length" @click="clear">清空</view>
     </view>
 
     <view class="fp-list" v-if="list.length">
       <view class="fp-item" v-for="(it, i) in list" :key="it.no" @click="pick(it)">
         <view class="fp-stripe" :style="{ background: colorOf(it) }"></view>
-        <text class="fp-idx">{{ idxOf(i) }}</text>
         <view class="fp-logo">
           <image v-if="logoOf(it)" class="fp-logo-img" :src="logoOf(it)" mode="aspectFit" />
           <text v-else class="fp-logo-t" :style="{ color: colorOf(it) }">{{ shortOf(it) }}</text>
@@ -35,10 +34,18 @@
             <text class="fp-no">{{ it.no }}</text>
             <text class="fp-org" v-if="orgOf(it)">{{ orgOf(it) }}</text>
           </view>
-          <text class="fp-route">{{ it.start || '起点未知' }} → {{ it.end || '终点未知' }}</text>
+          <view class="fp-route">
+            <view class="fp-route-line">
+              <text class="fp-route-dot start"></text>
+              <text class="fp-route-txt">{{ it.start || '起点未知' }}</text>
+            </view>
+            <view class="fp-route-line">
+              <text class="fp-route-dot end"></text>
+              <text class="fp-route-txt">{{ it.end || '终点未知' }}</text>
+            </view>
+          </view>
         </view>
         <view class="fp-rm" title="移除收藏" @click.stop="remove(it)">✕</view>
-        <text class="fp-go">›</text>
       </view>
     </view>
 
@@ -93,8 +100,6 @@ export default {
   methods: {
     // 从本地存储重新读取收藏列表并刷新视图
     sync() { this.list = getFavorites() },
-    // 模板里不直接用全局构造函数（uni-app 跨端模板编译对 String 支持不稳）
-    idxOf(i) { return String(i + 1).padStart(2, '0') },
     // 获取收藏线路对应营运公司的 logo 资源地址
     logoOf(it) {
       return assetUrl(companyOf(it).logo)
@@ -218,7 +223,6 @@ export default {
   transform: translateY(-2rpx);
 }
 .fp-stripe { position: absolute; left: 0; top: 0; bottom: 0; width: 6rpx; opacity: 0.85; }
-.fp-idx { flex: 0 0 auto; font-size: 20rpx; color: rgba(255, 255, 255, 0.28); font-variant-numeric: tabular-nums; }
 .fp-logo {
   flex: 0 0 auto; width: 54rpx; height: 54rpx; border-radius: 20rpx;
   display: flex; align-items: center; justify-content: center;
@@ -228,21 +232,32 @@ export default {
 .fp-logo-img { width: 44rpx; height: 44rpx; }
 .fp-logo-t { font-size: 20rpx; font-weight: 800; }
 .fp-body { flex: 1 1 auto; min-width: 0; }
-.fp-no-row { display: flex; align-items: baseline; gap: 12rpx; }
+.fp-no-row { display: flex; align-items: center; gap: 12rpx; }
 .fp-no { font-size: 30rpx; font-weight: 700; color: #e2e8f0; }
 .fp-org {
   font-size: 19rpx; color: rgba(255, 255, 255, 0.52);
   padding: 2rpx 10rpx; border-radius: 999rpx; background: rgba(255, 255, 255, 0.07);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-.fp-route { display: block; font-size: 22rpx; color: rgba(255, 255, 255, 0.55); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 6rpx; }
+/* 起讫点分行：各自独占一行，长站名不再被单行省略号截断 */
+.fp-route { display: flex; flex-direction: column; gap: 6rpx; margin-top: 10rpx; }
+.fp-route-line { display: flex; align-items: center; gap: 10rpx; min-width: 0; }
+.fp-route-dot {
+  flex: 0 0 auto; width: 12rpx; height: 12rpx; border-radius: 50%;
+  box-shadow: 0 0 0 3rpx rgba(255, 255, 255, 0.06);
+}
+.fp-route-dot.start { background: var(--ac, #67e8f9); }
+.fp-route-dot.end { background: #f43f5e; }
+.fp-route-txt {
+  flex: 1 1 auto; min-width: 0; font-size: 22rpx; color: rgba(255, 255, 255, 0.72);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
 .fp-rm {
   flex: 0 0 auto; width: 44rpx; height: 44rpx; line-height: 44rpx; text-align: center;
   font-size: 22rpx; border-radius: 50%; color: rgba(255, 255, 255, 0.35);
   background: rgba(255, 255, 255, 0.05); cursor: pointer;
 }
 .fp-rm:hover { color: #fda4af; background: rgba(244, 63, 94, 0.16); }
-.fp-go { flex: 0 0 auto; font-size: 32rpx; color: rgba(255, 255, 255, 0.3); }
 
 /* ── 空态 ── */
 .fp-empty { display: flex; flex-direction: column; align-items: center; padding: 48rpx 0 36rpx; }
@@ -273,10 +288,9 @@ export default {
   .fp-count-d { font-size: 29rpx !important; }
   .fp-hint { font-size: 30rpx !important; }
   .fp-clear { font-size: 30rpx !important; }
-  .fp-idx { font-size: 29rpx !important; }
   .fp-logo-t { font-size: 29rpx !important; }
   .fp-org { font-size: 28rpx !important; }
-  .fp-route { font-size: 31rpx !important; }
+  .fp-route-txt { font-size: 31rpx !important; }
   .fp-rm { font-size: 31rpx !important; }
   .fp-empty-s { font-size: 31rpx !important; }
   .fp-where { font-size: 30rpx !important; }

@@ -512,10 +512,12 @@
               <text class="rp-ico" :class="{ spin: loading }">↻</text>
               <text class="tool-label">刷新</text>
             </view>
-            <!-- 导出按钮：独立胶囊，内嵌 CopyPill（去掉其自带外壳与内边距，由外层 .tool-btn 统一提供高度/圆角/边框，
-                 图标与文字在胶囊内水平垂直居中，不再因双层壳错位） -->
-            <view class="tool-btn export-btn">
-              <CopyPill label="导出" :disabled="!shownBuses.length" @copy="copyOnlineBuses" />
+            <!-- 导出按钮：与刷新按钮完全同规格的独立胶囊（不复用 CopyPill 的嵌套壳，避免内层 flex
+                 居中失效导致文字偏左）；复制行为直接调用 copyOnlineBuses，档位由 CopyPill 侧统一订阅，
+                 disabled 时置灰并给提示。 -->
+            <view class="tool-btn export-btn" :class="{ disabled: !shownBuses.length }" @click="runExport" :title="exportTitle">
+              <text class="rp-ico">📤</text>
+              <text class="tool-label">导出</text>
             </view>
           </view>
           <!-- 自动刷新状态点：仅自动刷新时显示（手动刷新为静默默认态，不再占文案） -->
@@ -872,6 +874,7 @@ import SpeedRank from './SpeedRank.vue'
 import {
   getRefreshSec, onRefreshSecChange,
   accentRgba, getAccent,
+  COPY_MODE_OPTS, getCopyMode,
 } from "../utils/settings.ts"
 import { cleanStops, dedupLegacyStops, pointsOf, fromFlat } from "../utils/routeClean.ts"
 import { loadLineAsset, assetDir } from "../utils/lineAsset.ts"
@@ -1583,6 +1586,14 @@ export default {
     refreshTitle() {
       const cur = this.refreshSec > 0 ? `当前每 ${this.refreshSec} 秒自动刷新` : '当前为手动刷新'
       return `立即刷新（${cur}，间隔可在「账号与设置 → 刷新间隔」修改）`
+    },
+    // 导出按钮悬停提示：说明当前导出档位与切换入口（档位不再在按钮上切换）
+    exportTitle() {
+      // 没有在线车辆时提示无可导出内容
+      if (!this.shownBuses.length) return '当前没有可导出的内容'
+      // 取当前档位文案，找不到时回退第一项
+      const cur = COPY_MODE_OPTS.find((o) => o.key === getCopyMode()) || COPY_MODE_OPTS[0]
+      return `按「${cur.label}」方式导出（方式可在「账号与设置 → 导出方式」切换）`
     },
     // 走向尚未贴路时的提示（初屏/服务故障时画的是站间直连，必须说明白）
     routeAlert() {
@@ -2828,6 +2839,14 @@ export default {
     refreshNow() {
       if (this.loading) return
       this.loadLive()
+    },
+    // 点导出：与 CopyPill 同口径——无内容时提示，否则按当前档位触发 copyOnlineBuses
+    runExport() {
+      if (!this.shownBuses.length) {
+        uni.showToast({ title: '当前没有可导出的内容', icon: 'none' })
+        return
+      }
+      this.copyOnlineBuses()
     },
     // 重建定时器（0 = 手动，不建定时器）
     restartAutoRefresh() {
@@ -5998,9 +6017,6 @@ flex: 1 1 auto;
     flex: 1;
     height: 68rpx;
   }
-  .side-col .tool-btn .cp-main {
-    justify-content: center;
-  }
   /* 移动端不再全局隐藏状态提示：折叠态由 .panel.collapsed .pt-hint 统一兜底，
      展开时让自动刷新状态点正常显示（旧规则把整栏提示一刀切关掉，与本轮设计冲突） */
   /* 分档栏已有的顶部发光条与卡片连成一体，不再额外画分隔线 */
@@ -6285,33 +6301,11 @@ flex: 1 1 auto;
   color: rgba(255, 255, 255, 0.72);
   white-space: nowrap;
 }
-/* 导出按钮内嵌 CopyPill：去掉其自带胶囊壳与内边距（高度/圆角/边框统一交给外层 .tool-btn，
-   图标与文字由 CopyPill 的 .cp-main 在胶囊内居中，不再因双层圆角错位） */
-.export-btn .copy-pill {
-  flex: 1 1 auto;
-  height: 100%;
-  padding: 0;
-  background: transparent !important;
-  border: none !important;
-  border-radius: 0 !important;
-  box-shadow: none !important;
-  /* 让内层整块（图标 + 文案）在胶囊内水平居中，与 .tool-btn 的居中对齐口径一致；
-     旧版只设 width:100% 让内层 flex 左对齐，导致导出文字整体偏左 */
-  justify-content: center;
-}
-.export-btn .copy-pill .cp-main {
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  /* 宽度交给内容自适应，由外层 .copy-pill 居中；设 100% 时内层 flex 会按满宽左对齐 */
-  width: auto;
-}
-.export-btn .copy-pill:hover {
-  background: transparent !important;
-}
-.export-btn .copy-pill:active {
-  transform: none;
+/* 导出按钮：与刷新按钮完全同规格（不再内嵌 CopyPill 的嵌套壳，避免内层 flex 居中失效导致文字偏左）。
+   图标与文字由 .tool-btn 的 justify-content: center 统一居中，规格与 .refresh-btn 一致 */
+.export-btn.disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 .bus-list {
   flex: 1 1 auto;
