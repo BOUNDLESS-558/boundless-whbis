@@ -30,19 +30,31 @@
       </view>
     </view>
 
-    <!-- 折叠态提示：参考 .plan-empty 同款「大图标 + 文字」空状态规格重做 -->
+    <!-- 折叠态提示：居中的图标徽章 + 文案卡片，与实时车辆面板（LineMap.vue）同一规格 -->
     <view class="plan-folded-tip" v-if="collapsed">
-      <text class="pft-icon">🚏</text>
-      <text class="pft-text">已折叠，点标题栏右侧展开以显示发车时刻</text>
+      <view class="pft-badge">
+        <text class="pft-icon">🚏</text>
+      </view>
+      <text class="pft-text">点击右侧「展开」查看发车时刻</text>
     </view>
     <view class="plan-body" v-show="!collapsed">
-      <!-- 出营或未到营运时间：显示居中文本提示 -->
+      <!-- 出营或未到营运时间：居中图标徽章 + 文案 -->
       <view v-if="isOffService" class="off-service-tip">
-        <text class="ost-icon">🚏</text>
+        <view class="ost-badge">
+          <text class="ost-icon">🚏</text>
+        </view>
         <text class="ost-text">{{ isOffService.reason === 'before' ? '当前线路未开班' : '当前线路已收班' }},暂无待发车辆信息。</text>
       </view>
       <!-- 其余情况显示分组列表 -->
       <template v-else>
+        <!-- 所有方向均无班次：合并为一张居中的空态卡片，避免上下行各自重复一坨空态提示 -->
+        <view class="plan-empty all" v-if="allEmpty">
+          <view class="empty-badge">
+            <text class="empty-icon">{{ loading ? '⏳' : '🚏' }}</text>
+          </view>
+          <text class="empty-text">{{ loading ? '时刻表加载中…' : (isLoop ? '暂无环形计划发车数据' : '暂无计划发车数据') }}</text>
+        </view>
+        <template v-else>
         <view class="plan-group" v-for="g in groups" :key="g.key" :class="g.loop ? 'loop' : 'd' + g.dir">
           <!-- 分组头：方向徽标（与车辆列表的 .bus-dir 同一尺寸与着色） + 该方向班次数 -->
           <view class="pg-head">
@@ -66,10 +78,13 @@
           </view>
 
           <view class="plan-empty" v-if="!g.plans.length">
-            <view class="empty-icon">{{ loading ? '⏳' : '🚏' }}</view>
+            <view class="empty-badge">
+              <text class="empty-icon">{{ loading ? '⏳' : '🚏' }}</text>
+            </view>
             <text class="empty-text">{{ loading ? '时刻表加载中…' : (g.loop ? '暂无环形计划发车数据' : '暂无' + g.name + '计划发车数据') }}</text>
           </view>
         </view>
+        </template>
       </template>
     </view>
   </view>
@@ -203,6 +218,11 @@ export default {
     // 统计所有方向分组中的班次总数
     totalCount() {
       return this.groups.reduce((n, g) => n + g.plans.length, 0)
+    },
+    // 是否所有方向均无班次（含加载中）：用于把上下行的重复空态合并成一张居中卡片，
+    // 避免每个方向各挂一坨同款「图标 + 文字」的空态，视觉上重复臃肿
+    allEmpty() {
+      return this.groups.length > 0 && this.groups.every((g) => !g.plans.length)
     },
   },
   watch: {
@@ -666,22 +686,43 @@ export default {
   font-weight: 800;
   color: rgba(255, 255, 255, 0.35);
 }
-/* 折叠态提示：与实时车辆面板（LineMap.vue .panel-folded-tip）同一「大图标 + 文字」空状态规格 */
+/* 折叠态提示：居中的图标徽章 + 文案卡片，与实时车辆面板（LineMap.vue .panel-folded-tip）同一规格 */
 .plan-folded-tip {
+  /* 与实时车辆面板 .panel-folded-tip 同规格：吃掉标题行以下的全部高度，
+     空态卡片铺满整卡，不留大片空白（旧版缺 flex 导致只按内容高度，下方空一截） */
+  flex: 1 1 auto;
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 36rpx 0;
+  justify-content: center;
+  gap: 22rpx;
+  padding: 24rpx 16rpx;
+  margin: 8rpx 0 12rpx;
+  border-radius: 24rpx;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1rpx solid rgba(255, 255, 255, 0.08);
+}
+/* 图标徽章：主题色描边 + 底，与全站主题色语言一致 */
+.pft-badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 96rpx;
+  height: 96rpx;
+  border-radius: 50%;
+  background: rgba(var(--ac-rgb), 0.14);
+  border: 2rpx solid rgba(var(--ac-rgb), 0.4);
+  box-shadow: 0 0 24rpx rgba(var(--ac-rgb), 0.2);
 }
 .pft-icon {
-  font-size: 56rpx;
-  opacity: 0.55;
-  margin-bottom: 10rpx;
+  font-size: 48rpx;
   line-height: 1;
 }
 .pft-text {
   font-size: 24rpx;
-  color: rgba(255, 255, 255, 0.45);
+  color: rgba(255, 255, 255, 0.55);
+  text-align: center;
+  line-height: 1.4;
 }
 /* 折叠键：与标题行徽标/数量同高，视觉统一 */
 .ph-fold {
@@ -866,23 +907,49 @@ export default {
   white-space: nowrap;
   box-sizing: border-box;
 }
-/* 空态（该方向无班次 / 加载中）：图标 + 文字双行居中；
-   0 班次时压缩成一行高度，避免空态把整张发车时刻卡撑到半屏 */
+/* 空态（该方向无班次 / 加载中）：图标徽章 + 文字居中，与折叠/出营提示同一套视觉语言 */
 .plan-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14rpx;
+  padding: 20rpx 0 16rpx;
+}
+/* 图标徽章：主题色描边 + 底，与折叠提示 .pft-badge 同源 */
+.empty-badge {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 10rpx;
-  padding: 16rpx 0 12rpx;
+  width: 84rpx;
+  height: 84rpx;
+  border-radius: 50%;
+  background: rgba(var(--ac-rgb), 0.12);
+  border: 2rpx solid rgba(var(--ac-rgb), 0.32);
 }
 .empty-icon {
-  font-size: 36rpx;
-  margin-bottom: 0;
-  opacity: 0.8;
+  font-size: 40rpx;
+  line-height: 1;
 }
 .empty-text {
-  color: rgba(255, 255, 255, 0.5);
+  color: rgba(255, 255, 255, 0.55);
   font-size: 26rpx;
+}
+/* 全方向均空的合并空态卡片：铺满整张卡并居中，视觉更整体，避免两方向各挂一坨重复空态 */
+.plan-empty.all {
+  flex: 1 1 auto;
+  min-height: 200rpx;
+  margin: 4rpx 0 8rpx;
+  border-radius: 24rpx;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1rpx solid rgba(255, 255, 255, 0.08);
+}
+.plan-empty.all .empty-badge {
+  width: 104rpx;
+  height: 104rpx;
+}
+.plan-empty.all .empty-icon {
+  font-size: 52rpx;
 }
 
 /* 统一面板风格：大号白色标题 + 细线分区 */
@@ -929,10 +996,18 @@ export default {
 
 /* ==== MOBILE-FONT-BOOST-20261211 ==== */
 @media (max-width: 720px) {
+  .pft-badge, .ost-badge { width: 112rpx !important; height: 112rpx !important; }
+  .pft-icon { font-size: 56rpx !important; }
+  .ost-icon { font-size: 56rpx !important; }
+  .ost-text { font-size: 32rpx !important; }
+  .pft-text { font-size: 33rpx !important; }
+  .empty-badge { width: 96rpx !important; height: 96rpx !important; }
+  .plan-empty.all .empty-badge { width: 116rpx !important; height: 116rpx !important; }
+  .empty-icon { font-size: 44rpx !important; }
+  .plan-empty.all .empty-icon { font-size: 56rpx !important; }
   .pli-badge { font-size: 31rpx !important; }
   .org-no { font-size: 33rpx !important; }
   .org-name { font-size: 27rpx !important; }
-  .pft-text { font-size: 33rpx !important; }
   .pg-dir { font-size: 29rpx !important; }
   .pg-count { font-size: 29rpx !important; }
   .plan-badge { font-size: 26rpx !important; }
@@ -943,41 +1018,61 @@ export default {
   .plan-export { font-size: 29rpx !important; }
 }
 /* ==== /MOBILE-FONT-BOOST-20261211 ==== */
-/* 出营或未到营运时间：居中文本提示 */
+/* 出营或未到营运时间：居中图标徽章 + 文案，与折叠提示同一视觉语言 */
 .off-service-tip {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 48rpx 0;
+  justify-content: center;
+  gap: 22rpx;
+  padding: 32rpx 16rpx;
+  margin: 4rpx 0 8rpx;
+  border-radius: 24rpx;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1rpx solid rgba(255, 255, 255, 0.08);
+}
+/* 图标徽章：主题色描边 + 底，与折叠提示 .pft-badge 同源 */
+.ost-badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 96rpx;
+  height: 96rpx;
+  border-radius: 50%;
+  background: rgba(var(--ac-rgb), 0.14);
+  border: 2rpx solid rgba(var(--ac-rgb), 0.4);
+  box-shadow: 0 0 24rpx rgba(var(--ac-rgb), 0.2);
 }
 .ost-icon {
-  font-size: 56rpx;
-  opacity: 0.55;
-  margin-bottom: 12rpx;
+  font-size: 48rpx;
   line-height: 1;
 }
 .ost-text {
   font-size: 26rpx;
-  color: rgba(255, 255, 255, 0.5);
+  color: rgba(255, 255, 255, 0.55);
   text-align: center;
   line-height: 1.4;
-}
-
-@media (max-width: 720px) {
-  .ost-icon { font-size: 65rpx !important; }
-  .ost-text { font-size: 32rpx !important; }
 }
 
 /* ==== MOBILE-FONT-BOOST-20261211 ==== */
 @media (max-width: 720px) {
 
-  .ost-icon { font-size: 65rpx !important; }
+  .ost-badge { width: 112rpx !important; height: 112rpx !important; }
+  .ost-icon { font-size: 56rpx !important; }
   .ost-text { font-size: 32rpx !important; }
+
+  .pft-badge { width: 112rpx !important; height: 112rpx !important; }
+  .pft-icon { font-size: 56rpx !important; }
+  .pft-text { font-size: 33rpx !important; }
+
+  .empty-badge { width: 96rpx !important; height: 96rpx !important; }
+  .plan-empty.all .empty-badge { width: 116rpx !important; height: 116rpx !important; }
+  .empty-icon { font-size: 44rpx !important; }
+  .plan-empty.all .empty-icon { font-size: 56rpx !important; }
 
   .pli-badge { font-size: 31rpx !important; }
   .org-no { font-size: 33rpx !important; }
   .org-name { font-size: 27rpx !important; }
-  .pft-text { font-size: 33rpx !important; }
   .pg-dir { font-size: 29rpx !important; }
   .pg-count { font-size: 29rpx !important; }
   .plan-badge { font-size: 26rpx !important; }

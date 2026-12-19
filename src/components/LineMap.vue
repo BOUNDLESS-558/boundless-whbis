@@ -526,11 +526,13 @@
             <text class="pt-hint-txt">自动刷新中</text>
           </view>
         </view>
-        <!-- 折叠态提示：标题栏 + 工具栏仍显示，列表区被隐藏；参考 .plan-empty / .empty 同款
-             「大图标 + 文字」空状态规格重做（原先只是一行小字，规格明显偏低） -->
+        <!-- 折叠态提示：标题栏 + 工具栏仍显示，列表区被隐藏；做成居中的图标徽章 + 文案卡片，
+             与展开态的空态/营运状态提示保持同一套视觉语言 -->
         <view class="panel-folded-tip" v-if="panelCollapsed">
-          <text class="pft-icon">🚏</text>
-          <text class="pft-text">已折叠，点标题栏右侧展开以显示车辆列表</text>
+          <view class="pft-badge">
+            <text class="pft-icon">🚏</text>
+          </view>
+          <text class="pft-text">点击右侧「展开」查看车辆列表</text>
         </view>
         <view class="panel-body" v-show="!panelCollapsed">
           <view class="line-hours" v-if="lineHours.ready">
@@ -586,7 +588,9 @@
           <!-- 在线车辆空态：出营 / 未开班时给出明确提示，与发车时刻面板同规格；
                否则保留原有「没有在线车辆」文案（环形线路不拼方向词） -->
           <view class="off-service-tip" v-else-if="isOffService">
-            <text class="ost-icon">🚏</text>
+            <view class="ost-badge">
+              <text class="ost-icon">🚏</text>
+            </view>
             <text class="ost-text">{{ isOffService.reason === 'before' ? '当前线路未开班' : '当前线路已收班' }}，暂无在线车辆信息。</text>
           </view>
           <view class="empty" v-else>当前{{ dirFilterLabel === '全部' ? '' : dirFilterLabel }}没有在线车辆</view>
@@ -6180,20 +6184,39 @@ flex: 1 1 auto;
   box-shadow: 0 0 10rpx rgba(103, 232, 249, 0.85);
 }
 .panel-folded-tip {
+  flex: 1 1 auto;
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 36rpx 0;
+  justify-content: center;
+  gap: 22rpx;
+  padding: 24rpx 16rpx;
+  margin: 8rpx 0 12rpx;
+  border-radius: 24rpx;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1rpx solid rgba(255, 255, 255, 0.08);
+}
+/* 图标徽章：主题色描边 + 底，与全站主题色语言一致 */
+.pft-badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 96rpx;
+  height: 96rpx;
+  border-radius: 50%;
+  background: rgba(var(--ac-rgb), 0.14);
+  border: 2rpx solid rgba(var(--ac-rgb), 0.4);
+  box-shadow: 0 0 24rpx rgba(var(--ac-rgb), 0.2);
 }
 .pft-icon {
-  font-size: 56rpx;
-  opacity: 0.55;
-  margin-bottom: 10rpx;
+  font-size: 48rpx;
   line-height: 1;
 }
 .pft-text {
   font-size: 24rpx;
-  color: rgba(255, 255, 255, 0.45);
+  color: rgba(255, 255, 255, 0.55);
+  text-align: center;
+  line-height: 1.4;
 }
 .collapse-btn {
   width: 42rpx;
@@ -6768,22 +6791,39 @@ flex: 1 1 auto;
   font-size: 26rpx;
   padding: 40rpx 0;
 }
-/* 出营 / 未开班空态：与发车时刻面板 .off-service-tip 同规格（大图标 + 居中文字） */
+/* 出营 / 未开班空态：居中图标徽章 + 文案，与发车时刻面板 .off-service-tip 同规格（大图标 + 居中文字） */
 .off-service-tip {
+  flex: 1 1 auto;
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 48rpx 0;
+  justify-content: center;
+  gap: 22rpx;
+  padding: 24rpx 16rpx;
+  margin: 8rpx 0 12rpx;
+  border-radius: 24rpx;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1rpx solid rgba(255, 255, 255, 0.08);
+}
+/* 图标徽章：主题色描边 + 底，与折叠提示 .pft-badge 同源 */
+.ost-badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 96rpx;
+  height: 96rpx;
+  border-radius: 50%;
+  background: rgba(var(--ac-rgb), 0.14);
+  border: 2rpx solid rgba(var(--ac-rgb), 0.4);
+  box-shadow: 0 0 24rpx rgba(var(--ac-rgb), 0.2);
 }
 .ost-icon {
-  font-size: 56rpx;
-  opacity: 0.55;
-  margin-bottom: 12rpx;
+  font-size: 48rpx;
   line-height: 1;
 }
 .ost-text {
   font-size: 26rpx;
-  color: rgba(255, 255, 255, 0.5);
+  color: rgba(255, 255, 255, 0.55);
   text-align: center;
   line-height: 1.4;
 }
@@ -8440,12 +8480,15 @@ flex: 1 1 auto;
   .lh-k { font-size: 27rpx !important; }
   .lh-v { font-size: 33rpx !important; }
   .empty { font-size: 35rpx !important; }
-  .ost-icon { font-size: 65rpx !important; }
+  .ost-badge { width: 112rpx !important; height: 112rpx !important; }
+  .ost-icon { font-size: 56rpx !important; }
   .ost-text { font-size: 32rpx !important; }
   .side-col .pli-badge { font-size: 35rpx !important; }
   .foreign-note { font-size: 29rpx !important; }
   .pli-badge { font-size: 31rpx !important; }
   .pt-hint { font-size: 29rpx !important; }
+  .pft-badge { width: 112rpx !important; height: 112rpx !important; }
+  .pft-icon { font-size: 56rpx !important; }
   .pft-text { font-size: 33rpx !important; }
   .rp-ico { font-size: 35rpx !important; }
   .bt-dir { font-size: 29rpx !important; }
