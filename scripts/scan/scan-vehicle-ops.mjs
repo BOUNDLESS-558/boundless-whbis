@@ -28,8 +28,10 @@ import fs from 'node:fs'
 import path from 'node:path'
 // 导入从模块地址转文件路径的函数
 import { fileURLToPath } from 'node:url'
-// 导入_md5_哈希工具函数
-import { md5 } from '../../src/utils/md5.ts'
+// md5.ts 为前端 ESM，仓库 package.json 无 type:module：用 data: URL 载入（与 scan-foreign.mjs 同法）
+const MD5_SRC = fs.readFileSync(new URL('../../src/utils/md5.ts', import.meta.url), 'utf8')
+// 以 data URL 方式动态载入 MD5 摘要实现
+const { md5 } = await import('data:text/javascript;base64,' + Buffer.from(MD5_SRC).toString('base64'))
 
 // 计算当前脚本所在目录路径
 const __dirname = path.dirname(fileURLToPath(import.meta.url))

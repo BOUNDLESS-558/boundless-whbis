@@ -24,10 +24,14 @@ import fs from 'node:fs'
 import path from 'node:path'
 // 导入 URL→文件路径转换工具
 import { fileURLToPath } from 'node:url'
-// 导入 MD5 摘要实现
-import { md5 } from '../../src/utils/md5.ts'
-// 导入到站/离站事件判定（与前端同口径）
-import { annotateArrival } from '../../src/utils/busArrival.ts'
+// md5.ts 为前端 ESM，仓库 package.json 无 type:module：用 data: URL 载入（与 scan-foreign.mjs 同法）
+const MD5_SRC = fs.readFileSync(new URL('../../src/utils/md5.ts', import.meta.url), 'utf8')
+// 以 data URL 方式动态载入 MD5 摘要实现
+const { md5 } = await import('data:text/javascript;base64,' + Buffer.from(MD5_SRC).toString('base64'))
+// busArrival.ts 同为纯 JS 语义无依赖模块，用 data: URL 载入
+const ARRIVAL_SRC = fs.readFileSync(new URL('../../src/utils/busArrival.ts', import.meta.url), 'utf8')
+// 以 data URL 方式动态载入到站/离站判定（与前端同口径）
+const { annotateArrival } = await import('data:text/javascript;base64,' + Buffer.from(ARRIVAL_SRC).toString('base64'))
 
 // 项目根目录（脚本在 scripts/scan/，需上溯两级到仓库根）
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')

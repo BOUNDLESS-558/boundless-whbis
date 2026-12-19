@@ -3,8 +3,12 @@
  * 运行： node scripts/test/test-md5.mjs
  * 验证手写 MD5 与已知标准值一致（RFC 1321 测试向量 + 接口实测数据）
  */
-// 导入：MD5 摘要与逆向枚举实现
-import { md5, md5Reverse } from '../../src/utils/md5.ts'
+// 导入文件系统模块（用于以 data URL 方式载入 .ts 源码）
+import fs from 'node:fs'
+// md5.ts 为前端 ESM，仓库 package.json 无 type:module：用 data: URL 载入（与 scan-foreign.mjs 同法）
+const MD5_SRC = fs.readFileSync(new URL('../../src/utils/md5.ts', import.meta.url), 'utf8')
+// 以 data URL 方式动态载入 MD5 摘要与逆向枚举实现
+const { md5, md5Reverse } = await import('data:text/javascript;base64,' + Buffer.from(MD5_SRC).toString('base64'))
 
 // 测试用例：[原文, 期望 MD5]
 const cases = [
