@@ -2,9 +2,16 @@
   <!-- 月度归档：读 src/static/vehicle-ops/archive 下的静态 JSON，回看任意自然月的
        逐车超速 / 最早上线 / 最后下线 / 调配记录，不依赖数据库 31 天保留窗口。 -->
   <view class="oa-body">
+    <!-- ① 顶部控制条：整行一个圆角玻璃壳，内部两行——
+         上行：「归档月份」不再是孤悬的文字，而是作为第一枚静态标签芯片
+               混入月份胶囊流（同圆角、同细边、同底色），与月份胶囊、导出按钮
+               共用一套控件语汇；月份胶囊横向滚动，导出按钮右对齐
+               无归档月份时，胶囊流为空，只留标签芯片 + 置灰的导出，不额外写提示
+         下行：当前选中月的摘要（起止日期 / 配车数 / 记录数），一眼看清这月有多少数据，
+               不用像以前那样悬停在胶囊上看 title 才猜得到 -->
     <view class="oa-bar">
-      <view class="oa-month-wrap">
-        <text class="oa-label">📅 归档月份</text>
+      <view class="oa-bar-row1">
+        <view class="oa-label-chip">📅 归档月份</view>
         <scroll-view class="oa-months" scroll-x>
           <view class="oa-months-inner">
             <view
@@ -14,11 +21,15 @@
               :class="{ on: m.month === month }"
               :title="`${m.from} ~ ${m.to} · ${m.vehicles} 车 / ${m.records} 条记录`"
               @click="loadMonth(m.month)"
-            >{{ m.month }}</view>
+            >
+              <text class="oa-m-no">{{ m.month }}</text>
+              <text class="oa-m-n">{{ m.vehicles }}</text>
+            </view>
           </view>
         </scroll-view>
+        <CopyPill label="导出" :disabled="!rows.length" @copy="onCopy" />
       </view>
-      <CopyPill label="导出" :disabled="!rows.length" @copy="onCopy" />
+      <text class="oa-bar-row2" v-if="monthInfo">{{ monthInfo.text }}</text>
     </view>
 
     <view class="oa-stat" v-if="archive">
@@ -86,8 +97,20 @@
     </scroll-view>
 
     <view class="oa-empty" v-else-if="!loading">
-      <text class="oa-empty-big">🗂</text>
-      <text class="oa-empty-txt">{{ months.length ? '当前筛选下没有归档记录，换个线路或清掉快捷筛选试试' : '还没有月度归档，月末 Actions 会自动生成；也可在 Settings → Actions 手动触发' }}</text>
+      <block v-if="months.length">
+        <view class="oa-empty-badge"><text class="oa-empty-ico">🔍</text></view>
+        <text class="oa-empty-title">没有匹配的归档记录</text>
+        <text class="oa-empty-txt">当前筛选条件下暂无数据，试试更换线路或清掉快捷筛选</text>
+      </block>
+      <block v-else>
+        <view class="oa-empty-badge"><text class="oa-empty-ico">🗂</text></view>
+        <text class="oa-empty-title">还没有月度归档</text>
+        <text class="oa-empty-txt">归档会在每月月末自动生成，用于回看历史月份的营运记录</text>
+        <view class="oa-empty-tip">
+          <text class="oa-empty-tip-ico">💡</text>
+          <text>需要立即生成？可到仓库的 Settings → Actions 手动触发归档任务</text>
+        </view>
+      </block>
     </view>
     <view class="oa-empty" v-else>
       <text class="oa-empty-big">⏳</text>
@@ -133,6 +156,13 @@ export default {
       return Object.keys(count)
         .map((no) => ({ no, count: count[no] }))
         .sort((a, b) => b.count - a.count || String(a.no).localeCompare(String(b.no)))
+    },
+    // 当前选中月的摘要文案：把原本挂在月份胶囊 title 上的「起止日期 / 车数 / 条数」
+    // 抽成一行常驻文字，选中哪月就一目了然，不必悬停猜数字
+    monthInfo() {
+      const m = this.months?.find((x) => x.month === this.month)
+      if (!m) return null
+      return { text: `${m.from} ~ ${m.to} · ${m.vehicles} 车 · ${m.records} 条记录` }
     },
     // 按线路、关键字、超速与调配条件过滤并生成归档明细行
     rows() {
@@ -272,35 +302,61 @@ export default {
 
 <style scoped>
 .oa-body { display: flex; flex-direction: column; gap: 18rpx; min-width: 0; }
-.oa-bar { display: flex; align-items: center; gap: 16rpx; flex-wrap: wrap; }
-.oa-month-wrap { flex: 1 1 320rpx; min-width: 0; display: flex; align-items: center; gap: 14rpx; }
-.oa-label { flex-shrink: 0; font-size: 22rpx; color: rgba(255,255,255,.62); }
-.oa-months { flex: 1; min-width: 0; }
-.oa-months-inner { display: inline-flex; gap: 10rpx; min-width: 100%; }
-.oa-month { flex-shrink: 0; padding: 10rpx 20rpx; border-radius: 999rpx; font-size: 23rpx; font-weight: 700;
-  color: rgba(255,255,255,.7); background: rgba(255,255,255,.06); border: 2rpx solid rgba(255,255,255,.1); cursor: pointer; }
-.oa-month.on { color: #fff; background: linear-gradient(135deg, var(--ac), var(--ac-2)); box-shadow: 0 6rpx 18rpx rgba(99,102,241,.35); }
-.oa-stat { display: flex; align-items: center; gap: 20rpx; flex-wrap: wrap; padding: 14rpx 0;
-  border-top: 1rpx solid rgba(255,255,255,.07); border-bottom: 1rpx solid rgba(255,255,255,.07); }
+/* 顶部控制条：整行一个圆角玻璃壳，内部两行——上行放月份选择器 + 导出，下行放选中月摘要；
+   窄屏时两行各自换行，导出按钮居中 */
+.oa-bar { padding: 12rpx 20rpx; border-radius: 20rpx; background: rgba(255,255,255,.045); border: 2rpx solid rgba(255,255,255,.08); }
+.oa-bar-row1 { display: flex; align-items: center; gap: 14rpx; flex-wrap: wrap; }
+/* 「归档月份」做成一枚静态标签芯片，混进月份胶囊流里，而不是孤悬在胶囊外面的文字；
+   与月份胶囊同圆角、同细边、同底色，只是不可点、无 hover */
+.oa-label-chip { flex-shrink: 0; display: inline-flex; align-items: center; gap: 4rpx;
+  padding: 8rpx 20rpx; border-radius: 999rpx; font-size: 22rpx; font-weight: 700;
+  color: rgba(255,255,255,.5); background: rgba(255,255,255,.04); border: 2rpx solid rgba(255,255,255,.08); }
+.oa-bar-row1 > .oa-months { flex: 1 1 260rpx; min-width: 0; }
+/* 选中月摘要行：起止日期 + 配车数 + 记录数，常驻可见，替代原来悬停才看的 title */
+.oa-bar-row2 { display: block; font-size: 19rpx; color: rgba(255,255,255,.4); white-space: nowrap; margin-top: 6rpx; }
+.oa-months-inner { display: inline-flex; gap: 8rpx; min-width: 100%; }
+.oa-month { flex-shrink: 0; display: inline-flex; align-items: center; gap: 6rpx; padding: 8rpx 20rpx; border-radius: 999rpx;
+  font-size: 22rpx; font-weight: 700; color: rgba(255,255,255,.7); background: rgba(255,255,255,.06); border: 2rpx solid rgba(255,255,255,.1);
+  cursor: pointer; transition: background .18s, border-color .18s, box-shadow .18s, color .18s; }
+.oa-month:hover { background: rgba(var(--ac-rgb), .12); border-color: rgba(var(--ac-rgb), .35); }
+.oa-month.on { color: #fff; background: linear-gradient(135deg, var(--ac), var(--ac-2)); box-shadow: 0 6rpx 18rpx rgba(99,102,241,.35); border-color: transparent; }
+/* 月份号 + 配车数徽章：徽章用半透明色块，与胶囊同色系，一眼看出哪月车多 */
+.oa-m-no { flex-shrink: 0; }
+.oa-m-n { font-size: 16rpx; font-weight: 600; padding: 2rpx 8rpx; border-radius: 999rpx; background: rgba(255,255,255,.08); color: rgba(255,255,255,.5); }
+.oa-month.on .oa-m-n { background: rgba(255,255,255,.12); color: rgba(255,255,255,.7); }
+/* 统计条：与顶部控制条同一玻璃壳语汇（圆角 + 细边 + 浅色底），
+   去掉原先上下两条横线，改用内边距把统计项包成一张卡 */
+.oa-stat { display: flex; align-items: center; gap: 20rpx; flex-wrap: wrap; padding: 14rpx 24rpx;
+  border-radius: 20rpx; background: rgba(255,255,255,.045); border: 2rpx solid rgba(255,255,255,.08); }
 .oa-stat-item { font-size: 22rpx; color: rgba(255,255,255,.6); }
 .oa-stat-item b { font-size: 28rpx; color: #fff; font-variant-numeric: tabular-nums; }
 .oa-stat-item.hot b { color: #fbbf24; }
 .oa-gen { margin-left: auto; font-size: 19rpx; color: rgba(255,255,255,.36); }
-.oa-filters { display: flex; flex-direction: column; gap: 12rpx; }
-.oa-search { width: 100%; box-sizing: border-box; padding: 14rpx 22rpx; border-radius: 999rpx; font-size: 24rpx;
-  color: #fff; background: rgba(255,255,255,.06); border: 2rpx solid rgba(255,255,255,.12); outline: none; }
-.oa-search:focus { border-color: var(--ac); box-shadow: 0 0 0 4rpx rgba(99,102,241,.22); }
+/* 筛选区：整块包进圆角玻璃壳，三行（搜索 / 线路胶囊 / 快捷档）像一张工作台卡片，
+   不再让搜索框与胶囊各自孤零零漂着；行内标签对齐，窄屏换行 */
+.oa-filters { display: flex; flex-direction: column; gap: 12rpx; padding: 16rpx 20rpx;
+  border-radius: 24rpx; background: rgba(255,255,255,.04); border: 2rpx solid rgba(255,255,255,.06); }
+.oa-search { width: 100%; box-sizing: border-box; padding: 14rpx 28rpx; border-radius: 999rpx; font-size: 24rpx;
+  color: #fff; background: rgba(255,255,255,.045); border: 2rpx solid rgba(255,255,255,.08); outline: none;
+  transition: background .18s, border-color .18s, box-shadow .18s; }
+.oa-search:focus { background: rgba(255,255,255,.07); border-color: rgba(var(--ac-rgb), .5); box-shadow: 0 0 0 4rpx rgba(var(--ac-rgb), .14); }
 .oa-ph { color: rgba(255,255,255,.34); }
 .oa-chips { display: flex; gap: 10rpx; flex-wrap: wrap; }
-.oa-chip { padding: 8rpx 16rpx; border-radius: 999rpx; font-size: 21rpx; color: rgba(255,255,255,.66);
-  background: rgba(255,255,255,.05); border: 2rpx solid rgba(255,255,255,.1); cursor: pointer; }
+.oa-chip { padding: 8rpx 20rpx; border-radius: 999rpx; font-size: 21rpx; color: rgba(255,255,255,.66);
+  background: rgba(255,255,255,.05); border: 2rpx solid rgba(255,255,255,.1); cursor: pointer;
+  transition: background .18s, border-color .18s, color .18s; }
 .oa-chip small { opacity: .6; font-size: 18rpx; }
+.oa-chip:hover { background: rgba(var(--ac-rgb), .12); border-color: rgba(var(--ac-rgb), .35); }
 .oa-chip.on { color: #fff; background: rgba(99,102,241,.3); border-color: rgba(129,140,248,.7); }
 .oa-quick { display: flex; gap: 12rpx; flex-wrap: wrap; }
-.oa-q { padding: 10rpx 20rpx; border-radius: 999rpx; font-size: 22rpx; cursor: pointer;
-  color: rgba(255,255,255,.7); background: rgba(255,255,255,.05); border: 2rpx solid rgba(255,255,255,.12); }
-.oa-q.on { color: #fff; background: linear-gradient(135deg, var(--ac), var(--ac-2)); }
-.oa-table { width: 100%; max-height: 46vh; overflow-y: auto; }
+.oa-q { padding: 10rpx 24rpx; border-radius: 999rpx; font-size: 22rpx; cursor: pointer;
+  color: rgba(255,255,255,.7); background: rgba(255,255,255,.05); border: 2rpx solid rgba(255,255,255,.12);
+  transition: background .18s, border-color .18s, color .18s; }
+.oa-q:hover { background: rgba(var(--ac-rgb), .12); border-color: rgba(var(--ac-rgb), .35); }
+.oa-q.on { color: #fff; background: linear-gradient(135deg, var(--ac), var(--ac-2)); border-color: transparent; }
+/* 表格区：表头与数据行逐列对应；窄屏整表横向滚动，避免把 8 列硬塞进手机 */
+.oa-table { width: 100%; max-height: 46vh; overflow-y: auto; border-radius: 20rpx;
+  background: rgba(255,255,255,.03); border: 2rpx solid rgba(255,255,255,.06); }
 .oa-head, .oa-row { display: inline-flex; align-items: stretch; min-width: 100%; }
 .oa-head { position: sticky; top: 0; z-index: 2; background: rgba(11,16,32,.96); }
 .oa-cell { box-sizing: border-box; padding: 12rpx 10rpx; font-size: 21rpx; color: rgba(255,255,255,.8);
@@ -317,8 +373,21 @@ export default {
 .oa-transfer { font-size: 20rpx; line-height: 1.5; color: #c4b5fd; font-weight: 600; }
 .oa-foot { padding: 14rpx 10rpx; font-size: 20rpx; color: rgba(255,255,255,.4); }
 .oa-empty { display: flex; flex-direction: column; align-items: center; gap: 14rpx; padding: 60rpx 20rpx; }
-.oa-empty-big { font-size: 64rpx; }
-.oa-empty-txt { font-size: 24rpx; color: rgba(255,255,255,.5); text-align: center; line-height: 1.6; }
+.oa-empty-badge {
+  display: flex; align-items: center; justify-content: center;
+  width: 112rpx; height: 112rpx; border-radius: 50%; margin-bottom: 6rpx;
+  background: rgba(var(--ac-rgb), 0.12); border: 2rpx solid rgba(var(--ac-rgb), 0.28);
+}
+.oa-empty-ico { font-size: 52rpx; line-height: 1; }
+.oa-empty-title { font-size: 28rpx; font-weight: 700; color: rgba(255,255,255,.82); }
+.oa-empty-txt { font-size: 24rpx; color: rgba(255,255,255,.5); text-align: center; line-height: 1.6; max-width: 560rpx; }
+.oa-empty-tip {
+  display: flex; align-items: flex-start; gap: 10rpx; margin-top: 10rpx;
+  padding: 14rpx 20rpx; border-radius: 18rpx;
+  background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08);
+  font-size: 21rpx; color: rgba(255,255,255,.46); line-height: 1.5; text-align: left;
+}
+.oa-empty-tip-ico { flex: 0 0 auto; font-size: 24rpx; }
 @media (max-width: 720px) {
   .oa-gen { margin-left: 0; width: 100%; }
   .oa-cell.date { width: 140rpx; }
@@ -328,7 +397,7 @@ export default {
 
 /* ==== MOBILE-FONT-BOOST-20261211 ==== */
 @media (max-width: 720px) {
-  .oa-label { font-size: 31rpx !important; }
+  .oa-label-chip { font-size: 31rpx !important; }
   .oa-month { font-size: 32rpx !important; }
   .oa-stat-item { font-size: 31rpx !important; }
   .oa-stat-item b { font-size: 38rpx !important; }
@@ -341,6 +410,8 @@ export default {
   .oa-transfer { font-size: 29rpx !important; }
   .oa-foot { font-size: 29rpx !important; }
   .oa-empty-txt { font-size: 33rpx !important; }
+  .oa-empty-title { font-size: 36rpx !important; }
+  .oa-empty-tip { font-size: 30rpx !important; }
 }
 /* ==== /MOBILE-FONT-BOOST-20261211 ==== */
 </style>

@@ -311,7 +311,7 @@
     <!-- 数据中心（第 4 点）：不再是游离浮窗，而是「全市线网」模式内的一块常驻数据区，
          只在 cityOn 时渲染（第 2 点：导航栏入口也只在全市模式出现）。
          容器承担定位与拖动，卡片本体是流式布局；缩放高度仍交给 SpeedRank 自己。
-         三档功能全部保留：车速榜（含营运明细）/ 月度归档 / 自编号查车（具名插槽）。 -->
+         四档功能全部保留：车速榜 / 营运明细 / 月度归档 / 自编号查车（具名插槽）。 -->
     <view v-if="cityOn && rankOpen" class="city-data-dock" :style="rankDockStyle">
       <SpeedRank
         :buses="cityBuses"
@@ -340,7 +340,11 @@
             />
             <view class="os-go" @click="doOrgSearch">🔍 查车</view>
           </view>
-          <view class="os-tip">按自编号末尾数字跨所有公司匹配，输入时实时呈现；基于当前快照（{{ cityBuses.length }} 辆），不另发请求</view>
+          <view class="os-tip">
+            <text class="os-tip-ico">💡</text>
+            <text class="os-tip-txt">输入自编号尾号，跨公司实时匹配</text>
+            <text class="os-tip-badge">快照 {{ cityBuses.length }} 辆</text>
+          </view>
 
           <block v-if="orgResults.length">
             <view class="os-count" @click.stop>
@@ -8158,14 +8162,16 @@ flex: 1 1 auto;
   flex: 1;
   min-width: 0;
   height: 72rpx;
-  padding: 0 20rpx;
+  padding: 0 28rpx;
   box-sizing: border-box;
-  border-radius: 26rpx;
+  border-radius: 999rpx;
   font-size: 23rpx;
   color: #fff;
-  background: rgba(255, 255, 255, 0.05);
-  border: 2rpx solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.045);
+  border: 2rpx solid rgba(255, 255, 255, 0.08);
+  transition: border-color 0.18s, box-shadow 0.18s, background 0.18s;
 }
+.os-input:focus { border-color: rgba(var(--ac-rgb), 0.5); box-shadow: 0 0 0 4rpx rgba(var(--ac-rgb), 0.14); background: rgba(255, 255, 255, 0.07); }
 .os-go {
   flex: 0 0 auto;
   min-width: 120rpx;
@@ -8173,18 +8179,51 @@ flex: 1 1 auto;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 26rpx;
+  border-radius: 999rpx;
   font-size: 23rpx;
   font-weight: 700;
   color: #fff;
-  background: linear-gradient(135deg, var(--ac), var(--ac-hi));
+  background: linear-gradient(135deg, var(--ac), var(--ac-2));
+  box-shadow: 0 4rpx 14rpx rgba(var(--ac-rgb), 0.3), inset 0 1rpx 0 rgba(255, 255, 255, 0.25);
   cursor: pointer;
+  transition: box-shadow 0.18s, transform 0.12s;
 }
+.os-go:hover { box-shadow: 0 6rpx 20rpx rgba(var(--ac-rgb), 0.45); }
+.os-go:active { transform: scale(0.97); }
+/* 查车提示：一行胶囊式信息条，图标 + 短句（可截断）+ 右侧快照徽章，避免长句溢出 */
 .os-tip {
   margin-top: 14rpx;
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  padding: 10rpx 18rpx;
+  border-radius: 999rpx;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1rpx solid rgba(255, 255, 255, 0.05);
+  min-width: 0;
+}
+.os-tip-ico {
+  flex: 0 0 auto;
+  font-size: 20rpx;
+}
+.os-tip-txt {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   font-size: 19rpx;
-  line-height: 1.6;
-  color: rgba(255, 255, 255, 0.42);
+  color: rgba(255, 255, 255, 0.4);
+}
+.os-tip-badge {
+  flex: 0 0 auto;
+  padding: 4rpx 14rpx;
+  border-radius: 999rpx;
+  font-size: 17rpx;
+  font-weight: 600;
+  color: var(--ac-hi);
+  background: rgba(var(--ac-rgb), 0.12);
+  border: 1rpx solid rgba(var(--ac-rgb), 0.25);
 }
 /* 结果计数条：命中数 + 当前尾号一眼可见 */
 .os-count {
@@ -8206,11 +8245,13 @@ flex: 1 1 auto;
 }
 .os-count-n { font-size: 26rpx; font-weight: 800; color: var(--ac-hi); }
 .os-count-key {
-  padding: 3rpx 12rpx;
-  border-radius: 22rpx;
+  padding: 4rpx 16rpx;
+  border-radius: 999rpx;
   font-size: 18rpx;
+  font-weight: 600;
   color: #fcd34d;
   background: rgba(252, 211, 77, 0.1);
+  border: 1rpx solid rgba(252, 211, 77, 0.15);
 }
 /* 结果列表：占满面板剩余高度并内部滚动（与车速榜 .rank-list 同口径），
    不再固定 520rpx——面板自己有 max-height:58vh，列表跟着收缩 scrolling。 */
@@ -8224,15 +8265,17 @@ flex: 1 1 auto;
   overscroll-behavior: contain;
 }
 .os-row {
-  padding: 14rpx 16rpx;
-  margin-bottom: 8rpx;
+  padding: 16rpx 20rpx;
+  margin-bottom: 10rpx;
   border-radius: 26rpx;
-  background: rgba(255, 255, 255, 0.04);
-  border: 2rpx solid transparent;
+  background: rgba(255, 255, 255, 0.035);
+  border: 2rpx solid rgba(255, 255, 255, 0.06);
+  box-shadow: inset 0 1rpx 0 rgba(255, 255, 255, 0.04);
   cursor: pointer;
-  transition: background 0.16s, border-color 0.16s;
+  transition: background 0.16s, border-color 0.16s, box-shadow 0.16s;
 }
-.os-row:hover { background: rgba(var(--ac-rgb), 0.14); border-color: rgba(var(--ac-rgb), 0.4); }
+.os-row:hover { background: rgba(var(--ac-rgb, 99, 102, 241), 0.1); border-color: rgba(var(--ac-rgb, 99, 102, 241), 0.3); box-shadow: inset 0 1rpx 0 rgba(255, 255, 255, 0.06); }
+.os-row:active { transform: scale(0.985); }
 .osr-top {
   display: flex;
   align-items: center;
@@ -8240,11 +8283,11 @@ flex: 1 1 auto;
   min-width: 0;
 }
 .osr-no { font-size: 25rpx; font-weight: 800; color: #fff; white-space: nowrap; }
-.osr-dir { padding: 1rpx 9rpx; border-radius: 20rpx; font-size: 18rpx; }
-.osr-dir.d0 { color: #67e8f9; background: rgba(6, 182, 212, 0.18); }
-.osr-dir.d1 { color: #fda4af; background: rgba(225, 29, 72, 0.18); }
-.osr-org { font-size: 20rpx; font-weight: 600; color: #fcd34d; white-space: nowrap; }
-.osr-locate { margin-left: auto; font-size: 18rpx; color: var(--ac-hi); font-weight: 600; white-space: nowrap; }
+.osr-dir { padding: 3rpx 12rpx; border-radius: 999rpx; font-size: 18rpx; font-weight: 600; }
+.osr-dir.d0 { color: #67e8f9; background: rgba(6, 182, 212, 0.16); }
+.osr-dir.d1 { color: #fda4af; background: rgba(225, 29, 72, 0.16); }
+.osr-org { font-size: 20rpx; font-weight: 700; color: #fcd34d; white-space: nowrap; }
+.osr-locate { margin-left: auto; font-size: 18rpx; color: var(--ac-hi); font-weight: 600; white-space: nowrap; padding: 4rpx 14rpx; border-radius: 999rpx; background: rgba(var(--ac-rgb, 99, 102, 241), 0.1); }
 .osr-sub {
   display: flex;
   align-items: center;
@@ -8288,13 +8331,15 @@ flex: 1 1 auto;
 }
 .os-miss {
   margin-top: 18rpx;
-  padding: 16rpx 18rpx;
-  border-radius: 26rpx;
+  padding: 16rpx 20rpx;
+  border-radius: 20rpx;
   background: rgba(255, 196, 128, 0.06);
   border: 2rpx solid rgba(255, 196, 128, 0.16);
   font-size: 20rpx;
   line-height: 1.6;
   color: rgba(255, 196, 128, 0.8);
+  word-break: break-all;
+  overflow-wrap: break-word;
 }
 /* 车速图例：贴左下角，与线路态的走向图例互斥（同样进 fitRect 的可绘制区计算） */
 .city-legend {
@@ -8437,13 +8482,6 @@ flex: 1 1 auto;
 .panel-tools { padding-bottom: 10rpx; border-bottom: 1rpx solid rgba(255, 255, 255, 0.06); margin: 4rpx 0 12rpx; }
 
 /* 自编号查车（数据中心第 4 档）：档内控件沿用全站胶囊 / 玻璃口径 */
-.org-embedded { padding: 12rpx 8rpx 8rpx; }
-.os-input { border-radius: 999rpx; padding: 0 28rpx; transition: border-color 0.18s, box-shadow 0.18s; }
-.os-input:focus { border-color: rgba(var(--ac-rgb), 0.6); box-shadow: 0 0 0 4rpx rgba(var(--ac-rgb), 0.16); background: rgba(255, 255, 255, 0.09); }
-.os-go { border-radius: 999rpx; }
-.os-row { border-radius: 26rpx; border-color: rgba(255, 255, 255, 0.08); background: rgba(255, 255, 255, 0.035); box-shadow: inset 0 1rpx 0 rgba(255, 255, 255, 0.06); }
-.os-row:active { transform: scale(0.985); }
-.os-count-key { border-radius: 999rpx; }
 
 /* 顶部控制卡：内边距加大、圆角与面板一致，内部两行由 LineSearch 自排 */
 .ctrl { padding: 16rpx 16rpx 14rpx; border-radius: 34rpx; }
@@ -8544,7 +8582,9 @@ flex: 1 1 auto;
   .cc-btn { font-size: 28rpx !important; }
   .os-input { font-size: 32rpx !important; }
   .os-go { font-size: 32rpx !important; }
-  .os-tip { font-size: 28rpx !important; }
+  .os-tip-txt { font-size: 27rpx !important; }
+  .os-tip-badge { font-size: 25rpx !important; }
+  .os-tip-ico { font-size: 28rpx !important; }
   .os-count { font-size: 29rpx !important; }
   .os-count-n { font-size: 35rpx !important; }
   .os-count-key { font-size: 27rpx !important; }
