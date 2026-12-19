@@ -105,8 +105,8 @@
                 @mouseleave="hideBusTip"
               >
                 <text class="b-org">{{ b.orgId ? fmtNo(b.orgId) : '?' }}</text>
-                <!-- 车型：与发车时刻 / 实时车辆面板同一套显示（🚌 + 型号小字），无数据不占位 -->
-                <text class="b-model" v-if="busModel(b.orgId)">🚌 {{ busModel(b.orgId) }}</text>
+                <!-- 车型：与发车时刻 / 实时车辆面板同一套显示（busModel 自带 🚌 前缀），无数据不占位 -->
+                <text class="b-model" v-if="busModel(b.orgId)">{{ busModel(b.orgId) }}</text>
                 <text class="b-meta">{{ b.time }} · {{ b.gpsSpeed }}km/h</text>
                 <text class="b-state">{{ busState(b) }}</text>
               </view>

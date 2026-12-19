@@ -292,6 +292,7 @@ boundless-whbis/
 > 按日期倒序。更早、更细的逐条历史见 git log。
 
 ### 2026-12-19
+- **车型图标重复修复 + 品牌名单「武汉」→「武汉客车」**：`LineMap.vue` 车辆详情窗（`sg-model`）与 `LineStops.vue` 实时线路车辆行去掉硬编码前缀 `🚌 `（`busModel()` 已自带），不再出现「🚌 🚌 南京金龙 | NJL6859EVG」；`src/static/data/bus-brand-map.json` 中 7 条 WH 型号的品牌「武汉」统一改为「武汉客车」，并在 `scripts/tools/generate-brands.mjs` 的 `inferBrand` 补 `WH` 前缀 →「武汉客车」规则，避免重新生成回退。
 - **自绘走向图渲染层 SVG → Canvas 2D（H5）**：`LineMap.vue` 自绘分支（无地图 Key 的 H5 走向图）把原 `<svg>` 模板（网格/走向线/箭头/站点/车辆/全市线网/全市车点的 `v-for` 节点）替换为 `<canvas class="route-canvas">`，新增 `drawCanvas()` 在 `renderSchematic()`（含全市态与 `cycleCityNetMode`）算完数据后统一按原图层顺序绘制；新增 `tracePath()` 解析 `M/L/C/Z` 路径喂 Canvas；DPR 背板缩放（≤2）保证高分屏清晰；点击命中改为 `onCanvasClick` 按坐标反查（车辆→全市车点/聚合团→站点，复用原 `onBusTap/onCityDotTap/onStopTap`，并避开 HTML 标签层双触发）；定位扩散环改 rAF 自绘（`_paintLocated`，替代 CSS `.bus-pulse`，`flashLocated` 重置计时，cleanup 取消 `_pulseRaf`）；非 H5 端用 `#ifndef H5` 保留原 SVG 模板与点击绑定（双端兼容，App 自绘回退不受影响）。算法层（投影/贴路/骨架/聚合/数据数组）零改动。构建通过，浏览器实测 Canvas 正常绘制（线路/站点/车辆/全市线网）、站点/车辆点击命中与拖动滚轮缩放均正常。
 - **实时车辆面板增加「未开班 / 已收班」空态提示**：`LineMap.vue` 新增 `isOffService` computed（对齐 `LinePlan.vue` 口径，数据源用 `lineHours.early/last`，加 `isFinite` 与 `!isForeignLine` 守卫）；在线车辆为空且出营时优先显示「当前线路未开班/已收班，暂无在线车辆信息。」居中提示，与发车时刻面板同规格，否则保留原「没有在线车辆」。新增 `.off-service-tip/.ost-*` 样式。
 - **导出/刷新按钮简化为单段**：`CopyPill.vue` 与 `LinePlan.vue` 去掉导出按钮的「·文本/Excel/图片」角标，改为纯「📤 导出」单段按钮（当前方式仍经 `title` 提示，导出行为由设置面板全局真源决定）。`LineMap.vue` / `LineStops.vue`（完整+竖版）的刷新控件去掉右半间隔档位与下拉菜单，改为单段「↻ 刷新」按钮，间隔由「账号与设置 → 刷新间隔」全局配置；保留 `refreshSec` 跟随与自动刷新定时器，清理 dropdown 仲裁与死样式。

@@ -727,7 +727,7 @@
         </view>
         <view class="sg-cell sg-col-b">
           <text class="sg-k">车型</text>
-          <view class="sg-v sg-model" :title="busModel(selectedBus.orgId) || '暂无车型数据'">🚌 {{ busModel(selectedBus.orgId) || '车型未知' }}</view>
+          <view class="sg-v sg-model" :title="busModel(selectedBus.orgId) || '暂无车型数据'">{{ busModel(selectedBus.orgId) || '车型未知' }}</view>
         </view>
         <view class="sg-cell sg-cell-wide">
           <text class="sg-k">所在站点</text>

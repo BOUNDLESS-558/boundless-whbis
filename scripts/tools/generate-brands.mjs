@@ -19,6 +19,11 @@ function inferBrand(modelName) {
 
   const name = String(modelName).trim();
 
+  // 武汉客车（WH 前缀，如 WH6110BEV / WH6851GBEV）
+  if (name.startsWith('WH')) {
+    return '武汉客车';
+  }
+
   // 金龙（含 XMQ、XML 等前缀）
   if (
     ['XML', 'XMQ', 'XQ', 'XQD', 'XMA', 'XQD',
