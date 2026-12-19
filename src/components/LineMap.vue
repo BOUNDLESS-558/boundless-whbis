@@ -502,23 +502,25 @@
           <image v-if="foreignCompany" class="fn-logo" :src="companyLogo" mode="aspectFit" />
           <text>{{ foreignCompany ? foreignCompany.label : '其它公交' }} · 高德静态数据：含站点与走向，无实时车辆/发车计划</text>
         </view>
-        <!-- 工具条：刷新与导出合并为一组同款胶囊，统一深灰玻璃底、同高对齐，不再有突兀的青色大按钮 -->
+        <!-- 工具条：刷新 / 导出 两个同规格独立胶囊成组左对齐（分组清晰、等间距），
+             右侧显示带状态点的刷新状态；窄屏下两按钮平分整行、状态文字隐藏 -->
         <view class="panel-tools">
-          <view class="tool-bar">
+          <view class="tool-group">
             <!-- 刷新按钮：单段「↻ 刷新」，点一次立即拉取；间隔由「账号与设置 → 刷新间隔」全局配置，
-                 当前档位通过 title 提示，不再在按钮上做档位下拉 -->
-            <view class="tool-seg refresh-seg" :class="{ busy: loading }">
-              <view class="rp-refresh" @click="refreshNow" :title="refreshTitle">
-                <text class="rp-ico" :class="{ spin: loading }">↻</text>
-                <text class="tool-label">刷新</text>
-              </view>
+                 当前档位通过 title 提示 -->
+            <view class="tool-btn refresh-btn" :class="{ busy: loading }" @click="refreshNow" :title="refreshTitle">
+              <text class="rp-ico" :class="{ spin: loading }">↻</text>
+              <text class="tool-label">刷新</text>
             </view>
-            <!-- 导出段：与刷新段同款胶囊，深灰底 + 图标文字，不用青色渐变主按钮 -->
-            <view class="tool-seg export-seg">
+            <!-- 导出按钮：同规格胶囊，内嵌 CopyPill（去掉其自带外壳，与按钮融为一体） -->
+            <view class="tool-btn export-btn">
               <CopyPill label="导出" :disabled="!shownBuses.length" @copy="copyOnlineBuses" />
             </view>
           </view>
-          <text class="pt-hint">{{ refreshSec > 0 ? '自动刷新中' : '手动刷新' }}</text>
+          <view class="pt-hint" :class="{ auto: refreshSec > 0 }">
+            <text class="pt-dot"></text>
+            <text class="pt-hint-txt">{{ refreshSec > 0 ? '自动刷新中' : '手动刷新' }}</text>
+          </view>
         </view>
         <!-- 折叠态提示：标题栏 + 工具栏仍显示，列表区被隐藏；参考 .plan-empty / .empty 同款
              「大图标 + 文字」空状态规格重做（原先只是一行小字，规格明显偏低） -->
@@ -5979,12 +5981,23 @@ flex: 1 1 auto;
     overflow: hidden;
     flex-wrap: nowrap;
   }
-  /* 工具栏：紧贴身份行下方，不再用 margin-top:56rpx 去清绝对定位 */
+  /* 工具栏：刷新/导出 两按钮平分整行（更大点按面积、等宽对齐），状态提示让位隐藏 */
   .side-col .panel-tools {
     margin-top: 10rpx;
-    gap: 8rpx;
+    gap: 10rpx;
     justify-content: flex-start;
     flex-wrap: wrap;
+  }
+  .side-col .tool-group {
+    width: 100%;
+    gap: 12rpx;
+  }
+  .side-col .tool-btn {
+    flex: 1;
+    height: 68rpx;
+  }
+  .side-col .tool-btn .cp-main {
+    justify-content: center;
   }
   .side-col .pt-hint {
     display: none;
@@ -5997,7 +6010,6 @@ flex: 1 1 auto;
   .st-n { font-size: 24rpx; }
   .side-col .bus-org { font-size: 38rpx; }
   .bus-model { font-size: 24rpx; }
-  .tool-bar { height: 68rpx; }
   .tool-label { font-size: 26rpx; }
   .bus-stop { font-size: 24rpx; }
   .bus-state { font-size: 21rpx; }
@@ -6109,23 +6121,43 @@ flex: 1 1 auto;
 }
 .fn-logo { flex: 0 0 auto; width: 32rpx; height: 32rpx; border-radius: 8rpx; }
 .panel.collapsed .panel-header { margin-bottom: 0; }
-/* 刷新行：标题栏下方的独立一行，按钮宽度不被标题挤压而竖排换行 */
+/* 工具条：标题栏下方独立一行 —— 按钮组靠左、刷新状态靠右，等间距对齐 */
 .panel-tools {
   flex-shrink: 0;
   display: flex;
   align-items: center;
-  gap: 14rpx;
-  margin: 4rpx 0 10rpx;
+  justify-content: space-between;
+  gap: 12rpx;
+  margin: 4rpx 0 12rpx;
 }
 .panel.collapsed .panel-tools {
   margin-bottom: 0;
 }
+/* 刷新状态提示：小圆点 + 文案，自动刷新时圆点亮青绿 */
 .pt-hint {
   flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8rpx;
   font-size: 20rpx;
   color: rgba(255, 255, 255, 0.42);
-  text-align: right;
   white-space: nowrap;
+}
+.pt-dot {
+  flex-shrink: 0;
+  width: 10rpx;
+  height: 10rpx;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.32);
+}
+.pt-hint.auto {
+  color: rgba(103, 232, 249, 0.85);
+}
+.pt-hint.auto .pt-dot {
+  background: #67e8f9;
+  box-shadow: 0 0 10rpx rgba(103, 232, 249, 0.85);
 }
 .panel-folded-tip {
   display: flex;
@@ -6192,49 +6224,40 @@ flex: 1 1 auto;
 .panel.collapsed + .plan-side {
   max-height: 66vh;
 }
-/* 工具条：单一胶囊整体——刷新 + 导出无缝拼合，无分隔线，统一深灰玻璃底 */
-.tool-bar {
-  flex-shrink: 0;
+/* 工具条按钮组：刷新 / 导出 两个同规格独立胶囊并排，等间距、左对齐 */
+.tool-group {
   display: inline-flex;
-  align-items: stretch;
-  height: 58rpx;
+  align-items: center;
+  gap: 10rpx;
+  flex-shrink: 0;
+}
+/* 单个工具按钮：统一高度 / 圆角 / 玻璃底，与面板胶囊风格一致；点击有轻微缩放反馈 */
+.tool-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8rpx;
   box-sizing: border-box;
+  height: 58rpx;
+  padding: 0 18rpx;
   border-radius: 999rpx;
   background: rgba(255, 255, 255, 0.06);
   border: 1rpx solid rgba(255, 255, 255, 0.12);
-  overflow: visible;
-  transition: border-color 0.18s, background 0.18s;
+  overflow: hidden;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 0.18s, background 0.18s, transform 0.12s;
 }
-.tool-bar:hover {
+.tool-btn:hover {
   border-color: rgba(255, 255, 255, 0.18);
   background: rgba(255, 255, 255, 0.08);
 }
-.tool-seg {
-  display: flex;
-  align-items: stretch;
-  box-sizing: border-box;
+.tool-btn:active {
+  transform: scale(0.96);
 }
-.export-seg {
-  display: flex;
-  align-items: stretch;
-  align-self: stretch;
-  /* 无分隔线：刷新与导出段无缝拼合为同一胶囊 */
+.refresh-btn.busy {
+  opacity: 0.6;
 }
-/* 刷新控件：左半 ↻ + 「刷新」，右半显示间隔并可展开档位（手动 / 15 / 20 / 30 秒）。
-   两段与导出段共用同一深灰底，只在悬停/进行中时透出主题色 */
-/* 刷新按钮：单段「↻ 刷新」，间隔由设置面板全局配置，按钮上无档位下拉 */
-.tool-seg.refresh-seg { height: 100%; }
-.rp-refresh {
-  display: flex;
-  align-items: center;
-  gap: 8rpx;
-  padding: 0 14rpx;
-  cursor: pointer;
-  transition: background 0.18s;
-  white-space: nowrap;
-}
-.rp-refresh:hover { background: rgba(255, 255, 255, 0.06); }
-.tool-seg.busy .rp-refresh { opacity: 0.6; }
 .rp-ico {
   font-size: 24rpx;
   line-height: 1;
@@ -6254,21 +6277,27 @@ flex: 1 1 auto;
   color: rgba(255, 255, 255, 0.72);
   white-space: nowrap;
 }
-/* 导出段内的 CopyPill 去掉自身胶囊壳，无缝融入工具条整体胶囊（单段结构，无切分线） */
-.export-seg .copy-pill {
+/* 导出按钮内嵌 CopyPill：去掉其自带胶囊壳与内边距（高度/圆角/边框/内边距统一交给 .tool-btn，
+   保证与刷新按钮等宽等高、窄屏 flex:1 平分时不留 18px 偏差），填满按钮 */
+.export-btn .copy-pill {
+  flex: 1 1 auto;
   height: 100%;
+  padding: 0;
   background: transparent !important;
   border: none !important;
   border-radius: 0 !important;
   box-shadow: none !important;
 }
-.export-seg .copy-pill .cp-main {
+.export-btn .copy-pill .cp-main {
   height: 100%;
   display: flex;
   align-items: center;
 }
-.export-seg .copy-pill:hover {
-  background: rgba(255, 255, 255, 0.06) !important;
+.export-btn .copy-pill:hover {
+  background: transparent !important;
+}
+.export-btn .copy-pill:active {
+  transform: none;
 }
 .bus-list {
   flex: 1 1 auto;
