@@ -2020,7 +2020,7 @@ export default {
   margin-left: 8rpx;
   flex-wrap: wrap;
 }
-/* 三个胶囊并排：档位文字（文本 / Excel / 图片）整体收窄一档，避免把操作条挤成两行 */
+/* 三个胶囊并排：单段按钮（📤 + 文案 + 方式角标）整体收窄一档，避免把操作条挤成两行 */
 .min-copy-group .copy-pill {
   height: 52rpx;
   background: rgba(255, 255, 255, 0.06);
@@ -2033,10 +2033,8 @@ export default {
 .min-copy-group .copy-pill .cp-ico {
   font-size: 20rpx;
 }
-.min-copy-group .copy-pill .cp-mode {
-  padding: 0 12rpx 0 10rpx;
-}
-.min-copy-group .copy-pill .cp-mode-txt {
+/* 当前导出方式角标（文本 / Excel / 图片）收窄一档 */
+.min-copy-group .copy-pill .cp-mode-tag {
   font-size: 19rpx;
 }
 /* 极简模式刷新胶囊：与上下行按钮同行、靠右对齐，复用完整模式那一套胶囊样式 */
@@ -2245,7 +2243,7 @@ export default {
   .min-dir-btn { font-size: 32rpx !important; }
   .min-copy-group .copy-pill .cp-main { font-size: 31rpx !important; }
   .min-copy-group .copy-pill .cp-ico { font-size: 29rpx !important; }
-  .min-copy-group .copy-pill .cp-mode-txt { font-size: 28rpx !important; }
+  .min-copy-group .copy-pill .cp-mode-tag { font-size: 28rpx !important; }
   .min-stop-name { font-size: 36rpx !important; }
   .min-metro-tag { font-size: 27rpx !important; }
   .min-metro-m { font-size: 24rpx !important; }

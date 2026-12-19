@@ -158,9 +158,11 @@
             </view>
           </view>
           <view class="acct-avatar-ops">
-            <view class="acct-mini" @click="onChangeAvatar">更换头像</view>
-            <view class="acct-mini" v-if="avatar" @click="onResetAvatar">恢复默认</view>
-            <text class="acct-mini-hint">PNG / JPG / JPEG，自动压缩，可多次更换</text>
+            <view class="acct-seg avatar-seg">
+              <view class="acct-seg-item" @click="onChangeAvatar">📷 更换头像</view>
+              <view class="acct-seg-item" v-if="avatar" @click="onResetAvatar">↩️ 恢复默认</view>
+            </view>
+            <text class="acct-mini-hint">PNG / JPG / JPEG，自动压缩</text>
           </view>
 
           <!-- 分区折叠的总控：点标题逐项折叠，这里一键全收 / 全展；展开态本机记忆 -->
@@ -220,110 +222,119 @@
 
           <view class="acct-div"></view>
 
-          <!-- 刷新间隔（全站统一） -->
-          <view class="acct-sec-head" @click="toggleAcctSection('refresh')">
-            <text class="acct-sec-title">刷新间隔</text>
-            <text class="acct-sec-sum" v-if="!acctSec.refresh">{{ acctSecSummary.refresh }}</text>
-            <text class="acct-sec-chev" :class="{ folded: !acctSec.refresh }">▾</text>
+          <!-- 偏好设置：刷新 / 导出 / 主题色 / 字体同类聚合到一个分区，用子标签切换，
+               避免四个平铺分区各自带折叠头造成臃肿；折叠摘要显示当前子项值 -->
+          <view class="acct-sec-head" @click="toggleAcctSection('pref')">
+            <text class="acct-sec-title">偏好设置</text>
+            <text class="acct-sec-sum" v-if="!acctSec.pref">{{ acctSecSummary.pref }}</text>
+            <text class="acct-sec-chev" :class="{ folded: !acctSec.pref }">▾</text>
           </view>
-          <view v-show="acctSec.refresh" class="acct-sec-body">
-            <view class="acct-seg">
-              <view
-                class="acct-seg-item"
-                v-for="s in refreshOpts"
-                :key="s"
-                :class="{ on: refreshDefault === s }"
-                @click="onRefreshDefault(s)"
-              >{{ s === 0 ? '手动' : s + ' 秒' }}</view>
-            </view>
-            <view class="acct-tip">实时线路、地图页里的刷新按钮共用此设置；任意一处改动，其余按钮即时同步</view>
-          </view>
-
-          <view class="acct-div"></view>
-
-          <!-- 主题色：预设色板 + 调色盘。写 --ac CSS 变量族挂 <html>，
-               全站按钮 / 页签 / 选中态 / 胶囊即时跟随（预设避开上行青蓝与下行玫红方向色） -->
-          <view class="acct-sec-head" @click="toggleAcctSection('accent')">
-            <text class="acct-sec-title">主题色</text>
-            <text class="acct-sec-sum" v-if="!acctSec.accent">{{ acctSecSummary.accent }}</text>
-            <text class="acct-sec-chev" :class="{ folded: !acctSec.accent }">▾</text>
-          </view>
-          <view v-show="acctSec.accent" class="acct-sec-body">
-            <!-- 主题色分类标签 -->
+          <view v-show="acctSec.pref" class="acct-sec-body">
+            <!-- 子标签：复用 ac-cat-chip 胶囊样式，选中态用 --ac 强调 -->
             <scroll-view class="ac-cat-scroll" scroll-x>
-              <view class="ac-cat-row">
+              <view class="ac-cat-row pref-tab-row">
                 <view
-                  v-for="c in accentCatOptions"
-                  :key="c.key"
+                  v-for="t in prefTabs"
+                  :key="t.key"
                   class="ac-cat-chip"
-                  :class="{ on: accentCat === c.key }"
-                  @click="accentCat = c.key"
-                >{{ c.label }}</view>
+                  :class="{ on: prefTab === t.key }"
+                  @click="prefTab = t.key"
+                >{{ t.label }}</view>
               </view>
             </scroll-view>
-            <!-- 主题色网格 -->
-            <view class="ac-grid">
-              <view
-                v-for="p in paginatedAccentPresets"
-                :key="p.hex"
-                class="ac-dot"
-                :class="{ on: accent === p.hex }"
-                :style="{ background: p.hex }"
-                :title="p.label"
-                @click="onAccent(p.hex)"
-              ></view>
-            </view>
-            <!-- 主题色分页 -->
-            <view class="ac-pager" v-if="accentPageCount > 1">
-              <view class="ac-pager-btn" :class="{ disabled: accentPage === 0 }" @click="accentPage--">‹ 上一页</view>
-              <text class="ac-pager-info">{{ accentPage + 1 }} / {{ accentPageCount }}</text>
-              <view class="ac-pager-btn" :class="{ disabled: accentPage >= accentPageCount - 1 }" @click="accentPage++">下一页 ›</view>
-            </view>
-            <view class="acct-tip">主题色作用于查询按钮 / 页签 / 选中态等强调元素，自定义后本机记忆，改完即时生效</view>
-          </view>
 
-          <view class="acct-div"></view>
-
-          <!-- 界面字体：内置 OFL / 厂商免费商用 webfont，unicode-range 分片按需加载。
-               选项卡上的字体名直接用真字体渲染当预览（开窗时预载各档 CSS） -->
-          <view class="acct-sec-head" @click="toggleAcctSection('font')">
-            <text class="acct-sec-title">界面字体</text>
-            <text class="acct-sec-sum" v-if="!acctSec.font">{{ acctSecSummary.font }}</text>
-            <text class="acct-sec-chev" :class="{ folded: !acctSec.font }">▾</text>
-          </view>
-          <view v-show="acctSec.font" class="acct-sec-body">
-            <!-- 字体分类标签 -->
-            <scroll-view class="ac-cat-scroll" scroll-x>
-              <view class="ac-cat-row">
+            <!-- ① 刷新间隔（全站统一） -->
+            <view class="pref-pane" v-if="prefTab === 'refresh'">
+              <view class="acct-seg">
                 <view
-                  v-for="c in fontCatOptions"
-                  :key="c.key"
-                  class="ac-cat-chip"
-                  :class="{ on: fontCat === c.key }"
-                  @click="fontCat = c.key"
-                >{{ c.label }}</view>
+                  class="acct-seg-item"
+                  v-for="s in refreshOpts"
+                  :key="s"
+                  :class="{ on: refreshDefault === s }"
+                  @click="onRefreshDefault(s)"
+                >{{ s === 0 ? '手动' : s + ' 秒' }}</view>
               </view>
-            </scroll-view>
-            <!-- 字体网格 -->
-            <view class="font-grid">
-              <view
-                v-for="o in paginatedFontOpts"
-                :key="o.key"
-                class="font-chip"
-                :class="{ on: uiFont === o.key }"
-                @click="onFont(o.key)"
-              >
-                <text class="font-chip-name" :style="{ fontFamily: o.preview }">{{ o.label }}</text>
-                <text class="font-chip-note">{{ o.note }}</text>
+              <view class="acct-tip">实时线路、地图页里的刷新按钮共用此设置；任意一处改动，其余按钮即时同步</view>
+            </view>
+
+            <!-- ② 导出方式（全站唯一真源）：所有导出按钮共用，切换后角标与导出行为即时同步 -->
+            <view class="pref-pane" v-if="prefTab === 'copy'">
+              <view class="acct-seg">
+                <view
+                  class="acct-seg-item"
+                  v-for="o in copyModeOpts"
+                  :key="o.key"
+                  :class="{ on: copyMode === o.key }"
+                  @click="onCopyMode(o.key)"
+                >{{ o.short }}</view>
               </view>
+              <view class="acct-tip">全站所有导出按钮共用此方式，改完即时生效；按钮上的小角标显示当前方式</view>
             </view>
-            <!-- 字体分页 -->
-            <view class="ac-pager" v-if="fontPageCount > 1">
-              <view class="ac-pager-btn" :class="{ disabled: fontPage === 0 }" @click="fontPage--">‹ 上一页</view>
-              <text class="ac-pager-info">{{ fontPage + 1 }} / {{ fontPageCount }}</text>
-              <view class="ac-pager-btn" :class="{ disabled: fontPage >= fontPageCount - 1 }" @click="fontPage++">下一页 ›</view>
+
+            <!-- ③ 主题色：预设色板写 --ac CSS 变量族，全站强调元素即时跟随 -->
+            <view class="pref-pane" v-if="prefTab === 'accent'">
+              <scroll-view class="ac-cat-scroll" scroll-x>
+                <view class="ac-cat-row">
+                  <view
+                    v-for="c in accentCatOptions"
+                    :key="c.key"
+                    class="ac-cat-chip"
+                    :class="{ on: accentCat === c.key }"
+                    @click="accentCat = c.key"
+                  >{{ c.label }}</view>
+                </view>
+              </scroll-view>
+              <view class="ac-grid">
+                <view
+                  v-for="p in paginatedAccentPresets"
+                  :key="p.hex"
+                  class="ac-dot"
+                  :class="{ on: accent === p.hex }"
+                  :style="{ background: p.hex }"
+                  :title="p.label"
+                  @click="onAccent(p.hex)"
+                ></view>
+              </view>
+              <view class="ac-pager" v-if="accentPageCount > 1">
+                <view class="ac-pager-btn" :class="{ disabled: accentPage === 0 }" @click="accentPage--">‹ 上一页</view>
+                <text class="ac-pager-info">{{ accentPage + 1 }} / {{ accentPageCount }}</text>
+                <view class="ac-pager-btn" :class="{ disabled: accentPage >= accentPageCount - 1 }" @click="accentPage++">下一页 ›</view>
+              </view>
+              <view class="acct-tip">主题色作用于查询按钮 / 页签 / 选中态等强调元素，自定义后本机记忆，改完即时生效</view>
             </view>
-            <view class="acct-tip">开源可商用字体，按需分片加载；改完全站即时生效、本机记忆，加载失败自动回退系统字体</view>
+
+            <!-- ④ 界面字体：内置 OFL / 厂商免费商用 webfont，unicode-range 分片按需加载 -->
+            <view class="pref-pane" v-if="prefTab === 'font'">
+              <scroll-view class="ac-cat-scroll" scroll-x>
+                <view class="ac-cat-row">
+                  <view
+                    v-for="c in fontCatOptions"
+                    :key="c.key"
+                    class="ac-cat-chip"
+                    :class="{ on: fontCat === c.key }"
+                    @click="fontCat = c.key"
+                  >{{ c.label }}</view>
+                </view>
+              </scroll-view>
+              <view class="font-grid">
+                <view
+                  v-for="o in paginatedFontOpts"
+                  :key="o.key"
+                  class="font-chip"
+                  :class="{ on: uiFont === o.key }"
+                  @click="onFont(o.key)"
+                >
+                  <text class="font-chip-name" :style="{ fontFamily: o.preview }">{{ o.label }}</text>
+                  <text class="font-chip-note">{{ o.note }}</text>
+                </view>
+              </view>
+              <view class="ac-pager" v-if="fontPageCount > 1">
+                <view class="ac-pager-btn" :class="{ disabled: fontPage === 0 }" @click="fontPage--">‹ 上一页</view>
+                <text class="ac-pager-info">{{ fontPage + 1 }} / {{ fontPageCount }}</text>
+                <view class="ac-pager-btn" :class="{ disabled: fontPage >= fontPageCount - 1 }" @click="fontPage++">下一页 ›</view>
+              </view>
+              <view class="acct-tip">开源可商用字体，按需分片加载；改完全站即时生效、本机记忆，加载失败自动回退系统字体</view>
+            </view>
           </view>
 
           <view class="acct-div"></view>
@@ -351,13 +362,15 @@
               />
               <view class="acct-eye" :class="{ on: amapCookieShow }" @click="amapCookieShow = !amapCookieShow" v-html="amapCookieShow ? svgEyeOn : svgEyeOff" />
             </view>
-            <view class="amap-btn-row">
-              <view class="amap-btn primary" @click="onAmapCookieSave">💾 保存 Cookie</view>
-              <view class="amap-btn" @click="onAmapCookieCopy">📋 复制仓库配置</view>
-              <view class="amap-btn" v-if="amapCookie" @click="onAmapCookieClear">🧹 清空</view>
+            <view class="acct-seg amap-btn-row">
+              <view class="acct-seg-item primary" @click="onAmapCookieSave">💾 保存</view>
+              <view class="acct-seg-item" @click="onAmapCookieCopy">📋 复制配置</view>
+              <view class="acct-seg-item" v-if="amapCookie" @click="onAmapCookieClear">🧹 清空</view>
             </view>
             <view class="amap-note">
-              Cookie 是采集主方案：浏览器 F12 → Network → 任意 amap.com 请求 → Request Headers → Cookie 整段复制。「保存」仅存本机；「复制仓库配置」生成 scripts/amap-cookie.json 内容，粘贴到仓库并提交后 Actions 优先读它，留空回退 Secrets。Cookie 与账号绑定，请勿提交他人 Cookie。
+              <text class="amap-note-brief">采集主方案 · 仅存本机 · 请勿提交他人 Cookie</text>
+              <text class="amap-note-toggle" @click="amapNoteOpen = !amapNoteOpen">{{ amapNoteOpen ? '收起详情' : '查看详情 ›' }}</text>
+              <text v-if="amapNoteOpen" class="amap-note-detail">浏览器 F12 → Network → 任意 amap.com 请求 → Request Headers → Cookie 整段复制。「复制配置」生成 scripts/amap-cookie.json 内容，粘贴到仓库提交后 Actions 优先读它，留空回退 Secrets。</text>
             </view>
 
             <view class="acct-div"></view>
@@ -395,9 +408,9 @@
               />
               <view class="acct-eye" :class="{ on: amapSecretShow }" @click="amapSecretShow = !amapSecretShow" v-html="amapSecretShow ? svgEyeOn : svgEyeOff" />
             </view>
-            <view class="amap-btn-row">
-              <view class="amap-btn primary" @click="onAmapKeySave">💾 保存 KEY</view>
-              <view class="amap-btn" v-if="amapKey || amapSecretInput" @click="onAmapKeyClear">🧹 清空</view>
+            <view class="acct-seg amap-btn-row">
+              <view class="acct-seg-item primary" @click="onAmapKeySave">💾 保存 KEY</view>
+              <view class="acct-seg-item" v-if="amapKey || amapSecretInput" @click="onAmapKeyClear">🧹 清空</view>
             </view>
 
             <view class="amap-quota">
@@ -413,7 +426,9 @@
             </view>
 
             <view class="amap-note">
-              KEY 为辅助补漏：Cookie 未命中的线路由官方 linename 接口补充，3 条一批 + 失败重试 3 次防限流。⚠ 必须是「Web端(JS API)」类型 Key（Web服务/REST Key 会报平台不匹配）；JS API 2.0 的安全密钥填在上方。KEY 与高德账号绑定，可能按高德规则计费，费用额度以高德平台为准，本机计数仅供参考。留空则完全走 Cookie 主方案。
+              <text class="amap-note-brief">辅助补漏 · 必须 Web端(JS API) 类型 · 留空则全走 Cookie</text>
+              <text class="amap-note-toggle" @click="amapNoteOpen = !amapNoteOpen">{{ amapNoteOpen ? '收起详情' : '查看详情 ›' }}</text>
+              <text v-if="amapNoteOpen" class="amap-note-detail">Cookie 未命中的线路由官方 linename 接口补充，3 条一批 + 失败重试 3 次防限流。Web服务/REST Key 会报平台不匹配；JS API 2.0 安全密钥填在上方。KEY 与高德账号绑定，可能按高德规则计费，本机计数仅供参考。</text>
             </view>
           </view>
 
@@ -492,6 +507,10 @@ import {
   getAmapWebCookie,
   setAmapWebCookie,
   buildAmapCookieConfig,
+  COPY_MODE_OPTS,
+  getCopyMode,
+  setCopyMode,
+  onCopyModeChange,
 } from '../../utils/settings.ts'
 import { getAvatar, removeAvatar, pickAvatar } from '../../utils/avatar.ts'
 import { getMinStopsMode, setMinStopsMode } from '../../utils/settings.ts'
@@ -515,12 +534,22 @@ const VIEW_KEYS = ['map', 'city', 'stops', 'board', 'db', 'fav']
 const NAV_KEYS = ['map', 'db', 'fav']
 // 「账号与设置」各分区的展开态：本机记忆，避免每次开窗都要重新点开
 const ACCT_SECTIONS_KEY = 'whbis:acct-sections'
-const ACCT_SECTION_KEYS = ['session', 'pwd', 'refresh', 'accent', 'font', 'amap']
-// 默认：常用的小分区展开，字体（13 档）与密码表单这类长分区默认收起，
-// 让面板首屏就能看到全部设置项，不用一路滚到底
+// 偏好类设置（刷新 / 导出 / 主题色 / 字体）聚合进单个 pref 分区，内部用子标签切换，
+// 分区数量由 7 个压到 4 个，避免同类全局偏好平铺成四个重复折叠头造成臃肿
+const ACCT_SECTION_KEYS = ['session', 'pwd', 'pref', 'amap']
+// 默认：身份有效期与偏好组首屏可见，密码表单与高德凭证这类长分区默认收起
 const ACCT_SECTIONS_DEFAULT = {
-  session: true, pwd: false, refresh: true, accent: true, font: false, amap: false,
+  session: true, pwd: false, pref: true, amap: false,
 }
+// 偏好聚合分区的内部子标签：复用 ac-cat-chip 样式，一次只显示一个子面板
+const PREF_TABS = [
+  { key: 'refresh', label: '刷新' },
+  { key: 'copy', label: '导出' },
+  { key: 'accent', label: '主题色' },
+  { key: 'font', label: '字体' },
+]
+// 偏好子标签的本机记忆键
+const PREF_TAB_KEY = 'whbis:pref-tab'
 
 export default {
   name: 'HomePage',
@@ -555,6 +584,12 @@ export default {
       accent: '#6366f1',
       accentPresets: ACCENT_PRESETS,
       refreshOpts: REFRESH_DEFAULT_OPTS,
+      // 导出方式（全站唯一真源）：当前档 + 选项列表，任一处切换后所有导出按钮角标同步
+      copyMode: getCopyMode(),
+      copyModeOpts: COPY_MODE_OPTS,
+      // 偏好聚合分区的当前子标签（刷新 / 导出 / 主题色 / 字体），本机记忆
+      prefTab: 'refresh',
+      prefTabs: PREF_TABS,
       // 高德地图 KEY + 安全密钥：自填后拉官方公交真实轨迹（本机记忆）
       amapKey: '',
       amapKeyInput: '',
@@ -568,6 +603,8 @@ export default {
       amapCookie: '',
       amapCookieInput: '',
       amapCookieShow: false,
+      // 高德两处长说明的展开态：默认收起，点「查看详情」才展开，避免面板臃肿
+      amapNoteOpen: false,
       // 线路内容只有一张独立面板（各自开合、各自记忆尺寸）：实时线路（含完整/竖版布局切换）。
       // 由底栏「线路面板」组按钮开合；旧的聚合面板已拆分。
       stopsOpen: false,
@@ -793,12 +830,18 @@ export default {
       const font = this.fontOpts.find((o) => o.key === this.uiFont)
       const accent = this.accentPresets.find((p) => p.hex === this.accent)
       const days = this.sessionOpts.find((o) => o.days === this.sessionDays)
+      // 偏好聚合分区摘要：显示「当前子标签 · 当前值」，折叠后仍能一眼看到正在调哪一项
+      const subSum = {
+        refresh: this.refreshDefault === 0 ? '手动刷新' : `${this.refreshDefault} 秒`,
+        copy: (this.copyModeOpts.find((o) => o.key === this.copyMode) || {}).short || '文本',
+        accent: accent ? accent.label : '自定义',
+        font: font ? font.label : '系统默认',
+      }
+      const tab = this.prefTabs.find((t) => t.key === this.prefTab)
       return {
         session: days ? days.label : `${this.sessionDays} 天`,
         pwd: this.pwdCustom ? '自定义密码' : '预置口令',
-        refresh: this.refreshDefault === 0 ? '手动刷新' : `${this.refreshDefault} 秒`,
-        accent: accent ? accent.label : '自定义',
-        font: font ? font.label : '系统默认',
+        pref: `${tab ? tab.label : '偏好'} · ${subSum[this.prefTab] || ''}`,
         // 高德数据源合并分区摘要：Cookie（主）/ KEY（辅）填写状态
         amap: `Cookie ${this.amapCookie ? '已填' : '未填'} · KEY ${this.amapKey ? '已填' : '未填'}`,
       }
@@ -822,6 +865,9 @@ export default {
     // 刷新间隔全站统一：任一控件改动时，反向同步设置面板里的选中态
     this.refreshDefault = getRefreshSec()
     this._offRefresh = onRefreshSecChange((sec) => { this.refreshDefault = sec })
+    // 导出方式全站统一：任一处切换后反向同步设置面板里的选中态
+    this.copyMode = getCopyMode()
+    this._offCopyMode = onCopyModeChange((key) => { this.copyMode = key })
     const q = query || {}
     // URL 带有线路编号时直接应用该线路，否则恢复本机保存的线路记忆
     if (q.lineCode) {
@@ -876,6 +922,11 @@ export default {
       this._offRefresh()
       this._offRefresh = null
     }
+    // 退出时退订导出方式变化，避免内存泄漏
+    if (this._offCopyMode) {
+      this._offCopyMode()
+      this._offCopyMode = null
+    }
     this.fire(['cleanup', 'stopAutoRefresh'])
   },
   watch: {
@@ -891,6 +942,10 @@ export default {
     // 字体翻页后预载新一页可见字体的 CSS
     fontPage() {
       this.$nextTick(() => this.preloadVisibleFonts())
+    },
+    // 偏好子标签切换后落盘本机记忆
+    prefTab() {
+      try { uni.setStorageSync(PREF_TAB_KEY, this.prefTab) } catch (e) { /* 存储不可用仅本次生效 */ }
     },
   },
   methods: {
@@ -1123,6 +1178,11 @@ export default {
       this.sessionDays = getSessionDays()
       this.uiFont = getFont()
       this.minStopsMode = getMinStopsMode()
+      // 偏好聚合分区当前子标签：本机记忆，避免每次开窗都回到「刷新」
+      try {
+        const savedTab = uni.getStorageSync(PREF_TAB_KEY)
+        if (PREF_TABS.some((t) => t.key === savedTab)) this.prefTab = savedTab
+      } catch (e) { /* 存储不可用则保持默认 */ }
       this.loadAcctSections()
       // 预载当前页可见档位 CSS：让字体选项卡用真字体渲染当预览（300 档按页加载，避免 600+ 请求）
       this.preloadVisibleFonts()
@@ -1292,6 +1352,12 @@ export default {
     onRefreshDefault(sec) {
       this.refreshDefault = saveRefreshSec(sec)
       uni.showToast({ title: sec > 0 ? `刷新间隔：每 ${sec} 秒` : '刷新间隔：手动', icon: 'none' })
+    },
+    // 导出方式（全站唯一真源）：写入后广播到所有导出按钮，角标与导出行为即时同步
+    onCopyMode(key) {
+      this.copyMode = setCopyMode(key)
+      const opt = this.copyModeOpts.find((o) => o.key === key)
+      uni.showToast({ title: `导出方式：${opt ? opt.label : key}`, icon: 'none' })
     },
     // 登录有效期：立即生效（从当下重算当前会话到期时间）
     onSessionDays(days) {
@@ -1748,21 +1814,6 @@ line-height: 46rpx;
   gap: 14rpx;
   padding: 0 0 6rpx;
 }
-.acct-mini {
-  height: 52rpx;
-  line-height: 52rpx;
-  padding: 0 22rpx;
-  border-radius: 24rpx;
-  font-size: 22rpx;
-  color: rgba(255, 255, 255, 0.78);
-  background: rgba(255, 255, 255, 0.08);
-  border: 2rpx solid rgba(255, 255, 255, 0.14);
-  cursor: pointer;
-  transition: background 0.18s;
-}
-.acct-mini:hover {
-  background: rgba(var(--ac-rgb), 0.18);
-}
 .acct-mini-hint {
   flex: 1;
   min-width: 0;
@@ -1890,6 +1941,19 @@ line-height: 46rpx;
   background: linear-gradient(135deg, var(--ac), var(--ac-hi));
   box-shadow: 0 6rpx 16rpx rgba(var(--ac-rgb), 0.35);
 }
+/* 头像操作胶囊：更换 / 恢复默认并进一组，去掉散落按钮 */
+.avatar-seg .acct-seg-item {
+  height: 60rpx;
+  line-height: 60rpx;
+  font-size: 22rpx;
+}
+/* 偏好聚合分区：子标签行与单个子面板。子面板用淡入过渡，切换不生硬 */
+.pref-tab-row {
+  padding-bottom: 8rpx;
+}
+.pref-pane {
+  animation: acct-sec-in 0.18s ease-out;
+}
 /* 高德 KEY：申请引导 + 输入框 + 操作按钮 + 费用提示 */
 .amap-apply {
   display: flex;
@@ -1933,30 +1997,12 @@ line-height: 46rpx;
   font-size: 23rpx;
   color: #fff;
 }
+/* 高德操作按钮：统一复用 acct-seg 胶囊行，primary 项用 --ac 强调（save 为主动作） */
 .amap-btn-row {
-  display: flex;
-  gap: 12rpx;
   margin-top: 16rpx;
 }
-.amap-btn {
-  flex: 1;
-  height: 60rpx;
-  line-height: 60rpx;
-  text-align: center;
-  border-radius: 20rpx;
-  font-size: 22rpx;
-  font-weight: 600;
-  color: rgba(255, 255, 255, 0.7);
-  background: rgba(255, 255, 255, 0.06);
-  cursor: pointer;
-  transition: background 0.18s, color 0.18s;
-}
-.amap-btn:not(.primary):hover {
-  background: rgba(255, 255, 255, 0.12);
-  color: #fff;
-}
-.amap-btn.primary {
-  flex: 1.4;
+.amap-btn-row .acct-seg-item.primary {
+  flex: 1.3;
   color: #fff;
   font-weight: 700;
   background: linear-gradient(135deg, var(--ac), var(--ac-hi));
@@ -2060,16 +2106,36 @@ line-height: 46rpx;
   color: var(--ac-hi);
   cursor: pointer;
 }
-/* 费用说明：独立卡片，长文更易读 */
+/* 说明卡：默认只显示一行要点 + 「查看详情」折叠入口，避免长文把面板撑得臃肿 */
 .amap-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6rpx 14rpx;
   margin-top: 16rpx;
-  padding: 14rpx 18rpx;
+  padding: 12rpx 18rpx;
   border-radius: 20rpx;
   background: rgba(255, 196, 128, 0.06);
   border: 2rpx solid rgba(255, 196, 128, 0.14);
   font-size: 20rpx;
   line-height: 1.6;
   color: rgba(255, 196, 128, 0.72);
+}
+.amap-note-brief {
+  flex: 1;
+  min-width: 0;
+}
+.amap-note-toggle {
+  flex: 0 0 auto;
+  color: var(--ac-hi);
+  cursor: pointer;
+  font-weight: 600;
+}
+.amap-note-detail {
+  flex: 1 1 100%;
+  padding-top: 8rpx;
+  border-top: 1rpx solid rgba(255, 196, 128, 0.14);
+  color: rgba(255, 196, 128, 0.58);
 }
 /* 分类标签横向滚动行 */
 .ac-cat-scroll {
@@ -2307,7 +2373,6 @@ line-height: 46rpx;
   .acct-name-input { font-size: 36rpx !important; }
   .acct-name-save { font-size: 33rpx !important; }
   .acct-id-sub { font-size: 31rpx !important; }
-  .acct-mini { font-size: 31rpx !important; }
   .acct-mini-hint { font-size: 29rpx !important; }
   .acct-sec-title { font-size: 33rpx !important; }
   .acct-sec-sum { font-size: 30rpx !important; }
@@ -2318,7 +2383,6 @@ line-height: 46rpx;
   .amap-apply-txt { font-size: 30rpx !important; }
   .amap-apply-link { font-size: 31rpx !important; }
   .amap-input { font-size: 32rpx !important; }
-  .amap-btn { font-size: 31rpx !important; }
   .amap-sub-label { font-size: 32rpx !important; }
   .amap-role-main, .amap-role-sub { font-size: 26rpx !important; }
   .amap-field-label { font-size: 28rpx !important; }
@@ -2330,6 +2394,9 @@ line-height: 46rpx;
   .amap-quota-v.dim { font-size: 29rpx !important; }
   .amap-quota-link { font-size: 29rpx !important; }
   .amap-note { font-size: 29rpx !important; }
+  .amap-note-brief { font-size: 29rpx !important; }
+  .amap-note-toggle { font-size: 29rpx !important; }
+  .amap-note-detail { font-size: 28rpx !important; }
   .ac-cat-chip { font-size: 31rpx !important; }
   .font-chip-name { font-size: 38rpx !important; }
   .font-chip-note { font-size: 29rpx !important; }

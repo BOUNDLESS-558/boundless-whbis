@@ -6104,7 +6104,7 @@ flex: 1 1 auto;
   font-variant-numeric: tabular-nums;
 }
 .rp-caret { font-size: 18rpx; color: rgba(255, 255, 255, 0.42); transition: transform 0.2s; }
-/* 导出段内的 CopyPill 去掉自身深色胶囊壳，无缝融入工具条整体胶囊 */
+/* 导出段内的 CopyPill 去掉自身胶囊壳，无缝融入工具条整体胶囊（单段结构，无切分线） */
 .export-seg .copy-pill {
   height: 100%;
   background: transparent !important;
@@ -6112,8 +6112,7 @@ flex: 1 1 auto;
   border-radius: 0 !important;
   box-shadow: none !important;
 }
-.export-seg .copy-pill .cp-main,
-.export-seg .copy-pill .cp-mode {
+.export-seg .copy-pill .cp-main {
   height: 100%;
   display: flex;
   align-items: center;

@@ -22,9 +22,10 @@
         </view>
       </view>
       <view class="plan-actions">
-        <view class="plan-export" :class="{ disabled: !totalCount }" @click="copyPlans" title="导出发车时刻（文本/Excel/图片，方式在全站设置中统一配置）">
+        <view class="plan-export" :class="{ disabled: !totalCount }" @click="copyPlans" :title="copyTitle">
           <text class="pe-ico">📤</text>
           <text class="pe-txt">导出</text>
+          <text class="pe-mode-tag">·{{ cur.short }}</text>
         </view>
         <view class="ph-fold" :class="{ folded: collapsed }" @click="collapsed = !collapsed" :title="collapsed ? '展开' : '折叠'">▾</view>
       </view>
@@ -83,6 +84,7 @@ import { copyTable } from "../utils/clipboard.ts"
 import { formatBusNo, getBusModel, onBusNumberReady } from "../utils/busNumber.ts"
 import { orgCompanyOf } from "../utils/speedRank.ts"
 import { getBrand } from "../utils/busBrand.ts"
+import { COPY_MODE_OPTS, getCopyMode, onCopyModeChange } from "../utils/settings.ts"
 
 // 方向常量：0 上行 / 1 下行（两方向同屏，顺序与地图控制卡一致）
 const DIRS = [0, 1]
@@ -124,9 +126,19 @@ export default {
       departedIds: {},
       // 折叠只收班次列表，标题行常驻（与实时车辆面板的 ▾ 同一语义）
       collapsed: false,
+      // 全站导出方式档位（真源在 settings，按钮角标与提示实时跟随）
+      copyMode: getCopyMode(),
     }
   },
   computed: {
+    // 当前导出档配置（角标文案取 short），找不到时回退第一项
+    cur() {
+      return COPY_MODE_OPTS.find((o) => o.key === this.copyMode) || COPY_MODE_OPTS[0]
+    },
+    // 导出按钮悬浮提示：说明导出方式与全站切换入口
+    copyTitle() {
+      return `导出发车时刻（当前：${this.cur.label}，方式可在「账号与设置 → 导出方式」切换）`
+    },
     // 是否环形线路：环形无上下行，合并成一组「环形」
     isLoop() {
       return isLoopLine(this.lineNo)
@@ -220,8 +232,18 @@ export default {
     if (!isBusIdReady()) onBusIdReady(() => this.loadPlan())
     // 完整编号映射加载完成后刷新显示
     onBusNumberReady(() => { this.mapVersion++ })
+    // 订阅全站导出方式切换：任一处改动后本按钮角标实时跟随
+    this._offCopyMode = onCopyModeChange((key) => { this.copyMode = key })
   },
+  // Vue2 销毁前退订导出方式变化，避免内存泄漏
+  beforeDestroy() { this.teardownCopyMode() },
+  // Vue 3 命名的等价钩子：两端都写，谁生效都只清理一次
+  beforeUnmount() { this.teardownCopyMode() },
   methods: {
+    // 退订导出方式变化订阅，避免重复清理
+    teardownCopyMode() {
+      if (this._offCopyMode) { this._offCopyMode(); this._offCopyMode = null }
+    },
     // 纯数字自编号 → 完整编号（依赖 mapVersion，映射就绪后重渲染）
     fmtNo(orgId) {
       void this.mapVersion
@@ -557,6 +579,13 @@ export default {
 .plan-export.disabled {
   opacity: 0.4;
   cursor: not-allowed;
+}
+/* 当前导出方式小角标：与 CopyPill 同规格，取真源 short，比主文案更小更淡 */
+.pe-mode-tag {
+  font-size: 17rpx;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.45);
+  line-height: 1;
 }
 .panel-title-row {
   flex: 1 1 auto;
@@ -920,6 +949,7 @@ export default {
   .ds-sep { font-size: 29rpx !important; }
   .empty-text { font-size: 35rpx !important; }
   .plan-export { font-size: 29rpx !important; }
+  .pe-mode-tag { font-size: 25rpx !important; }
 }
 /* ==== /MOBILE-FONT-BOOST-20261211 ==== */
 /* 出营或未到营运时间：居中文本提示 */
