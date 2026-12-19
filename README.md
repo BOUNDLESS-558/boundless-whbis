@@ -292,6 +292,7 @@ boundless-whbis/
 > 按日期倒序。更早、更细的逐条历史见 git log。
 
 ### 2026-12-19
+- **移除线路收藏夹底部提示**：`FavPanel.vue` 删除收藏列表底部「高德数据源线路仅提供静态站点与走向，不含实时车辆」提示块（`.fp-foot` / `.fp-foot-i` 模板与对应样式，含移动端字号覆盖），收藏夹面板底部不再显示该说明。
 - **实时车辆面板工具条布局重排**：`LineMap.vue` 把原先无缝拼在同一胶囊壳里的「刷新 / 导出」拆成两个独立同规格胶囊；`tool-btn` 统一 58rpx 高 / 999rpx 圆角 / 玻璃底描边并 `flex:1` 等宽铺开（导出内嵌 `CopyPill` 去掉其自带壳与内边距，保证与刷新按钮等宽等高），`tool-group` 等间距对齐；右侧刷新状态改为固定宽度的 `pt-hint` 带状态点（自动刷新中亮青绿、手动灰）；窄屏 ≤720px 两按钮平分整行（68rpx 高）、状态提示隐藏。
 - **修复 Canvas 自绘层错位 / 车辆站点点不中（DPR 双重缩放）**：H5 不再使用 uni 的 `<canvas>` 组件（`uni-h5` 的 hidpi 默认开启，会全局猴补 `CanvasRenderingContext2D` 方法在 `ctx.__hidpi__` 为真时把绘制坐标再乘 `pixelRatio`，与自管的 `setTransform(dpr)` 叠加成双重缩放 → 线上元素按 pixelRatio 放大偏移、与底图/HTML 标签错位，真实点击落点与命中判定坐标不一致导致车辆/站点点不中）。改为普通 `<view id="routeCanvas">` 容器 + `drawCanvas()` 动态创建原生 `<canvas>`，自管背板尺寸（`round(w*dpr)`，dpr≤2）与 `setTransform`，并防御性设置 `ctx.__hidpi__ = false`；CSS 增加 `.route-canvas canvas` 铺满规则。实测站点圆点像素与数据坐标精确对齐（`hidpi:false`），点击命中恢复正常。
 - **车型图标重复修复 + 品牌名单「武汉」→「武汉客车」**：`LineMap.vue` 车辆详情窗（`sg-model`）与 `LineStops.vue` 实时线路车辆行去掉硬编码前缀 `🚌 `（`busModel()` 已自带），不再出现「🚌 🚌 南京金龙 | NJL6859EVG」；`src/static/data/bus-brand-map.json` 中 7 条 WH 型号的品牌「武汉」统一改为「武汉客车」，并在 `scripts/tools/generate-brands.mjs` 的 `inferBrand` 补 `WH` 前缀 →「武汉客车」规则，避免重新生成回退。

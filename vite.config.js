@@ -19,6 +19,17 @@ export default defineConfig({
     port: 5173,
     // 请求代理规则
     proxy: {
+      // 车辆营运 API（Vercel Serverless + Neon，含全市快照 /api/vehicle-ops?view=city-snapshot）。
+      // 本地 dev 没有这个路由（vite 只代理了 /api 给公交接口），loadServerSnapshot 只能拿到空缓存；
+      // 把它代理到 Vercel 预览地址，让本地全市视图也能读到真实快照（只读 GET，不需要 x-api-key）。
+      // ⚠ 必须写在 /api 前面：vite/http-proxy 按首次匹配，/api/vehicle-ops 也会被 /api 前缀命中，
+      // 后放会被上游公交接口吞掉（3014 类错误）。
+      '/api/vehicle-ops': {
+        // 代理目标：Vercel 部署的预览站点（main push 自动重建）
+        target: 'https://boundless-whbis.vercel.app',
+        changeOrigin: true,
+      // /api/vehicle-ops 代理规则结束
+      },
       // 把 /api 代理到武汉公交上游接口
       '/api': {
         // 代理目标：武汉公交实时接口域名

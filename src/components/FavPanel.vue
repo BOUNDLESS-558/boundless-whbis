@@ -54,11 +54,6 @@
       </view>
       <text class="fp-empty-tip">点线路旁的 ☆ 即可加入</text>
     </view>
-
-    <view class="fp-foot" v-if="list.length">
-      <text class="fp-foot-i">i</text>
-      高德数据源线路仅提供静态站点与走向，不含实时车辆
-    </view>
   </view>
 </template>
 
@@ -272,21 +267,6 @@ export default {
 .fp-where-i { font-size: 22rpx; color: var(--ac-text, #67e8f9); }
 .fp-empty-tip { font-size: 20rpx; color: rgba(255, 255, 255, 0.3); margin-top: 22rpx; }
 
-/* ── 底部说明 ── */
-.fp-foot {
-  display: flex; align-items: center; gap: 10rpx;
-  font-size: 20rpx; color: rgba(255, 255, 255, 0.36);
-  margin-top: 22rpx; padding-top: 18rpx;
-  border-top: 2rpx solid rgba(255, 255, 255, 0.07);
-  line-height: 1.5;
-}
-.fp-foot-i {
-  flex: 0 0 auto; width: 28rpx; height: 28rpx; line-height: 28rpx; text-align: center;
-  border-radius: 50%; font-size: 18rpx; font-style: normal;
-  color: rgba(255, 255, 255, 0.6); border: 2rpx solid rgba(255, 255, 255, 0.24);
-}
-
-
 /* ==== MOBILE-FONT-BOOST-20261211 ==== */
 @media (max-width: 720px) {
   .fp-sub { font-size: 30rpx !important; }
@@ -302,8 +282,6 @@ export default {
   .fp-where { font-size: 30rpx !important; }
   .fp-where-i { font-size: 31rpx !important; }
   .fp-empty-tip { font-size: 29rpx !important; }
-  .fp-foot { font-size: 29rpx !important; }
-  .fp-foot-i { font-size: 27rpx !important; }
 }
 /* ==== /MOBILE-FONT-BOOST-20261211 ==== */
 </style>
