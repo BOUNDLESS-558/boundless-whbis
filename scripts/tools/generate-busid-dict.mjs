@@ -262,6 +262,15 @@ const KNOWN_BUS_IDS = {
 // MD5 十六进制 → fullNumber
 const hashToFull = /* @__PURE__ */ Object.create(null)
 
+// 保留已学习的 8 位掌上公交短哈希（learn-bus-ids.mjs 写入，重新生成时不丢失）
+try {
+  // 读旧字典
+  const prev = JSON.parse(fs.readFileSync(path.resolve(ROOT, 'src/static/data/bus-id-dict.json'), 'utf8'))
+  // 只挑 8 位键
+  for (const [h, v] of Object.entries(prev.byHash || {})) if (h.length === 8) hashToFull[h] = v
+// 首次生成时没有旧文件
+} catch (e) { /* 忽略 */ }
+
 // 先加入已知 ID（超现实编号），确保优先级高
 for (const [full, hash] of Object.entries(KNOWN_BUS_IDS)) {
   // 写入字典
@@ -295,6 +304,10 @@ for (const full in byFull) {
   if (!byFull.hasOwnProperty(full)) continue
   // 跳过空字符串
   if (!full) continue // 跳过空字符串
+  // 只处理集团编号：非集团条目以「公司:编号」命名，不参与 MD5 反查
+  if (String(full).includes(':')) continue
+  // 显式标注为非集团的条目同样跳过
+  if (byFull[full].companyKey && byFull[full].companyKey !== 'JT') continue
 
   // 尝试计算摘要
   try {
