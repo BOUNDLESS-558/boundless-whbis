@@ -410,12 +410,17 @@ const osrmTotal = writeStationSourceReport()
 // 打印兜底线路统计
 console.log(`· OSRM 兜底（非 API 获取）线路 ${osrmTotal} 条 → reports/osrm-lines.json`)
 
+// ── 8.6 车辆编号映射学习：本地已有映射直接使用，缺失的用在线明文补齐并随数据提交 ──
+step('车辆编号映射学习', ['scripts/scan/learn-bus-ids.mjs'], { optional: true })
+
 // ── 9. 提交数据到当前分支（main）──
 const DATA_PATHS = [
   // 线路数据路径
   'src/static/lines',
   // 线网数据路径
   'src/static/net',
+  // 车辆编号字典路径（学习到的新映射）
+  'src/static/data/bus-id-dict.json',
   // 报告目录路径
   'reports',
   // 站点签名基线文件路径（已入库，用于跨轮次增量对比）

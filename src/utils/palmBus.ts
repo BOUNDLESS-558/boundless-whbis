@@ -7,6 +7,8 @@
 // ─────────────────────────────────────────────────────────────
 // 导入纯 JS MD5 实现（RFC 1321 兼容）
 import { md5 } from "./md5";
+// 导入车辆编号还原（8 / 32 位 MD5 → 自编号）
+import { decryptBusId } from "./busId";
 // 导入全局配置（Worker 反代地址）
 import { APP_CONFIG } from "../config";
 // 掌上公交接口直连地址（无代理环境才使用）
@@ -133,8 +135,10 @@ async function palmFetchRealtime(lineName, dir, displayNo) {
     const lng = parseFloat(b.bus_lng);
     // 原始编号：8 位 MD5 前缀或明文车牌
     const raw = String(b.busNumber || "").trim();
-    // 非集团车辆不套集团自编号字典：车牌或 8 位前缀原样展示，避免解出错误编号
-    const orgId = raw;
+    // 能还原就还原（集团车辆）；车牌等非 MD5 编号返回 null
+    const decoded = decryptBusId(raw);
+    // 最终编号：还原值优先，否则原样展示
+    const orgId = decoded || raw;
     // 展示编号：自编号或明文车牌
     const busNo = orgId;
     // 速度：speedlist 的单位为 0.1km/h（如 450 → 45km/h），归一为 km/h

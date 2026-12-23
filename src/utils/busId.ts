@@ -26,6 +26,8 @@ const KNOWN_BUS_IDS = {
 
 // 反查字典：MD5 十六进制 → 自编号（完整或纯数字），未加载时为 null
 let dict = null;
+// 8 位前缀索引：掌上公交部分车辆只给 MD5 前 8 位，加载字典后懒构建
+let prefixIdx = null;
 // 是否已加载完成
 let dictReady = false;
 // 加载中的 Promise，用于并发去重
@@ -55,14 +57,25 @@ function loadStaticDict() {
           for (const h of Object.keys(byHash)) {
             if (!dict[h]) dict[h] = byHash[h];
           }
+          // 构建 8 位前缀索引：同一前缀只保留第一个（MD5 前 8 位碰撞概率极低）
+          prefixIdx = Object.create(null);
+          // 遍历全部 32 位 MD5
+          for (const h of Object.keys(dict)) {
+            // 取大写 8 位前缀
+            const p = h.slice(0, 8).toUpperCase();
+            // 未占用才写入
+            if (!prefixIdx[p]) prefixIdx[p] = dict[h];
+          }
           dictReady = true;
         } catch (e) {
           dict = null;
+          prefixIdx = null;
           dictReady = false;
         }
       },
       fail: () => {
         dict = null;
+        prefixIdx = null;
         dictReady = false;
       },
       complete: () => {
@@ -85,12 +98,24 @@ function warmUp() {
 
 // 核心还原：MD5 → 自编号，未就绪或非法输入返回 null
 function decryptBusId(hash) {
-  if (!hash || hash.length !== 32) return null;
-  const h = hash.toLowerCase();
+  // 空入参直接失败
+  if (!hash) return null;
+  // 统一小写用于 32 位精确查表
+  const h = String(hash).toLowerCase();
   // 已知 ID 快路径（即使字典未就绪）
   if (KNOWN_BUS_IDS[h]) return KNOWN_BUS_IDS[h];
+  // 8 位前缀（掌上公交部分车辆只给 MD5 前 8 位）
+  if (String(hash).length === 8) {
+    // 字典未就绪时无法反查
+    if (!dictReady) return null;
+    // 前缀索引按大写匹配
+    return (prefixIdx && prefixIdx[String(hash).toUpperCase()]) || null;
+  }
+  // 只接受 32 位完整 MD5
+  if (String(hash).length !== 32) return null;
   // 字典未就绪，返回 null
   if (!dictReady) return null;
+  // 精确查表
   return dict[h] || null;
 }
 

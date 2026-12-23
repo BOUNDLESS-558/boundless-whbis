@@ -6,6 +6,7 @@
     "test:busid": "node scripts/test/test-busid.mjs",
     "test:routeclean": "node scripts/test/test-route-clean.mjs",
     "test:ops": "node scripts/test/test-vehicle-ops-write.mjs",
+    "learn:busids": "node scripts/scan/learn-bus-ids.mjs",
     "scan:lines": "node scripts/scan/scan-lines.mjs --merge",
     "scan:org:live": "node scripts/scan/scan-org-live.mjs",
     "scan:busnumber": "node scripts/scan/scan-busnumber.mjs",
