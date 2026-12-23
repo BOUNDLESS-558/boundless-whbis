@@ -57,6 +57,26 @@
 
 **部署**：Vercel 监听 `main` push 自动触发构建（见 `vercel.json`），**无需手动部署**。
 
+### 网络受限时的分支同步（git 通道不可达）
+
+若 `github.com:443` 不可达（报错 `schannel: failed to receive handshake` / `Connection timed out` / `TLS connect error`），但 `api.github.com` 可访问：
+
+1. **先确认要同步的提交已经在远端某个分支上**（例如 `BETA` 已 push 成功）。API 只能引用远端已存在的对象，不能上传本地新对象。
+2. 用 API 读取远端引用与 `main` 最新提交：
+   - `GET /repos/{owner}/{repo}/git/ref/heads/main`
+   - `GET /repos/{owner}/{repo}/commits/{sha}`（确认最新提交是「数据: 自动采集更新 … [skip ci]」这类可被本地版本覆盖的采集提交）
+3. 创建合并提交（文件树保持本地版本，父提交为远端 main + 本地 HEAD）：
+   - `POST /repos/{owner}/{repo}/git/commits`
+   - body：`{ "message": "Merge remote-tracking branch 'origin/main' into BETA", "tree": "<本地 git rev-parse HEAD^{tree}>", "parents": ["<远端 main sha>", "<本地 HEAD sha>"] }`
+4. 快进两个分支引用：
+   - `PATCH /repos/{owner}/{repo}/git/refs/heads/main`，body `{ "sha": "<合并提交>", "force": false }`
+   - `PATCH /repos/{owner}/{repo}/git/refs/heads/BETA`，同样 body
+5. 核对 `main` 与 `BETA` 指向同一个 sha。
+
+**凭据**：token 可用 `git credential fill`（输入 `protocol=https`、`host=github.com`）从系统凭据管理器读取，**绝不打印、绝不写入仓库**。
+**限制**：该方式只适合「提交已在远端、只是分支引用落后」的场景；若本地有新提交，仍需先恢复 git 通道（或改用 blob/tree API 逐文件上传，成本高）。
+**副作用**：更新 `main` 引用等同一次 push，会照常触发 Actions 与 Vercel 部署。
+
 ---
 
 ## 调试地址默认约定（★ 强制）
