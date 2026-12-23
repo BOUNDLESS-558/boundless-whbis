@@ -1,7 +1,7 @@
 # AGENTS.md — 武汉公交信息实时查询（WuhanBus）
 
 **uni-app + Vue 3 + Vite 5** 跨端应用：H5（Web） + Android App
-- 覆盖全线营运主体：公交集团、蔡城（C 线）、木兰（P 线）、汉奇
+- 覆盖全线营运主体：公交集团(JT)、蔡城(CC·C线)、木兰(ML·P线)、汉奇(HQ)、新洲(XZ·Z线)、协力(XL·P线)、尧康(YK·4308)、江夏(JC·J2xx/J3xx)、盛世通(SS)
 - 功能：线路检索、站点查询、实时车辆追踪、走向图、时刻表、全市线网与营运数据
 - H5 部署在 Vercel（`https://boundless-whbis.vercel.app/`），`main` push 自动构建
 
@@ -240,6 +240,132 @@ npm run test:ops      # 营运信息写库回归
 - `api/init.sql`：建表留档（首次请求自动 `CREATE TABLE IF NOT EXISTS`）
 - 采集本地缓存写入 `.cache/vehicle-ops/`（`profile.json` + `YYYY-MM-DD/HHMM.json`，已 gitignore，不放进 `src/static` 以免被打进 dist）
 - **`src/static/vehicle-ops/archive/` 为月度归档（入库静态文件，前端只读）**
+
+---
+
+## 代码地图（全量复核版，2026-12-16）
+
+> 本节是全仓库的**符号级索引**，替代「读一遍整个项目」的开销。新增 / 重构模块后同步更新本节。
+> 行数为文件总行数（含注释与空行），随代码演进会变化，以 `wc -l` 实测为准。
+
+### 页面（`src/pages/`，共 2 个）
+
+| 页面 | 行数 | 核心职责 |
+|---|---|---|
+| `login.vue` | ~434 | 登录/注册/改密，`verifyPass()` 统一鉴权，H5 生产走 Vercel Serverless + Neon |
+| `map.vue` | ~2104 | 地图主页面：顶部分段（地图/线路库/收藏）、底栏五组语义控制、全市视图、浮窗管理、设置面板 |
+
+**map.vue 的关键状态/方法**（供组件间通信定位）：
+- 状态：`view`（当前档位）、`mapMode`（`line\|city`）、`stopsOpen`（实时线路浮窗）、`rankOpen`（数据中心）、`searchText`、`settingsShow`
+- 方法：`switchView(k)`、`onSearchChange()`、`onGoCompany()`、`onBusIdReady(cb)`、`bindFloatDrag` 绑定
+- 顶部分段 `NAV_KEYS = ['map','db','fav']`；`VIEW_KEYS` 另含 `city/stops/board/simboard` 作旧 URL 兼容
+
+### 组件（`src/components/`，共 13 个）
+
+| 组件 | 行数 | props | emits | 职责 |
+|---|---|---|---|---|
+| `LineMap.vue` | ~8680 | `mapMode`、`cityOn`、`rankOpen`、`searchText`、`fontScale`、`theme` 等 | `suggest-change`、`go-line`、`go-company` | 地图画布主组件：自绘/原生双模式、走向投影、车辆实时刷新、全市线网、方向配色、数据中心集成区 |
+| `LineStops.vue` | ~1323 | `line`、`dir`、`stops`、`vehicles`、`org`、`fontScale` | `export-screenshot` | 实时线路面板内容：站点序列/在线车辆/营运信息，完整+竖版双布局 |
+| `LinePlan.vue` | ~1161 | `line`、`dir`、`plan`、`fontScale` | `go-line`、`export-screenshot` | 发车时刻面板：方向分组、折叠、行悬停提示 |
+| `LineSearch.vue` | ~902 | `modelValue`、`fontScale`、`theme` | `suggest-change`、`enter` | 顶部线路搜索胶囊 + 联想下拉 |
+| `LineDb.vue` | ~1152 | `fontScale`、`theme`、`companyFilter` | `go-line` | 线路库：全量列表、公司归并筛选、翻页、详情弹层 |
+| `SpeedRank.vue` | ~1090 | `cityOn`、`fontScale`、`theme` | — | 数据中心：车速榜（单车榜/线路榜）+ 营运明细表格 + 月度归档 + 自编号查车 |
+| `DataPanel.vue` | ~1708 | `fontScale`、`theme`、`focusBusNo` | — | 营运明细表格（并入 SpeedRank 第一档，`.rk-ops-sep` 分区） |
+| `OpsArchive.vue` | ~417 | `fontScale`、`theme` | — | 月度归档视图 |
+| `FloatWin.vue` | ~557 | `title`、`resizable`、`storageKey`、`defaultPos`、`defaultSize` | `close` | 通用悬浮窗：标题栏拖动/📌固定/✕关闭/尺寸记忆 |
+| `CopyPill.vue` | ~123 | `data`、`title` | — | 统一复制按钮（文本/Excel/图片三档，右半下拉切换） |
+| `FavStar.vue` | ~95 | `line`、`fontScale` | `toggle` | 收藏星标（挂设置窗分区） |
+| `FavPanel.vue` | ~301 | `fontScale`、`theme` | `go-line` | 收藏夹面板（挂设置窗分区） |
+| `Signboard.vue` | ~234 | `line`、`dir`、`stops`、`fontScale` | — | 仿真站牌组件（保留供「📷 走向图」导出复用） |
+
+> `App.vue` 不计入上述 13 个：它是根组件（含皮肤应用、设置窗、底部 app-tabs），约 200 行。
+
+### 工具模块（`src/utils/`，共 26 个 `.ts`）
+
+| 模块 | 导出的关键函数 / 常量 | 职责 |
+|---|---|---|
+| `api.ts` | `post()`、`setBase()`、`getBase()` | 上游接口封装：POST 协议、base 三段切换、`success===true && msg.code==='20000'` 判据 |
+| `busId.ts` | `decryptBusId()`、`onBusIdReady()`、`BUS_ID_PRESET` | 车辆 MD5 编号还原（字典 + 7 个超现实编号快路径） |
+| `busNumber.ts` | `BUS_NUMBER_MAP`、`lookupBusNo()` | 完整自编号映射（含车型字母） |
+| `busArrival.ts` | `annotateArrival()` | 到站/离站事件判定（全站唯一权威口径，基于官方 `arrived` 字段） |
+| `geo.ts` | `haversine()`、`nearestStop()` | Haversine 距离 + 车辆最近站点 |
+| `osrm.ts` | `osrmRoute()`、`toGcj()`、`toWgs()` | 免 Key OSRM 贴路 + WGS-84/GCJ-02 互转 |
+| `routeClean.ts` | `cleanStops()`、`CLEAN_RULES` | 站点序列清洗规则唯一真源 |
+| `lineIndex.ts` | `LINE_INDEX`、`searchLines()` | 线路库索引（`lines.json` import 进 bundle） |
+| `lineAsset.ts` | `loadLineAsset()`、`getLineAsset()` | 线路静态资产懒加载（内存缓存 + Promise 去重，404 回退原链路） |
+| `cityBus.ts` | `loadServerSnapshot()`、`sweepCity()` | 全市车辆快照：读服务端 Neon 快照（city-snapshot.yml 每 30 分钟写），旧函数保留作工具/兼容 |
+| `companies.ts` | `COMPANIES`、`companyOf()`、`companyKeyOfNo()`、`orgInfo()`、`isForeign()`、`foreignShardOf()`、`COMPANY_LIST`、`CN_COMPANY` | 公司字典唯一真源（9 家营运主体，含 buspedia 车队 id）；`companyOf()` 永不返回 null |
+| `speedRank.ts` | `rankByLine()`、`fetchLineVehicles()` | 车速榜计算（与前端车辆列表匹配口径一致） |
+| `settings.ts` | `SETTINGS`、`loadSettings()`、`saveSettings()`、`resolvedSkin()`、`applySkin()` | 全局设置中心（皮肤/刷新间隔/主题色/字体/高德 Key 对/Cookie） |
+| `auth.ts` | `verifyPass()`、`hashPass()`、`genPass()`、`checkPassOverride()` | 本地账号（预置 + `whbis:pass-override`） |
+| `favorites.ts` | `loadFav()`、`saveFav()`、`toggleFav()`、`isFav()` | 收藏夹（上限 10 条） |
+| `clipboard.ts` | `copyTable()` | 统一复制出口（文本/Excel/图片） |
+| `dropdown.ts` | `attachDropdown()` | 就地下拉全局互斥唯一仲裁器 |
+| `panelPos.ts` | `readPanelPos()`、`writePanelPos()`、`bindFloatDrag()` | 浮窗拖动定位（键 `whbis:panel-pos:v1:`） |
+| `panelResize.ts` | `createResizable()` | 面板自由缩放（仅 H5/桌面） |
+| `asset.ts` | `assetUrl()` | 资产基址拼接（适配 `h5.router.base`） |
+| `pagination.ts` | `paginate()`、`usePagination()` | 分页逻辑 |
+| `xlsx.ts` | `exportSheet()` | Excel 导出 |
+| `kdtree.ts` | `KDTree`、`nearest()` | 2D 空间索引 |
+| `routeMatchesStops.ts` | `routeMatchesStops()` | 官方轨迹校验（平均偏离 <900m 且 >1.5km 站点占比 <25% 才采信） |
+| `lineColor.ts` | `lineColor()`、`DIR_STYLE` | 方向配色唯一真源（上行青蓝 / 下行玫红 / 环线紫罗兰） |
+
+### 静态资产（`src/static/`）
+
+```
+src/static/
+├── lines/              # 线路资产分片（按公司+编号，运行时按需加载）
+│   ├── jt/             # 公交集团（JTNN.json 等）
+│   ├── cc/ ml/ hq/ xz/ xl/ yk/ jc/ ss/  # 非集团分片（8 桶 FNV-1a 哈希）
+│   └── index.json      # 全量线路索引（含走向/站点/车辆）
+├── data/
+│   ├── lines.json      # 线路库索引（import 进 bundle，不分片）
+│   ├── bus-id-dict.json # 车辆编号 MD5 字典（~18.6K 条）
+│   └── bus-number-map.json # 自编号完整映射（含车型字母）
+├── vehicle-ops/
+│   └── archive/        # 月度归档（入库静态文件，前端只读）
+├── img/brand/          # 公司徽标（logo.png / logo-cc.svg / logo-ml.svg / ...）
+└── img/...             # 其他图片资源
+```
+
+### 接口层（`api/`，全部 `.ts`）
+
+| 文件 | 职责 |
+|---|---|
+| `auth.ts` | Vercel Serverless：登录/注册/改密，Neon 存哈希，`verifyPass()` 统一鉴权 |
+| `vehicle-ops.ts` | Vercel Serverless：GET 读 / POST 写营运档案（`x-api-key` 鉴权），首次请求自动建表 |
+| `init.sql` | 建表留档（`users` / `speed_records` / `bus_profiles` / `city_snapshot` 等） |
+
+### 部署层（`deploy/`）
+
+| 文件 | 职责 |
+|---|---|
+| `cloudflare-cron-worker.js` | Cloudflare Worker：Cron 触发器（每 5 分钟 vehicle-ops / 每 30 分钟 city-snapshot），经 `workflow_dispatch` API 触发 GitHub Actions，含「运行中不重复触发」保护 |
+| `cloudflare-worker.js` | Cloudflare Worker：反向代理 `/bus-api/*` → 上游 `customized.wuhanbus.com` |
+| `wrangler.toml` | Worker 配置（name / routes / cron） |
+
+### CI 工作流（`.github/workflows/`，共 4 个）
+
+| workflow | 触发 | 作用 |
+|---|---|---|
+| `daily-collect.yml` | 每 12 小时 + 周日全量重枚举 + push main | 采集线路/站点/走向，提交数据资产到 `origin/main`，Vercel 自动重建 |
+| `city-snapshot.yml` | CF Worker Cron 每 30 分钟经 `workflow_dispatch` + 手动 dispatch | 全库线路×方向拉 `detailData`，保留全量车辆经纬度，直写 Neon `city_snapshot` |
+| `vehicle-ops.yml` | CF Worker Cron 每 5 分钟经 `workflow_dispatch` | 全库线路×方向拉 `detailData`（并发 16），过滤低速车辆，按自编号聚合营运档案直写 Neon |
+| `vehicle-ops-archive.yml` | 每月 28-31 日 UTC 15:50 | 归档上月按日明细 + 超速事件 + 累计档案到 `src/static/vehicle-ops/archive/YYYY-MM.json` |
+
+### 脚本目录（`scripts/`，按职责分 7 个子目录）
+
+| 子目录 | 作用 | 代表脚本 |
+|---|---|---|
+| `scan/` | 采集器 | `scan-poi-newbus.mjs`（SSR 主方案）、`scan-routes-amap.mjs`（linename 辅助）、`scan-buspedia-fleet.mjs`（车队/自编号）、`scan-routes.mjs` |
+| `build/` | 资产构建 | `build-manifest.mjs`、`build-mapbase.mjs` |
+| `validate/` | 校验审计 | `validate-geometry.mjs`、`cross-check.mjs` |
+| `test/` | 单测 | `test-md5.mjs`、`test-busid.mjs`、`test-routeclean.mjs`、`test-ops.mjs` |
+| `probes/` | 页面回归探针（CDP） | `probe-map.mjs`、`probe-line.mjs` |
+| `tools/` | 运维/一次性 | `archive-vehicle-ops.mjs`、`generate-busid-dict.mjs`、`set-h5-base.mjs` |
+| `lib/` | 共享模块 | `route-clean-rules.ts`、`geometry.ts`、`geometry-validate.ts` |
+
+> 根目录 `auto-collect.mjs`（CI 编排器，workflow 直接调用）、`amap-cookie.json`（免 Key Cookie 桥梁）、`.stops-sig.json`（站点签名基线）原位保留。
 
 ---
 

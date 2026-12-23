@@ -5,7 +5,9 @@
 //     / JC 江夏(J2xx·J3xx) / SS 盛世通，含缩写、Logo、颜色、号段正则、分片名
 //   - companyOf() 永不返回 null：集团线默认「公交集团」，org 带具体营运公司时一并显示
 //   - foreignShardOf() 用 FNV-1a 哈希把非集团线路均匀分到 8 个资产分片
-// 九家营运主体的完整字典（缩写 / 名称 / 配色 / Logo / 号段正则 / 资产分片前缀）
+// 九家营运主体的完整字典（缩写 / 名称 / 配色 / Logo / 号段正则 / 资产分片前缀 / buspedia 车队 id）
+//   buspedia.top 的公司车队页 id（如 https://buspedia.top/comp/u63422），供采集脚本与自编号映射对齐；
+//   汉奇暂未在 buspedia 收录，字段留空。
 const COMPANIES = {
   // 公交集团：武汉公交主体，号段为数字与 电/BRT/K/D/YX 前缀
   JT: {
@@ -22,6 +24,8 @@ const COMPANIES = {
     color: "#6366f1",
     // 徽标图片路径
     logo: "/static/img/brand/logo.png",
+    // buspedia.top 公司车队页 id（武汉公交集团 = zek3io）
+    buspedia: "zek3io",
     // 号段正则：数字 / 电 / BRT / K / D / YX 开头
     prefixRe: /^(\d|电|BRT|K|D|YX)/i
   },
@@ -39,6 +43,8 @@ const COMPANIES = {
     color: "#f59e0b",
     // 公司徽标
     logo: "/static/img/brand/logo-cc.svg",
+    // buspedia.top 公司车队页 id（蔡城公交 = sovfeb）
+    buspedia: "sovfeb",
     // 号段正则：C + 数字
     prefixRe: /^C\d/i,
     // 高德返回的公司名关键词，用于归属判定
@@ -58,6 +64,8 @@ const COMPANIES = {
     color: "#10b981",
     // 公司徽标
     logo: "/static/img/brand/logo-ml.svg",
+    // buspedia.top 公司车队页 id（木兰公路客运 = u63422）
+    buspedia: "u63422",
     // 号段正则：P + 数字
     prefixRe: /^P\d/i,
     // 高德返回的公司名关键词
@@ -96,6 +104,8 @@ const COMPANIES = {
     color: "#0ea5e9",
     // 公司徽标：新洲公交专用 Logo（不复用公交集团蓝色 e 标）
     logo: "/static/img/brand/logo-xz.svg",
+    // buspedia.top 公司车队页 id（新洲公交 = djf9pt）
+    buspedia: "djf9pt",
     // 号段正则：Z + 数字
     prefixRe: /^Z\d/i,
     // 高德返回的公司名关键词（掌上公交 routeBean.company 含「新洲公交」）
@@ -115,6 +125,8 @@ const COMPANIES = {
     color: "#84cc16",
     // 公司徽标：协力公交专用 Logo
     logo: "/static/img/brand/logo-xl.svg",
+    // buspedia.top 公司车队页 id（协力公交客运 = mdyzuv）
+    buspedia: "mdyzuv",
     // 号段正则：与木兰同为 P + 数字，不能作为唯一判据（companyKeyOfNo 不遍历 XL）
     prefixRe: /^P\d/i,
     // 高德 / 掌上公交返回的公司名关键词
@@ -134,6 +146,8 @@ const COMPANIES = {
     color: "#14b8a6",
     // 公司徽标：尧康公交专用 Logo
     logo: "/static/img/brand/logo-yk.svg",
+    // buspedia.top 公司车队页 id（尧康公交 = l7yn46）
+    buspedia: "l7yn46",
     // 号段正则：4308 路（数字号段，需在集团兜底之前命中）
     prefixRe: /^4308/i,
     // 高德 / 掌上公交返回的公司名关键词
@@ -153,6 +167,8 @@ const COMPANIES = {
     color: "#f97316",
     // 公司徽标：江夏公交专用 Logo
     logo: "/static/img/brand/logo-jc.svg",
+    // buspedia.top 公司车队页 id（湖北公路客运集团江夏公交 = 4sy9bt）
+    buspedia: "4sy9bt",
     // 号段正则：J + 三位数字（J201~J323；集团 J1~J11 是一位或两位数字，不会命中）
     prefixRe: /^J\d{3}/i,
     // 高德 / 掌上公交返回的公司名关键词
@@ -172,6 +188,8 @@ const COMPANIES = {
     color: "#64748b",
     // 公司徽标：盛世通专用 Logo
     logo: "/static/img/brand/logo-ss.svg",
+    // buspedia.top 公司车队页 id（湖北公路客运（集团）盛世通运输 = 0e3nzt）
+    buspedia: "0e3nzt",
     // 号段正则：无独占号段（219/279/Z209/Z220 均与其它公司重叠），归属只看台账 / 公司名
     prefixRe: /^$/,
     // 高德 / 掌上公交返回的公司名关键词
