@@ -155,7 +155,7 @@ function listShardKeys() {
     // 遍历子目录中的文件
     for (const f of fs.readdirSync(sub)) {
       // 匹配分片文件名并收集键值与目录
-      if (/^(?:b\d+|CCB\d+|MLB\d+|HQB\d+)\.json$/.test(f)) out.push({ key: f.replace(/\.json$/, ''), dir })
+      if (/^(?:JT\d+|CC\d+|ML\d+|HQ\d+|XZ\d+)\.json$/.test(f)) out.push({ key: f.replace(/\.json$/, ''), dir })
     // 遍历结束
     }
   // 目录遍历结束
@@ -328,7 +328,7 @@ function transferInfosOf(station) {
 const normStop = (s) => String(s || '').replace(/\s|[（(].*?[)）]|站$/g, '')
 
 // ── 主流程 ──
-// 分片按公司分子目录（jt/cc/ml/hq）：集团 bNN（64 桶哈希）+ 非集团 CCB/MLB/HQB + 两位桶号
+// 分片按公司分子目录（jt/cc/ml/hq/xz）：集团 JTNN（64 桶哈希）+ 非集团 CC/ML/HQ/XZ + 两位桶号
 const keys = listShardKeys()
 // 初始化待处理任务数组
 let todo = []

@@ -4,7 +4,7 @@
     <view class="db-row db-head">
       <view class="db-head-text">
         <view class="db-title">线路数据库</view>
-        <view class="db-sub">全市线路 · 集团 / 蔡城 / 木兰 / 汉奇 · 本地摘要 · 含已停运历史线</view>
+        <view class="db-sub">全市线路 · 集团 / 蔡城 / 木兰 / 汉奇 / 新洲 / 协力 / 尧康 / 江夏 / 盛世通 · 本地摘要 · 含已停运历史线</view>
       </view>
       <text class="db-count">共 {{ total }} 条</text>
     </view>
@@ -212,7 +212,7 @@ export default {
   props: {
     // 裸形态：挂在地图悬浮窗（FloatWin）里时，窗壳只有一张，头卡与列表卡不再各自套玻璃卡
     plain: { type: Boolean, default: false },
-    // 外部定位筛选（地图页双击公司徽标跳入）：{org:'JT'|'CC'|'ML'|'HQ'|'全部', jtOrg:'三公司'|'全部'}。
+    // 外部定位筛选（地图页双击公司徽标跳入）：{org:'JT'|'CC'|'ML'|'HQ'|'XZ'|'XL'|'YK'|'JC'|'SS'|'全部', jtOrg:'三公司'|'全部'}。
     // 只消费一次：应用后立即清空，避免停留期间其它值重复触发
     companyFilter: { type: Object, default: null },
   },
@@ -266,7 +266,7 @@ export default {
     },
     // 公司筛选项：按营运主体归并。集团下属一…九公司、org 未收录的历史线，
     // 以及 数字 / 电 / BRT / K / D 等集团号段，全部归入「公交集团」一档；
-    // 只把实际独立营运的蔡城 / 木兰 / 汉奇单列，避免把分公司误解成不同公司。
+    // 只把实际独立营运的蔡城 / 木兰 / 汉奇 / 新洲 / 协力 / 尧康 / 江夏单列，避免把分公司误解成不同公司。
     orgOpts() {
       const cnt = {}
       // 遍历全量线路统计各营运主体的线路数，用于生成公司筛选项
@@ -279,6 +279,11 @@ export default {
         { key: 'CC', label: '蔡城公交' },
         { key: 'ML', label: '木兰公交' },
         { key: 'HQ', label: '汉奇公交' },
+        { key: 'XZ', label: '新洲公交' },
+        { key: 'XL', label: '协力公交' },
+        { key: 'YK', label: '尧康公交' },
+        { key: 'JC', label: '江夏公交' },
+        { key: 'SS', label: '盛世通公交' },
       ]
       return [{ key: '全部', label: '全部' }, ...defs.filter((d) => cnt[d.key])]
     },

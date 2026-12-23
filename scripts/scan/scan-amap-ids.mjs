@@ -130,7 +130,7 @@ function listShardKeys() {
     // 遍历子目录下的文件
     for (const f of fs.readdirSync(p)) {
       // 匹配分片文件名则记录键与子目录
-      if (/^(?:b\d+|CCB\d+|MLB\d+|HQB\d+)\.json$/.test(f)) out.push({ key: f.replace(/\.json$/, ''), sub })
+      if (/^(?:JT\d+|CC\d+|ML\d+|HQ\d+|XZ\d+)\.json$/.test(f)) out.push({ key: f.replace(/\.json$/, ''), sub })
     // 结束文件遍历
     }
   // 结束子目录遍历

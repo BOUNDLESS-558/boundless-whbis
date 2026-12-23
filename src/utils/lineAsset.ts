@@ -8,14 +8,45 @@ import { assetUrl } from "./asset";
 import { shardOf } from "./routeClean";
 // 公司归属判定与「其它公司」分片名计算
 import { companyKeyOfNo, foreignShardOf } from "./companies";
+// 非集团线路台账：P 前缀由木兰 / 协力共用，分片目录必须以台账归属为准
+import FDB from "../static/lines/foreign-lines.json";
 // 分片目录（相对 static 根）
 const ASSET_DIR = "/static/lines/";
 // 分片缓存：key = 相对路径，value = 加载中的 Promise（同页去重）
 const SHARDS = /* @__PURE__ */ new Map();
+// 台账线路号 → 公司 key 映射（同时登记「P35」与「P35路」两种写法）
+const FOREIGN_KEYS = /* @__PURE__ */ (() => {
+  // 线路号 → 公司 key
+  const m = new Map();
+  // 遍历台账里的每条线路摘要
+  for (const l of (FDB && FDB.lines) || []) {
+    // 原始线路号统一大写去空格
+    const no = String(l.no || "").trim().toUpperCase();
+    // 无号或无公司归属的行走跳过
+    if (!no || !l.companyKey) continue;
+    // 精确号登记
+    m.set(no, l.companyKey);
+    // 去掉尾部「路」的别名也登记（查询侧可能带或不带「路」）
+    const base = no.replace(/路$/, "");
+    // 别名不同且未被占用时补登
+    if (base && base !== no && !m.has(base)) m.set(base, l.companyKey);
+  }
+  // 返回只读语义的映射表
+  return m;
+})();
+// 线路号 → 公司缩写：台账显式归属优先，未收录时回退号段推断
+function resolveCompanyKey(no) {
+  // 线路号归一为去空格字符串
+  const s = String(no == null ? "" : no).trim().toUpperCase();
+  // 先精确查，再去掉尾部「路」查
+  const hit = FOREIGN_KEYS.get(s) || FOREIGN_KEYS.get(s.replace(/路$/, ""));
+  // 命中台账即返回真实公司（如协力 P35 → XL）
+  return hit || companyKeyOfNo(s);
+}
 // 线路号 → 分片相对路径（JT 走 jt/<shard>，其余走 <abbr>/<foreignShard>）
 function shardRel(no) {
-  // 先判定线路属于哪家营运主体
-  const abbr = companyKeyOfNo(no);
+  // 先判定线路属于哪家营运主体（台账优先，解决 P 线木兰 / 协力同前缀）
+  const abbr = resolveCompanyKey(no);
   // 集团线走 jt 目录的哈希分片，其它公司走各自缩写目录
   return abbr === "JT" ? "jt/" + shardOf(no) : abbr.toLowerCase() + "/" + foreignShardOf(no, abbr);
 }

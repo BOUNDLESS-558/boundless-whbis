@@ -113,8 +113,8 @@
       </block>
     </view>
     <view class="oa-empty" v-else>
-      <text class="oa-empty-big">⏳</text>
-      <text class="oa-empty-txt">正在读取归档数据…</text>
+      <view class="oa-empty-badge"><text class="oa-empty-ico">⏳</text></view>
+      <text class="oa-empty-title">正在读取归档数据…</text>
     </view>
   </view>
 </template>

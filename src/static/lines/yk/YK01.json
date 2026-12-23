@@ -1,0 +1,253 @@
+{
+  "updated": "2026-12-23T10:06:08.139Z",
+  "version": 1,
+  "lines": {
+    "4308": {
+      "no": "4308",
+      "dirs": {
+        "0": {
+          "base": {
+            "startStop": "栗庙南路美院南门",
+            "endStop": "高新六路佛祖岭",
+            "earlyHour": "06:00",
+            "lastHour": "23:00",
+            "price": "2",
+            "lineName": "4308路"
+          },
+          "stops": [
+            {
+              "stopNo": 1,
+              "stopId": "YKB0001",
+              "stopName": "栗庙南路美院南门",
+              "longitude": 114.41575578,
+              "latitude": 30.38688205,
+              "originId": ""
+            },
+            {
+              "stopNo": 2,
+              "stopId": "YKB0002",
+              "stopName": "栗庙南路栗庙新村",
+              "longitude": 114.41963086,
+              "latitude": 30.39008502,
+              "originId": ""
+            },
+            {
+              "stopNo": 3,
+              "stopId": "YKB0003",
+              "stopName": "栗庙南路栗庙路",
+              "longitude": 114.42382802,
+              "latitude": 30.39354107,
+              "originId": ""
+            },
+            {
+              "stopNo": 4,
+              "stopId": "YKB0004",
+              "stopName": "栗庙路美院藏龙岛校区",
+              "longitude": 114.42281374,
+              "latitude": 30.39562882,
+              "originId": ""
+            },
+            {
+              "stopNo": 5,
+              "stopId": "YKB0005",
+              "stopName": "栗庙路西海岸南",
+              "longitude": 114.41852456,
+              "latitude": 30.39934877,
+              "originId": ""
+            },
+            {
+              "stopNo": 6,
+              "stopId": "YKB0006",
+              "stopName": "栗庙路阳光100",
+              "longitude": 114.41407531,
+              "latitude": 30.40315367,
+              "originId": ""
+            },
+            {
+              "stopNo": 7,
+              "stopId": "YKB0007",
+              "stopName": "杨桥湖大道西海岸",
+              "longitude": 114.41583881,
+              "latitude": 30.40608712,
+              "originId": ""
+            },
+            {
+              "stopNo": 8,
+              "stopId": "YKB0008",
+              "stopName": "杨桥湖大道藏龙大道口",
+              "longitude": 114.42687286,
+              "latitude": 30.41618587,
+              "originId": ""
+            },
+            {
+              "stopNo": 9,
+              "stopId": "YKB0009",
+              "stopName": "杨桥湖大道程杨湾",
+              "longitude": 114.4307149,
+              "latitude": 30.4197268,
+              "originId": ""
+            },
+            {
+              "stopNo": 10,
+              "stopId": "YKB0010",
+              "stopName": "光谷一路康魅路",
+              "longitude": 114.44061846,
+              "latitude": 30.43083711,
+              "originId": ""
+            },
+            {
+              "stopNo": 11,
+              "stopId": "YKB0011",
+              "stopName": "光谷一路梁山头社区",
+              "longitude": 114.44273797,
+              "latitude": 30.43458959,
+              "originId": ""
+            },
+            {
+              "stopNo": 12,
+              "stopId": "YKB0012",
+              "stopName": "光谷一路佛祖岭",
+              "longitude": 114.44315908,
+              "latitude": 30.43658669,
+              "originId": ""
+            },
+            {
+              "stopNo": 13,
+              "stopId": "YKB0013",
+              "stopName": "高新六路佛祖岭",
+              "longitude": 114.43866398,
+              "latitude": 30.4390067,
+              "originId": ""
+            }
+          ],
+          "company": "YK",
+          "source": "mygolbs",
+          "realtime": false,
+          "liveCount": 0,
+          "snapped": false
+        },
+        "1": {
+          "base": {
+            "startStop": "高新六路佛祖岭",
+            "endStop": "栗庙南路美院南门",
+            "earlyHour": "06:00",
+            "lastHour": "23:00",
+            "price": "2",
+            "lineName": "4308路"
+          },
+          "stops": [
+            {
+              "stopNo": 1,
+              "stopId": "YKB0001",
+              "stopName": "高新六路佛祖岭",
+              "longitude": 114.43866398,
+              "latitude": 30.4390067,
+              "originId": ""
+            },
+            {
+              "stopNo": 2,
+              "stopId": "YKB0002",
+              "stopName": "光谷一路佛祖岭",
+              "longitude": 114.44320609,
+              "latitude": 30.4382297,
+              "originId": ""
+            },
+            {
+              "stopNo": 3,
+              "stopId": "YKB0003",
+              "stopName": "光谷一路梁山头社区",
+              "longitude": 114.44278399,
+              "latitude": 30.4350666,
+              "originId": ""
+            },
+            {
+              "stopNo": 4,
+              "stopId": "YKB0004",
+              "stopName": "光谷一路康魅路",
+              "longitude": 114.43989828,
+              "latitude": 30.42991795,
+              "originId": ""
+            },
+            {
+              "stopNo": 5,
+              "stopId": "YKB0005",
+              "stopName": "杨桥湖大道程杨湾",
+              "longitude": 114.43118803,
+              "latitude": 30.42029192,
+              "originId": ""
+            },
+            {
+              "stopNo": 6,
+              "stopId": "YKB0006",
+              "stopName": "杨桥湖大道藏龙大道口",
+              "longitude": 114.42635472,
+              "latitude": 30.41587874,
+              "originId": ""
+            },
+            {
+              "stopNo": 7,
+              "stopId": "YKB0007",
+              "stopName": "杨桥湖大道西海岸",
+              "longitude": 114.4154487,
+              "latitude": 30.40585802,
+              "originId": ""
+            },
+            {
+              "stopNo": 8,
+              "stopId": "YKB0008",
+              "stopName": "栗庙路阳光100",
+              "longitude": 114.41425137,
+              "latitude": 30.40288072,
+              "originId": ""
+            },
+            {
+              "stopNo": 9,
+              "stopId": "YKB0009",
+              "stopName": "栗庙路西海岸南",
+              "longitude": 114.41876862,
+              "latitude": 30.39896183,
+              "originId": ""
+            },
+            {
+              "stopNo": 10,
+              "stopId": "YKB0010",
+              "stopName": "栗庙路美院藏龙岛校区",
+              "longitude": 114.42268371,
+              "latitude": 30.39559079,
+              "originId": ""
+            },
+            {
+              "stopNo": 11,
+              "stopId": "YKB0011",
+              "stopName": "栗庙南路栗庙路",
+              "longitude": 114.42309583,
+              "latitude": 30.39293389,
+              "originId": ""
+            },
+            {
+              "stopNo": 12,
+              "stopId": "YKB0012",
+              "stopName": "栗庙南路栗庙新村",
+              "longitude": 114.41985293,
+              "latitude": 30.39026908,
+              "originId": ""
+            },
+            {
+              "stopNo": 13,
+              "stopId": "YKB0013",
+              "stopName": "栗庙南路美院南门",
+              "longitude": 114.41642097,
+              "latitude": 30.38742622,
+              "originId": ""
+            }
+          ],
+          "company": "YK",
+          "source": "mygolbs",
+          "realtime": false,
+          "liveCount": 0,
+          "snapped": false
+        }
+      }
+    }
+  }
+}

@@ -546,7 +546,7 @@ location /api/ {
 
 ### C.0 静态资产数据结构
 
-每个分片文件（`bNN.json` / `CCBNN.json` / `MLBNN.json` / `HQBNN.json`）为 JSON 对象：
+每个分片文件（`jt/JTNN.json` / `cc/CCNN.json` / `ml/MLNN.json` / `hq/HQNN.json` / `xz/XZNN.json`）为 JSON 对象：
 
 ```json
 {
@@ -592,7 +592,7 @@ location /api/ {
 | 字段 | 说明 |
 | ---- | ---- |
 | `stopNo` | 站序（从 1 起） |
-| `stopId` | 站点 ID（集团：`bNN+序号`；非集团：`${abbr}B${序号}`，如 `CCB0001`） |
+| `stopId` | 站点 ID（集团：上游 `stopId`（`BV…`/数字）或旧版 `bNN+序号`；非集团：`${abbr}B${序号}`，如 `CCB0001`。站点 ID 与分片文件名无关） |
 | `stopName` | 站名 |
 | `longitude` | ★ 站点经度（GCJ-02，6 位小数 ≈ 0.1m 精度） |
 | `latitude` | ★ 站点纬度（GCJ-02，6 位小数） |
@@ -891,7 +891,7 @@ node scripts/scan/scan-amap-ids.mjs --no-verify                 # 不调网页�
 网络瞬断会重试 3 次，仍失败则记「未判定」不写盘、下轮自动续采，不会误记成「高德未收录」。
 
 **回填结果（2026-11-12 实测）**：全库 1106 个 `source:'amap'` 方向，
-回填 **1077 个（97.4%）**，唯一 id 覆盖集团 `bNN` + 非集团 `CCB/MLB/HQB` 全部四类分片，
+回填 **1077 个（97.4%）**，唯一 id 覆盖集团 `JTNN` + 非集团 `CC/ML/HQ/XZ` 全部分片，
 两种 id 格式（`900000...` / `420100...`）混合。剩余 29 个方向 / 16 条线是
 D 定制线与少数 P 线（`P128` / `P83` 等），`inputtips` 确认无精确匹配，属高德未收录，
 保持原样即可（它们不影响兼容模式跑其它线路）。
@@ -981,7 +981,7 @@ node scripts/scan/scan-routes-amap.mjs --retry-unmatched   # 只重试未命中�
    - 先按正序匹配（起点→终点）
    - 匹配不上再按反序匹配（高德常只给一条 polyline，两个方向共用）
 4. 解析 `polyline` → 点列 → Douglas-Peucker 抽稀（容差 0.00001° ≈ 1.1m）
-5. 落盘到 `src/static/lines/bNN.json`（64 个哈希分片），写入：
+5. 落盘到 `src/static/lines/jt/JTNN.json`（64 个哈希分片），写入：
    - `source: 'amap'`、`snapped: true`、`algo: 100`
    - `route`: 展平 `[lng,lat,...]` 数组
    - `stops`: 精简站点（保留 `stopNo` / `stopId` / `stopName` / `longitude` / `latitude` / `transferInfos`）
@@ -1006,8 +1006,8 @@ node scripts/scan/scan-foreign.mjs --only C1,P2     # 只采指定号
 
 **产物**：
 1. `src/static/lines/foreign-lines.json` — 线路库摘要（供 `lineIndex.js` 合并进检索池）
-2. `src/static/lines/CCB01.json` / `MLB01.json` / `HQB01.json` … — 资产分片
-   （命名规则：公司缩写 + `B` + 两位桶号，由 `foreignShardOf()` 定位）
+2. `src/static/lines/cc/CC01.json` / `ml/ML01.json` / `hq/HQ01.json` / `xz/XZ01.json` … — 资产分片
+   （命名规则：公司缩写大写 + 两位桶号，由 `foreignShardOf()` 定位）
 
 **站点 stopId 改写**：高德原 ID 为 `BV...`，落盘改写为 `${abbr}B${序号}`
 （如 `CCB0001`），原值存 `originId` 备查。
@@ -1041,8 +1041,8 @@ Cookie 里的 `x-csrf-token` / `diu` 自动派生为同名请求头。**不需�
 本采集器读回 id 逐线补充字段；一个方向都没有 id 时会报错退出并提示上述前置步骤。
 
 **流程**：
-1. 扫描 `src/static/lines/` 的全部分片（集团 `bNN.json`（64 桶哈希） +
-   非集团 `CCB/MLB/HQB` 前缀 + 两位桶号，如 `CCB01.json`；排除 `manifest.json`），
+1. 扫描 `src/static/lines/` 的全部分片（集团 `jt/JTNN.json`（64 桶哈希） +
+   非集团 `CC/ML/HQ/XZ` 前缀 + 两位桶号，如 `cc/CC01.json`；排除 `manifest.json`），
    收集带 `amap.id` 的方向；`--ids` 指定的映射优先级次之、并会回填进资产
    （每个方向一个 id：`getPoiNewbus` 按 id 返回**单个方向**，与 `linename` 的
    「一个 busline = 一个方向」一一对应）
@@ -1214,7 +1214,7 @@ $env:NODE_USE_ENV_PROXY = "1"     # 前提是 HTTPS_PROXY / HTTP_PROXY 已指向
 
 ```powershell
 node -e "const fs=require('fs'),p=require('path'),d='src/static/lines';let a=0,w=0;
-for(const f of fs.readdirSync(d)){if(!/^(b\d+|CCB\d+|MLB\d+|HQB\d+)\.json$/.test(f))continue;
+for(const f of fs.readdirSync(d)){if(!/^(JT\d+|CC\d+|ML\d+|HQ\d+|XZ\d+)\.json$/.test(f))continue;
 const j=JSON.parse(fs.readFileSync(p.join(d,f),'utf8'));
 for(const l of Object.values(j.lines||{}))for(const r of Object.values(l.dirs||{})){if(r.source!=='amap')continue;a++;if(r.amap&&r.amap.id)w++}}
 console.log('amap方向',a,'已带id',w,'覆盖率',(w/a*100).toFixed(1)+'%')"
@@ -1262,7 +1262,7 @@ node scripts/scan/scan-poi-newbus.mjs --overwrite                # 再全量
 ```powershell
 # (a) 资产健康自检：不依赖 git，任何分支/任何时刻都能跑；异常非 0 会 exit 1
 node -e "const fs=require('fs'),d='src/static/lines';let dirs=0,amap=0,withId=0,badId=0,badTf=0,badCoord=0,badRoute=0;
-for(const f of fs.readdirSync(d)){if(!/^(b\d+|CCB\d+|MLB\d+|HQB\d+)\.json$/.test(f))continue;
+for(const f of fs.readdirSync(d)){if(!/^(JT\d+|CC\d+|ML\d+|HQ\d+|XZ\d+)\.json$/.test(f))continue;
 const j=JSON.parse(fs.readFileSync(d+'/'+f,'utf8'));
 for(const l of Object.values(j.lines||{}))for(const r of Object.values(l.dirs||{})){dirs++;
 if(r.source!=='amap')continue;amap++;const id=r.amap&&r.amap.id;
@@ -1278,7 +1278,7 @@ if(!amap||badId||badTf||badCoord||badRoute)process.exit(1)"
 #     路径必须用正斜杠拼接，别用 path.join —— Windows 下会变成反斜杠导致 git show 全部失败，
 #     而 catch{continue} 会静默吞掉失败，报出「校验方向 0 异常 0」的假通过。
 node -e "const cp=require('child_process'),fs=require('fs'),d='src/static/lines';
-const files=fs.readdirSync(d).filter(f=>/^(b\d+|CCB\d+|MLB\d+|HQB\d+)\.json$/.test(f));let n=0,bad=0,skipped=0;
+const files=fs.readdirSync(d).filter(f=>/^(JT\d+|CC\d+|ML\d+|HQ\d+|XZ\d+)\.json$/.test(f));let n=0,bad=0,skipped=0;
 for(const f of files){let o;try{o=JSON.parse(cp.execSync('git show HEAD:'+d+'/'+f,{encoding:'utf8',maxBuffer:60e6,stdio:['ignore','pipe','ignore']}))}catch(e){skipped++;continue}
 const c=JSON.parse(fs.readFileSync(d+'/'+f,'utf8'));
 for(const [no,l] of Object.entries(o.lines||{})){const cl=c.lines[no];if(!cl){bad++;continue}
@@ -1289,7 +1289,7 @@ for(const [k,v] of Object.entries(bb))if(JSON.stringify(aa[k])!==JSON.stringify(
 console.log('校验方向',n,'异常',bad,'无法读取',skipped);if(!n||bad||skipped)process.exit(1)"
 
 # (c) 抽样看字段 + 前端冒烟
-node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('src/static/lines/b60.json','utf8'));
+node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('src/static/lines/jt/JT60.json','utf8'));
 const r=j.lines['337'].dirs['0'];console.log('newbus=',JSON.stringify(r.amap.newbus));
 console.log('换乘样例=',JSON.stringify(r.stops.filter(s=>s.transferInfos&&s.transferInfos.length).slice(0,2)))"
 npm run dev:h5           # 打开 337 路，确认换乘标签显示「12号线」等、走向图不出现巨大矩形
@@ -1334,7 +1334,7 @@ npm run scan:manifest    # 最后刷新索引
 | `src/utils/lineAsset.js` | 静态资产运行时懒加载 |
 | `src/utils/companies.ts` | 营运公司字典（唯一真源） |
 | `src/utils/osrm.js` | OSRM 贴路（运行时，7 天缓存） |
-| `src/static/lines/` | 资产分片目录（bNN.json + CCB/MLB/HQB） |
+| `src/static/lines/` | 资产分片目录（jt/JTNN.json + cc/CCNN、ml/MLNN、hq/HQNN、xz/XZNN） |
 | `src/static/lines/foreign-lines.json` | 非集团线路库摘要 |
 | `src/static/lines/manifest.json` | 资产索引（开发者用） |
 | `.cache/state/amap-progress.json` | 高德采集进度台账（本地/CI 运行时状态，不进仓库） |

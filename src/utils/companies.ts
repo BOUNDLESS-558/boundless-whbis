@@ -1,17 +1,18 @@
 // @ts-nocheck — 纯 JS 语义（无类型标注）：Vite 与 CI/Node 20 均可直接 import
 //
 // companies.ts — 营运公司字典（全站唯一真源）
-//   - JT 公交集团 / CC 蔡城(C线) / ML 木兰(P线) / HQ 汉奇，含缩写、Logo、颜色、号段正则、分片名
+//   - JT 公交集团 / CC 蔡城(C线) / ML 木兰(P线) / HQ 汉奇 / XZ 新洲(Z线) / XL 协力(P线) / YK 尧康(4308)
+//     / JC 江夏(J2xx·J3xx) / SS 盛世通，含缩写、Logo、颜色、号段正则、分片名
 //   - companyOf() 永不返回 null：集团线默认「公交集团」，org 带具体营运公司时一并显示
 //   - foreignShardOf() 用 FNV-1a 哈希把非集团线路均匀分到 8 个资产分片
-// 四家营运主体的完整字典（缩写 / 名称 / 配色 / Logo / 号段正则 / 资产分片前缀）
+// 九家营运主体的完整字典（缩写 / 名称 / 配色 / Logo / 号段正则 / 资产分片前缀）
 const COMPANIES = {
   // 公交集团：武汉公交主体，号段为数字与 电/BRT/K/D/YX 前缀
   JT: {
     // 缩写（资产目录 / 内部标识）
     abbr: "JT",
-    // 资产分片前缀：集团走 jt/bNN.json
-    assetPrefix: "b",
+    // 资产分片前缀：集团走 jt/JTNN.json
+    assetPrefix: "JT",
     // 公司全称
     name: "\u6B66\u6C49\u516C\u4EA4\u96C6\u56E2",
     // 展示用简称
@@ -28,8 +29,8 @@ const COMPANIES = {
   CC: {
     // 缩写标识
     abbr: "CC",
-    // 资产分片前缀：cc/CCBxx.json
-    assetPrefix: "CCB",
+    // 资产分片前缀：cc/CCxx.json
+    assetPrefix: "CC",
     // 公司全称
     name: "\u6B66\u6C49\u8521\u57CE\u516C\u4EA4\u5BA2\u8FD0\u516C\u53F8",
     // 展示用简称
@@ -47,8 +48,8 @@ const COMPANIES = {
   ML: {
     // 缩写标识
     abbr: "ML",
-    // 资产分片前缀：ml/MLBxx.json
-    assetPrefix: "MLB",
+    // 资产分片前缀：ml/MLxx.json
+    assetPrefix: "ML",
     // 公司全称
     name: "\u6B66\u6C49\u6728\u5170\u516C\u4EA4\u5BA2\u8FD0\u516C\u53F8",
     // 展示用简称
@@ -66,8 +67,8 @@ const COMPANIES = {
   HQ: {
     // 缩写标识
     abbr: "HQ",
-    // 资产分片前缀：hq/HQBxx.json
-    assetPrefix: "HQB",
+    // 资产分片前缀：hq/HQxx.json
+    assetPrefix: "HQ",
     // 公司全称
     name: "\u6C49\u5947\u667A\u6167\u51FA\u884C",
     // 展示用简称
@@ -80,11 +81,108 @@ const COMPANIES = {
     prefixRe: /^(汉奇|HQ)/i,
     // 高德返回的公司名关键词
     amapNames: [/汉奇/]
+  },
+  // 新洲公交：Z 字头线路（掌上公交 CMD=102/103 采集，高德无数据）
+  XZ: {
+    // 缩写标识
+    abbr: "XZ",
+    // 资产分片前缀：xz/XZxx.json
+    assetPrefix: "XZ",
+    // 公司全称
+    name: "\u65B0\u6D32\u516C\u4EA4",
+    // 展示用简称
+    short: "\u65B0\u6D32\u516C\u4EA4",
+    // 公司主题色（青蓝）
+    color: "#0ea5e9",
+    // 公司徽标：新洲公交专用 Logo（不复用公交集团蓝色 e 标）
+    logo: "/static/img/brand/logo-xz.svg",
+    // 号段正则：Z + 数字
+    prefixRe: /^Z\d/i,
+    // 高德返回的公司名关键词（掌上公交 routeBean.company 含「新洲公交」）
+    amapNames: [/新洲/]
+  },
+  // 协力公交：P 字头线路（与木兰共用 P 前缀，归属只能靠台账 companyKey / org 区分）
+  XL: {
+    // 缩写标识
+    abbr: "XL",
+    // 资产分片前缀：xl/XLxx.json
+    assetPrefix: "XL",
+    // 公司全称（掌上公交 routeBean.company 原文）
+    name: "\u6B66\u6C49\u5E02\u534F\u529B\u516C\u4EA4\u6709\u9650\u8D23\u4EFB\u516C\u53F8",
+    // 展示用简称
+    short: "\u534F\u529B\u516C\u4EA4",
+    // 公司主题色（黄绿，与木兰翠绿 / 新洲青蓝区分）
+    color: "#84cc16",
+    // 公司徽标：协力公交专用 Logo
+    logo: "/static/img/brand/logo-xl.svg",
+    // 号段正则：与木兰同为 P + 数字，不能作为唯一判据（companyKeyOfNo 不遍历 XL）
+    prefixRe: /^P\d/i,
+    // 高德 / 掌上公交返回的公司名关键词
+    amapNames: [/协力/]
+  },
+  // 尧康公交：4308 路（掌上公交公司字段为空，靠号段与台账确认）
+  YK: {
+    // 缩写标识
+    abbr: "YK",
+    // 资产分片前缀：yk/YKxx.json
+    assetPrefix: "YK",
+    // 公司全称
+    name: "\u6B66\u6C49\u5C27\u5EB7\u516C\u4EA4\u6709\u9650\u516C\u53F8",
+    // 展示用简称
+    short: "\u5C27\u5EB7\u516C\u4EA4",
+    // 公司主题色（蓝绿，与协力黄绿 / 新洲青蓝区分）
+    color: "#14b8a6",
+    // 公司徽标：尧康公交专用 Logo
+    logo: "/static/img/brand/logo-yk.svg",
+    // 号段正则：4308 路（数字号段，需在集团兜底之前命中）
+    prefixRe: /^4308/i,
+    // 高德 / 掌上公交返回的公司名关键词
+    amapNames: [/尧康/]
+  },
+  // 江夏公交：J2xx / J3xx（湖北公路客运集团，与集团 J1~J11 号段不重叠）
+  JC: {
+    // 缩写标识
+    abbr: "JC",
+    // 资产分片前缀：jc/JCxx.json
+    assetPrefix: "JC",
+    // 公司全称
+    name: "\u6E56\u5317\u516C\u8DEF\u5BA2\u8FD0\u96C6\u56E2\u6C5F\u590F\u516C\u4EA4\u6709\u9650\u516C\u53F8",
+    // 展示用简称
+    short: "\u6C5F\u590F\u516C\u4EA4",
+    // 公司主题色（橙色，与蔡城琥珀 / 协力黄绿区分）
+    color: "#f97316",
+    // 公司徽标：江夏公交专用 Logo
+    logo: "/static/img/brand/logo-jc.svg",
+    // 号段正则：J + 三位数字（J201~J323；集团 J1~J11 是一位或两位数字，不会命中）
+    prefixRe: /^J\d{3}/i,
+    // 高德 / 掌上公交返回的公司名关键词
+    amapNames: [/江夏/]
+  },
+  // 盛世通运输：新洲区域的 Z/2xx 线（与公交集团号段重叠，只能靠台账 / 公司名区分）
+  SS: {
+    // 缩写标识
+    abbr: "SS",
+    // 资产分片前缀：ss/SSxx.json
+    assetPrefix: "SS",
+    // 公司全称
+    name: "\u6E56\u5317\u516C\u8DEF\u5BA2\u8FD0\u96C6\u56E2\u76DB\u4E16\u901A\u8FD0\u8F93\u6709\u9650\u516C\u53F8",
+    // 展示用简称
+    short: "\u76DB\u4E16\u901A\u516C\u4EA4",
+    // 公司主题色（石板灰，与其它非集团配色区分）
+    color: "#64748b",
+    // 公司徽标：盛世通专用 Logo
+    logo: "/static/img/brand/logo-ss.svg",
+    // 号段正则：无独占号段（219/279/Z209/Z220 均与其它公司重叠），归属只看台账 / 公司名
+    prefixRe: /^$/,
+    // 高德 / 掌上公交返回的公司名关键词
+    amapNames: [/盛世通/]
   }
 };
 // 中文数字序列，供「第三营运公司」这类 org 名解析
 const CN = ["\u4E00", "\u4E8C", "\u4E09", "\u56DB", "\u4E94", "\u516D", "\u4E03", "\u516B", "\u4E5D"];
-// 按线路号推断所属公司 key（只区分非集团三家，其余归 JT）
+// 按线路号推断所属公司 key（只区分能靠号段判定的公司，其余归 JT）
+//   ⚠ P 前缀由木兰与协力共用，这里默认判为木兰；协力线路必须由调用方
+//     带上台账 companyKey / org（见 companyOf / orgInfo），不能只凭线路号。
 function companyKeyOfNo(no) {
   // 线路号归一为去空格字符串
   const s = String(no == null ? "" : no).trim();
@@ -92,8 +190,8 @@ function companyKeyOfNo(no) {
   if (!s)
     // 兜底归 JT
     return "JT";
-  // 依次用非集团公司的号段正则匹配
-  for (const k of ["CC", "ML", "HQ"]) {
+  // 依次用号段可区分的非集团公司正则匹配（XL 与 ML 共用 P 前缀，故意不列入）
+  for (const k of ["CC", "ML", "HQ", "XZ", "YK", "JC"]) {
     // 命中该公司的号段规则
     if (COMPANIES[k].prefixRe.test(s))
       // 返回该公司 key
@@ -108,8 +206,8 @@ function orgInfo(line) {
   const full = String(line && (line.org || line.company) || "").trim();
   // 有全名时先按名称识别
   if (full) {
-    // 遍历非集团三家
-    for (const k of ["CC", "ML", "HQ"]) {
+    // 遍历非集团各家（协力与木兰同为 P 线，靠公司名关键词区分）
+    for (const k of ["CC", "ML", "HQ", "XZ", "XL", "YK", "JC", "SS"]) {
       // 该公司的字典项
       const c = COMPANIES[k];
       // 关键词命中或全名完全一致即认定归属
@@ -141,8 +239,10 @@ function companyOf(line) {
   const l = line || {};
   // 先按线路号推断
   const byNo = companyKeyOfNo(l.no);
-  // 显式 companyKey 优先（非 JT 且字典中存在时）
-  const key = l.companyKey && l.companyKey !== "JT" && COMPANIES[l.companyKey] ? l.companyKey : byNo;
+  // 再按公司全名识别（P 线共用前缀时，公司名才是权威判据）
+  const byOrg = orgInfo(l);
+  // 显式 companyKey 优先；其次公司名识别结果；最后才按号段推断
+  const key = l.companyKey && l.companyKey !== "JT" && COMPANIES[l.companyKey] ? l.companyKey : byOrg ? byOrg.key : byNo;
   // 非集团线直接返回字典项
   if (key !== "JT") {
     // 对应公司字典项
@@ -186,10 +286,10 @@ function foreignShardOf(no, abbr) {
     // 乘以 FNV 质数（32 位截断）
     h = Math.imul(h, 16777619);
   }
-  // 取无符号值后对 8 取模，得到 01~08 编号并补零
-  return `${abbr}B${String((h >>> 0) % 8 + 1).padStart(2, "0")}`;
+  // 取无符号值后对 8 取模，得到 01~08 编号并补零（统一「大写缩写+两位数字」）
+  return `${abbr}${String((h >>> 0) % 8 + 1).padStart(2, "0")}`;
 }
-// 判断是否非集团线路（蔡城 / 木兰 / 汉奇或外部数据源）
+// 判断是否非集团线路（蔡城 / 木兰 / 汉奇 / 新洲 / 协力或外部数据源）
 function isForeign(line) {
   // 空入参不是非集团线
   if (!line)

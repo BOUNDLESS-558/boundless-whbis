@@ -1,0 +1,109 @@
+{
+  "updated": "2026-12-23T10:26:33.356Z",
+  "version": 1,
+  "lines": {
+    "Z209": {
+      "no": "Z209",
+      "dirs": {
+        "0": {
+          "base": {
+            "startStop": "武汉市新洲区邾城客运站",
+            "endStop": "关山大道华夏学院",
+            "earlyHour": "06:20",
+            "lastHour": "17:40",
+            "price": "9.0",
+            "lineName": "Z209路-盛世通"
+          },
+          "stops": [
+            {
+              "stopNo": 1,
+              "stopId": "SSB0001",
+              "stopName": "武汉市新洲区邾城客运站",
+              "longitude": 114.81315152,
+              "latitude": 30.81187451,
+              "originId": ""
+            },
+            {
+              "stopNo": 2,
+              "stopId": "SSB0002",
+              "stopName": "和谐路白云路",
+              "longitude": 114.42738504,
+              "latitude": 30.6033474,
+              "originId": ""
+            },
+            {
+              "stopNo": 3,
+              "stopId": "SSB0003",
+              "stopName": "关山大道华夏学院",
+              "longitude": 114.40865082,
+              "latitude": 30.46645247,
+              "originId": ""
+            }
+          ],
+          "company": "SS",
+          "source": "mygolbs",
+          "realtime": true,
+          "liveCount": 0,
+          "snapped": false
+        },
+        "1": {
+          "base": {
+            "startStop": "关山大道华夏学院",
+            "endStop": "武汉市新洲区邾城客运站",
+            "earlyHour": "07:00",
+            "lastHour": "17:40",
+            "price": "9.0",
+            "lineName": "Z209路-盛世通"
+          },
+          "stops": [
+            {
+              "stopNo": 1,
+              "stopId": "SSB0001",
+              "stopName": "关山大道华夏学院",
+              "longitude": 114.40838575,
+              "latitude": 30.4666524,
+              "originId": ""
+            },
+            {
+              "stopNo": 2,
+              "stopId": "SSB0002",
+              "stopName": "和谐路白云路",
+              "longitude": 114.42738504,
+              "latitude": 30.6033474,
+              "originId": ""
+            },
+            {
+              "stopNo": 3,
+              "stopId": "SSB0003",
+              "stopName": "问津大道邱贤村",
+              "longitude": 114.72203766,
+              "latitude": 30.79676948,
+              "originId": ""
+            },
+            {
+              "stopNo": 4,
+              "stopId": "SSB0004",
+              "stopName": "问津大道肖桥",
+              "longitude": 114.77360471,
+              "latitude": 30.80525729,
+              "originId": ""
+            },
+            {
+              "stopNo": 5,
+              "stopId": "SSB0005",
+              "stopName": "武汉市新洲区邾城客运站",
+              "longitude": 114.81329952,
+              "latitude": 30.81123953,
+              "originId": ""
+            }
+          ],
+          "company": "SS",
+          "source": "mygolbs",
+          "realtime": true,
+          "liveCount": 0,
+          "snapped": false
+        }
+      }
+    }
+  }
+}

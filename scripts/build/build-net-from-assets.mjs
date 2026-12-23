@@ -26,14 +26,14 @@ const OUT = path.resolve(ROOT, 'src/static/net/network.json')
 
 // 四个公司分片目录及其文件命名规则
 const GROUPS = [
-  // 集团线 bNN.json
-  { dir: 'jt', re: /^b\d+\.json$/ },
-  // 蔡城 CCBNN.json
-  { dir: 'cc', re: /^CCB\d+\.json$/ },
-  // 木兰 MLBNN.json
-  { dir: 'ml', re: /^MLB\d+\.json$/ },
-  // 汉奇 HQBNN.json
-  { dir: 'hq', re: /^HQB\d+\.json$/ },
+  // 集团线 JTNN.json
+  { dir: 'jt', re: /^JT\d+\.json$/ },
+  // 蔡城 CCNN.json
+  { dir: 'cc', re: /^CC\d+\.json$/ },
+  // 木兰 MLNN.json
+  { dir: 'ml', re: /^ML\d+\.json$/ },
+  // 汉奇 HQNN.json
+  { dir: 'hq', re: /^HQ\d+\.json$/ },
 // 分组定义结束
 ]
 // 待处理文件列表

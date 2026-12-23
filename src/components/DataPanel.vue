@@ -1443,7 +1443,8 @@ export default {
 .dp-head .dp-cell { font-size: 20rpx; color: #9aa6bd; cursor: pointer; letter-spacing: 0.5rpx; }
 .dp-org { display: flex; align-items: center; gap: 8rpx; }
 /* 营运公司徽标：与实时车辆面板同款（金色圆形序号 + 短名 / 非集团用公司自己的标） */
-.org-tag { display: inline-flex; align-items: center; max-width: 100%; min-width: 0; background: linear-gradient(135deg, rgba(251,191,36,0.18), rgba(251,191,36,0.06)); border: 2rpx solid rgba(251,191,36,0.42); border-radius: 999rpx; padding: 2rpx 16rpx 2rpx 2rpx; white-space: nowrap; box-shadow: inset 0 1rpx 0 rgba(255,255,255,0.14), 0 3rpx 8rpx rgba(251,191,36,0.12); }
+.org-tag { display: inline-flex; align-items: center; max-width: 100%; min-width: 0; background: linear-gradient(135deg, rgba(251,191,36,0.3), rgba(251,191,36,0.08)); border: 2.5rpx solid rgba(251,191,36,0.6); border-radius: 999rpx; padding: 4rpx 6rpx 4rpx 4rpx; white-space: nowrap; box-shadow: inset 0 1rpx 0 rgba(255,255,255,0.2), 0 3rpx 10rpx rgba(251,191,36,0.18), 0 0 12rpx rgba(251,191,36,0.08); transition: transform 0.12s, box-shadow 0.2s; }
+.org-tag:hover { transform: scale(1.06); box-shadow: inset 0 1rpx 0 rgba(255,255,255,0.2), 0 3rpx 14rpx rgba(251,191,36,0.26), 0 0 18rpx rgba(251,191,36,0.18); }
 .org-no { display: inline-flex; align-items: center; justify-content: center; width: 36rpx; height: 36rpx; border-radius: 50%; font-size: 24rpx; font-weight: 800; color: #1a1205; background: linear-gradient(135deg, #fde68a, #fbbf24 45%, #f59e0b); box-shadow: 0 4rpx 12rpx rgba(251,191,36,0.5), inset 0 1rpx 0 rgba(255,255,255,0.6); margin-right: 10rpx; flex-shrink: 0; }
 .org-name { font-size: 18rpx; line-height: 1; font-weight: 700; color: #fde68a; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 1rpx 2rpx rgba(0,0,0,0.3); }
 .org-tag.foreign { background: rgba(255,255,255,0.07); border-color: rgba(255,255,255,0.18); }

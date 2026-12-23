@@ -39,6 +39,8 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(__dirname, '..', '..')
 // 拼装线路库文件路径
 const LINES_FILE = path.resolve(ROOT, 'src/static/lines/lines.json')
+// 拼装非集团线路库文件路径（蔡城/木兰/汉奇/新洲）
+const FOREIGN_LINES_FILE = path.resolve(ROOT, 'src/static/lines/foreign-lines.json')
 // 拼装营运数据输出目录路径（本地缓存，放在 .cache 下避免被 uni-app 打进 dist）
 const OUT_DIR = path.resolve(ROOT, '.cache/vehicle-ops')
 // 拼装累计档案文件路径
@@ -157,10 +159,17 @@ console.log(`MD5 反查字典：${dict.size} 条（${dictFromCache ? '缓存命�
 
 // 读取线路库_JSON
 const db = JSON.parse(fs.readFileSync(LINES_FILE, 'utf8'))
+// 读取非集团线路库_JSON（可能不存在）
+let foreignDb = { lines: [] }
+try { foreignDb = JSON.parse(fs.readFileSync(FOREIGN_LINES_FILE, 'utf8')) } catch (e) { /* 首次运行 */ }
+// 合并集团与非集团线路
+const allDbLines = [...(db.lines || []), ...(foreignDb.lines || [])]
 // 过滤在运且有站点的线路
-const lines = (db.lines || []).filter((l) => {
+const lines = allDbLines.filter((l) => {
   // 停运或无站点则排除
   if (l.status === '停运' || !l.stops) return false
+  // 非集团线路且非实时数据则排除（掌上公交采集的线路才有实时数据）
+  if (l.companyKey && l.companyKey !== 'JT' && l.realtime === false) return false
   // 指定线路时只保留指定项
   if (ONLY.length && !ONLY.includes(String(l.no))) return false
   // 保留该线路
@@ -185,6 +194,29 @@ async function detailData(lineId) {
   // 请求选项结束
   })
   // 解析并返回响应_JSON
+  return await res.json()
+// 函数结束
+}
+
+// 掌上公交 API（新洲/木兰/汉奇等非集团线路实时数据）
+const PALM_BASE = 'https://wx.mygolbs.com/WxBusServer/ApiData.do'
+// 掌上公交签名（从环境变量 PALM_BUS_SIGN 读取，需从微信小程序抓包获取）
+const PALM_SIGN = process.env.PALM_BUS_SIGN || ''
+// 是否支持掌上公交采集
+const PALM_ENABLED = !!PALM_SIGN
+
+// 掌上公交获取车辆详情
+async function detailDataPalm(lineName, direction) {
+  // 拼装请求体
+  const body = `CMD=104&LINENAME=${encodeURIComponent(lineName)}&DIRECTION=${direction}&CITYNAME=${encodeURIComponent('武汉市')}&STATIONORDER=0&TIMESTAMP=${Date.now()}&system=wechat&SIGN=${PALM_SIGN}`
+  // 请求掌上公交接口
+  const res = await fetch(PALM_BASE, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': 'Mozilla/5.0 MicroMessenger/7.0.20' },
+    body,
+    signal: AbortSignal.timeout(TIMEOUT),
+  })
+  // 解析并返回
   return await res.json()
 // 函数结束
 }
@@ -264,7 +296,7 @@ for (const l of lines) {
   // 遍历线路各方向
   for (const dir of (l.dirs && l.dirs.length ? l.dirs : [0])) {
     // 压入线路乘方向任务
-    jobs.push({ no: String(l.no), code, dir })
+    jobs.push({ no: String(l.no), code, dir, companyKey: l.companyKey || 'JT', lineName: l.name || String(l.no) })
   // 方向循环结束
   }
 // 线路循环结束
@@ -286,21 +318,45 @@ const workers = Array.from({ length: Math.min(CONCURRENCY, jobs.length) }, async
     if (i >= jobs.length) return
     // 取出当前任务
     const j = jobs[i]
-    // 拼装线路编号
-    const lineId = `${CITY}-${j.code}-${j.dir}`
+    // 判断是否非集团线路
+    const isForeign = j.companyKey && j.companyKey !== 'JT'
     // 声明响应数据变量
     let payload
-    // 尝试请求详情接口
-    try {
-      // 获取车辆详情数据
-      payload = await detailData(lineId)
-    // 捕获请求异常
-    } catch (e) {
-      // 失败计数加一
-      fail++
-      // 继续下一轮循环
-      continue
-    // 异常处理结束
+    // 非集团线路走掌上公交 API
+    if (isForeign) {
+      // 掌上公交未启用则跳过
+      if (!PALM_ENABLED) { continue }
+      try {
+        // 调用掌上公交接口
+        payload = await detailDataPalm(j.lineName, j.dir)
+      } catch (e) { fail++; continue }
+      // 掌上公交返回格式不同，需转换
+      if (!payload || !payload.data) { fail++; continue }
+      // 转换为统一格式
+      payload = { success: true, data: { lineBusDtoList: (payload.data.list || []).map(b => ({
+        busId: b.busNumber || '',
+        busNo: b.busNumber || '',
+        gpsSpeed: b.speed || 0,
+        gpsTime: String(b._recTime || ''),
+        arrived: String(b.arrive || '0'),
+        busOrder: b.index || 0,
+      })) } }
+    } else {
+      // 集团线路走武汉公交 API
+      // 拼装线路编号
+      const lineId = `${CITY}-${j.code}-${j.dir}`
+      // 尝试请求详情接口
+      try {
+        // 获取车辆详情数据
+        payload = await detailData(lineId)
+      // 捕获请求异常
+      } catch (e) {
+        // 失败计数加一
+        fail++
+        // 继续下一轮循环
+        continue
+      // 异常处理结束
+      }
     }
     // 校验响应码，失败则计数并跳过
     if (!payload || payload.success !== true || !payload.msg || payload.msg.code !== '20000') { fail++; continue }

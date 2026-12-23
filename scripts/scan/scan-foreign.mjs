@@ -14,8 +14,8 @@
  *
  * 产出：
  *   1) src/static/lines/foreign-lines.json   线路库（摘要，供 lineIndex 合并进检索池）
- *   2) src/static/lines/CCB01.json ... 站点 + 走向资产分片（结构与 bNN.json 一致）
- *      - 集团资产仍是 bNN.json；非集团按「公司缩写 + B + 数字」命名，互不影响
+ *   2) src/static/lines/cc/CC01.json ... 站点 + 走向资产分片（结构与 JTNN.json 一致）
+ *      - 集团资产为 jt/JTNN.json；非集团按「公司缩写大写 + 两位数字」命名，互不影响
  *      - 站点 stopId 改写为 `${abbr}B${序号}`（高德原 BV... 存进 originId 备查）
  *
  * 只补强不降级：每次运行都先读回已有摘要与分片再合并，本次没命中的线路不会被删，
@@ -185,8 +185,8 @@ function companyKeyFromAmapName(v) {
   const s = Array.isArray(v) ? '' : String(v || '').trim()
   // 空串则返回集团默认键
   if (!s) return 'JT'
-  // 遍历蔡城木兰汉奇公司键
-  for (const k of ['CC', 'ML', 'HQ']) {
+  // 遍历蔡城木兰汉奇新洲公司键
+  for (const k of ['CC', 'ML', 'HQ', 'XZ']) {
     // 公司别名正则匹配成功则返回该键
     if (COMP[k].amapNames.some((re) => re.test(s))) return k
   // 遍历结束
@@ -312,6 +312,8 @@ function keywords() {
   for (let i = 1; i <= 20; i++) ks.push('C' + i)
   // 生成 P 开头一号到一百三十号
   for (let i = 1; i <= 130; i++) ks.push('P' + i)
+  // 生成 Z 开头新洲线路号段（已知存在的号段）
+  for (const z of [211, 212, 213, 214, 215, 216, 217, 221, 222, 223, 224, 225, 226, 227, 228, 229, 235, 236, 237, 501, 502, 503, 504, 505, 506, 507, 508, 509]) ks.push('Z' + z)
   // 返回关键词数组
   return ks
 // 关键词函数结束
@@ -398,7 +400,7 @@ for (const b of buslines.values()) {
   const p = parseNo(b.name)
   // 解析失败则跳过
   if (!p) continue
-  // 只收非集团号段（C / P / 汉奇），集团线路继续由 lines.json + bNN 资产负责
+  // 只收非集团号段（C / P / 汉奇），集团线路继续由 lines.json + JTNN 资产负责
   if (COMP.companyKeyOfNo(p.no) === 'JT') continue
   // 推断线路所属公司缩写
   const abbr = companyOf(b, p.no)
@@ -561,11 +563,11 @@ fs.writeFileSync(LINES_OUT, JSON.stringify({
   companies: byCompany, count: finalLines.length, lines: finalLines,
 // 写入选项结束
 }, null, 2) + '\n', 'utf8')
-// 为蔡城木兰汉奇创建资产子目录
-for (const d of ['cc', 'ml', 'hq']) fs.mkdirSync(path.join(ASSET_DIR, d), { recursive: true })
+// 为非集团各公司创建资产子目录（蔡城 / 木兰 / 汉奇 / 新洲 / 协力 / 尧康 / 江夏 / 盛世通）
+for (const d of ['cc', 'ml', 'hq', 'xz', 'xl', 'yk', 'jc', 'ss']) fs.mkdirSync(path.join(ASSET_DIR, d), { recursive: true })
 // 遍历资产分片
 for (const [name, shard] of shards) {
-  // 分片名 CCBnn/MLBnn/HQBnn → 公司子目录 cc/ml/hq（与运行时 lineAsset.js 的 shardRel 对齐）
+  // 分片名 CCnn/MLnn/HQnn/XZnn/XLnn/YKnn/JCnn/SSnn → 公司子目录 cc/ml/hq/xz/xl/yk/jc/ss（与运行时 lineAsset.ts 的 shardRel 对齐）
   const fp = path.join(ASSET_DIR, name.slice(0, 2).toLowerCase(), name + '.json')
   // 初始化旧分片对象
   let prevShard = { lines: {}, version: 1 }

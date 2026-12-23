@@ -23,13 +23,15 @@ const LINES_DIR = path.join(ROOT, 'src/static/lines')
 // 四个分片目录与对应文件命名规则
 const GROUPS = [
   // 集团线路分片
-  { dir: 'jt', re: /^b\d+\.json$/ },
+  { dir: 'jt', re: /^JT\d+\.json$/ },
   // 蔡城分片
-  { dir: 'cc', re: /^CCB\d+\.json$/ },
+  { dir: 'cc', re: /^CC\d+\.json$/ },
   // 木兰分片
-  { dir: 'ml', re: /^MLB\d+\.json$/ },
+  { dir: 'ml', re: /^ML\d+\.json$/ },
   // 汉奇分片
-  { dir: 'hq', re: /^HQB\d+\.json$/ },
+  { dir: 'hq', re: /^HQ\d+\.json$/ },
+  // 新洲分片
+  { dir: 'xz', re: /^XZ\d+\.json$/ },
 // 分片目录配置结束
 ]
 // 汇总样本线网

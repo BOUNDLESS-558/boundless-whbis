@@ -6,9 +6,11 @@
  * （⚠ 站点列表为空不算不存在，见 probe() 里的注释）。
  * 无人值守、可分批、可断点续扫（--merge 累加），结果落盘为前端可直接读取的 JSON。
  *
- * ⚠ 前缀白名单：电 / BRT / K / D / YX（YX = 集团夜行公交）。
- *   其余字母（J、P、T、V、G、H、Z…）不是本集团线路，即使接口能返回数据也一律剔除；
+ * ⚠ 前缀白名单：电 / BRT / K / D / YX（YX = 集团夜行公交）/ H（惠民）/ J（集团 J1~J11）。
+ *   其余字母（P、T、V、G、Z…）不是本集团线路，即使接口能返回数据也一律剔除；
  *   --prefix 传了白名单外的值会直接报错退出，别再扫字母表。
+ *   J 线注意：官方接口只认集团的 J1~J11（J8 实测有数据）；江夏公交的 J201~J323
+ *   不属于集团、官方接口查不到（实测 lineId 找不到），走掌上公交资产。
  *
  * 用法：
  *   node scripts/scan/scan-lines.mjs                     # 默认扫 1~999（含反向复核）
@@ -82,12 +84,17 @@ const DELAY = Math.max(0, Number(argOf('delay', 120)))
 const PREFIXES = String(argOf('prefix', '')).split(',').map((s) => s.trim()).filter(Boolean)
 // 精确候选：给 YX 这类「内部编码与线路名不同」的号段补录用，避免为了几条线把 1~999 全扫一遍
 const CODES = String(argOf('codes', '')).split(',').map((s) => s.trim()).filter(Boolean)
-// 线路号形态白名单：纯数字 / 电 / BRT / K / D / YX / H 是本集团营运线路。
+// 线路号形态白名单：纯数字 / 电 / BRT / K / D / YX / H / J 是本集团营运线路。
 // YX = 集团夜行公交（用户 2026-11-09 要求并入线路库）。
 // H = 惠民公交（用户 2026-11-20 确认归武汉集团；后端内部编码 81~99，对外号 H81~H99，
 //     buspedia 也归在集团 zek3io 下、自编号首位 1~7 是集团分公司号）。
-// 其余字母前缀（J、P、T、V、G、Z…）即使接口能返回数据也不是本集团线路，扫了纯属浪费请求。
-const PREFIX_OK = ['电', 'BRT', 'K', 'D', 'YX', 'H']
+// J = 集团第五营运公司的 J1~J11（官方接口实测 J1/J8 有数据；江夏 J201~J323 官方无数据）。
+// 其余字母前缀（P、T、G、Z…）即使接口能返回数据也不是本集团线路，扫了纯属浪费请求。
+// Y = 阳逻区域线路 / V = 江夏区域线路 / 夜行 = 夜间线路，实测均属集团。
+const PREFIX_OK = ['电', 'BRT', 'K', 'D', 'YX', 'H', 'J', 'Y', 'V', '夜行']
+// 与其它公司共用前缀、但确属集团的个别线路：P170 为阳逻集团线（P 前缀其余归木兰 / 协力），
+// 不能为了它把 P 整体加进白名单，否则全量扫描会把木兰 / 协力线路收进集团库。
+const GROUP_EXTRA_NO = new Set(['P170'])
 // 筛出不在白名单内的非法前缀
 const BAD_PREFIX = PREFIXES.filter((p) => !PREFIX_OK.includes(p))
 // 存在非法前缀则进入报错分支
@@ -659,11 +666,12 @@ if (MERGE && oldDoc) {
 // 环线（408内环 / 408外环）是官方真实线路号，必须放行：否则 --loops 扫到了也会被剔除。
 // 同时保留 FOREIGN 正则的语义——N408 / W408 这类字母前缀别名仍按「非本集团」剔除，
 // 避免同一个环线在库里出现中文号 + 字母别名两份重复记录。
-const isLegalNo = (no) => /^\d+$/.test(no) || LOOP_NO.test(no) || PREFIX_OK.some((p) => no.startsWith(p))
-// 定义规范线路号正则
-const NAME_OK = new RegExp('^(\\d+|电\\d+|BRT\\d+|K\\d+|D\\d+|YX\\d+|H\\d+|\\d+(内环|外环|内线|外线))$')
-// H（惠民公交，归集团）、YX（夜行）等白名单前缀必须放行；J1 / N408 等其余字母前缀 → 非本集团
-const FOREIGN = /^(?!BRT|K|D|YX|H)([A-Za-z]+)\d/
+// Y / V / 夜行 已加入集团白名单；P170 是共用前缀里的特例，由 GROUP_EXTRA_NO 单独放行。
+const isLegalNo = (no) => GROUP_EXTRA_NO.has(no) || /^\d+$/.test(no) || LOOP_NO.test(no) || PREFIX_OK.some((p) => no.startsWith(p))
+// 定义规范线路号正则（J / Y / V / 夜行 = 集团特殊号段）
+const NAME_OK = new RegExp('^(\\d+|电\\d+|BRT\\d+|K\\d+|D\\d+|YX\\d+|H\\d+|J\\d+|Y\\d+|V\\d+|P\\d+|夜行\\d+|\\d+(内环|外环|内线|外线))$')
+// H（惠民）、YX（夜行）、J / Y / V 等白名单前缀必须放行；N408 等其余字母前缀 → 非本集团
+const FOREIGN = /^(?!BRT|K|D|YX|H|J|Y|V)([A-Za-z]+)\d/
 // 定义无效线路关键词正则
 const JUNK = /测试|内部/
 // 初始化保留数组
@@ -678,8 +686,8 @@ for (const l of merged) {
   if (!l.code) l.code = l.no
   // 取规范线路名
   const nm = String(l.name || '').trim()
-  // 含无效词或非本集团前缀则剔除
-  if (JUNK.test(nm) || FOREIGN.test(nm)) { dropped.push(l); continue }
+  // 含无效词或非本集团前缀则剔除（P170 等共用前缀特例除外）
+  if (JUNK.test(nm) || (FOREIGN.test(nm) && !GROUP_EXTRA_NO.has(l.no) && !GROUP_EXTRA_NO.has(nm))) { dropped.push(l); continue }
   // 名称合法则用名称作真实号否则用原号
   const realNo = NAME_OK.test(nm) ? nm : l.no
   // 真实号不合法则剔除

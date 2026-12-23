@@ -18,6 +18,12 @@
 
 // 上游接口基址（写死，避免被改造成任意转发器）
 const UPSTREAM_BASE = 'https://customized.wuhanbus.com/gps-resapi/wechat/bus'
+// 掌上公交上游地址（浏览器无法设置其必需的 Referer，故由 Worker 代发）
+const PALM_UPSTREAM = 'https://wx.mygolbs.com/WxBusServer/ApiData.do'
+// 掌上公交要求的微信小程序来源页（关键鉴权头）
+const PALM_REFERER = 'https://servicewechat.com/wxb9e506ed4f66afc4/623/page-frame.html'
+// 掌上公交要求的小程序 UA
+const PALM_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/144.0.0.0 Safari/537.36 MicroMessenger/7.0.20.1781(0x6700143B) NetType/WIFI MiniProgramEnv/Windows WindowsWechat/WMPF WindowsWechat(0x63090a13) UnifiedPCWindowsWechat(0xf2541d41) XWEB/25819'
 
 // CORS 响应头：允许任意来源、仅 POST/OPTIONS，并放行 openId 自定义头
 const CORS = {
@@ -40,6 +46,50 @@ export default {
   async fetch(request) {
     // 解析请求 URL
     const url = new URL(request.url)
+    // 掌上公交代理：路径以 /palm 结尾
+    if (url.pathname.endsWith('/palm')) {
+      // CORS 预检直接应答
+      if (request.method === 'OPTIONS') {
+        // 204 无内容 + CORS 头
+        return new Response(null, { status: 204, headers: CORS })
+      }
+      // 只允许 POST
+      if (request.method !== 'POST') {
+        // 405 错误
+        return new Response('{"error":"only POST allowed"}', {
+          status: 405,
+          headers: { 'Content-Type': 'application/json', ...CORS },
+        })
+      }
+      // 读取原始请求体（表单文本）
+      const body = await request.arrayBuffer()
+      // 转发到掌上公交，并补上浏览器无法设置的 Referer / UA
+      const upstream = await fetch(PALM_UPSTREAM, {
+        method: 'POST',
+        headers: {
+          // 内容类型沿用客户端
+          'Content-Type': request.headers.get('Content-Type') || 'application/x-www-form-urlencoded',
+          // 微信小程序 UA
+          'User-Agent': PALM_UA,
+          // 关键鉴权头：微信小程序来源页
+          Referer: PALM_REFERER,
+          // 小程序 XHR 标记
+          xweb_xhr: '1',
+        },
+        // 请求体原样透传
+        body,
+      })
+      // 回传上游响应并补 CORS
+      return new Response(upstream.body, {
+        // 沿用上游状态码
+        status: upstream.status,
+        // 内容类型沿用上游，缺省按 JSON
+        headers: {
+          'Content-Type': upstream.headers.get('Content-Type') || 'text/json;charset=UTF-8',
+          ...CORS,
+        },
+      })
+    }
     // 归一化路径：兼容 Worker 路由带前缀（如 /bus/line）的情况，取最后一段已知路径
     let path = url.pathname
     // 在允许列表中找与该路径后缀匹配的业务路径

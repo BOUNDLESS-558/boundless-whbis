@@ -27,6 +27,7 @@
         :init-direction="direction"
         :city-mode="isCityMode"
         :map-mode="mapMode"
+
         :view-key="view"
         :stops-open="stopsOpen"
         :hide-panels="suggesting || isOverlayView"
@@ -133,10 +134,14 @@
         page-mode
         @close="accountShow = false"
       >
+        <!-- 窗口级动作：两个分区的一键折叠 / 展开，替代面板里单独的一行工具条 -->
+        <template #actions>
+          <view class="fw-act acct-fold-act" @click.stop="toggleAllAcctSections" :title="acctAllOpen ? '全部折叠' : '全部展开'">{{ acctAllOpen ? '折叠' : '展开' }}</view>
+        </template>
         <view class="acct" v-if="!acctConfirm">
-          <!-- 身份区：头像（可换）+ 用户名（可改）+ 账号名（只读） -->
-          <view class="acct-id">
-            <view class="acct-avatar" :title="avatar ? '点头像更换头像' : '点设置头像'" @click="onChangeAvatar">
+          <!-- 身份卡：头像（可换）+ 用户名（可改）+ 账号名（只读）+ 头像操作 -->
+          <view class="acct-hero">
+            <view class="acct-avatar" :title="(avatar ? '点头像更换头像' : '点设置头像') + ' · PNG / JPG / JPEG，自动压缩'" @click="onChangeAvatar">
               <image v-if="avatar" class="acct-avatar-img" :src="avatar" mode="aspectFill" />
               <text v-else class="acct-avatar-txt">{{ avatarLetter }}</text>
               <view class="acct-avatar-cam">📷</view>
@@ -155,287 +160,194 @@
                 <view class="acct-name-save" @click="saveName">保存</view>
               </view>
               <view class="acct-id-sub">账号 {{ account }} · 不可修改</view>
-            </view>
-          </view>
-          <view class="acct-avatar-ops">
-            <view class="acct-seg avatar-seg">
-              <view class="acct-seg-item" @click="onChangeAvatar">📷 更换头像</view>
-              <view class="acct-seg-item" v-if="avatar" @click="onResetAvatar">↩️ 恢复默认</view>
-            </view>
-            <text class="acct-mini-hint">PNG / JPG / JPEG，自动压缩</text>
-          </view>
-
-          <!-- 分区折叠的总控：点标题逐项折叠，这里一键全收 / 全展；展开态本机记忆 -->
-          <view class="acct-fold-bar">
-            <text class="acct-fold-hint">点击分区标题可折叠 / 展开</text>
-            <view class="acct-fold-btn" @click="toggleAllAcctSections">{{ acctAllOpen ? '全部折叠' : '全部展开' }}</view>
-          </view>
-
-          <view class="acct-div"></view>
-
-          <!-- 登录有效期 -->
-          <view class="acct-sec-head" @click="toggleAcctSection('session')">
-            <text class="acct-sec-title">登录有效期</text>
-            <text class="acct-sec-sum" v-if="!acctSec.session">{{ acctSecSummary.session }}</text>
-            <text class="acct-sec-chev" :class="{ folded: !acctSec.session }">▾</text>
-          </view>
-          <view v-show="acctSec.session" class="acct-sec-body">
-            <view class="acct-seg">
-              <view
-                class="acct-seg-item"
-                v-for="o in sessionOpts"
-                :key="o.days"
-                :class="{ on: sessionDays === o.days }"
-                @click="onSessionDays(o.days)"
-              >{{ o.label }}</view>
-            </view>
-            <view class="acct-row">
-              <text class="acct-label">登录状态</text>
-              <text class="acct-value ok">{{ sessionExpText }}</text>
+              <view class="acct-avatar-ops" v-if="avatar">
+                <view class="acct-mini-btn" @click="onResetAvatar">↩️ 恢复默认</view>
+              </view>
             </view>
           </view>
 
-          <view class="acct-div"></view>
+          <!-- 登录与安全：有效期 + 密码合并为一张卡（同属登录相关，避免两张短卡各占一个折叠头） -->
+          <view class="acct-card">
+            <view class="acct-sec-head" @click="toggleAcctSection('session')">
+              <text class="acct-sec-title">登录与安全</text>
+              <text class="acct-sec-sum" v-if="!acctSec.session">{{ acctSecSummary.session }} · {{ acctSecSummary.pwd }}</text>
+              <text class="acct-sec-chev" :class="{ folded: !acctSec.session }">▾</text>
+            </view>
+            <view v-show="acctSec.session" class="acct-sec-body">
+              <!-- 与偏好设置同款：图标磁贴切换「有效期 / 密码」两个子面板 -->
+              <view class="pref-tabs auth-tabs">
+                <view
+                  v-for="t in secTabs"
+                  :key="t.key"
+                  class="pref-tab"
+                  :class="{ on: secTab === t.key }"
+                  @click="secTab = t.key"
+                >
+                  <text class="pref-tab-ico">{{ t.icon }}</text>
+                  <text class="pref-tab-label">{{ t.label }}</text>
+                </view>
+              </view>
 
-          <!-- 登录密码：预置口令可改为本机自定义密码（只存哈希；改密 / 恢复均需验当前密码） -->
-          <view class="acct-sec-head" @click="toggleAcctSection('pwd')">
-            <text class="acct-sec-title">登录密码</text>
-            <text class="acct-sec-sum" v-if="!acctSec.pwd">{{ acctSecSummary.pwd }}</text>
-            <text class="acct-sec-chev" :class="{ folded: !acctSec.pwd }">▾</text>
-          </view>
-          <view v-show="acctSec.pwd" class="acct-sec-body">
-            <view class="acct-tip">{{ pwdCustom ? '已设置自定义密码，下次登录用新密码；也可恢复为预置口令' : '当前用预置口令登录，可修改为自己的密码（仅存本机哈希）' }}；无需填写旧密码即可修改</view>
-            <!-- 眼睛按钮内嵌输入框右侧：新密码与确认密码共用一个关联开关 -->
-            <view class="acct-pwd-field">
-              <input class="acct-name-input acct-pwd-input" v-model="pwdNew" :password="!pwdShowNew" type="text" placeholder="新密码（6~32 位）" placeholder-class="acct-name-ph" />
-              <view class="acct-eye" :class="{ on: pwdShowNew }" @click="pwdShowNew = !pwdShowNew" v-html="pwdShowNew ? svgEyeOn : svgEyeOff" />
-            </view>
-            <view class="acct-pwd-field">
-              <input class="acct-name-input acct-pwd-input" v-model="pwdConfirm" :password="!pwdShowNew" type="text" placeholder="确认新密码" placeholder-class="acct-name-ph" @confirm="onChangePwd" />
-              <view class="acct-eye" :class="{ on: pwdShowNew }" @click="pwdShowNew = !pwdShowNew" v-html="pwdShowNew ? svgEyeOn : svgEyeOff" />
-            </view>
-            <view class="acct-btns">
-              <view class="acct-btn ghost" v-if="pwdCustom" @click="onResetPwd">♻️ 恢复默认口令</view>
-              <view class="acct-btn save" @click="onChangePwd">🔑 修改密码</view>
-            </view>
-          </view>
+              <!-- 登录有效期 -->
+              <view class="pref-pane" v-if="secTab === 'session'">
+                <view class="acct-seg">
+                  <view
+                    class="acct-seg-item"
+                    v-for="o in sessionOpts"
+                    :key="o.days"
+                    :class="{ on: sessionDays === o.days }"
+                    @click="onSessionDays(o.days)"
+                  >{{ o.label }}</view>
+                </view>
+                <view class="acct-row">
+                  <text class="acct-label">登录状态</text>
+                  <text class="acct-value ok">{{ sessionExpText }}</text>
+                </view>
+              </view>
 
-          <view class="acct-div"></view>
+              <!-- 登录密码：预置口令可改为本机自定义密码（只存哈希；改密 / 恢复均需验当前密码） -->
+              <view class="pref-pane" v-if="secTab === 'pwd'">
+                <view class="acct-tip">{{ pwdCustom ? '已设置自定义密码，下次登录用新密码，也可恢复预置口令' : '当前为预置口令，可设置自己的密码（仅存本机哈希）' }}；无需旧密码</view>
+                <!-- 眼睛按钮内嵌输入框右侧：新密码与确认密码共用一个关联开关 -->
+                <view class="acct-pwd-field">
+                  <input class="acct-name-input acct-pwd-input" v-model="pwdNew" :password="!pwdShowNew" type="text" placeholder="新密码（6~32 位）" placeholder-class="acct-name-ph" />
+                  <view class="acct-eye" :class="{ on: pwdShowNew }" @click="pwdShowNew = !pwdShowNew" v-html="pwdShowNew ? svgEyeOn : svgEyeOff" />
+                </view>
+                <view class="acct-pwd-field">
+                  <input class="acct-name-input acct-pwd-input" v-model="pwdConfirm" :password="!pwdShowNew" type="text" placeholder="确认新密码" placeholder-class="acct-name-ph" @confirm="onChangePwd" />
+                  <view class="acct-eye" :class="{ on: pwdShowNew }" @click="pwdShowNew = !pwdShowNew" v-html="pwdShowNew ? svgEyeOn : svgEyeOff" />
+                </view>
+                <view class="acct-btns">
+                  <view class="acct-btn ghost" v-if="pwdCustom" @click="onResetPwd">♻️ 恢复默认口令</view>
+                  <view class="acct-btn save" @click="onChangePwd">🔑 修改密码</view>
+                </view>
+              </view>
+            </view>
+          </view>
 
           <!-- 偏好设置：刷新 / 导出 / 主题色 / 字体同类聚合到一个分区，用子标签切换，
                避免四个平铺分区各自带折叠头造成臃肿；折叠摘要显示当前子项值 -->
-          <view class="acct-sec-head" @click="toggleAcctSection('pref')">
-            <text class="acct-sec-title">偏好设置</text>
-            <text class="acct-sec-sum" v-if="!acctSec.pref">{{ acctSecSummary.pref }}</text>
-            <text class="acct-sec-chev" :class="{ folded: !acctSec.pref }">▾</text>
-          </view>
-          <view v-show="acctSec.pref" class="acct-sec-body">
-            <!-- 子标签：复用 ac-cat-chip 胶囊样式，选中态用 --ac 强调 -->
-            <scroll-view class="ac-cat-scroll" scroll-x>
-              <view class="ac-cat-row pref-tab-row">
+          <view class="acct-card">
+            <view class="acct-sec-head" @click="toggleAcctSection('pref')">
+              <text class="acct-sec-title">偏好设置</text>
+              <text class="acct-sec-sum" v-if="!acctSec.pref">{{ acctSecSummary.pref }}</text>
+              <text class="acct-sec-chev" :class="{ folded: !acctSec.pref }">▾</text>
+            </view>
+            <view v-show="acctSec.pref" class="acct-sec-body">
+              <!-- 子标签：四宫格图标磁贴，选中态用 --ac 强调 -->
+              <view class="pref-tabs">
                 <view
                   v-for="t in prefTabs"
                   :key="t.key"
-                  class="ac-cat-chip"
+                  class="pref-tab"
                   :class="{ on: prefTab === t.key }"
                   @click="prefTab = t.key"
-                >{{ t.label }}</view>
-              </view>
-            </scroll-view>
-
-            <!-- ① 刷新间隔（全站统一） -->
-            <view class="pref-pane" v-if="prefTab === 'refresh'">
-              <view class="acct-seg">
-                <view
-                  class="acct-seg-item"
-                  v-for="s in refreshOpts"
-                  :key="s"
-                  :class="{ on: refreshDefault === s }"
-                  @click="onRefreshDefault(s)"
-                >{{ s === 0 ? '手动' : s + ' 秒' }}</view>
-              </view>
-              <view class="acct-tip">实时线路、地图页里的刷新按钮共用此设置；任意一处改动，其余按钮即时同步</view>
-            </view>
-
-            <!-- ② 导出方式（全站唯一真源）：所有导出按钮共用，切换后角标与导出行为即时同步 -->
-            <view class="pref-pane" v-if="prefTab === 'copy'">
-              <view class="acct-seg">
-                <view
-                  class="acct-seg-item"
-                  v-for="o in copyModeOpts"
-                  :key="o.key"
-                  :class="{ on: copyMode === o.key }"
-                  @click="onCopyMode(o.key)"
-                >{{ o.short }}</view>
-              </view>
-              <view class="acct-tip">全站所有导出按钮共用此方式，改完即时生效；按钮上的小角标显示当前方式</view>
-            </view>
-
-            <!-- ③ 主题色：预设色板写 --ac CSS 变量族，全站强调元素即时跟随 -->
-            <view class="pref-pane" v-if="prefTab === 'accent'">
-              <scroll-view class="ac-cat-scroll" scroll-x>
-                <view class="ac-cat-row">
-                  <view
-                    v-for="c in accentCatOptions"
-                    :key="c.key"
-                    class="ac-cat-chip"
-                    :class="{ on: accentCat === c.key }"
-                    @click="accentCat = c.key"
-                  >{{ c.label }}</view>
-                </view>
-              </scroll-view>
-              <view class="ac-grid">
-                <view
-                  v-for="p in paginatedAccentPresets"
-                  :key="p.hex"
-                  class="ac-dot"
-                  :class="{ on: accent === p.hex }"
-                  :style="{ background: p.hex }"
-                  :title="p.label"
-                  @click="onAccent(p.hex)"
-                ></view>
-              </view>
-              <view class="ac-pager" v-if="accentPageCount > 1">
-                <view class="ac-pager-btn" :class="{ disabled: accentPage === 0 }" @click="accentPage--">‹ 上一页</view>
-                <text class="ac-pager-info">{{ accentPage + 1 }} / {{ accentPageCount }}</text>
-                <view class="ac-pager-btn" :class="{ disabled: accentPage >= accentPageCount - 1 }" @click="accentPage++">下一页 ›</view>
-              </view>
-              <view class="acct-tip">主题色作用于查询按钮 / 页签 / 选中态等强调元素，自定义后本机记忆，改完即时生效</view>
-            </view>
-
-            <!-- ④ 界面字体：内置 OFL / 厂商免费商用 webfont，unicode-range 分片按需加载 -->
-            <view class="pref-pane" v-if="prefTab === 'font'">
-              <scroll-view class="ac-cat-scroll" scroll-x>
-                <view class="ac-cat-row">
-                  <view
-                    v-for="c in fontCatOptions"
-                    :key="c.key"
-                    class="ac-cat-chip"
-                    :class="{ on: fontCat === c.key }"
-                    @click="fontCat = c.key"
-                  >{{ c.label }}</view>
-                </view>
-              </scroll-view>
-              <view class="font-grid">
-                <view
-                  v-for="o in paginatedFontOpts"
-                  :key="o.key"
-                  class="font-chip"
-                  :class="{ on: uiFont === o.key }"
-                  @click="onFont(o.key)"
                 >
-                  <text class="font-chip-name" :style="{ fontFamily: o.preview }">{{ o.label }}</text>
-                  <text class="font-chip-note">{{ o.note }}</text>
+                  <text class="pref-tab-ico">{{ t.icon }}</text>
+                  <text class="pref-tab-label">{{ t.label }}</text>
                 </view>
               </view>
-              <view class="ac-pager" v-if="fontPageCount > 1">
-                <view class="ac-pager-btn" :class="{ disabled: fontPage === 0 }" @click="fontPage--">‹ 上一页</view>
-                <text class="ac-pager-info">{{ fontPage + 1 }} / {{ fontPageCount }}</text>
-                <view class="ac-pager-btn" :class="{ disabled: fontPage >= fontPageCount - 1 }" @click="fontPage++">下一页 ›</view>
+
+              <!-- ① 刷新间隔（全站统一） -->
+              <view class="pref-pane" v-if="prefTab === 'refresh'">
+                <view class="acct-seg">
+                  <view
+                    class="acct-seg-item"
+                    v-for="s in refreshOpts"
+                    :key="s"
+                    :class="{ on: refreshDefault === s }"
+                    @click="onRefreshDefault(s)"
+                  >{{ s === 0 ? '手动' : s + ' 秒' }}</view>
+                </view>
+                <view class="acct-tip">实时线路、地图页里的刷新按钮共用此设置；任意一处改动，其余按钮即时同步</view>
               </view>
-              <view class="acct-tip">开源可商用字体，按需分片加载；改完全站即时生效、本机记忆，加载失败自动回退系统字体</view>
+
+              <!-- ② 导出方式（全站唯一真源）：所有导出按钮共用，切换后角标与导出行为即时同步 -->
+              <view class="pref-pane" v-if="prefTab === 'copy'">
+                <view class="acct-seg">
+                  <view
+                    class="acct-seg-item"
+                    v-for="o in copyModeOpts"
+                    :key="o.key"
+                    :class="{ on: copyMode === o.key }"
+                    @click="onCopyMode(o.key)"
+                  >{{ o.short }}</view>
+                </view>
+                <view class="acct-tip">全站所有导出按钮共用此方式，改完即时生效；按钮上的小角标显示当前方式</view>
+              </view>
+
+              <!-- ③ 主题色：预设色板写 --ac CSS 变量族，全站强调元素即时跟随 -->
+              <view class="pref-pane" v-if="prefTab === 'accent'">
+                <scroll-view class="ac-cat-scroll" scroll-x>
+                  <view class="ac-cat-row">
+                    <view
+                      v-for="c in accentCatOptions"
+                      :key="c.key"
+                      class="ac-cat-chip"
+                      :class="{ on: accentCat === c.key }"
+                      @click="accentCat = c.key"
+                    >{{ c.label }}</view>
+                  </view>
+                </scroll-view>
+                <view class="ac-grid">
+                  <view
+                    v-for="p in paginatedAccentPresets"
+                    :key="p.hex"
+                    class="ac-dot"
+                    :class="{ on: accent === p.hex }"
+                    :style="{ background: p.hex }"
+                    :title="p.label"
+                    @click="onAccent(p.hex)"
+                  ></view>
+                </view>
+                <view class="ac-pager" v-if="accentPageCount > 1">
+                  <view class="ac-pager-btn" :class="{ disabled: accentPage === 0 }" @click="accentPage--">‹ 上一页</view>
+                  <text class="ac-pager-info">{{ accentPage + 1 }} / {{ accentPageCount }}</text>
+                  <view class="ac-pager-btn" :class="{ disabled: accentPage >= accentPageCount - 1 }" @click="accentPage++">下一页 ›</view>
+                </view>
+                <view class="acct-tip">主题色作用于查询按钮 / 页签 / 选中态等强调元素，自定义后本机记忆，改完即时生效</view>
+              </view>
+
+              <!-- ④ 界面字体：内置 OFL / 厂商免费商用 webfont，unicode-range 分片按需加载 -->
+              <view class="pref-pane" v-if="prefTab === 'font'">
+                <scroll-view class="ac-cat-scroll" scroll-x>
+                  <view class="ac-cat-row">
+                    <view
+                      v-for="c in fontCatOptions"
+                      :key="c.key"
+                      class="ac-cat-chip"
+                      :class="{ on: fontCat === c.key }"
+                      @click="fontCat = c.key"
+                    >{{ c.label }}</view>
+                  </view>
+                </scroll-view>
+                <view class="font-grid">
+                  <view
+                    v-for="o in paginatedFontOpts"
+                    :key="o.key"
+                    class="font-chip"
+                    :class="{ on: uiFont === o.key }"
+                    @click="onFont(o.key)"
+                  >
+                    <text class="font-chip-name" :style="{ fontFamily: o.preview }">{{ o.label }}</text>
+                    <text class="font-chip-note">{{ o.note }}</text>
+                  </view>
+                </view>
+                <view class="ac-pager" v-if="fontPageCount > 1">
+                  <view class="ac-pager-btn" :class="{ disabled: fontPage === 0 }" @click="fontPage--">‹ 上一页</view>
+                  <text class="ac-pager-info">{{ fontPage + 1 }} / {{ fontPageCount }}</text>
+                  <view class="ac-pager-btn" :class="{ disabled: fontPage >= fontPageCount - 1 }" @click="fontPage++">下一页 ›</view>
+                </view>
+                <view class="acct-tip">开源可商用字体，按需分片加载；改完全站即时生效、本机记忆，加载失败自动回退系统字体</view>
+              </view>
             </view>
           </view>
 
-          <view class="acct-div"></view>
-
-          <!-- 高德数据源：Cookie（SSR 主方案）+ KEY（linename 辅助方案）合并为同一类 -->
-          <view class="acct-sec-head" @click="toggleAcctSection('amap')">
-            <text class="acct-sec-title">高德数据源</text>
-            <text class="acct-sec-sum" v-if="!acctSec.amap">{{ acctSecSummary.amap }}</text>
-            <text class="acct-sec-chev" :class="{ folded: !acctSec.amap }">▾</text>
+          <!-- 注销区：危险操作独立收尾，压成单行避免占掉半屏 -->
+          <view class="acct-danger">
+            <view class="acct-danger-tip">注销后本机账号保留</view>
+            <view class="acct-logout" @click="acctConfirm = true">🚪 注销登录</view>
           </view>
-          <view v-show="acctSec.amap" class="acct-sec-body">
-            <!-- ① 主方案：免 Key Cookie（SSR） -->
-            <view class="amap-sub-label">高德网页会话 Cookie <text class="amap-role-main">主方案</text></view>
-            <view class="amap-sub-hint">SSR 接口抓站点·走向·换乘，配额独立，每人填自己的账号</view>
-            <view class="amap-field-label">Cookie（从浏览器开发者工具复制）</view>
-            <view class="amap-input-row">
-              <input
-                class="amap-input"
-                v-model="amapCookieInput"
-                type="text"
-                :password="!amapCookieShow"
-                placeholder="粘贴完整 Cookie 字符串"
-                confirm-type="done"
-                @confirm="onAmapCookieSave"
-              />
-              <view class="acct-eye" :class="{ on: amapCookieShow }" @click="amapCookieShow = !amapCookieShow" v-html="amapCookieShow ? svgEyeOn : svgEyeOff" />
-            </view>
-            <view class="acct-seg amap-btn-row">
-              <view class="acct-seg-item primary" @click="onAmapCookieSave">💾 保存</view>
-              <view class="acct-seg-item" @click="onAmapCookieCopy">📋 复制配置</view>
-              <view class="acct-seg-item" v-if="amapCookie" @click="onAmapCookieClear">🧹 清空</view>
-            </view>
-            <view class="amap-note">
-              <text class="amap-note-brief">采集主方案 · 仅存本机 · 请勿提交他人 Cookie</text>
-              <text class="amap-note-toggle" @click="amapNoteOpen = !amapNoteOpen">{{ amapNoteOpen ? '收起详情' : '查看详情 ›' }}</text>
-              <text v-if="amapNoteOpen" class="amap-note-detail">浏览器 F12 → Network → 任意 amap.com 请求 → Request Headers → Cookie 整段复制。「复制配置」生成 scripts/amap-cookie.json 内容，粘贴到仓库提交后 Actions 优先读它，留空回退 Secrets。</text>
-            </view>
-
-            <view class="acct-div"></view>
-
-            <!-- ② 辅助方案：高德 Web 服务 KEY（linename 补漏） -->
-            <view class="amap-sub-label">高德地图 KEY <text class="amap-role-sub">辅助方案</text></view>
-            <view class="amap-sub-hint">Cookie 未命中时由官方接口补漏</view>
-            <view class="amap-apply">
-              <text class="amap-apply-txt">还没有 KEY？前往高德开放平台免费申请（Web端 JS API 类型）</text>
-              <text class="amap-apply-link" @click="openAmapApply">立即申请 ›</text>
-            </view>
-            <view class="amap-field-label">Key（Web端 JS API）</view>
-            <view class="amap-input-row">
-              <input
-                class="amap-input"
-                v-model="amapKeyInput"
-                type="text"
-                :password="!amapKeyShow"
-                placeholder="粘贴 Web端(JS API) Key"
-                confirm-type="done"
-                @confirm="onAmapKeySave"
-              />
-              <view class="acct-eye" :class="{ on: amapKeyShow }" @click="amapKeyShow = !amapKeyShow" v-html="amapKeyShow ? svgEyeOn : svgEyeOff" />
-            </view>
-            <view class="amap-field-label">安全密钥（JS API 2.0，选填）</view>
-            <view class="amap-input-row">
-              <input
-                class="amap-input"
-                v-model="amapSecretInput"
-                type="text"
-                :password="!amapSecretShow"
-                placeholder="粘贴安全密钥（securityJsCode）"
-                confirm-type="done"
-                @confirm="onAmapKeySave"
-              />
-              <view class="acct-eye" :class="{ on: amapSecretShow }" @click="amapSecretShow = !amapSecretShow" v-html="amapSecretShow ? svgEyeOn : svgEyeOff" />
-            </view>
-            <view class="acct-seg amap-btn-row">
-              <view class="acct-seg-item primary" @click="onAmapKeySave">💾 保存 KEY</view>
-              <view class="acct-seg-item" v-if="amapKey || amapSecretInput" @click="onAmapKeyClear">🧹 清空</view>
-            </view>
-
-            <view class="amap-quota">
-              <view class="amap-quota-head">
-                <text class="amap-quota-title">今日用量</text>
-                <text class="amap-quota-big">{{ amapUsageToday }}<text class="amap-quota-unit"> 次</text></text>
-              </view>
-              <view class="amap-quota-row">
-                <text class="amap-quota-k">高德每日免费额度</text>
-                <text class="amap-quota-v dim">以账号类型为准</text>
-              </view>
-              <text class="amap-quota-link" @click="openAmapQuota">查看实时用量 / 额度明细 ›</text>
-            </view>
-
-            <view class="amap-note">
-              <text class="amap-note-brief">辅助补漏 · 必须 Web端(JS API) 类型 · 留空则全走 Cookie</text>
-              <text class="amap-note-toggle" @click="amapNoteOpen = !amapNoteOpen">{{ amapNoteOpen ? '收起详情' : '查看详情 ›' }}</text>
-              <text v-if="amapNoteOpen" class="amap-note-detail">Cookie 未命中的线路由官方 linename 接口补充，3 条一批 + 失败重试 3 次防限流。Web服务/REST Key 会报平台不匹配；JS API 2.0 安全密钥填在上方。KEY 与高德账号绑定，可能按高德规则计费，本机计数仅供参考。</text>
-            </view>
-          </view>
-
-          <view class="acct-div"></view>
-
-          <view class="acct-tip">注销后回到登录页，本机账号保留，下次可直接登录</view>
-          <view class="acct-logout" @click="acctConfirm = true">🚪 注销登录</view>
         </view>
         <view class="acct" v-else>
           <view class="acct-q">确定退出账号「{{ dispName || account }}」吗？</view>
@@ -500,13 +412,6 @@ import {
   setDisplayName,
   getSessionDays,
   setSessionDays,
-  getAmapKey,
-  getAmapKeyPair,
-  setAmapKeyPair,
-  getAmapUsageToday,
-  getAmapWebCookie,
-  setAmapWebCookie,
-  buildAmapCookieConfig,
   COPY_MODE_OPTS,
   getCopyMode,
   setCopyMode,
@@ -534,19 +439,23 @@ const VIEW_KEYS = ['map', 'city', 'stops', 'board', 'db', 'fav']
 const NAV_KEYS = ['map', 'db', 'fav']
 // 「账号与设置」各分区的展开态：本机记忆，避免每次开窗都要重新点开
 const ACCT_SECTIONS_KEY = 'whbis:acct-sections'
-// 偏好类设置（刷新 / 导出 / 主题色 / 字体）聚合进单个 pref 分区，内部用子标签切换，
-// 分区数量由 7 个压到 4 个，避免同类全局偏好平铺成四个重复折叠头造成臃肿
-const ACCT_SECTION_KEYS = ['session', 'pwd', 'pref', 'amap']
-// 默认：身份有效期与偏好组首屏可见，密码表单与高德凭证这类长分区默认收起
+// 账号窗分区：登录与安全（有效期 + 密码合并）、偏好设置
+const ACCT_SECTION_KEYS = ['session', 'pref']
+// 默认：登录与安全、偏好组首屏可见
 const ACCT_SECTIONS_DEFAULT = {
-  session: true, pwd: false, pref: true, amap: false,
+  session: true, pref: true,
 }
 // 偏好聚合分区的内部子标签：复用 ac-cat-chip 样式，一次只显示一个子面板
 const PREF_TABS = [
-  { key: 'refresh', label: '刷新' },
-  { key: 'copy', label: '导出' },
-  { key: 'accent', label: '主题色' },
-  { key: 'font', label: '字体' },
+  { key: 'refresh', label: '刷新', icon: '🔄' },
+  { key: 'copy', label: '导出', icon: '📤' },
+  { key: 'accent', label: '主题色', icon: '🎨' },
+  { key: 'font', label: '字体', icon: '🔤' },
+]
+// 登录与安全分区的内部子标签：与偏好设置同款磁贴切换
+const AUTH_TABS = [
+  { key: 'session', label: '有效期', icon: '🕒' },
+  { key: 'pwd', label: '密码', icon: '🔑' },
 ]
 // 偏好子标签的本机记忆键
 const PREF_TAB_KEY = 'whbis:pref-tab'
@@ -554,7 +463,7 @@ const PREF_TAB_KEY = 'whbis:pref-tab'
 export default {
   name: 'HomePage',
   components: { LineMap, LineSearch, LineStops, LineDb, FloatWin, FavPanel },
-  // 初始化页面响应式数据：视图状态、账号资料、主题与字体配置、高德凭证、线路信息及面板开合状态
+  // 初始化页面响应式数据：视图状态、账号资料、主题与字体配置、线路信息及面板开合状态
   data() {
     return {
       // 登录后默认进实时地图（旧版落地页是线路库，现仅在手动点「线路库」标签时才进）
@@ -590,21 +499,9 @@ export default {
       // 偏好聚合分区的当前子标签（刷新 / 导出 / 主题色 / 字体），本机记忆
       prefTab: 'refresh',
       prefTabs: PREF_TABS,
-      // 高德地图 KEY + 安全密钥：自填后拉官方公交真实轨迹（本机记忆）
-      amapKey: '',
-      amapKeyInput: '',
-      amapSecretInput: '',
-      amapKeyShow: false,
-      amapSecretShow: false,
-      amapUsageToday: 0,
-      amapApplyUrl: 'https://console.amap.com/dev/key/app',
-      amapQuotaUrl: 'https://console.amap.com/dev/statistic',
-      // 免 Key 方案：用户自己的高德网页会话 Cookie（本机记忆 + 可导出仓库配置供 Actions 读取）
-      amapCookie: '',
-      amapCookieInput: '',
-      amapCookieShow: false,
-      // 高德两处长说明的展开态：默认收起，点「查看详情」才展开，避免面板臃肿
-      amapNoteOpen: false,
+      // 登录与安全分区的当前子标签（有效期 / 密码）
+      secTab: 'session',
+      secTabs: AUTH_TABS,
       // 线路内容只有一张独立面板（各自开合、各自记忆尺寸）：实时线路（含完整/竖版布局切换）。
       // 由底栏「线路面板」组按钮开合；旧的聚合面板已拆分。
       stopsOpen: false,
@@ -682,11 +579,13 @@ export default {
     lineWinOn() {
       return this.hasLine && this.stopsOpen && !this.suggesting
     },
-    // 线路展示名（带「路」单位，环线不追加）：顶栏 meta 与浮窗标题共用
+    // 线路展示名（带「路」单位，环线 / 已含「路」的不追加）：顶栏 meta 与浮窗标题共用
     displayLineName() {
       const nm = String(this.lineName || this.lineNo || '').trim()
       if (!nm) return ''
-      return /(内环|外环|内线|外线)$/.test(nm) ? nm : nm + ' 路'
+      // 环线（408内环等）名称已含方向语素；新洲 Z 线（Z211路）名称已含「路」，再追加会变成「Z211路路」
+      if (/(内环|外环|内线|外线|路)$/.test(nm)) return nm
+      return nm + ' 路'
     },
     // 拼接顶栏展示用的线路名称与当前方向文案
     metaText() {
@@ -842,8 +741,6 @@ export default {
         session: days ? days.label : `${this.sessionDays} 天`,
         pwd: this.pwdCustom ? '自定义密码' : '预置口令',
         pref: `${tab ? tab.label : '偏好'} · ${subSum[this.prefTab] || ''}`,
-        // 高德数据源合并分区摘要：Cookie（主）/ KEY（辅）填写状态
-        amap: `Cookie ${this.amapCookie ? '已填' : '未填'} · KEY ${this.amapKey ? '已填' : '未填'}`,
       }
     },
     // 是否所有分区都已展开（决定快捷按钮文案与方向）
@@ -851,7 +748,7 @@ export default {
       return ACCT_SECTION_KEYS.every((k) => !!this.acctSec[k])
     },
   },
-  // 页面加载时执行登录守卫，恢复主题、Cookie、刷新间隔与线路记忆，并按 URL 参数初始化视图和地图模式
+  // 页面加载时执行登录守卫，恢复主题、刷新间隔与线路记忆，并按 URL 参数初始化视图和地图模式
   onLoad(query) {
     // 登录守卫：未登录一律回登录页（pages.json 首页已指向 login，这里兜底深链/回退）
     if (!requireLogin()) return
@@ -859,9 +756,6 @@ export default {
     // 主题色：页面加载时立即读回并挂载 CSS 变量族，否则 F5 后主题色丢失
     this.accent = getAccent()
     applyAccent(this.accent)
-    // 免 Key Cookie：读回本机保存值（输入框与展示态一致）
-    this.amapCookie = getAmapWebCookie()
-    this.amapCookieInput = this.amapCookie
     // 刷新间隔全站统一：任一控件改动时，反向同步设置面板里的选中态
     this.refreshDefault = getRefreshSec()
     this._offRefresh = onRefreshSecChange((sec) => { this.refreshDefault = sec })
@@ -1170,11 +1064,6 @@ export default {
       this.accent = getAccent()
       applyAccent(this.accent) // F5/重启后重新挂载 CSS 变量族，否则主题色不生效
       this.refreshDefault = getRefreshSec()
-      const amapPair = getAmapKeyPair()
-      this.amapKey = amapPair.key
-      this.amapKeyInput = amapPair.key
-      this.amapSecretInput = amapPair.secret
-      this.amapUsageToday = getAmapUsageToday()
       this.sessionDays = getSessionDays()
       this.uiFont = getFont()
       this.minStopsMode = getMinStopsMode()
@@ -1261,56 +1150,6 @@ export default {
       // 定义将通道值加亮度偏移后转为两位十六进制字符串的辅助函数
       const t = (v) => Math.round((v + m) * 255).toString(16).padStart(2, '0')
       return '#' + t(rr) + t(gg) + t(bb)
-    },
-    // 高德链接：申请 KEY / 查看用量额度（H5 新标签；App 端调系统浏览器）
-    openAmapUrl(url) {
-      // #ifdef H5
-      window.open(url, '_blank', 'noopener,noreferrer')
-      // #endif
-      // #ifdef APP-PLUS
-      plus.runtime.openURL(url)
-      // #endif
-    },
-    // 打开高德 KEY 申请页面，H5 用新标签、App 端调系统浏览器
-    openAmapApply() { this.openAmapUrl(this.amapApplyUrl) },
-    // 打开高德用量额度查询页面，H5 用新标签、App 端调系统浏览器
-    openAmapQuota() { this.openAmapUrl(this.amapQuotaUrl) },
-    // 保存高德 KEY：落库后重置地图的轨迹标记并对当前线路重新规划，立即生效
-    onAmapKeySave() {
-      const key = setAmapKeyPair(this.amapKeyInput, this.amapSecretInput)
-      const pair = getAmapKeyPair()
-      this.amapKey = pair.key
-      this.amapKeyInput = pair.key
-      this.amapSecretInput = pair.secret
-      const c = this.$refs.mapC
-      if (c && typeof c.onAmapKeyChange === 'function') c.onAmapKeyChange()
-      uni.showToast({ title: key ? '高德 KEY 已保存' : '已清空，使用免 Key 方案', icon: 'none' })
-    },
-    // 清空高德 KEY 与安全密钥输入框，并走保存流程落库
-    onAmapKeyClear() {
-      this.amapKeyInput = ''
-      this.amapSecretInput = ''
-      this.onAmapKeySave()
-    },
-    // 免 Key Cookie：仅存本机（前端自己抓取用）；Actions 侧另从仓库 scripts/amap-cookie.json 读取
-    onAmapCookieSave() {
-      this.amapCookie = setAmapWebCookie(this.amapCookieInput)
-      this.amapCookieInput = this.amapCookie
-      uni.showToast({ title: this.amapCookie ? 'Cookie 已存本机' : '已清空', icon: 'none' })
-    },
-    // 清空高德网页 Cookie 输入框，并走保存流程落库
-    onAmapCookieClear() {
-      this.amapCookieInput = ''
-      this.onAmapCookieSave()
-    },
-    // 复制仓库配置：生成 scripts/amap-cookie.json 的内容，用户粘贴到仓库同名文件后 Actions 即可读取
-    onAmapCookieCopy() {
-      const cfg = buildAmapCookieConfig(this.amapCookieInput || this.amapCookie)
-      uni.setClipboardData({
-        data: cfg,
-        success: () => uni.showToast({ title: '仓库配置已复制，粘贴到 scripts/amap-cookie.json', icon: 'none' }),
-        fail: () => uni.showToast({ title: '复制失败，请手动复制', icon: 'none' }),
-      })
     },
 // 布局模式切换：此入口保留给设置面板 / 旧调用，落库偏好后切到实时线路面板的布局。
       // 若实时线路面板未开，先打开再切布局；已开则直接切换。
@@ -1592,9 +1431,12 @@ line-height: 46rpx;
 }
 /* #endif */
 
-/* ── 账号窗（FloatWin 内）：信息行 + 注销键，同款玻璃口径 ── */
+/* ── 账号窗（FloatWin 内）：身份卡 + 分区卡片 + 注销区，同款玻璃口径 ── */
 .acct {
-  padding: 26rpx 28rpx 30rpx;
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+  padding: 22rpx 24rpx 26rpx;
   box-sizing: border-box;
 }
 .acct-row {
@@ -1661,15 +1503,34 @@ line-height: 46rpx;
   min-width: 60rpx;
   text-align: center;
 }
-.acct-logout {
-  margin-top: 24rpx;
-  height: 76rpx;
-  line-height: 76rpx;
-  text-align: center;
+/* 注销区：危险动作单行收尾，弱化底色避免喧宾夺主 */
+.acct-danger {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  margin-top: 2rpx;
+  padding: 12rpx 14rpx 12rpx 20rpx;
   border-radius: 24rpx;
-  font-size: 27rpx;
+  background: rgba(244, 63, 94, 0.06);
+  border: 2rpx solid rgba(244, 63, 94, 0.16);
+}
+.acct-danger-tip {
+  flex: 1;
+  min-width: 0;
+  font-size: 21rpx;
+  color: rgba(255, 255, 255, 0.42);
+}
+.acct-logout {
+  flex: 0 0 auto;
+  margin-top: 0;
+  height: 60rpx;
+  line-height: 60rpx;
+  padding: 0 22rpx;
+  text-align: center;
+  border-radius: 18rpx;
+  font-size: 23rpx;
   font-weight: 700;
-  letter-spacing: 2rpx;
+  letter-spacing: 1rpx;
   color: #fb7185;
   background: rgba(244, 63, 94, 0.12);
   border: 2rpx solid rgba(244, 63, 94, 0.4);
@@ -1682,31 +1543,30 @@ line-height: 46rpx;
 .acct-logout:active {
   transform: scale(0.97);
 }
-/* ── 身份区：头像（点击更换）+ 用户名输入 + 只读账号名 ── */
-/* 身份区：头像 + 用户名 + 账号名，头像作为视觉重心放大到 176rpx */
-.acct-id {
+/* 身份卡：头像 + 用户名 + 账号名 + 头像操作 */
+.acct-hero {
   display: flex;
   align-items: center;
-  gap: 28rpx;
-  padding: 10rpx 0 22rpx;
+  gap: 24rpx;
+  padding: 6rpx 2rpx 2rpx;
 }
-/* 自定义头像：比原 120rpx 明显放大，多层光晕 + 渐变描边，让上传的图成为面板里最抢眼的一块 */
+/* 自定义头像：132rpx，多层光晕 + 渐变描边，保持为面板里的视觉重心 */
 .acct-avatar {
   position: relative;
   flex: 0 0 auto;
-  width: 176rpx;
-  height: 176rpx;
+  width: 132rpx;
+  height: 132rpx;
   border-radius: 50%;
   overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
   background: linear-gradient(135deg, rgba(var(--ac-rgb), 0.45), rgba(var(--ac2-rgb), 0.32));
-  border: 4rpx solid rgba(255, 255, 255, 0.18);
+  border: 3rpx solid rgba(255, 255, 255, 0.18);
   box-shadow:
-    0 0 0 6rpx rgba(var(--ac-rgb), 0.18),
-    0 0 0 12rpx rgba(var(--ac-rgb), 0.10),
-    0 18rpx 44rpx rgba(0, 0, 0, 0.45),
+    0 0 0 5rpx rgba(var(--ac-rgb), 0.18),
+    0 0 0 10rpx rgba(var(--ac-rgb), 0.10),
+    0 14rpx 34rpx rgba(0, 0, 0, 0.45),
     inset 0 2rpx 0 rgba(255, 255, 255, 0.28);
   cursor: pointer;
   transition: transform 0.2s ease, filter 0.2s ease, box-shadow 0.2s ease;
@@ -1729,21 +1589,21 @@ line-height: 46rpx;
   object-fit: cover;
 }
 .acct-avatar-txt {
-  font-size: 72rpx;
+  font-size: 56rpx;
   font-weight: 800;
   color: #eef1ff;
   text-shadow: 0 2rpx 12rpx rgba(0, 0, 0, 0.4);
 }
-/* 悬浮相机角标：暗示「可点更换」，随头像一起放大 */
+/* 悬浮相机角标：暗示「可点更换」 */
 .acct-avatar-cam {
   position: absolute;
   right: -4rpx;
   bottom: -4rpx;
-  width: 56rpx;
-  height: 56rpx;
-  line-height: 56rpx;
+  width: 48rpx;
+  height: 48rpx;
+  line-height: 48rpx;
   text-align: center;
-  font-size: 26rpx;
+  font-size: 24rpx;
   border-radius: 50%;
   color: #fff;
   background: linear-gradient(135deg, rgba(var(--ac-rgb), 0.98), rgba(var(--ac2-rgb), 0.85));
@@ -1807,35 +1667,50 @@ line-height: 46rpx;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* 头像操作行：更换 / 恢复默认 + 格式提示 */
+/* 头像操作行：轻量胶囊按钮 + 格式提示 */
 .acct-avatar-ops {
   display: flex;
   align-items: center;
-  gap: 14rpx;
-  padding: 0 0 6rpx;
+  flex-wrap: wrap;
+  gap: 10rpx;
+  margin-top: 14rpx;
 }
-.acct-mini-hint {
-  flex: 1;
-  min-width: 0;
+/* 小号操作胶囊：更换头像 / 恢复默认 */
+.acct-mini-btn {
+  padding: 4rpx 16rpx;
+  border-radius: 999rpx;
   font-size: 20rpx;
-  color: rgba(255, 255, 255, 0.36);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  color: rgba(255, 255, 255, 0.72);
+  background: rgba(255, 255, 255, 0.06);
+  border: 2rpx solid rgba(255, 255, 255, 0.12);
+  cursor: pointer;
+  transition: background 0.18s, color 0.18s, transform 0.12s;
 }
-/* 分节分隔线与小节标题 */
-.acct-div {
-  height: 2rpx;
-  margin: 22rpx 0;
-  background: rgba(255, 255, 255, 0.08);
+.acct-mini-btn:hover {
+  color: #fff;
+  background: rgba(var(--ac-rgb), 0.2);
+}
+.acct-mini-btn:active {
+  transform: scale(0.95);
+}
+/* 分区卡片：每个设置分区一张玻璃卡，替代原来的分隔线 */
+.acct-card {
+  padding: 18rpx 20rpx;
+  border-radius: 26rpx;
+  background: rgba(255, 255, 255, 0.035);
+  border: 2rpx solid rgba(255, 255, 255, 0.07);
+  box-shadow: inset 0 2rpx 0 rgba(255, 255, 255, 0.04);
+}
+/* 登录与安全：两个磁贴均分整行，与偏好设置保持同一套视觉语言 */
+.auth-tabs {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 /* 分区折叠头：标题 + 折叠态下的当前值摘要 + 旋转箭头，整行可点 */
 .acct-sec-head {
   display: flex;
   align-items: center;
   gap: 12rpx;
-  margin-bottom: 14rpx;
-  padding: 6rpx 2rpx;
+  padding: 4rpx 2rpx;
   cursor: pointer;
   user-select: none;
 }
@@ -1843,9 +1718,10 @@ line-height: 46rpx;
   color: #fff;
 }
 .acct-sec-title {
-  font-size: 24rpx;
-  font-weight: 700;
-  color: rgba(255, 255, 255, 0.62);
+  font-size: 26rpx;
+  font-weight: 800;
+  letter-spacing: 0.5rpx;
+  color: rgba(255, 255, 255, 0.88);
   transition: color 0.15s;
 }
 .acct-sec-sum {
@@ -1860,6 +1736,7 @@ line-height: 46rpx;
 }
 .acct-sec-chev {
   flex: 0 0 auto;
+  margin-left: auto;
   font-size: 22rpx;
   color: rgba(255, 255, 255, 0.42);
   transition: transform 0.18s ease;
@@ -1869,43 +1746,16 @@ line-height: 46rpx;
 }
 /* 展开区：轻微淡入 + 下滑，避免生硬闪现 */
 .acct-sec-body {
+  padding-top: 14rpx;
   animation: acct-sec-in 0.18s ease-out;
 }
 @keyframes acct-sec-in {
   from { opacity: 0; transform: translateY(-6rpx); }
   to { opacity: 1; transform: translateY(0); }
 }
-/* 一键全收 / 全展 */
-.acct-fold-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12rpx;
-  margin-top: 16rpx;
-}
-.acct-fold-hint {
-  flex: 1;
-  min-width: 0;
-  font-size: 20rpx;
-  color: rgba(255, 255, 255, 0.32);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.acct-fold-btn {
-  flex: 0 0 auto;
-  padding: 6rpx 16rpx;
-  border-radius: 22rpx;
-  font-size: 20rpx;
-  color: rgba(255, 255, 255, 0.72);
-  background: rgba(255, 255, 255, 0.06);
-  border: 2rpx solid rgba(255, 255, 255, 0.12);
-  cursor: pointer;
-  transition: background 0.18s, color 0.18s;
-}
-.acct-fold-btn:hover {
-  color: #fff;
-  background: rgba(var(--ac-rgb), 0.22);
+/* 标题栏内的折叠 / 展开动作：只占一个小胶囊 */
+.acct-fold-act {
+  padding: 0 16rpx;
 }
 /* 分段选择器（有效期 / 刷新 / 皮肤共用）：凹槽底 + 选中靛蓝胶囊 */
 .acct-seg {
@@ -1941,201 +1791,50 @@ line-height: 46rpx;
   background: linear-gradient(135deg, var(--ac), var(--ac-hi));
   box-shadow: 0 6rpx 16rpx rgba(var(--ac-rgb), 0.35);
 }
-/* 头像操作胶囊：更换 / 恢复默认并进一组，去掉散落按钮 */
-.avatar-seg .acct-seg-item {
-  height: 60rpx;
-  line-height: 60rpx;
-  font-size: 22rpx;
+/* 偏好聚合分区：四宫格子标签与单个子面板。子面板用淡入过渡，切换不生硬 */
+.pref-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10rpx;
+  margin-bottom: 16rpx;
 }
-/* 偏好聚合分区：子标签行与单个子面板。子面板用淡入过渡，切换不生硬 */
-.pref-tab-row {
-  padding-bottom: 8rpx;
+.pref-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4rpx;
+  padding: 12rpx 4rpx;
+  border-radius: 18rpx;
+  background: rgba(255, 255, 255, 0.045);
+  border: 2rpx solid transparent;
+  cursor: pointer;
+  transition: background 0.18s, border-color 0.18s, transform 0.12s;
+}
+.pref-tab:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+.pref-tab:active {
+  transform: scale(0.97);
+}
+.pref-tab.on {
+  background: rgba(var(--ac-rgb), 0.16);
+  border-color: rgba(var(--ac-rgb), 0.5);
+}
+.pref-tab-ico {
+  font-size: 26rpx;
+  line-height: 1;
+}
+.pref-tab-label {
+  font-size: 20rpx;
+  color: rgba(255, 255, 255, 0.6);
+}
+.pref-tab.on .pref-tab-label {
+  color: #fff;
+  font-weight: 700;
 }
 .pref-pane {
   animation: acct-sec-in 0.18s ease-out;
-}
-/* 高德 KEY：申请引导 + 输入框 + 操作按钮 + 费用提示 */
-.amap-apply {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12rpx;
-  padding: 14rpx 18rpx;
-  border-radius: 20rpx;
-  background: rgba(255, 255, 255, 0.04);
-  border: 2rpx solid rgba(255, 255, 255, 0.08);
-}
-.amap-apply-txt {
-  flex: 1;
-  font-size: 21rpx;
-  line-height: 1.5;
-  color: rgba(255, 255, 255, 0.7);
-}
-.amap-apply-link {
-  flex: 0 0 auto;
-  font-size: 22rpx;
-  font-weight: 700;
-  color: var(--ac-hi);
-  cursor: pointer;
-  white-space: nowrap;
-}
-.amap-input-row {
-  display: flex;
-  align-items: center;
-  gap: 8rpx;
-  margin-top: 14rpx;
-  padding: 0 18rpx;
-  height: 72rpx;
-  border-radius: 20rpx;
-  background: rgba(255, 255, 255, 0.04);
-  border: 2rpx solid rgba(255, 255, 255, 0.08);
-}
-.amap-input {
-  flex: 1;
-  min-width: 0;
-  height: 100%;
-  font-size: 23rpx;
-  color: #fff;
-}
-/* 高德操作按钮：统一复用 acct-seg 胶囊行，primary 项用 --ac 强调（save 为主动作） */
-.amap-btn-row {
-  margin-top: 16rpx;
-}
-.amap-btn-row .acct-seg-item.primary {
-  flex: 1.3;
-  color: #fff;
-  font-weight: 700;
-  background: linear-gradient(135deg, var(--ac), var(--ac-hi));
-  box-shadow: 0 6rpx 16rpx rgba(var(--ac-rgb), 0.3);
-}
-/* 合并分区内的小标题 / 分隔 */
-.amap-sub-label {
-  font-size: 23rpx;
-  font-weight: 700;
-  color: rgba(255, 255, 255, 0.85);
-  margin: 6rpx 0 8rpx;
-}
-/* 主/辅方案角色标签：醒目区分 SSR 主方案与 KEY 辅助方案 */
-.amap-role-main, .amap-role-sub {
-  display: inline-block;
-  font-size: 17rpx;
-  font-weight: 500;
-  padding: 2rpx 10rpx;
-  border-radius: 999rpx;
-  margin-left: 10rpx;
-  vertical-align: middle;
-}
-.amap-role-main { color: #fff; background: var(--ac); }
-.amap-role-sub { color: rgba(255, 255, 255, 0.65); border: 2rpx solid rgba(255, 255, 255, 0.22); }
-/* Key / 安全密钥两个输入框各自的小标题 */
-.amap-field-label {
-  font-size: 19rpx;
-  font-weight: 600;
-  color: rgba(255, 255, 255, 0.6);
-  margin: 12rpx 0 6rpx;
-}
-.amap-sub-hint {
-  display: block;
-  font-size: 20rpx;
-  font-weight: 400;
-  color: rgba(var(--ac-rgb), 0.95);
-  margin-bottom: 14rpx;
-}
-.amap-sub-div {
-  height: 2rpx;
-  margin: 28rpx 0 22rpx;
-  background: rgba(255, 255, 255, 0.08);
-}
-/* 每日额度信息卡 */
-.amap-quota {
-  margin-top: 18rpx;
-  padding: 18rpx 20rpx;
-  border-radius: 22rpx;
-  background: rgba(255, 255, 255, 0.04);
-  border: 2rpx solid rgba(255, 255, 255, 0.08);
-}
-.amap-quota-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  margin-bottom: 12rpx;
-}
-.amap-quota-title {
-  font-size: 21rpx;
-  color: rgba(255, 255, 255, 0.5);
-  letter-spacing: 1rpx;
-}
-.amap-quota-big {
-  font-size: 40rpx;
-  font-weight: 800;
-  color: var(--ac-hi);
-  line-height: 1;
-}
-.amap-quota-unit {
-  font-size: 20rpx;
-  font-weight: 500;
-  color: rgba(255, 255, 255, 0.55);
-}
-.amap-quota-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12rpx;
-  padding: 6rpx 0;
-}
-.amap-quota-k {
-  font-size: 21rpx;
-  color: rgba(255, 255, 255, 0.5);
-}
-.amap-quota-v {
-  font-size: 22rpx;
-  font-weight: 600;
-  color: rgba(255, 255, 255, 0.7);
-}
-.amap-quota-v.dim {
-  font-size: 20rpx;
-  font-weight: 400;
-  color: rgba(255, 255, 255, 0.45);
-}
-.amap-quota-link {
-  display: block;
-  margin-top: 12rpx;
-  padding-top: 10rpx;
-  border-top: 2rpx solid rgba(255, 255, 255, 0.06);
-  font-size: 20rpx;
-  color: var(--ac-hi);
-  cursor: pointer;
-}
-/* 说明卡：默认只显示一行要点 + 「查看详情」折叠入口，避免长文把面板撑得臃肿 */
-.amap-note {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 6rpx 14rpx;
-  margin-top: 16rpx;
-  padding: 12rpx 18rpx;
-  border-radius: 20rpx;
-  background: rgba(255, 196, 128, 0.06);
-  border: 2rpx solid rgba(255, 196, 128, 0.14);
-  font-size: 20rpx;
-  line-height: 1.6;
-  color: rgba(255, 196, 128, 0.72);
-}
-.amap-note-brief {
-  flex: 1;
-  min-width: 0;
-}
-.amap-note-toggle {
-  flex: 0 0 auto;
-  color: var(--ac-hi);
-  cursor: pointer;
-  font-weight: 600;
-}
-.amap-note-detail {
-  flex: 1 1 100%;
-  padding-top: 8rpx;
-  border-top: 1rpx solid rgba(255, 196, 128, 0.14);
-  color: rgba(255, 196, 128, 0.58);
 }
 /* 分类标签横向滚动行 */
 .ac-cat-scroll {
@@ -2368,35 +2067,15 @@ line-height: 46rpx;
   .acct-tip { font-size: 30rpx !important; }
   .ac-pager-btn { font-size: 31rpx !important; }
   .ac-pager-info { font-size: 31rpx !important; }
-  .acct-logout { font-size: 36rpx !important; }
+  .acct-logout { font-size: 28rpx !important; }
   .acct-avatar-cam { font-size: 35rpx !important; }
   .acct-name-input { font-size: 36rpx !important; }
   .acct-name-save { font-size: 33rpx !important; }
   .acct-id-sub { font-size: 31rpx !important; }
-  .acct-mini-hint { font-size: 29rpx !important; }
   .acct-sec-title { font-size: 33rpx !important; }
   .acct-sec-sum { font-size: 30rpx !important; }
   .acct-sec-chev { font-size: 31rpx !important; }
-  .acct-fold-hint { font-size: 29rpx !important; }
-  .acct-fold-btn { font-size: 29rpx !important; }
   .acct-seg-item { font-size: 32rpx !important; }
-  .amap-apply-txt { font-size: 30rpx !important; }
-  .amap-apply-link { font-size: 31rpx !important; }
-  .amap-input { font-size: 32rpx !important; }
-  .amap-sub-label { font-size: 32rpx !important; }
-  .amap-role-main, .amap-role-sub { font-size: 26rpx !important; }
-  .amap-field-label { font-size: 28rpx !important; }
-  .amap-sub-hint { font-size: 29rpx !important; }
-  .amap-quota-title { font-size: 30rpx !important; }
-  .amap-quota-unit { font-size: 29rpx !important; }
-  .amap-quota-k { font-size: 30rpx !important; }
-  .amap-quota-v { font-size: 31rpx !important; }
-  .amap-quota-v.dim { font-size: 29rpx !important; }
-  .amap-quota-link { font-size: 29rpx !important; }
-  .amap-note { font-size: 29rpx !important; }
-  .amap-note-brief { font-size: 29rpx !important; }
-  .amap-note-toggle { font-size: 29rpx !important; }
-  .amap-note-detail { font-size: 28rpx !important; }
   .ac-cat-chip { font-size: 31rpx !important; }
   .font-chip-name { font-size: 38rpx !important; }
   .font-chip-note { font-size: 29rpx !important; }
@@ -2406,4 +2085,20 @@ line-height: 46rpx;
   .fw-layout-toggle { font-size: 31rpx !important; }
 }
 /* ==== /MOBILE-FONT-BOOST-20261211 ==== */
+/* ==== 账号窗重设计：移动端收紧间距与头像，保证卡片一屏可读 ==== */
+@media (max-width: 720px) {
+  .acct { padding: 18rpx 18rpx 22rpx; gap: 14rpx; }
+  .acct-hero { gap: 18rpx; }
+  .acct-avatar { width: 112rpx; height: 112rpx; }
+  .acct-avatar-txt { font-size: 48rpx; }
+  .acct-avatar-cam { width: 44rpx; height: 44rpx; line-height: 44rpx; }
+  .acct-mini-btn { padding: 6rpx 18rpx; font-size: 27rpx; }
+  .acct-card { padding: 16rpx 18rpx; border-radius: 24rpx; }
+  .acct-danger { padding: 12rpx 14rpx 12rpx 18rpx; }
+  .acct-logout { height: 64rpx; line-height: 64rpx; }
+  .pref-tab { padding: 14rpx 4rpx; }
+  .pref-tab-ico { font-size: 30rpx; }
+  .pref-tab-label { font-size: 25rpx; }
+  .acct-danger-tip { font-size: 25rpx; }
+}
 </style>

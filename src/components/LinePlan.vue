@@ -1,31 +1,13 @@
 <template>
   <!-- 发车时刻表面板：挂在地图右侧栏、实时车辆面板下方，独立成块可折叠。
        上行与下行同时列出（各一组），不再随控制卡视角二选一；
-       版式与车辆面板同出一辙（标题行 + 折叠键 + 列表），字号完全对齐：
+       版式与车辆面板同出一辙（标题行含公司徽标胶囊 + 列表），字号完全对齐：
        标题 30rpx / 方向徽标 20rpx / 主数据 34rpx / 次要 24rpx / 提示 20rpx / 空态 26rpx -->
   <view class="plans" :class="{ folded: collapsed }">
-    <!-- 标题栏：与车辆面板同构；线路徽标+标题+数量在一行，导出/折叠在右侧，营运信息单独一行元信息 -->
+    <!-- 标题栏：单行锁定不换行。[标题] 左区；[折叠] 胶囊按钮右区固定宽度。刷新/导出已挪到面板内部工具行（见下方 plan-tools-row）；营运公司胶囊同样在面板内部（见下方 plan-org-row） -->
     <view class="plan-head">
-      <view class="panel-title-row">
-        <view class="pli-badge" v-if="lineName">{{ lineName }}{{ roadUnit ? '路' : '' }}</view>
-        <view class="plan-title">发车时刻</view>
-        <view class="panel-count">{{ totalCount }} 班</view>
-        <view class="pli-companies" v-if="operatorCompanies.length || orgBadge">
-          <view class="org-tag" v-for="c in operatorCompanies" :key="c.no" :title="`${c.label}（双击定位到线路库）`" @dblclick="goCompany(c)">
-            <text class="org-no">{{ c.no }}</text>
-            <text class="org-name">{{ c.short }}</text>
-          </view>
-          <view class="org-tag foreign" v-if="orgBadge" :title="`${orgBadge.full}（双击定位到线路库）`" @dblclick="goCompany(orgBadge)">
-            <image class="org-logo" :src="companyLogo" mode="aspectFit" />
-            <text class="org-name">{{ orgBadge.label }}</text>
-          </view>
-        </view>
-      </view>
+      <view class="plan-title">发车时刻</view>
       <view class="plan-actions">
-        <view class="plan-export" :class="{ disabled: !totalCount }" @click="copyPlans" :title="copyTitle">
-          <text class="pe-ico">📤</text>
-          <text class="pe-txt">导出</text>
-        </view>
         <view class="ph-fold" :class="{ folded: collapsed }" @click="collapsed = !collapsed" :title="collapsed ? '展开' : '折叠'">▾</view>
       </view>
     </view>
@@ -38,6 +20,29 @@
       <text class="pft-text">点击右侧「展开」查看发车时刻</text>
     </view>
     <view class="plan-body" v-show="!collapsed">
+      <!-- 顶部一行：营运公司徽标（左，单行横向滚动，占据剩余宽度）+ 刷新/导出胶囊（右，不被压缩） -->
+      <view class="plan-top-row">
+        <view class="plan-org-row" v-if="operatorCompanies.length || orgBadge">
+          <view class="org-tag" v-for="c in operatorCompanies" :key="c.no" :title="`${c.label}（双击定位到线路库）`" @dblclick="goCompany(c)">
+            <text class="org-no">{{ c.no }}</text>
+            <text class="org-name">{{ c.short }}</text>
+          </view>
+          <view class="org-tag foreign" v-if="orgBadge" :title="`${orgBadge.full}（双击定位到线路库）`" @dblclick="goCompany(orgBadge)">
+            <image class="org-logo" :src="companyLogo" mode="aspectFit" />
+            <text class="org-name">{{ orgBadge.label }}</text>
+          </view>
+        </view>
+        <view class="plan-tools-row">
+          <view class="tool-badge" :class="{ busy: loading }" @click="loadPlan()" title="刷新发车时刻">
+            <text class="tb-ico" :class="{ spin: loading }">↻</text>
+            <text class="tb-txt">刷新</text>
+          </view>
+          <view class="tool-badge" :class="{ disabled: !totalCount }" @click="copyPlans" :title="copyTitle">
+            <text class="tb-ico">📤</text>
+            <text class="tb-txt">导出</text>
+          </view>
+        </view>
+      </view>
       <!-- 出营或未到营运时间：居中图标徽章 + 文案 -->
       <view v-if="isOffService" class="off-service-tip">
         <view class="ost-badge">
@@ -52,7 +57,7 @@
           <view class="empty-badge">
             <text class="empty-icon">{{ loading ? '⏳' : '🚏' }}</text>
           </view>
-          <text class="empty-text">{{ loading ? '时刻表加载中…' : (isLoop ? '暂无环形计划发车数据' : '暂无计划发车数据') }}</text>
+          <text class="empty-text">{{ loading ? '时刻表加载中…' : (sourceUnsupported ? '当前数据源不提供计划发车时刻' : (isLoop ? '暂无环形计划发车数据' : '暂无计划发车数据')) }}</text>
         </view>
         <template v-else>
         <view class="plan-group" v-for="g in groups" :key="g.key" :class="g.loop ? 'loop' : 'd' + g.dir">
@@ -93,7 +98,7 @@
 <script>
 import { boundlessFetch, decryptBusId, onBusIdReady, isBusIdReady } from "../utils/api.ts"
 import { buildLineCode } from '../config.js'
-import { isLoopLine } from "../utils/lineIndex.ts"
+import { isLoopLine, foreignLineOf } from "../utils/lineIndex.ts"
 import { copyTable } from "../utils/clipboard.ts"
 import { formatBusNo, getBusModel, onBusNumberReady } from "../utils/busNumber.ts"
 import { orgCompanyOf } from "../utils/speedRank.ts"
@@ -135,6 +140,8 @@ export default {
       // 双方向各存一份：/detailPlanTime 按方向（lineId 末位 0|1）分别拉
       plansByDir: { 0: [], 1: [] },
       loading: false,
+      // 当前数据源不提供计划发车时刻（如掌上公交）：true 时列表区显示专门空态，且不再发请求
+      sourceUnsupported: false,
       // 已发出班次的持久记录：key=班次 id（busId/自编号 + 发车时刻），value=true。
       // 一旦车在线命中就记下，到终点下线后不再复活；换线路时清空。
       departedIds: {},
@@ -156,6 +163,11 @@ export default {
     // 是否环形线路：环形无上下行，合并成一组「环形」
     isLoop() {
       return isLoopLine(this.lineNo)
+    },
+    // 是否非集团线路（蔡城 / 木兰 / 协力 / 新洲 / 汉奇，走掌上公交数据源）
+    isForeignLine() {
+      // 以非集团台账为准（P 前缀由木兰 / 协力共用，不能只看号段）
+      return !!foreignLineOf(this.lineNo) || !!foreignLineOf(this.lineName)
     },
     // 当前时间是否超出营运时间（首班之前 / 末班之后）
     isOffService() {
@@ -392,6 +404,21 @@ export default {
         this.plansByDir = { 0: [], 1: [] }
         return
       }
+      // 发车时刻走武汉公交官方 /detailPlanTime（仅集团线路）；非集团线路走掌上公交，
+      // 该数据源不提供计划发车时刻，下面直接给空态。实时车辆同理按线路类型分流。
+      // 回到支持的数据源：清掉「源不支持」标记，走正常拉取
+      this.sourceUnsupported = false
+      // 非集团线路走掌上公交：该数据源不提供计划发车时刻，直接显示空态，避免两方向失败 toast
+      if (this.isForeignLine) {
+        // 清空两个方向的班次
+        this.plansByDir = { 0: [], 1: [] }
+        // 标记数据源不支持
+        this.sourceUnsupported = true
+        // 结束加载态
+        this.loading = false
+        // 不再请求官方接口
+        return
+      }
       this.loading = true
       // 两个方向独立成败：一边报错不拖累另一边（空数组是后端常态，不算错误）
       const [up, down] = await Promise.all(
@@ -463,52 +490,75 @@ export default {
   flex: 1 1 auto;
   min-height: 0;
 }
-/* ---- 标题栏：与车辆面板 .panel-header 同构（左标题含计数 + 右折叠键） ---- */
+/* ---- 标题栏：与车辆面板 .panel-header 同构（标题左置 + 右操作键） ----
+     强制单行不换行：标题 flex:1 吃掉剩余空间，胶囊按钮组固定宽度 flex-shrink:0。
+     线路号徽章与数量徽章已移除（手机端分档栏已带名称与数量，PC 端线路名在控制卡） */
 .plan-head {
   flex-shrink: 0;
   display: flex;
-  flex-wrap: wrap;
+  flex-flow: row nowrap;
   align-items: center;
   gap: 12rpx;
-  margin-bottom: 14rpx;
+  overflow: hidden;
+  margin-bottom: 8rpx;
 }
-.plans.folded .plan-head { margin-bottom: 0; }
-.pli-badge {
-  flex-shrink: 0;
-  height: 42rpx;
-  padding: 0 14rpx;
-  border-radius: 10rpx;
-  background: rgba(var(--ac-rgb), 0.16);
-  border: 1rpx solid rgba(var(--ac-rgb), 0.32);
-  font-size: 22rpx;
+.plan-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 30rpx;
   font-weight: 800;
-  color: #bff7ff;
-  line-height: 1;
-  display: inline-flex;
-  align-items: center;
-  letter-spacing: 0.4rpx;
+  color: rgba(255, 255, 255, 0.96);
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
 }
-.pli-companies {
-  display: flex;
-  align-items: center;
-  gap: 6rpx;
-  margin-left: auto;
-  flex-shrink: 0;
-}
-/* 所属营运公司徽标：与实时车辆面板（LineMap.vue）逐字同款，全站统一 */
+/* 营运公司胶囊：与实时车辆面板（LineMap.vue）逐字同款，全站统一。
+   中性玻璃底 + 金色文字圆角胶囊（集团文字胶囊 / 非集团 Logo+文字胶囊），与标题、按钮同行呈现 */
 .org-tag {
   display: inline-flex;
   align-items: center;
   max-width: 100%;
   min-width: 0;
   cursor: pointer;
-  background: linear-gradient(135deg, rgba(251, 191, 36, 0.18), rgba(251, 191, 36, 0.06));
-  border: 2rpx solid rgba(251, 191, 36, 0.42);
+  height: 40rpx;
+  padding: 0 16rpx;
   border-radius: 999rpx;
-  padding: 2rpx 18rpx 2rpx 2rpx;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1rpx solid rgba(251, 191, 36, 0.32);
   white-space: nowrap;
-  box-shadow: inset 0 1rpx 0 rgba(255, 255, 255, 0.14), 0 3rpx 8rpx rgba(251, 191, 36, 0.12);
+  box-sizing: border-box;
+  transition: background 0.18s, border-color 0.18s;
 }
+.org-tag:hover {
+  background: rgba(251, 191, 36, 0.14);
+  border-color: rgba(251, 191, 36, 0.55);
+}
+.org-name {
+  font-size: 20rpx;
+  line-height: 1;
+  font-weight: 700;
+  color: #fde68a;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.org-logo {
+  width: 28rpx;
+  height: 28rpx;
+  border-radius: 50%;
+  margin-right: 10rpx;
+  flex-shrink: 0;
+}
+.org-tag.foreign {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.18);
+}
+.org-tag.foreign .org-name {
+  color: rgba(255, 255, 255, 0.9);
+  font-weight: 700;
+}
+/* 集团公司序号徽章：金色圆形数字，与实时车辆面板（LineMap.vue .org-no）同款 */
 .org-no {
   display: inline-flex;
   align-items: center;
@@ -525,102 +575,173 @@ export default {
   margin-right: 10rpx;
   flex-shrink: 0;
 }
-.org-name {
-  font-size: 18rpx;
+/* 面板内部工具行：刷新/导出合并为同一个金色玻璃胶囊，单独一行靠右，与营运公司徽标 .org-tag 同款造型 */
+.plan-tools-row {
+  flex-shrink: 0;
+  display: flex;
+  flex-flow: row nowrap;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  height: 40rpx;
+  margin-left: auto;
+  margin-bottom: 10rpx;
+  border-radius: 999rpx;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1rpx solid rgba(251, 191, 36, 0.32);
+  box-sizing: border-box;
+}
+/* 胶囊内的单个按钮：透明底，悬停时整段高亮，按钮之间用金色细线分隔 */
+.tool-badge {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6rpx;
+  cursor: pointer;
+  height: 100%;
+  padding: 0 16rpx;
+  background: transparent;
+  white-space: nowrap;
+  box-sizing: border-box;
+  transition: background 0.18s, transform 0.12s;
+}
+.tool-badge + .tool-badge {
+  border-left: 1rpx solid rgba(251, 191, 36, 0.4);
+}
+.tool-badge:hover {
+  background: rgba(251, 191, 36, 0.16);
+}
+.tool-badge:active {
+  transform: scale(0.95);
+}
+.tool-badge.disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.tool-badge.busy {
+  opacity: 0.6;
+}
+/* 徽章内图标/文字：与公司徽标文字同色金色 */
+.tb-ico {
+  font-size: 20rpx;
   line-height: 1;
+  color: #fde68a;
+}
+.tb-ico.spin {
+  animation: plan-spin 0.9s linear infinite;
+}
+.tb-txt {
+  font-size: 20rpx;
   font-weight: 700;
   color: #fde68a;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  text-shadow: 0 1rpx 2rpx rgba(0, 0, 0, 0.3);
+  letter-spacing: 0.5rpx;
 }
-.org-logo {
-  width: 36rpx;
-  height: 36rpx;
-  border-radius: 50%;
-  margin-right: 10rpx;
+/* 营运公司徽章行：面板内单行横向排列不换行；超出时横向滚动（隐藏滚动条），徽章不被压缩；内容未超宽时居中展示 */
+/* 徽标行：套同一张玻璃卡片（圆角+浅色底），不再是裸露浮动的胶囊，和实时车辆面板的 .info-row 质感一致 */
+.plan-org-row {
   flex-shrink: 0;
-}
-.org-tag.foreign {
-  background: rgba(255, 255, 255, 0.07);
-  border-color: rgba(255, 255, 255, 0.18);
-}
-.org-tag.foreign .org-name {
-  color: rgba(255, 255, 255, 0.9);
-  font-weight: 700;
-}
-.plan-title {
-  font-size: 30rpx;
-  font-weight: 800;
-  color: rgba(255, 255, 255, 0.96);
-  line-height: 1.2;
+  display: flex;
+  flex-flow: row nowrap;
+  align-items: center;
+  justify-content: safe center;
+  gap: 10rpx;
+  margin-bottom: 12rpx;
+  padding: 10rpx 12rpx;
+  border-radius: 12rpx;
+  background: rgba(255, 255, 255, 0.03);
+  overflow-x: auto;
   white-space: nowrap;
+  scrollbar-width: none;
 }
-/* 工具行：与车辆面板 .panel-tools 同构（左提示，右复制按钮） */
-/* 标题栏右侧操作区：导出 + 折叠并排，避免导出按钮单独占一行 */
+/* 隐藏 WebKit 内核下的横向滚动条 */
+.plan-org-row::-webkit-scrollbar {
+  display: none;
+}
+/* 徽章行内每枚胶囊保持自然宽度 */
+.plan-org-row .org-tag {
+  flex: 0 0 auto;
+}
+/* 顶部一行：营运公司徽标 + 刷新/导出收进同一张玻璃胶囊（统一背景/边框/圆角），
+   内部用金色细线分隔两段，不再是各自悬浮的两枚独立胶囊，与实时车辆面板 .panel-top-row 同款造型 */
+.plan-top-row {
+  flex-shrink: 0;
+  display: flex;
+  flex-flow: row nowrap;
+  align-items: stretch;
+  height: 40rpx;
+  margin-bottom: 12rpx;
+  border-radius: 20rpx;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1rpx solid rgba(251, 191, 36, 0.32);
+  box-sizing: border-box;
+  box-shadow: inset 0 1rpx 0 rgba(255, 255, 255, 0.09), 0 6rpx 18rpx rgba(0, 0, 0, 0.22),
+    0 0 0 1rpx rgba(251, 191, 36, 0.05);
+}
+.plan-top-row .plan-org-row {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  margin-bottom: 0;
+  padding: 0 16rpx;
+  gap: 0;
+  border-radius: 0;
+  background: transparent;
+  /* 水平居中（内容超宽时 safe 回退为起始对齐，仍可横向滚动）；垂直方向与胶囊同高居中 */
+  justify-content: safe center;
+  align-items: center;
+}
+.plan-top-row .plan-org-row .org-tag {
+  height: auto;
+  padding: 0;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  transition: opacity 0.18s;
+}
+.plan-top-row .plan-org-row .org-tag:hover {
+  background: transparent;
+  border-color: transparent;
+  opacity: 0.8;
+}
+/* 胶囊内的集团分公司序号圆牌：缩小到与 40rpx 胶囊相称的尺寸，保住金色圆形徽标的识别度 */
+.plan-top-row .plan-org-row .org-no {
+  width: 28rpx;
+  height: 28rpx;
+  margin-right: 8rpx;
+  font-size: 19rpx;
+  box-shadow: 0 2rpx 6rpx rgba(251, 191, 36, 0.45), inset 0 1rpx 0 rgba(255, 255, 255, 0.6);
+}
+.plan-top-row .plan-org-row .org-tag + .org-tag {
+  margin-left: 10rpx;
+  padding-left: 10rpx;
+  border-left: 1rpx solid rgba(251, 191, 36, 0.4);
+}
+.plan-top-row .plan-tools-row {
+  flex: 0 0 auto;
+  height: 100%;
+  margin-left: 0;
+  margin-bottom: 0;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+}
+/* 仅当左侧确有公司徽标行时才加分隔线，避免徽标缺失时胶囊左边出现多余竖线 */
+.plan-org-row + .plan-tools-row {
+  border-left: 1rpx solid rgba(251, 191, 36, 0.4);
+}
+/* 标题栏右侧操作区：导出 + 折叠并排，胶囊按钮组固定宽度右对齐，任何情况下不换行 */
 .plan-actions {
   flex: 0 0 auto;
   display: flex;
   align-items: center;
-  gap: 8rpx;
-  margin-left: auto;
-}
-/* 导出按钮：与折叠键同高（42rpx），胶囊风格，与面板底色自然融合，
-     不再用独立的大号 CopyPill 胶囊（那样在标题栏右侧过于突兀） */
-.plan-export {
-  flex: 0 0 auto;
-  height: 42rpx;
-  line-height: 42rpx;
-  padding: 0 16rpx;
-  border-radius: 999rpx;
-  font-size: 20rpx;
-  font-weight: 700;
-  color: rgba(255, 255, 255, 0.72);
-  background: rgba(255, 255, 255, 0.05);
-  border: 1rpx solid rgba(255, 255, 255, 0.08);
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
   gap: 6rpx;
-  transition: background 0.18s, color 0.18s, border-color 0.18s, transform 0.12s;
-  white-space: nowrap;
+  margin-left: auto;
+  flex-flow: row nowrap;
 }
-.plan-export:hover {
-  background: rgba(255, 255, 255, 0.12);
-  color: #fff;
-  border-color: rgba(255, 255, 255, 0.16);
-}
-.plan-export:active {
-  transform: scale(0.95);
-}
-.plan-export.disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-.panel-title-row {
-  flex: 1 1 auto;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 10rpx;
-}
-.panel-count {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 42rpx;
-  padding: 0 14rpx;
-  border-radius: 10rpx;
-  font-size: 20rpx;
-  font-weight: 700;
-  color: rgba(255, 255, 255, 0.72);
-  background: rgba(255, 255, 255, 0.06);
-  border: 1rpx solid rgba(255, 255, 255, 0.08);
-  white-space: nowrap;
-  box-sizing: border-box;
+@keyframes plan-spin {
+  to { transform: rotate(360deg); }
 }
 .panel-meta {
   order: 2;
@@ -639,53 +760,6 @@ export default {
   color: rgba(255, 255, 255, 0.38);
   letter-spacing: 0.5rpx;
 }
-/* 方向汇总条：与实时车辆面板同一套「X 上行 · X 下行」醒目胶囊 */
-.dir-sum {
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8rpx;
-  margin-bottom: 12rpx;
-}
-.ds-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6rpx;
-  height: 38rpx;
-  padding: 0 14rpx;
-  border-radius: 999rpx;
-  font-size: 21rpx;
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: 0.3rpx;
-  border: 2rpx solid transparent;
-  box-sizing: border-box;
-  white-space: nowrap;
-}
-.ds-chip.d0 {
-  color: #67e8f9;
-  background: rgba(6, 182, 212, 0.16);
-  border-color: rgba(34, 211, 238, 0.45);
-  box-shadow: 0 0 16rpx rgba(34, 211, 238, 0.12);
-}
-.ds-chip.d1 {
-  color: #fda4af;
-  background: rgba(225, 29, 72, 0.18);
-  border-color: rgba(251, 113, 133, 0.45);
-  box-shadow: 0 0 16rpx rgba(251, 113, 133, 0.12);
-}
-.ds-chip.loop {
-  color: #ddd6fe;
-  background: rgba(139, 92, 246, 0.18);
-  border-color: rgba(167, 139, 250, 0.45);
-}
-.ds-sep {
-  flex: 0 0 auto;
-  font-size: 22rpx;
-  font-weight: 800;
-  color: rgba(255, 255, 255, 0.35);
-}
 /* 折叠态提示：居中的图标徽章 + 文案卡片，与实时车辆面板（LineMap.vue .panel-folded-tip）同一规格 */
 .plan-folded-tip {
   /* 与实时车辆面板 .panel-folded-tip 同规格：吃掉标题行以下的全部高度，
@@ -697,7 +771,7 @@ export default {
   justify-content: center;
   gap: 22rpx;
   padding: 24rpx 16rpx;
-  margin: 8rpx 0 12rpx;
+  margin: 4rpx 0 8rpx;
   border-radius: 24rpx;
   background: rgba(255, 255, 255, 0.04);
   border: 1rpx solid rgba(255, 255, 255, 0.08);
@@ -724,14 +798,15 @@ export default {
   text-align: center;
   line-height: 1.4;
 }
-/* 折叠键：与标题行徽标/数量同高，视觉统一 */
+/* 折叠键：与导出按钮同款胶囊（▾ 字形居中），与按钮组视觉统一 */
 .ph-fold {
   flex: 0 0 auto;
-  width: 42rpx;
+  min-width: 42rpx;
   height: 42rpx;
+  padding: 0 12rpx;
   line-height: 42rpx;
   text-align: center;
-  border-radius: 10rpx;
+  border-radius: 999rpx;
   font-size: 24rpx;
   color: rgba(255,255,255,0.8);
   background: rgba(255, 255, 255, 0.05);
@@ -747,6 +822,8 @@ export default {
 }
 /* ---- 班次列表：上下行两组同屏，卡高不够时整块自己滚 ---- */
 .plan-body {
+  display: flex;
+  flex-direction: column;
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
@@ -813,29 +890,31 @@ export default {
   align-items: center;
   justify-content: space-between;
   gap: 12rpx;
-  padding: 14rpx 14rpx 14rpx 16rpx;
+  padding: 16rpx 18rpx 16rpx 18rpx;
   margin-top: 10rpx;
-  border-radius: 16rpx;
-  background: rgba(255, 255, 255, 0.035);
+  border-radius: 20rpx;
+  background: rgba(255, 255, 255, 0.04);
   border: 1rpx solid rgba(255, 255, 255, 0.06);
-  border-left: 4rpx solid rgba(var(--dir-rgb, 34, 211, 238), 0.72);
+  border-left: 6rpx solid rgba(var(--dir-rgb, 34, 211, 238), 0.72);
   box-sizing: border-box;
-  transition: background 0.18s, border-color 0.18s;
+  transition: background 0.18s, border-color 0.18s, transform 0.12s;
 }
 .plan-row:hover {
-  background: rgba(255, 255, 255, 0.06);
-  border-color: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.12);
   border-left-color: rgba(var(--dir-rgb, 34, 211, 238), 0.95);
+  transform: translateX(2rpx);
 }
 .plan-time {
   min-width: 0;
-  font-size: 32rpx;
+  font-size: 34rpx;
   font-weight: 800;
   line-height: 1;
-  color: rgba(255,255,255,0.94);
+  color: rgba(255,255,255,0.96);
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.4rpx;
+  letter-spacing: 0.5rpx;
   white-space: nowrap;
+  text-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.3);
 }
 /* 右列：发车时间在上、状态徽标在下；与车辆卡片右列（车速 + 时间）左右镜像 */
 .plan-right {
@@ -876,9 +955,9 @@ export default {
   justify-content: center;
   gap: 5rpx;
 }
-/* 车辆自编号：沿用车辆面板 .bus-org 字体（34rpx / 800 / 主色），未知编号时压暗 */
+/* 车辆自编号：沿用车辆面板 .bus-org 字体（36rpx / 800 / 主色），未知编号时压暗 */
 .plan-org {
-  font-size: 32rpx;
+  font-size: 34rpx;
   line-height: 1.15;
   font-weight: 800;
   color: #f4fdff;
@@ -886,6 +965,7 @@ export default {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  letter-spacing: 0.5rpx;
 }
 .plan-org.unknown {
   color: rgba(255, 255, 255, 0.42);
@@ -907,89 +987,86 @@ export default {
   white-space: nowrap;
   box-sizing: border-box;
 }
-/* 空态（该方向无班次 / 加载中）：图标徽章 + 文字居中，与折叠/出营提示同一套视觉语言 */
+/* 空态（该方向无班次 / 加载中）：卡片式图标徽章 + 文字居中 */
 .plan-empty {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 14rpx;
-  padding: 20rpx 0 16rpx;
+  padding: 24rpx 0 16rpx;
 }
 /* 图标徽章：主题色描边 + 底，与折叠提示 .pft-badge 同源 */
 .empty-badge {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 84rpx;
-  height: 84rpx;
+  width: 96rpx;
+  height: 96rpx;
   border-radius: 50%;
-  background: rgba(var(--ac-rgb), 0.12);
-  border: 2rpx solid rgba(var(--ac-rgb), 0.32);
+  background: linear-gradient(135deg, rgba(var(--ac-rgb), 0.2), rgba(var(--ac-rgb), 0.06));
+  border: 3rpx solid rgba(var(--ac-rgb), 0.4);
+  box-shadow: 0 0 28rpx rgba(var(--ac-rgb), 0.18);
 }
 .empty-icon {
-  font-size: 40rpx;
+  font-size: 44rpx;
   line-height: 1;
 }
 .empty-text {
-  color: rgba(255, 255, 255, 0.55);
-  font-size: 26rpx;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 28rpx;
+  font-weight: 500;
+  letter-spacing: 0.5rpx;
+  line-height: 1.5;
 }
 /* 全方向均空的合并空态卡片：铺满整张卡并居中，视觉更整体，避免两方向各挂一坨重复空态 */
 .plan-empty.all {
   flex: 1 1 auto;
-  min-height: 200rpx;
+  min-height: 220rpx;
   margin: 4rpx 0 8rpx;
-  border-radius: 24rpx;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1rpx solid rgba(255, 255, 255, 0.08);
+  border-radius: 28rpx;
+  background: rgba(255, 255, 255, 0.03);
+  border: 2rpx solid rgba(255, 255, 255, 0.06);
+  padding: 40rpx 24rpx;
 }
 .plan-empty.all .empty-badge {
-  width: 104rpx;
-  height: 104rpx;
+  width: 120rpx;
+  height: 120rpx;
 }
 .plan-empty.all .empty-icon {
-  font-size: 52rpx;
+  font-size: 56rpx;
 }
-
-/* 统一面板风格：大号白色标题 + 细线分区 */
-.plan-title { font-size: 34rpx; font-weight: 800; letter-spacing: 0.5rpx; text-shadow: 0 2rpx 6rpx rgba(0, 0, 0, 0.3); }
 
 /* ---- 手机端（≤720px）：与车辆面板同一套顶栏结构 ----
    注意：本组件是 <style scoped>，手机端样式必须写在这里，
-   宿主 map.vue 的 .plan-side .plan-title { display:none } 作用不到组件内部。 */
+   宿主 map.vue 的 .plan-side .plan-title { display:none } 作用不到组件内部。
+   标题栏保持单行不换行；公司徽标胶囊与标题、按钮同行 ---- */
 @media (max-width: 720px) {
   .plan-head {
     justify-content: space-between;
     align-items: center;
-    flex-wrap: wrap;
+    flex-flow: row nowrap;
     min-height: 48rpx;
-    margin-bottom: 4rpx;
+    margin-bottom: 8rpx;
     gap: 8rpx;
-  }
-  .panel-title-row { flex: 1 1 auto; min-width: 0; gap: 8rpx; flex-wrap: wrap; }
-  .plan-title { display: none; }
-  .panel-count { font-size: 20rpx; padding: 2rpx 10rpx; }
-  .panel-title-row .pli-companies {
-    flex: 0 1 auto;
-    min-width: 0;
     overflow: hidden;
-    flex-wrap: nowrap;
   }
-  .plan-actions { gap: 8rpx; }
-  .plan-export { font-size: 24rpx; padding: 0 18rpx; }
-  /* ---- 移动端字号统一放大（1rpx≈0.5px，原 18~22rpx 在手机上仅 9~11px 偏小） ---- */
-  .pli-badge { font-size: 26rpx; height: 36rpx; padding: 0 16rpx; }
-  .org-no { font-size: 28rpx; }
+  .plan-title { display: none; }
+  .plan-actions { gap: 6rpx; flex-shrink: 0; }
+  .tool-badge { padding: 0 14rpx; height: 38rpx; min-width: 62rpx; white-space: nowrap; }
+  .tb-txt { font-size: 24rpx; }
+  /* 手机端公司徽标胶囊：字号缩小，紧凑排列 */
+  .org-tag { height: 36rpx; padding: 0 12rpx; }
+  .org-logo { width: 24rpx; height: 24rpx; margin-right: 6rpx; }
   .org-name { font-size: 22rpx; }
+  /* 手机端集团序号圆徽同步缩小 */
+  .org-no { width: 30rpx; height: 30rpx; font-size: 20rpx; margin-right: 6rpx; }
   .pg-dir { font-size: 24rpx; }
   .pg-count { font-size: 24rpx; }
   .plan-org { font-size: 38rpx; }
   .plan-model { font-size: 24rpx; }
   .plan-time { font-size: 36rpx; }
   .plan-badge { font-size: 21rpx; }
-  .ds-chip { font-size: 24rpx; height: 44rpx; padding: 0 16rpx; }
-  .ds-sep { font-size: 25rpx; }
   .empty-text { font-size: 28rpx; }
 }
 
@@ -1005,17 +1082,15 @@ export default {
   .plan-empty.all .empty-badge { width: 116rpx !important; height: 116rpx !important; }
   .empty-icon { font-size: 44rpx !important; }
   .plan-empty.all .empty-icon { font-size: 56rpx !important; }
-  .pli-badge { font-size: 31rpx !important; }
-  .org-no { font-size: 33rpx !important; }
   .org-name { font-size: 27rpx !important; }
   .pg-dir { font-size: 29rpx !important; }
   .pg-count { font-size: 29rpx !important; }
   .plan-badge { font-size: 26rpx !important; }
   .plan-model { font-size: 27rpx !important; }
-  .ds-chip { font-size: 29rpx !important; height: 48rpx !important; }
-  .ds-sep { font-size: 29rpx !important; }
   .empty-text { font-size: 35rpx !important; }
-  .plan-export { font-size: 29rpx !important; }
+  .tool-badge { font-size: 29rpx !important; }
+  .plan-org { font-size: 38rpx !important; }
+  .plan-time { font-size: 38rpx !important; }
 }
 /* ==== /MOBILE-FONT-BOOST-20261211 ==== */
 /* 出营或未到营运时间：居中图标徽章 + 文案，与折叠提示同一视觉语言 */
@@ -1025,7 +1100,8 @@ export default {
   align-items: center;
   justify-content: center;
   gap: 22rpx;
-  padding: 32rpx 16rpx;
+  flex: 1 1 auto;
+  padding: 24rpx 16rpx;
   margin: 4rpx 0 8rpx;
   border-radius: 24rpx;
   background: rgba(255, 255, 255, 0.04);
@@ -1070,16 +1146,16 @@ export default {
   .empty-icon { font-size: 44rpx !important; }
   .plan-empty.all .empty-icon { font-size: 56rpx !important; }
 
-  .pli-badge { font-size: 31rpx !important; }
-  .org-no { font-size: 33rpx !important; }
   .org-name { font-size: 27rpx !important; }
   .pg-dir { font-size: 29rpx !important; }
   .pg-count { font-size: 29rpx !important; }
   .plan-badge { font-size: 26rpx !important; }
   .plan-model { font-size: 27rpx !important; }
-  .ds-chip { font-size: 29rpx !important; height: 48rpx !important; }
-  .ds-sep { font-size: 29rpx !important; }
   .empty-text { font-size: 35rpx !important; }
+  .tool-badge { font-size: 26rpx !important; min-width: 62rpx !important; }
+  /* 顶部胶囊内的分公司圆牌：胶囊本体只有 40rpx 高，覆盖上面的全局字号强升，否则文字会溢出圆牌 */
+  .plan-top-row .plan-org-row .org-no { width: 32rpx !important; height: 32rpx !important; font-size: 19rpx !important; }
+  .plan-top-row .plan-org-row .org-name { font-size: 24rpx !important; }
 }
 /* ==== /MOBILE-FONT-BOOST-20261211 ==== */
 </style>

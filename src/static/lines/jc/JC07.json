@@ -1,0 +1,819 @@
+{
+  "updated": "2026-12-23T10:17:05.100Z",
+  "version": 1,
+  "lines": {
+    "J205": {
+      "no": "J205",
+      "dirs": {
+        "0": {
+          "base": {
+            "startStop": "贺站停车场",
+            "endStop": "湖泗街停车场",
+            "earlyHour": "06:30",
+            "lastHour": "19:30",
+            "price": "2",
+            "lineName": "J205路-江夏公交"
+          },
+          "stops": [
+            {
+              "stopNo": 1,
+              "stopId": "JCB0001",
+              "stopName": "贺站停车场",
+              "longitude": 114.36008419,
+              "latitude": 30.04271634,
+              "originId": ""
+            },
+            {
+              "stopNo": 2,
+              "stopId": "JCB0002",
+              "stopName": "铁贺路贺站",
+              "longitude": 114.36219348,
+              "latitude": 30.04318061,
+              "originId": ""
+            },
+            {
+              "stopNo": 3,
+              "stopId": "JCB0003",
+              "stopName": "铁贺路贺站小学",
+              "longitude": 114.36465384,
+              "latitude": 30.04227494,
+              "originId": ""
+            },
+            {
+              "stopNo": 4,
+              "stopId": "JCB0004",
+              "stopName": "铁贺路大屋祝",
+              "longitude": 114.37233314,
+              "latitude": 30.03592211,
+              "originId": ""
+            },
+            {
+              "stopNo": 5,
+              "stopId": "JCB0005",
+              "stopName": "铁贺路杨林竹",
+              "longitude": 114.37830831,
+              "latitude": 30.03187517,
+              "originId": ""
+            },
+            {
+              "stopNo": 6,
+              "stopId": "JCB0006",
+              "stopName": "铁贺路和平村",
+              "longitude": 114.38703723,
+              "latitude": 30.03107989,
+              "originId": ""
+            },
+            {
+              "stopNo": 7,
+              "stopId": "JCB0007",
+              "stopName": "铁贺路港潮山",
+              "longitude": 114.398212,
+              "latitude": 30.02623038,
+              "originId": ""
+            },
+            {
+              "stopNo": 8,
+              "stopId": "JCB0008",
+              "stopName": "铁贺路楠竹场",
+              "longitude": 114.40636916,
+              "latitude": 30.02317631,
+              "originId": ""
+            },
+            {
+              "stopNo": 9,
+              "stopId": "JCB0009",
+              "stopName": "铁贺路楠竹小区",
+              "longitude": 114.4152716,
+              "latitude": 30.0208215,
+              "originId": ""
+            },
+            {
+              "stopNo": 10,
+              "stopId": "JCB0010",
+              "stopName": "铁贺路许家海",
+              "longitude": 114.42484623,
+              "latitude": 30.01968385,
+              "originId": ""
+            },
+            {
+              "stopNo": 11,
+              "stopId": "JCB0011",
+              "stopName": "铁贺路陈六村",
+              "longitude": 114.43013165,
+              "latitude": 30.01873013,
+              "originId": ""
+            },
+            {
+              "stopNo": 12,
+              "stopId": "JCB0012",
+              "stopName": "铁贺路肖家垅",
+              "longitude": 114.43670936,
+              "latitude": 30.01661866,
+              "originId": ""
+            },
+            {
+              "stopNo": 13,
+              "stopId": "JCB0013",
+              "stopName": "铁贺路吴英村",
+              "longitude": 114.45107774,
+              "latitude": 30.01570672,
+              "originId": ""
+            },
+            {
+              "stopNo": 14,
+              "stopId": "JCB0014",
+              "stopName": "铁贺路山下严",
+              "longitude": 114.45513358,
+              "latitude": 30.01608448,
+              "originId": ""
+            },
+            {
+              "stopNo": 15,
+              "stopId": "JCB0015",
+              "stopName": "湖泗街停车场",
+              "longitude": 114.46281901,
+              "latitude": 30.01531278,
+              "originId": ""
+            }
+          ],
+          "company": "JC",
+          "source": "mygolbs",
+          "realtime": true,
+          "liveCount": 1,
+          "snapped": false
+        },
+        "1": {
+          "base": {
+            "startStop": "湖泗街停车场",
+            "endStop": "贺站停车场",
+            "earlyHour": "06:00",
+            "lastHour": "19:00",
+            "price": "2",
+            "lineName": "J205路-江夏公交"
+          },
+          "stops": [
+            {
+              "stopNo": 1,
+              "stopId": "JCB0001",
+              "stopName": "湖泗街停车场",
+              "longitude": 114.46280701,
+              "latitude": 30.01504177,
+              "originId": ""
+            },
+            {
+              "stopNo": 2,
+              "stopId": "JCB0002",
+              "stopName": "铁贺路山下严",
+              "longitude": 114.4551646,
+              "latitude": 30.01608749,
+              "originId": ""
+            },
+            {
+              "stopNo": 3,
+              "stopId": "JCB0003",
+              "stopName": "铁贺路吴英村",
+              "longitude": 114.45168387,
+              "latitude": 30.01579183,
+              "originId": ""
+            },
+            {
+              "stopNo": 4,
+              "stopId": "JCB0004",
+              "stopName": "铁贺路肖家垅",
+              "longitude": 114.43708245,
+              "latitude": 30.01644274,
+              "originId": ""
+            },
+            {
+              "stopNo": 5,
+              "stopId": "JCB0005",
+              "stopName": "铁贺路陈六村",
+              "longitude": 114.43016266,
+              "latitude": 30.01872313,
+              "originId": ""
+            },
+            {
+              "stopNo": 6,
+              "stopId": "JCB0006",
+              "stopName": "铁贺路许家海",
+              "longitude": 114.42487724,
+              "latitude": 30.01968086,
+              "originId": ""
+            },
+            {
+              "stopNo": 7,
+              "stopId": "JCB0007",
+              "stopName": "铁贺路楠竹小区",
+              "longitude": 114.41588877,
+              "latitude": 30.02067165,
+              "originId": ""
+            },
+            {
+              "stopNo": 8,
+              "stopId": "JCB0008",
+              "stopName": "铁贺路楠竹场",
+              "longitude": 114.40704435,
+              "latitude": 30.02293048,
+              "originId": ""
+            },
+            {
+              "stopNo": 9,
+              "stopId": "JCB0009",
+              "stopName": "铁贺路港潮山",
+              "longitude": 114.398236,
+              "latitude": 30.02620938,
+              "originId": ""
+            },
+            {
+              "stopNo": 10,
+              "stopId": "JCB0010",
+              "stopName": "铁贺路和平村",
+              "longitude": 114.38663714,
+              "latitude": 30.0311248,
+              "originId": ""
+            },
+            {
+              "stopNo": 11,
+              "stopId": "JCB0011",
+              "stopName": "铁贺路杨林竹",
+              "longitude": 114.37906047,
+              "latitude": 30.03163731,
+              "originId": ""
+            },
+            {
+              "stopNo": 12,
+              "stopId": "JCB0012",
+              "stopName": "铁贺路大屋祝",
+              "longitude": 114.37235414,
+              "latitude": 30.03590312,
+              "originId": ""
+            },
+            {
+              "stopNo": 13,
+              "stopId": "JCB0013",
+              "stopName": "铁贺路贺站小学",
+              "longitude": 114.36448982,
+              "latitude": 30.04240792,
+              "originId": ""
+            },
+            {
+              "stopNo": 14,
+              "stopId": "JCB0014",
+              "stopName": "铁贺路贺站",
+              "longitude": 114.36186544,
+              "latitude": 30.04317857,
+              "originId": ""
+            },
+            {
+              "stopNo": 15,
+              "stopId": "JCB0015",
+              "stopName": "贺站停车场",
+              "longitude": 114.36008419,
+              "latitude": 30.04271634,
+              "originId": ""
+            }
+          ],
+          "company": "JC",
+          "source": "mygolbs",
+          "realtime": true,
+          "liveCount": 0,
+          "snapped": false
+        }
+      }
+    },
+    "J313": {
+      "no": "J313",
+      "dirs": {
+        "0": {
+          "base": {
+            "startStop": "湖泗街停车场",
+            "endStop": "海洋村",
+            "earlyHour": "08:00",
+            "lastHour": "15:00",
+            "price": "",
+            "lineName": "J313路-江夏公交"
+          },
+          "stops": [
+            {
+              "stopNo": 1,
+              "stopId": "JCB0001",
+              "stopName": "湖泗街停车场",
+              "longitude": 114.46280701,
+              "latitude": 30.01504177,
+              "originId": ""
+            },
+            {
+              "stopNo": 2,
+              "stopId": "JCB0002",
+              "stopName": "福桥街湖泗",
+              "longitude": 114.4677558,
+              "latitude": 30.01513651,
+              "originId": ""
+            },
+            {
+              "stopNo": 3,
+              "stopId": "JCB0003",
+              "stopName": "舒湖路湖泗卫生院",
+              "longitude": 114.47268148,
+              "latitude": 30.01479513,
+              "originId": ""
+            },
+            {
+              "stopNo": 4,
+              "stopId": "JCB0004",
+              "stopName": "舒湖路新安村",
+              "longitude": 114.47414966,
+              "latitude": 30.0155123,
+              "originId": ""
+            },
+            {
+              "stopNo": 5,
+              "stopId": "JCB0005",
+              "stopName": "高碑村",
+              "longitude": 114.48103538,
+              "latitude": 30.02580398,
+              "originId": ""
+            },
+            {
+              "stopNo": 6,
+              "stopId": "JCB0006",
+              "stopName": "舒湖路铜山村",
+              "longitude": 114.50377307,
+              "latitude": 30.04231575,
+              "originId": ""
+            },
+            {
+              "stopNo": 7,
+              "stopId": "JCB0007",
+              "stopName": "荷坡安",
+              "longitude": 114.5080399,
+              "latitude": 30.04174863,
+              "originId": ""
+            },
+            {
+              "stopNo": 8,
+              "stopId": "JCB0008",
+              "stopName": "海洋村",
+              "longitude": 114.52059191,
+              "latitude": 30.02766487,
+              "originId": ""
+            }
+          ],
+          "company": "JC",
+          "source": "mygolbs",
+          "realtime": true,
+          "liveCount": 0,
+          "snapped": false
+        },
+        "1": {
+          "base": {
+            "startStop": "海洋村",
+            "endStop": "湖泗街停车场",
+            "earlyHour": "09:30",
+            "lastHour": "16:30",
+            "price": "",
+            "lineName": "J313路-江夏公交"
+          },
+          "stops": [
+            {
+              "stopNo": 1,
+              "stopId": "JCB0001",
+              "stopName": "海洋村",
+              "longitude": 114.52059191,
+              "latitude": 30.02766487,
+              "originId": ""
+            },
+            {
+              "stopNo": 2,
+              "stopId": "JCB0002",
+              "stopName": "祝祠村",
+              "longitude": 114.50954481,
+              "latitude": 30.00455157,
+              "originId": ""
+            },
+            {
+              "stopNo": 3,
+              "stopId": "JCB0003",
+              "stopName": "株山村",
+              "longitude": 114.491195,
+              "latitude": 30.0104396,
+              "originId": ""
+            },
+            {
+              "stopNo": 4,
+              "stopId": "JCB0004",
+              "stopName": "七海村",
+              "longitude": 114.47898419,
+              "latitude": 30.01273979,
+              "originId": ""
+            },
+            {
+              "stopNo": 5,
+              "stopId": "JCB0005",
+              "stopName": "福桥街湖泗",
+              "longitude": 114.4677558,
+              "latitude": 30.01513651,
+              "originId": ""
+            },
+            {
+              "stopNo": 6,
+              "stopId": "JCB0006",
+              "stopName": "湖泗街停车场",
+              "longitude": 114.46280701,
+              "latitude": 30.01504177,
+              "originId": ""
+            }
+          ],
+          "company": "JC",
+          "source": "mygolbs",
+          "realtime": true,
+          "liveCount": 0,
+          "snapped": false
+        }
+      }
+    },
+    "J322": {
+      "no": "J322",
+      "dirs": {
+        "0": {
+          "base": {
+            "startStop": "南阳村委会",
+            "endStop": "金水闸路金水闸",
+            "earlyHour": "07:00",
+            "lastHour": "17:00",
+            "price": "2.0",
+            "lineName": "J322路-江夏公交"
+          },
+          "stops": [
+            {
+              "stopNo": 1,
+              "stopId": "JCB0001",
+              "stopName": "南阳村委会",
+              "longitude": 114.16957226,
+              "latitude": 30.23416557,
+              "originId": ""
+            },
+            {
+              "stopNo": 2,
+              "stopId": "JCB0002",
+              "stopName": "环园西路祖堂岭湾",
+              "longitude": 114.17157628,
+              "latitude": 30.2353736,
+              "originId": ""
+            },
+            {
+              "stopNo": 3,
+              "stopId": "JCB0003",
+              "stopName": "洪家老屋",
+              "longitude": 114.16588418,
+              "latitude": 30.23632448,
+              "originId": ""
+            },
+            {
+              "stopNo": 4,
+              "stopId": "JCB0004",
+              "stopName": "马蹄口村委会",
+              "longitude": 114.15575458,
+              "latitude": 30.23502292,
+              "originId": ""
+            },
+            {
+              "stopNo": 5,
+              "stopId": "JCB0005",
+              "stopName": "谭家咀湾",
+              "longitude": 114.1586518,
+              "latitude": 30.24871614,
+              "originId": ""
+            },
+            {
+              "stopNo": 6,
+              "stopId": "JCB0006",
+              "stopName": "上吴刘",
+              "longitude": 114.16053393,
+              "latitude": 30.25269627,
+              "originId": ""
+            },
+            {
+              "stopNo": 7,
+              "stopId": "JCB0007",
+              "stopName": "前湖村委会",
+              "longitude": 114.16159,
+              "latitude": 30.25778534,
+              "originId": ""
+            },
+            {
+              "stopNo": 8,
+              "stopId": "JCB0008",
+              "stopName": "贺岭小学",
+              "longitude": 114.16711822,
+              "latitude": 30.26343257,
+              "originId": ""
+            },
+            {
+              "stopNo": 9,
+              "stopId": "JCB0009",
+              "stopName": "郭家新屋",
+              "longitude": 114.16809026,
+              "latitude": 30.27613362,
+              "originId": ""
+            },
+            {
+              "stopNo": 10,
+              "stopId": "JCB0010",
+              "stopName": "铁锦村委会",
+              "longitude": 114.16984628,
+              "latitude": 30.28420967,
+              "originId": ""
+            },
+            {
+              "stopNo": 11,
+              "stopId": "JCB0011",
+              "stopName": "彭家老屋",
+              "longitude": 114.17311429,
+              "latitude": 30.2843797,
+              "originId": ""
+            },
+            {
+              "stopNo": 12,
+              "stopId": "JCB0012",
+              "stopName": "侯家湾",
+              "longitude": 114.17515228,
+              "latitude": 30.2869467,
+              "originId": ""
+            },
+            {
+              "stopNo": 13,
+              "stopId": "JCB0013",
+              "stopName": "长安垅",
+              "longitude": 114.15418746,
+              "latitude": 30.28737588,
+              "originId": ""
+            },
+            {
+              "stopNo": 14,
+              "stopId": "JCB0014",
+              "stopName": "余家湾公交站",
+              "longitude": 114.1472877,
+              "latitude": 30.28799119,
+              "originId": ""
+            },
+            {
+              "stopNo": 15,
+              "stopId": "JCB0015",
+              "stopName": "何家湾",
+              "longitude": 114.13807933,
+              "latitude": 30.28836797,
+              "originId": ""
+            },
+            {
+              "stopNo": 16,
+              "stopId": "JCB0016",
+              "stopName": "金水一村",
+              "longitude": 114.12724324,
+              "latitude": 30.2878991,
+              "originId": ""
+            },
+            {
+              "stopNo": 17,
+              "stopId": "JCB0017",
+              "stopName": "金康南路金水学校",
+              "longitude": 114.12329036,
+              "latitude": 30.29351334,
+              "originId": ""
+            },
+            {
+              "stopNo": 18,
+              "stopId": "JCB0018",
+              "stopName": "金康北路民主巷",
+              "longitude": 114.12435361,
+              "latitude": 30.29796756,
+              "originId": ""
+            },
+            {
+              "stopNo": 19,
+              "stopId": "JCB0019",
+              "stopName": "金水闸路金亭路",
+              "longitude": 114.1339366,
+              "latitude": 30.29911732,
+              "originId": ""
+            },
+            {
+              "stopNo": 20,
+              "stopId": "JCB0020",
+              "stopName": "金水闸路金水闸",
+              "longitude": 114.13471574,
+              "latitude": 30.30176945,
+              "originId": ""
+            }
+          ],
+          "company": "JC",
+          "source": "mygolbs",
+          "realtime": true,
+          "liveCount": 0,
+          "snapped": false
+        },
+        "1": {
+          "base": {
+            "startStop": "金水闸路金水闸",
+            "endStop": "洪家南房湾",
+            "earlyHour": "06:00",
+            "lastHour": "16:00",
+            "price": "2.0",
+            "lineName": "J322路-江夏公交"
+          },
+          "stops": [
+            {
+              "stopNo": 1,
+              "stopId": "JCB0001",
+              "stopName": "金水闸路金水闸",
+              "longitude": 114.13471274,
+              "latitude": 30.30178346,
+              "originId": ""
+            },
+            {
+              "stopNo": 2,
+              "stopId": "JCB0002",
+              "stopName": "金水闸路金亭路",
+              "longitude": 114.13470674,
+              "latitude": 30.29944545,
+              "originId": ""
+            },
+            {
+              "stopNo": 3,
+              "stopId": "JCB0003",
+              "stopName": "金康北路民主巷",
+              "longitude": 114.12433461,
+              "latitude": 30.29790656,
+              "originId": ""
+            },
+            {
+              "stopNo": 4,
+              "stopId": "JCB0004",
+              "stopName": "金康南路金水学校",
+              "longitude": 114.12323936,
+              "latitude": 30.29327133,
+              "originId": ""
+            },
+            {
+              "stopNo": 5,
+              "stopId": "JCB0005",
+              "stopName": "金水一村",
+              "longitude": 114.12721324,
+              "latitude": 30.2878991,
+              "originId": ""
+            },
+            {
+              "stopNo": 6,
+              "stopId": "JCB0006",
+              "stopName": "何家湾",
+              "longitude": 114.13743523,
+              "latitude": 30.28839086,
+              "originId": ""
+            },
+            {
+              "stopNo": 7,
+              "stopId": "JCB0007",
+              "stopName": "余家湾公交站",
+              "longitude": 114.1472427,
+              "latitude": 30.28798819,
+              "originId": ""
+            },
+            {
+              "stopNo": 8,
+              "stopId": "JCB0008",
+              "stopName": "长安垅",
+              "longitude": 114.15399844,
+              "latitude": 30.28745686,
+              "originId": ""
+            },
+            {
+              "stopNo": 9,
+              "stopId": "JCB0009",
+              "stopName": "侯家湾",
+              "longitude": 114.16866827,
+              "latitude": 30.28721965,
+              "originId": ""
+            },
+            {
+              "stopNo": 10,
+              "stopId": "JCB0010",
+              "stopName": "王家新屋",
+              "longitude": 114.16792225,
+              "latitude": 30.28159062,
+              "originId": ""
+            },
+            {
+              "stopNo": 11,
+              "stopId": "JCB0011",
+              "stopName": "甘家岭",
+              "longitude": 114.16873027,
+              "latitude": 30.27925364,
+              "originId": ""
+            },
+            {
+              "stopNo": 12,
+              "stopId": "JCB0012",
+              "stopName": "郭家新屋",
+              "longitude": 114.16812226,
+              "latitude": 30.27650362,
+              "originId": ""
+            },
+            {
+              "stopNo": 13,
+              "stopId": "JCB0013",
+              "stopName": "贺岭小学",
+              "longitude": 114.16699022,
+              "latitude": 30.26289757,
+              "originId": ""
+            },
+            {
+              "stopNo": 14,
+              "stopId": "JCB0014",
+              "stopName": "前湖村委会",
+              "longitude": 114.16151399,
+              "latitude": 30.25769833,
+              "originId": ""
+            },
+            {
+              "stopNo": 15,
+              "stopId": "JCB0015",
+              "stopName": "上吴刘",
+              "longitude": 114.16052293,
+              "latitude": 30.25274227,
+              "originId": ""
+            },
+            {
+              "stopNo": 16,
+              "stopId": "JCB0016",
+              "stopName": "谭家咀湾",
+              "longitude": 114.15868281,
+              "latitude": 30.24874215,
+              "originId": ""
+            },
+            {
+              "stopNo": 17,
+              "stopId": "JCB0017",
+              "stopName": "新河路",
+              "longitude": 114.15586159,
+              "latitude": 30.23914494,
+              "originId": ""
+            },
+            {
+              "stopNo": 18,
+              "stopId": "JCB0018",
+              "stopName": "马蹄口村委会",
+              "longitude": 114.15582159,
+              "latitude": 30.23531692,
+              "originId": ""
+            },
+            {
+              "stopNo": 19,
+              "stopId": "JCB0019",
+              "stopName": "洪家老屋",
+              "longitude": 114.16583717,
+              "latitude": 30.23631748,
+              "originId": ""
+            },
+            {
+              "stopNo": 20,
+              "stopId": "JCB0020",
+              "stopName": "环园西路祖堂岭湾",
+              "longitude": 114.17150527,
+              "latitude": 30.2354606,
+              "originId": ""
+            },
+            {
+              "stopNo": 21,
+              "stopId": "JCB0021",
+              "stopName": "南阳村委会",
+              "longitude": 114.16954426,
+              "latitude": 30.23415058,
+              "originId": ""
+            },
+            {
+              "stopNo": 22,
+              "stopId": "JCB0022",
+              "stopName": "祖堂岭湾",
+              "longitude": 114.16877524,
+              "latitude": 30.23187856,
+              "originId": ""
+            },
+            {
+              "stopNo": 23,
+              "stopId": "JCB0023",
+              "stopName": "洪家南房湾",
+              "longitude": 114.16581717,
+              "latitude": 30.22972247,
+              "originId": ""
+            }
+          ],
+          "company": "JC",
+          "source": "mygolbs",
+          "realtime": true,
+          "liveCount": 0,
+          "snapped": false
+        }
+      }
+    }
+  }
+}

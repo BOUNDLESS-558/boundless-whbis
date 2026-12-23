@@ -1,0 +1,1124 @@
+{
+  "updated": "2026-12-23T10:26:33.355Z",
+  "version": 1,
+  "lines": {
+    "219": {
+      "no": "219",
+      "dirs": {
+        "0": {
+          "base": {
+            "startStop": "武汉市新洲区邾城客运站",
+            "endStop": "阳逻客运站",
+            "earlyHour": "06:00",
+            "lastHour": "18:00",
+            "price": "4.0",
+            "lineName": "219路-盛世通"
+          },
+          "stops": [
+            {
+              "stopNo": 1,
+              "stopId": "SSB0001",
+              "stopName": "武汉市新洲区邾城客运站",
+              "longitude": 114.81315152,
+              "latitude": 30.81187451,
+              "originId": ""
+            },
+            {
+              "stopNo": 2,
+              "stopId": "SSB0002",
+              "stopName": "孔雀城问津兰亭",
+              "longitude": 114.81191442,
+              "latitude": 30.81763944,
+              "originId": ""
+            },
+            {
+              "stopNo": 3,
+              "stopId": "SSB0003",
+              "stopName": "汪铁匠湾",
+              "longitude": 114.81204244,
+              "latitude": 30.82321945,
+              "originId": ""
+            },
+            {
+              "stopNo": 4,
+              "stopId": "SSB0004",
+              "stopName": "龙腾大街古衡路口站",
+              "longitude": 114.80930421,
+              "latitude": 30.82917924,
+              "originId": ""
+            },
+            {
+              "stopNo": 5,
+              "stopId": "SSB0005",
+              "stopName": "龙腾大街广电大楼",
+              "longitude": 114.80452874,
+              "latitude": 30.82850981,
+              "originId": ""
+            },
+            {
+              "stopNo": 6,
+              "stopId": "SSB0006",
+              "stopName": "龙腾大街幸福时代广场",
+              "longitude": 114.80046427,
+              "latitude": 30.82733739,
+              "originId": ""
+            },
+            {
+              "stopNo": 7,
+              "stopId": "SSB0007",
+              "stopName": "龙腾大街区行政审批局",
+              "longitude": 114.79351831,
+              "latitude": 30.82530452,
+              "originId": ""
+            },
+            {
+              "stopNo": 8,
+              "stopId": "SSB0008",
+              "stopName": "新施公路刘集",
+              "longitude": 114.77660231,
+              "latitude": 30.82822485,
+              "originId": ""
+            },
+            {
+              "stopNo": 9,
+              "stopId": "SSB0009",
+              "stopName": "新施公路城关高中",
+              "longitude": 114.77036003,
+              "latitude": 30.82794671,
+              "originId": ""
+            },
+            {
+              "stopNo": 10,
+              "stopId": "SSB0010",
+              "stopName": "新施公路陶刘村",
+              "longitude": 114.74989549,
+              "latitude": 30.82703368,
+              "originId": ""
+            },
+            {
+              "stopNo": 11,
+              "stopId": "SSB0011",
+              "stopName": "新施公路沈套子湾",
+              "longitude": 114.74038137,
+              "latitude": 30.82617381,
+              "originId": ""
+            },
+            {
+              "stopNo": 12,
+              "stopId": "SSB0012",
+              "stopName": "新施公路八屋村",
+              "longitude": 114.73357092,
+              "latitude": 30.82280351,
+              "originId": ""
+            },
+            {
+              "stopNo": 13,
+              "stopId": "SSB0013",
+              "stopName": "新施公路长岭村",
+              "longitude": 114.72616043,
+              "latitude": 30.81792719,
+              "originId": ""
+            },
+            {
+              "stopNo": 14,
+              "stopId": "SSB0014",
+              "stopName": "新施公路熊原村",
+              "longitude": 114.71800695,
+              "latitude": 30.80541185,
+              "originId": ""
+            },
+            {
+              "stopNo": 15,
+              "stopId": "SSB0015",
+              "stopName": "新施公路陈墩岗",
+              "longitude": 114.71285812,
+              "latitude": 30.79662811,
+              "originId": ""
+            },
+            {
+              "stopNo": 16,
+              "stopId": "SSB0016",
+              "stopName": "新施公路汪集",
+              "longitude": 114.70652922,
+              "latitude": 30.78039629,
+              "originId": ""
+            },
+            {
+              "stopNo": 17,
+              "stopId": "SSB0017",
+              "stopName": "新施公路荣生路",
+              "longitude": 114.70185466,
+              "latitude": 30.77346976,
+              "originId": ""
+            },
+            {
+              "stopNo": 18,
+              "stopId": "SSB0018",
+              "stopName": "新施公路陶河村",
+              "longitude": 114.6910277,
+              "latitude": 30.76514388,
+              "originId": ""
+            },
+            {
+              "stopNo": 19,
+              "stopId": "SSB0019",
+              "stopName": "新施公路竹林湾",
+              "longitude": 114.68187229,
+              "latitude": 30.76003047,
+              "originId": ""
+            },
+            {
+              "stopNo": 20,
+              "stopId": "SSB0020",
+              "stopName": "新施公路大泊村",
+              "longitude": 114.67760524,
+              "latitude": 30.7576704,
+              "originId": ""
+            },
+            {
+              "stopNo": 21,
+              "stopId": "SSB0021",
+              "stopName": "新施公路魏咀",
+              "longitude": 114.67066533,
+              "latitude": 30.75355044,
+              "originId": ""
+            },
+            {
+              "stopNo": 22,
+              "stopId": "SSB0022",
+              "stopName": "新施公路新村村",
+              "longitude": 114.66022789,
+              "latitude": 30.74024485,
+              "originId": ""
+            },
+            {
+              "stopNo": 23,
+              "stopId": "SSB0023",
+              "stopName": "新施公路新建村",
+              "longitude": 114.65347252,
+              "latitude": 30.72241634,
+              "originId": ""
+            },
+            {
+              "stopNo": 24,
+              "stopId": "SSB0024",
+              "stopName": "新施公路倒水河金桥站",
+              "longitude": 114.63771473,
+              "latitude": 30.71758717,
+              "originId": ""
+            },
+            {
+              "stopNo": 25,
+              "stopId": "SSB0025",
+              "stopName": "新施公路六房村",
+              "longitude": 114.63008014,
+              "latitude": 30.71588634,
+              "originId": ""
+            },
+            {
+              "stopNo": 26,
+              "stopId": "SSB0026",
+              "stopName": "新施公路地铁金台站",
+              "longitude": 114.61923447,
+              "latitude": 30.71319228,
+              "originId": ""
+            },
+            {
+              "stopNo": 27,
+              "stopId": "SSB0027",
+              "stopName": "新施公路七架山",
+              "longitude": 114.60890796,
+              "latitude": 30.70870036,
+              "originId": ""
+            },
+            {
+              "stopNo": 28,
+              "stopId": "SSB0028",
+              "stopName": "汉施公路格林美",
+              "longitude": 114.58785255,
+              "latitude": 30.70377004,
+              "originId": ""
+            },
+            {
+              "stopNo": 29,
+              "stopId": "SSB0029",
+              "stopName": "圆梦南路枫华雅苑",
+              "longitude": 114.57749236,
+              "latitude": 30.6995194,
+              "originId": ""
+            },
+            {
+              "stopNo": 30,
+              "stopId": "SSB0030",
+              "stopName": "圆梦南路保利圆梦城",
+              "longitude": 114.57793324,
+              "latitude": 30.69173529,
+              "originId": ""
+            },
+            {
+              "stopNo": 31,
+              "stopId": "SSB0031",
+              "stopName": "阳光大道一中南路口",
+              "longitude": 114.57827515,
+              "latitude": 30.6855612,
+              "originId": ""
+            },
+            {
+              "stopNo": 32,
+              "stopId": "SSB0032",
+              "stopName": "圆梦南路金色港湾",
+              "longitude": 114.57850608,
+              "latitude": 30.67892613,
+              "originId": ""
+            },
+            {
+              "stopNo": 33,
+              "stopId": "SSB0033",
+              "stopName": "阳光大道兴盛路口",
+              "longitude": 114.57605374,
+              "latitude": 30.67316067,
+              "originId": ""
+            },
+            {
+              "stopNo": 34,
+              "stopId": "SSB0034",
+              "stopName": "阳光大道摩尔城",
+              "longitude": 114.57425323,
+              "latitude": 30.66969607,
+              "originId": ""
+            },
+            {
+              "stopNo": 35,
+              "stopId": "SSB0035",
+              "stopName": "阳光大道阳逻卫生院",
+              "longitude": 114.57271363,
+              "latitude": 30.66763742,
+              "originId": ""
+            },
+            {
+              "stopNo": 36,
+              "stopId": "SSB0036",
+              "stopName": "阳光大道妇幼保健院",
+              "longitude": 114.57013932,
+              "latitude": 30.66497498,
+              "originId": ""
+            },
+            {
+              "stopNo": 37,
+              "stopId": "SSB0037",
+              "stopName": "阳光大道金融街口",
+              "longitude": 114.56769295,
+              "latitude": 30.66243251,
+              "originId": ""
+            },
+            {
+              "stopNo": 38,
+              "stopId": "SSB0038",
+              "stopName": "阳光大道阳逻中队",
+              "longitude": 114.56676219,
+              "latitude": 30.6612917,
+              "originId": ""
+            },
+            {
+              "stopNo": 39,
+              "stopId": "SSB0039",
+              "stopName": "阳逻客运站",
+              "longitude": 114.56263624,
+              "latitude": 30.66250958,
+              "originId": ""
+            }
+          ],
+          "company": "SS",
+          "source": "mygolbs",
+          "realtime": true,
+          "liveCount": 3,
+          "snapped": false
+        },
+        "1": {
+          "base": {
+            "startStop": "阳逻客运站",
+            "endStop": "武汉市新洲区邾城客运站",
+            "earlyHour": "06:00",
+            "lastHour": "18:00",
+            "price": "4.0",
+            "lineName": "219路-盛世通"
+          },
+          "stops": [
+            {
+              "stopNo": 1,
+              "stopId": "SSB0001",
+              "stopName": "阳逻客运站",
+              "longitude": 114.56330608,
+              "latitude": 30.66170944,
+              "originId": ""
+            },
+            {
+              "stopNo": 2,
+              "stopId": "SSB0002",
+              "stopName": "阳光大道阳逻中队",
+              "longitude": 114.56685917,
+              "latitude": 30.66125468,
+              "originId": ""
+            },
+            {
+              "stopNo": 3,
+              "stopId": "SSB0003",
+              "stopName": "阳光大道金融街口",
+              "longitude": 114.56797788,
+              "latitude": 30.66260344,
+              "originId": ""
+            },
+            {
+              "stopNo": 4,
+              "stopId": "SSB0004",
+              "stopName": "阳光大道妇幼保健院",
+              "longitude": 114.57029527,
+              "latitude": 30.66491494,
+              "originId": ""
+            },
+            {
+              "stopNo": 5,
+              "stopId": "SSB0005",
+              "stopName": "阳光大道阳逻卫生院",
+              "longitude": 114.5728436,
+              "latitude": 30.66759138,
+              "originId": ""
+            },
+            {
+              "stopNo": 6,
+              "stopId": "SSB0006",
+              "stopName": "阳光大道摩尔城",
+              "longitude": 114.5743262,
+              "latitude": 30.66957206,
+              "originId": ""
+            },
+            {
+              "stopNo": 7,
+              "stopId": "SSB0007",
+              "stopName": "阳光大道兴盛路口",
+              "longitude": 114.57616471,
+              "latitude": 30.67308366,
+              "originId": ""
+            },
+            {
+              "stopNo": 8,
+              "stopId": "SSB0008",
+              "stopName": "圆梦南路金色港湾",
+              "longitude": 114.57864405,
+              "latitude": 30.6792721,
+              "originId": ""
+            },
+            {
+              "stopNo": 9,
+              "stopId": "SSB0009",
+              "stopName": "阳光大道一中南路口",
+              "longitude": 114.57832314,
+              "latitude": 30.68639619,
+              "originId": ""
+            },
+            {
+              "stopNo": 10,
+              "stopId": "SSB0010",
+              "stopName": "圆梦南路保利圆梦城",
+              "longitude": 114.5780812,
+              "latitude": 30.69082126,
+              "originId": ""
+            },
+            {
+              "stopNo": 11,
+              "stopId": "SSB0011",
+              "stopName": "圆梦南路枫华雅苑",
+              "longitude": 114.57765932,
+              "latitude": 30.69855136,
+              "originId": ""
+            },
+            {
+              "stopNo": 12,
+              "stopId": "SSB0012",
+              "stopName": "汉施公路格林美",
+              "longitude": 114.58840339,
+              "latitude": 30.70376892,
+              "originId": ""
+            },
+            {
+              "stopNo": 13,
+              "stopId": "SSB0013",
+              "stopName": "新施公路七架山",
+              "longitude": 114.6107745,
+              "latitude": 30.70939697,
+              "originId": ""
+            },
+            {
+              "stopNo": 14,
+              "stopId": "SSB0014",
+              "stopName": "新施公路地铁金台站",
+              "longitude": 114.61820971,
+              "latitude": 30.71273648,
+              "originId": ""
+            },
+            {
+              "stopNo": 15,
+              "stopId": "SSB0015",
+              "stopName": "新施公路六房村",
+              "longitude": 114.62965923,
+              "latitude": 30.7157244,
+              "originId": ""
+            },
+            {
+              "stopNo": 16,
+              "stopId": "SSB0016",
+              "stopName": "新施公路倒水河金桥站",
+              "longitude": 114.6378757,
+              "latitude": 30.71754514,
+              "originId": ""
+            },
+            {
+              "stopNo": 17,
+              "stopId": "SSB0017",
+              "stopName": "新施公路新建村",
+              "longitude": 114.65353552,
+              "latitude": 30.72234533,
+              "originId": ""
+            },
+            {
+              "stopNo": 18,
+              "stopId": "SSB0018",
+              "stopName": "新施公路新村村",
+              "longitude": 114.66071085,
+              "latitude": 30.74080583,
+              "originId": ""
+            },
+            {
+              "stopNo": 19,
+              "stopId": "SSB0019",
+              "stopName": "新施公路魏咀",
+              "longitude": 114.67107831,
+              "latitude": 30.75375743,
+              "originId": ""
+            },
+            {
+              "stopNo": 20,
+              "stopId": "SSB0020",
+              "stopName": "新施公路大泊村",
+              "longitude": 114.67544524,
+              "latitude": 30.7563974,
+              "originId": ""
+            },
+            {
+              "stopNo": 21,
+              "stopId": "SSB0021",
+              "stopName": "魏咀敬老院",
+              "longitude": 114.68444837,
+              "latitude": 30.76138955,
+              "originId": ""
+            },
+            {
+              "stopNo": 22,
+              "stopId": "SSB0022",
+              "stopName": "新施公路陶河村",
+              "longitude": 114.69141372,
+              "latitude": 30.76527689,
+              "originId": ""
+            },
+            {
+              "stopNo": 23,
+              "stopId": "SSB0023",
+              "stopName": "新施公路荣生路",
+              "longitude": 114.7030188,
+              "latitude": 30.77474989,
+              "originId": ""
+            },
+            {
+              "stopNo": 24,
+              "stopId": "SSB0024",
+              "stopName": "新施公路汪集",
+              "longitude": 114.70650222,
+              "latitude": 30.78018328,
+              "originId": ""
+            },
+            {
+              "stopNo": 25,
+              "stopId": "SSB0025",
+              "stopName": "新施公路陈墩岗",
+              "longitude": 114.71362424,
+              "latitude": 30.79781222,
+              "originId": ""
+            },
+            {
+              "stopNo": 26,
+              "stopId": "SSB0026",
+              "stopName": "新施公路熊原村",
+              "longitude": 114.71853203,
+              "latitude": 30.80612093,
+              "originId": ""
+            },
+            {
+              "stopNo": 27,
+              "stopId": "SSB0027",
+              "stopName": "新施公路长岭村",
+              "longitude": 114.72538327,
+              "latitude": 30.81704405,
+              "originId": ""
+            },
+            {
+              "stopNo": 28,
+              "stopId": "SSB0028",
+              "stopName": "新施公路八屋村",
+              "longitude": 114.73282776,
+              "latitude": 30.82231637,
+              "originId": ""
+            },
+            {
+              "stopNo": 29,
+              "stopId": "SSB0029",
+              "stopName": "新施公路沈套子湾",
+              "longitude": 114.73933815,
+              "latitude": 30.8257506,
+              "originId": ""
+            },
+            {
+              "stopNo": 30,
+              "stopId": "SSB0030",
+              "stopName": "新施公路陶刘村",
+              "longitude": 114.74941939,
+              "latitude": 30.82694259,
+              "originId": ""
+            },
+            {
+              "stopNo": 31,
+              "stopId": "SSB0031",
+              "stopName": "新施公路城关高中",
+              "longitude": 114.76857565,
+              "latitude": 30.82779337,
+              "originId": ""
+            },
+            {
+              "stopNo": 32,
+              "stopId": "SSB0032",
+              "stopName": "新施公路刘集",
+              "longitude": 114.7760202,
+              "latitude": 30.82810675,
+              "originId": ""
+            },
+            {
+              "stopNo": 33,
+              "stopId": "SSB0033",
+              "stopName": "龙腾大街区行政审批局",
+              "longitude": 114.79355631,
+              "latitude": 30.82521652,
+              "originId": ""
+            },
+            {
+              "stopNo": 34,
+              "stopId": "SSB0034",
+              "stopName": "龙腾大街幸福时代广场",
+              "longitude": 114.80001321,
+              "latitude": 30.82709533,
+              "originId": ""
+            },
+            {
+              "stopNo": 35,
+              "stopId": "SSB0035",
+              "stopName": "龙腾大街广电大楼",
+              "longitude": 114.8051358,
+              "latitude": 30.82855887,
+              "originId": ""
+            },
+            {
+              "stopNo": 36,
+              "stopId": "SSB0036",
+              "stopName": "龙腾大街古衡路口站",
+              "longitude": 114.81072634,
+              "latitude": 30.82901336,
+              "originId": ""
+            },
+            {
+              "stopNo": 37,
+              "stopId": "SSB0037",
+              "stopName": "汪铁匠湾",
+              "longitude": 114.81180942,
+              "latitude": 30.82135943,
+              "originId": ""
+            },
+            {
+              "stopNo": 38,
+              "stopId": "SSB0038",
+              "stopName": "孔雀城问津兰亭",
+              "longitude": 114.8116924,
+              "latitude": 30.81570442,
+              "originId": ""
+            },
+            {
+              "stopNo": 39,
+              "stopId": "SSB0039",
+              "stopName": "武汉市新洲区邾城客运站",
+              "longitude": 114.81329952,
+              "latitude": 30.81123953,
+              "originId": ""
+            }
+          ],
+          "company": "SS",
+          "source": "mygolbs",
+          "realtime": true,
+          "liveCount": 3,
+          "snapped": false
+        }
+      }
+    },
+    "Z220": {
+      "no": "Z220",
+      "dirs": {
+        "0": {
+          "base": {
+            "startStop": "武汉市新洲区邾城客运站",
+            "endStop": "新施公路地铁金台站",
+            "earlyHour": "05:00",
+            "lastHour": "21:00",
+            "price": "3.0",
+            "lineName": "Z220路-盛世通"
+          },
+          "stops": [
+            {
+              "stopNo": 1,
+              "stopId": "SSB0001",
+              "stopName": "武汉市新洲区邾城客运站",
+              "longitude": 114.81315152,
+              "latitude": 30.81187451,
+              "originId": ""
+            },
+            {
+              "stopNo": 2,
+              "stopId": "SSB0002",
+              "stopName": "孔雀城问津兰亭",
+              "longitude": 114.81191442,
+              "latitude": 30.81763944,
+              "originId": ""
+            },
+            {
+              "stopNo": 3,
+              "stopId": "SSB0003",
+              "stopName": "汪铁匠湾",
+              "longitude": 114.81204244,
+              "latitude": 30.82321945,
+              "originId": ""
+            },
+            {
+              "stopNo": 4,
+              "stopId": "SSB0004",
+              "stopName": "龙腾大街古衡路口站",
+              "longitude": 114.80930421,
+              "latitude": 30.82917924,
+              "originId": ""
+            },
+            {
+              "stopNo": 5,
+              "stopId": "SSB0005",
+              "stopName": "龙腾大街广电大楼",
+              "longitude": 114.80452874,
+              "latitude": 30.82850981,
+              "originId": ""
+            },
+            {
+              "stopNo": 6,
+              "stopId": "SSB0006",
+              "stopName": "龙腾大街幸福时代广场",
+              "longitude": 114.80046427,
+              "latitude": 30.82733739,
+              "originId": ""
+            },
+            {
+              "stopNo": 7,
+              "stopId": "SSB0007",
+              "stopName": "龙腾大街区行政审批局",
+              "longitude": 114.79351831,
+              "latitude": 30.82530452,
+              "originId": ""
+            },
+            {
+              "stopNo": 8,
+              "stopId": "SSB0008",
+              "stopName": "新施公路刘集",
+              "longitude": 114.77660231,
+              "latitude": 30.82822485,
+              "originId": ""
+            },
+            {
+              "stopNo": 9,
+              "stopId": "SSB0009",
+              "stopName": "新施公路城关高中",
+              "longitude": 114.77036003,
+              "latitude": 30.82794671,
+              "originId": ""
+            },
+            {
+              "stopNo": 10,
+              "stopId": "SSB0010",
+              "stopName": "新施公路陶刘村",
+              "longitude": 114.74989549,
+              "latitude": 30.82703368,
+              "originId": ""
+            },
+            {
+              "stopNo": 11,
+              "stopId": "SSB0011",
+              "stopName": "新施公路沈套子湾",
+              "longitude": 114.74038137,
+              "latitude": 30.82617381,
+              "originId": ""
+            },
+            {
+              "stopNo": 12,
+              "stopId": "SSB0012",
+              "stopName": "新施公路八屋村",
+              "longitude": 114.73357092,
+              "latitude": 30.82280351,
+              "originId": ""
+            },
+            {
+              "stopNo": 13,
+              "stopId": "SSB0013",
+              "stopName": "新施公路长岭村",
+              "longitude": 114.72616043,
+              "latitude": 30.81792719,
+              "originId": ""
+            },
+            {
+              "stopNo": 14,
+              "stopId": "SSB0014",
+              "stopName": "新施公路熊原村",
+              "longitude": 114.71800695,
+              "latitude": 30.80541185,
+              "originId": ""
+            },
+            {
+              "stopNo": 15,
+              "stopId": "SSB0015",
+              "stopName": "新施公路陈墩岗",
+              "longitude": 114.71285812,
+              "latitude": 30.79662811,
+              "originId": ""
+            },
+            {
+              "stopNo": 16,
+              "stopId": "SSB0016",
+              "stopName": "新施公路汪集",
+              "longitude": 114.70652922,
+              "latitude": 30.78039629,
+              "originId": ""
+            },
+            {
+              "stopNo": 17,
+              "stopId": "SSB0017",
+              "stopName": "新施公路荣生路",
+              "longitude": 114.70185466,
+              "latitude": 30.77346976,
+              "originId": ""
+            },
+            {
+              "stopNo": 18,
+              "stopId": "SSB0018",
+              "stopName": "新施公路陶河村",
+              "longitude": 114.6910277,
+              "latitude": 30.76514388,
+              "originId": ""
+            },
+            {
+              "stopNo": 19,
+              "stopId": "SSB0019",
+              "stopName": "新施公路竹林湾",
+              "longitude": 114.68187229,
+              "latitude": 30.76003047,
+              "originId": ""
+            },
+            {
+              "stopNo": 20,
+              "stopId": "SSB0020",
+              "stopName": "新施公路大泊村",
+              "longitude": 114.67760524,
+              "latitude": 30.7576704,
+              "originId": ""
+            },
+            {
+              "stopNo": 21,
+              "stopId": "SSB0021",
+              "stopName": "新施公路魏咀",
+              "longitude": 114.67066533,
+              "latitude": 30.75355044,
+              "originId": ""
+            },
+            {
+              "stopNo": 22,
+              "stopId": "SSB0022",
+              "stopName": "新施公路新村村",
+              "longitude": 114.66022789,
+              "latitude": 30.74024485,
+              "originId": ""
+            },
+            {
+              "stopNo": 23,
+              "stopId": "SSB0023",
+              "stopName": "新施公路新建村",
+              "longitude": 114.65347252,
+              "latitude": 30.72241634,
+              "originId": ""
+            },
+            {
+              "stopNo": 24,
+              "stopId": "SSB0024",
+              "stopName": "新施公路倒水河金桥站",
+              "longitude": 114.63771473,
+              "latitude": 30.71758717,
+              "originId": ""
+            },
+            {
+              "stopNo": 25,
+              "stopId": "SSB0025",
+              "stopName": "新施公路六房村",
+              "longitude": 114.63008014,
+              "latitude": 30.71588634,
+              "originId": ""
+            },
+            {
+              "stopNo": 26,
+              "stopId": "SSB0026",
+              "stopName": "新施公路地铁金台站",
+              "longitude": 114.61915049,
+              "latitude": 30.7134563,
+              "originId": ""
+            }
+          ],
+          "company": "SS",
+          "source": "mygolbs",
+          "realtime": true,
+          "liveCount": 1,
+          "snapped": false
+        },
+        "1": {
+          "base": {
+            "startStop": "新施公路地铁金台站",
+            "endStop": "武汉市新洲区邾城客运站",
+            "earlyHour": "07:00",
+            "lastHour": "23:30",
+            "price": "3.0",
+            "lineName": "Z220路-盛世通"
+          },
+          "stops": [
+            {
+              "stopNo": 1,
+              "stopId": "SSB0001",
+              "stopName": "新施公路地铁金台站",
+              "longitude": 114.61841365,
+              "latitude": 30.71345944,
+              "originId": ""
+            },
+            {
+              "stopNo": 2,
+              "stopId": "SSB0002",
+              "stopName": "新施公路六房村",
+              "longitude": 114.62965923,
+              "latitude": 30.7157244,
+              "originId": ""
+            },
+            {
+              "stopNo": 3,
+              "stopId": "SSB0003",
+              "stopName": "新施公路倒水河金桥站",
+              "longitude": 114.6378757,
+              "latitude": 30.71754514,
+              "originId": ""
+            },
+            {
+              "stopNo": 4,
+              "stopId": "SSB0004",
+              "stopName": "新施公路新建村",
+              "longitude": 114.65353552,
+              "latitude": 30.72234533,
+              "originId": ""
+            },
+            {
+              "stopNo": 5,
+              "stopId": "SSB0005",
+              "stopName": "新施公路新村村",
+              "longitude": 114.66071085,
+              "latitude": 30.74080583,
+              "originId": ""
+            },
+            {
+              "stopNo": 6,
+              "stopId": "SSB0006",
+              "stopName": "新施公路魏咀",
+              "longitude": 114.67107831,
+              "latitude": 30.75375743,
+              "originId": ""
+            },
+            {
+              "stopNo": 7,
+              "stopId": "SSB0007",
+              "stopName": "新施公路大泊村",
+              "longitude": 114.67544524,
+              "latitude": 30.7563974,
+              "originId": ""
+            },
+            {
+              "stopNo": 8,
+              "stopId": "SSB0008",
+              "stopName": "魏咀敬老院",
+              "longitude": 114.68444837,
+              "latitude": 30.76138955,
+              "originId": ""
+            },
+            {
+              "stopNo": 9,
+              "stopId": "SSB0009",
+              "stopName": "新施公路陶河村",
+              "longitude": 114.69141372,
+              "latitude": 30.76527689,
+              "originId": ""
+            },
+            {
+              "stopNo": 10,
+              "stopId": "SSB0010",
+              "stopName": "新施公路荣生路",
+              "longitude": 114.7030188,
+              "latitude": 30.77474989,
+              "originId": ""
+            },
+            {
+              "stopNo": 11,
+              "stopId": "SSB0011",
+              "stopName": "新施公路汪集",
+              "longitude": 114.70650222,
+              "latitude": 30.78018328,
+              "originId": ""
+            },
+            {
+              "stopNo": 12,
+              "stopId": "SSB0012",
+              "stopName": "新施公路陈墩岗",
+              "longitude": 114.71362424,
+              "latitude": 30.79781222,
+              "originId": ""
+            },
+            {
+              "stopNo": 13,
+              "stopId": "SSB0013",
+              "stopName": "新施公路熊原村",
+              "longitude": 114.71853203,
+              "latitude": 30.80612093,
+              "originId": ""
+            },
+            {
+              "stopNo": 14,
+              "stopId": "SSB0014",
+              "stopName": "新施公路长岭村",
+              "longitude": 114.72538327,
+              "latitude": 30.81704405,
+              "originId": ""
+            },
+            {
+              "stopNo": 15,
+              "stopId": "SSB0015",
+              "stopName": "新施公路八屋村",
+              "longitude": 114.73282776,
+              "latitude": 30.82231637,
+              "originId": ""
+            },
+            {
+              "stopNo": 16,
+              "stopId": "SSB0016",
+              "stopName": "新施公路沈套子湾",
+              "longitude": 114.73933815,
+              "latitude": 30.8257506,
+              "originId": ""
+            },
+            {
+              "stopNo": 17,
+              "stopId": "SSB0017",
+              "stopName": "新施公路陶刘村",
+              "longitude": 114.74941939,
+              "latitude": 30.82694259,
+              "originId": ""
+            },
+            {
+              "stopNo": 18,
+              "stopId": "SSB0018",
+              "stopName": "新施公路城关高中",
+              "longitude": 114.76857565,
+              "latitude": 30.82779337,
+              "originId": ""
+            },
+            {
+              "stopNo": 19,
+              "stopId": "SSB0019",
+              "stopName": "新施公路刘集",
+              "longitude": 114.7760202,
+              "latitude": 30.82810675,
+              "originId": ""
+            },
+            {
+              "stopNo": 20,
+              "stopId": "SSB0020",
+              "stopName": "龙腾大街区行政审批局",
+              "longitude": 114.79355631,
+              "latitude": 30.82521652,
+              "originId": ""
+            },
+            {
+              "stopNo": 21,
+              "stopId": "SSB0021",
+              "stopName": "龙腾大街幸福时代广场",
+              "longitude": 114.80001321,
+              "latitude": 30.82709533,
+              "originId": ""
+            },
+            {
+              "stopNo": 22,
+              "stopId": "SSB0022",
+              "stopName": "龙腾大街广电大楼",
+              "longitude": 114.8051358,
+              "latitude": 30.82855887,
+              "originId": ""
+            },
+            {
+              "stopNo": 23,
+              "stopId": "SSB0023",
+              "stopName": "龙腾大街古衡路口站",
+              "longitude": 114.81072634,
+              "latitude": 30.82901336,
+              "originId": ""
+            },
+            {
+              "stopNo": 24,
+              "stopId": "SSB0024",
+              "stopName": "汪铁匠湾",
+              "longitude": 114.81180942,
+              "latitude": 30.82135943,
+              "originId": ""
+            },
+            {
+              "stopNo": 25,
+              "stopId": "SSB0025",
+              "stopName": "孔雀城问津兰亭",
+              "longitude": 114.8116924,
+              "latitude": 30.81570442,
+              "originId": ""
+            },
+            {
+              "stopNo": 26,
+              "stopId": "SSB0026",
+              "stopName": "武汉市新洲区邾城客运站",
+              "longitude": 114.81329952,
+              "latitude": 30.81123953,
+              "originId": ""
+            }
+          ],
+          "company": "SS",
+          "source": "mygolbs",
+          "realtime": true,
+          "liveCount": 2,
+          "snapped": false
+        }
+      }
+    }
+  }
+}

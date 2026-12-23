@@ -59,6 +59,14 @@
 
 ---
 
+## 调试地址默认约定（★ 强制）
+
+- 用户没有明确指定「线上」「生产」「正式站」「Vercel」等环境时，**一律默认指本地开发服务 `http://localhost:5173/boundless-whbis/`**（`npm run dev:h5`）。
+- 预览、验证、对比界面效果、描述页面现状时，都以本地 5173 为准，**不得默认指向** `https://boundless-whbis.vercel.app/`。
+- 只有用户明确说出线上地址或线上环境时，才使用 Vercel 线上站点。
+
+---
+
 ## 快速开始
 
 ```bash
@@ -168,6 +176,13 @@ npm run test:ops      # 营运信息写库回归
 - **Vue 单文件组件仍用 `<script>`（无 TS）**，因为 uni-app 工具链对 TS 组件支持有限
 - 现有模块（`src/utils/*.js`）在逐步迁移至 `.ts`（`src/utils/*.ts`）
 - 代码兼容性：`.ts` 文件中写纯 JS 语义，`// @ts-nocheck` 允许裸奔
+
+### 13. 先制定实现计划，再进行代码修改（★ 强制）
+- **实现任何新功能 / 改动之前，必须先制定实现计划，计划明确后再动代码。**
+- 计划须至少写明：① 功能目标与改动范围；② 受影响的文件 / 模块清单；③ 技术方案（关键结构、函数、数据流变化）；④ 验证方式（`dev:h5` 本地验证 + 相关 `npm run test:*` 回归）；⑤ 风险点（含 PC / 移动端双端兼容，见第 1 条）。
+- 计划以简明形式向用户呈现；简单修复（单点 bug、文案 / 注释微调）可简化为一两句话的方案说明，但「先计划、后动手」的步骤不可省略。
+- 用户在指令中已给出明确实现步骤时，直接按用户步骤执行，无需再另行制定计划。
+- 计划阶段不得修改任何代码文件；提交时机仍按「交付约定」执行（用户明确要求提交才提交）。
 
 ---
 
@@ -305,7 +320,7 @@ npm run test:ops      # 营运信息写库回归
 - **无属性的 `<template>` 标签在 H5 编译为 HTML `<template>` 元素（`display:none`）**：会把其内子元素的 `getBoundingClientRect()` 压成 0×0。模板里不要用无属性的 `<template>` 包裹内容；需要条件分组用 `<template v-if>` / `<template v-else>`
 - **uni-h5 事件**：`markertap` 参数在 `e.detail` 里（`e.markerId` 恒 undefined）；marker 绝不能传 `title`（会建隐藏 callout 每点冒白框），站名用 `label`；折线 `color` 只吃十六进制，callout `bgColor` 反过来只认 `rgba()`
 - **中文源文件 UTF-8**；PowerShell `Get-Content`/`Select-String` 输出控制台会乱码，读文件用编辑器工具
-- **`lines.json` 不要合并线路站点明细分片**：`jt/bNN.json` 等是运行时按需 HTTP 加载（`lineAsset.js`），合并会把几万条站点明细塞进首屏 bundle
+- **`lines.json` 不要合并线路站点明细分片**：`jt/JTNN.json` 等是运行时按需 HTTP 加载（`lineAsset.js`），合并会把几万条站点明细塞进首屏 bundle
 - **探针一律不写文件**：vite file watcher 会 watch 整个项目，探针写 `.log` 抛 `EBUSY` 并直接杀掉 dev server
 - **页面 readiness 用轮询别固定 `sleep`**（vite 按需编译，首次进页慢）
 - **同一 hash 路由内 `Page.navigate` 不重建页面**（`useMap`/`onLoad` 不重跑）。换存储/换模式必须 `about:blank` → 目标页，或 `location.reload()`

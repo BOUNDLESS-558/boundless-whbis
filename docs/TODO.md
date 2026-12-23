@@ -10,7 +10,7 @@
   - 剩余 **767 个 OSRM 方向 + 345 个 empty 方向**（2026-11-09 复核，见 manifest）仍待补；
     其中少量新城区线（路网缺失）仍有弦，其余郊区直路弦属正常。
 - **2026-11-09 进度**：新增 `scripts/scan/scan-foreign.mjs` 采集非集团线路（蔡城/木兰）**116 条 / 223 方向**，
-  全部为高德官方轨迹（`source:'amap'`），已落 `CCB*/MLB*` 分片。该轮把当日配额用尽，
+  全部为高德官方轨迹（`source:'amap'`），已落 `cc/CC*`/`ml/ML*` 分片。该轮把当日配额用尽，
   **集团剩余方向当天未能补全**（探针再次返回 10044）。原采集器自带断点续跑，不丢进度。
 - **触发条件**：高德日配额于**北京时间 0:00 重置**后执行（建议先跑集团、再跑非集团增量）。
 - **命令**（采集器有跳过逻辑，已是 `amap` 的行自动跳过 → 断点续跑不丢进度）：
@@ -32,7 +32,7 @@
 - **正确链路**（配额池独立于 `linename`）：
   `/v3/assistant/inputtips?datatype=busline` 拿线路 POI id → `/v3/bus/lineid?id=...` 取站点+走向。
   即使 `linename` 日配额 10044 耗尽，这条链路仍可用 `npm run scan:foreign -- --hanqi-only` 单独跑。
-- **结果**：8 条 / 14 方向全部为高德官方数据，落 `src/static/lines/HQB*.json`；
+- **结果**：8 条 / 14 方向全部为高德官方数据，落 `src/static/lines/hq/HQ*.json`；
   `汉奇K6` 双向 11/10 站、297/313 个走向点，站点 ID `HQB0001` 起。
   合并后非集团线路库 124 条（HQ 8 / CC 7 / ML 109）。
 
@@ -47,6 +47,6 @@
 
 ## 备注 / 约束
 - 高德 Key **仅本机离线采集用**，不进代码、不入库、线上 App 零调用 → 无运行时额度风险。
-- 资产分片 `src/static/lines/bNN.json` 为运行时**按需 HTTP 加载**（见 `src/utils/lineAsset.js`），
+- 资产分片 `src/static/lines/jt/JTNN.json` 为运行时**按需 HTTP 加载**（见 `src/utils/lineAsset.ts`），
   **切勿合并进 `lines.json`**（会把几万条站点明细塞进首屏 bundle，体积膨胀十几倍）。
 - `src/static/lines/manifest.json` 是给开发者看的单一索引，每次跑完采集后用 `npm run scan:manifest` 刷新。

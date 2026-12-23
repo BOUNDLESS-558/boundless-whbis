@@ -1,0 +1,1042 @@
+{
+  "updated": "2026-12-23T09:17:40.027Z",
+  "version": 1,
+  "lines": {
+    "P37": {
+      "no": "P37",
+      "dirs": {
+        "0": {
+          "base": {
+            "startStop": "G318什仔铺",
+            "endStop": "G318什仔铺",
+            "earlyHour": "07:00",
+            "lastHour": "08:00",
+            "price": "2.0",
+            "lineName": "P37路-协力公交"
+          },
+          "stops": [
+            {
+              "stopNo": 1,
+              "stopId": "XLB0001",
+              "stopName": "G318什仔铺",
+              "longitude": 114.50260252,
+              "latitude": 30.88395431,
+              "originId": ""
+            },
+            {
+              "stopNo": 2,
+              "stopId": "XLB0002",
+              "stopName": "六指街杨家档",
+              "longitude": 114.51932446,
+              "latitude": 30.88261354,
+              "originId": ""
+            },
+            {
+              "stopNo": 3,
+              "stopId": "XLB0003",
+              "stopName": "六指街肖湾",
+              "longitude": 114.51897949,
+              "latitude": 30.87944456,
+              "originId": ""
+            },
+            {
+              "stopNo": 4,
+              "stopId": "XLB0004",
+              "stopName": "六指街袁大湾",
+              "longitude": 114.51778161,
+              "latitude": 30.86893165,
+              "originId": ""
+            },
+            {
+              "stopNo": 5,
+              "stopId": "XLB0005",
+              "stopName": "六指街虎豹",
+              "longitude": 114.52013236,
+              "latitude": 30.86794047,
+              "originId": ""
+            },
+            {
+              "stopNo": 6,
+              "stopId": "XLB0006",
+              "stopName": "六指街江家湾",
+              "longitude": 114.52566869,
+              "latitude": 30.86693894,
+              "originId": ""
+            },
+            {
+              "stopNo": 7,
+              "stopId": "XLB0007",
+              "stopName": "六指街黄家田",
+              "longitude": 114.52677454,
+              "latitude": 30.86610082,
+              "originId": ""
+            },
+            {
+              "stopNo": 8,
+              "stopId": "XLB0008",
+              "stopName": "六指街张家祠堂",
+              "longitude": 114.5270935,
+              "latitude": 30.86509678,
+              "originId": ""
+            },
+            {
+              "stopNo": 9,
+              "stopId": "XLB0009",
+              "stopName": "六指街郑家眷",
+              "longitude": 114.52544972,
+              "latitude": 30.85921596,
+              "originId": ""
+            },
+            {
+              "stopNo": 10,
+              "stopId": "XLB0010",
+              "stopName": "六指街松林湾",
+              "longitude": 114.52344598,
+              "latitude": 30.85299516,
+              "originId": ""
+            },
+            {
+              "stopNo": 11,
+              "stopId": "XLB0011",
+              "stopName": "六指街枣林湾",
+              "longitude": 114.52298503,
+              "latitude": 30.8526542,
+              "originId": ""
+            },
+            {
+              "stopNo": 12,
+              "stopId": "XLB0012",
+              "stopName": "六指街熊湾",
+              "longitude": 114.52263307,
+              "latitude": 30.84405823,
+              "originId": ""
+            },
+            {
+              "stopNo": 13,
+              "stopId": "XLB0013",
+              "stopName": "六指街白马岗",
+              "longitude": 114.52253308,
+              "latitude": 30.84241923,
+              "originId": ""
+            },
+            {
+              "stopNo": 14,
+              "stopId": "XLB0014",
+              "stopName": "六指街上姚湾",
+              "longitude": 114.51476586,
+              "latitude": 30.84103084,
+              "originId": ""
+            },
+            {
+              "stopNo": 15,
+              "stopId": "XLB0015",
+              "stopName": "六指街读书湾",
+              "longitude": 114.50142854,
+              "latitude": 30.8613143,
+              "originId": ""
+            },
+            {
+              "stopNo": 16,
+              "stopId": "XLB0016",
+              "stopName": "六指街六指店",
+              "longitude": 114.49670155,
+              "latitude": 30.86571628,
+              "originId": ""
+            },
+            {
+              "stopNo": 17,
+              "stopId": "XLB0017",
+              "stopName": "G318什仔铺",
+              "longitude": 114.50260252,
+              "latitude": 30.88395431,
+              "originId": ""
+            }
+          ],
+          "company": "XL",
+          "source": "mygolbs",
+          "realtime": true,
+          "liveCount": 0,
+          "snapped": false
+        }
+      }
+    },
+    "P55": {
+      "no": "P55",
+      "dirs": {
+        "0": {
+          "base": {
+            "startStop": "李家集街",
+            "endStop": "李家集街河边王",
+            "earlyHour": "05:50",
+            "lastHour": "09:20",
+            "price": "2.0",
+            "lineName": "P55路-协力公交"
+          },
+          "stops": [
+            {
+              "stopNo": 1,
+              "stopId": "XLB0001",
+              "stopName": "李家集街",
+              "longitude": 114.23392128,
+              "latitude": 31.01226204,
+              "originId": ""
+            },
+            {
+              "stopNo": 2,
+              "stopId": "XLB0002",
+              "stopName": "李家集街李集茶场",
+              "longitude": 114.23238963,
+              "latitude": 31.01241233,
+              "originId": ""
+            },
+            {
+              "stopNo": 3,
+              "stopId": "XLB0003",
+              "stopName": "李家集街罗家田",
+              "longitude": 114.22908838,
+              "latitude": 31.01256895,
+              "originId": ""
+            },
+            {
+              "stopNo": 4,
+              "stopId": "XLB0004",
+              "stopName": "李家集街小陈家湾",
+              "longitude": 114.22368855,
+              "latitude": 31.01340193,
+              "originId": ""
+            },
+            {
+              "stopNo": 5,
+              "stopId": "XLB0005",
+              "stopName": "李家集街张家堰湾",
+              "longitude": 114.22189192,
+              "latitude": 31.01353325,
+              "originId": ""
+            },
+            {
+              "stopNo": 6,
+              "stopId": "XLB0006",
+              "stopName": "李家集街小余湾",
+              "longitude": 114.21670796,
+              "latitude": 31.01481511,
+              "originId": ""
+            },
+            {
+              "stopNo": 7,
+              "stopId": "XLB0007",
+              "stopName": "张家堰村委会",
+              "longitude": 114.21564016,
+              "latitude": 31.01567728,
+              "originId": ""
+            },
+            {
+              "stopNo": 8,
+              "stopId": "XLB0008",
+              "stopName": "李家集街高家湾",
+              "longitude": 114.21459336,
+              "latitude": 31.01646743,
+              "originId": ""
+            },
+            {
+              "stopNo": 9,
+              "stopId": "XLB0009",
+              "stopName": "李家集街四家砦",
+              "longitude": 114.21349956,
+              "latitude": 31.0171526,
+              "originId": ""
+            },
+            {
+              "stopNo": 10,
+              "stopId": "XLB0010",
+              "stopName": "李家集街六家砦",
+              "longitude": 114.2074206,
+              "latitude": 31.01914047,
+              "originId": ""
+            },
+            {
+              "stopNo": 11,
+              "stopId": "XLB0011",
+              "stopName": "李家集街余家寨",
+              "longitude": 114.20271631,
+              "latitude": 31.02014005,
+              "originId": ""
+            },
+            {
+              "stopNo": 12,
+              "stopId": "XLB0012",
+              "stopName": "李家集街钊家砦",
+              "longitude": 114.1958102,
+              "latitude": 31.01582377,
+              "originId": ""
+            },
+            {
+              "stopNo": 13,
+              "stopId": "XLB0013",
+              "stopName": "李家集街千家砦",
+              "longitude": 114.18820394,
+              "latitude": 31.01631836,
+              "originId": ""
+            },
+            {
+              "stopNo": 14,
+              "stopId": "XLB0014",
+              "stopName": "李家集街大邱湾",
+              "longitude": 114.18231832,
+              "latitude": 31.01212366,
+              "originId": ""
+            },
+            {
+              "stopNo": 15,
+              "stopId": "XLB0015",
+              "stopName": "李家集街宋家集村委会",
+              "longitude": 114.17915446,
+              "latitude": 31.01031375,
+              "originId": ""
+            },
+            {
+              "stopNo": 16,
+              "stopId": "XLB0016",
+              "stopName": "李家集街八家砦村委会",
+              "longitude": 114.17618055,
+              "latitude": 31.0106808,
+              "originId": ""
+            },
+            {
+              "stopNo": 17,
+              "stopId": "XLB0017",
+              "stopName": "李家集街八家砦",
+              "longitude": 114.17454857,
+              "latitude": 31.01123382,
+              "originId": ""
+            },
+            {
+              "stopNo": 18,
+              "stopId": "XLB0018",
+              "stopName": "李家集街老砦湾",
+              "longitude": 114.17467657,
+              "latitude": 31.01437282,
+              "originId": ""
+            },
+            {
+              "stopNo": 19,
+              "stopId": "XLB0019",
+              "stopName": "李家集街大畈湾",
+              "longitude": 114.17529256,
+              "latitude": 31.01684881,
+              "originId": ""
+            },
+            {
+              "stopNo": 20,
+              "stopId": "XLB0020",
+              "stopName": "李家集街杨家湾",
+              "longitude": 114.17581756,
+              "latitude": 31.01893981,
+              "originId": ""
+            },
+            {
+              "stopNo": 21,
+              "stopId": "XLB0021",
+              "stopName": "李家集街张家院子",
+              "longitude": 114.17640654,
+              "latitude": 31.02139179,
+              "originId": ""
+            },
+            {
+              "stopNo": 22,
+              "stopId": "XLB0022",
+              "stopName": "李家集街杨家独屋",
+              "longitude": 114.17774551,
+              "latitude": 31.02418478,
+              "originId": ""
+            },
+            {
+              "stopNo": 23,
+              "stopId": "XLB0023",
+              "stopName": "李集街五显庙",
+              "longitude": 114.18093339,
+              "latitude": 31.0304917,
+              "originId": ""
+            },
+            {
+              "stopNo": 24,
+              "stopId": "XLB0024",
+              "stopName": "李集街五显庙村委会",
+              "longitude": 114.18120139,
+              "latitude": 31.03258569,
+              "originId": ""
+            },
+            {
+              "stopNo": 25,
+              "stopId": "XLB0025",
+              "stopName": "李集街陈家砦",
+              "longitude": 114.18587512,
+              "latitude": 31.03597349,
+              "originId": ""
+            },
+            {
+              "stopNo": 26,
+              "stopId": "XLB0026",
+              "stopName": "李家集街崔家岗",
+              "longitude": 114.18730203,
+              "latitude": 31.0401464,
+              "originId": ""
+            },
+            {
+              "stopNo": 27,
+              "stopId": "XLB0027",
+              "stopName": "李家集街梅家砦",
+              "longitude": 114.187575,
+              "latitude": 31.04358637,
+              "originId": ""
+            },
+            {
+              "stopNo": 28,
+              "stopId": "XLB0028",
+              "stopName": "李家集街小任湾村委会",
+              "longitude": 114.1901048,
+              "latitude": 31.04606022,
+              "originId": ""
+            },
+            {
+              "stopNo": 29,
+              "stopId": "XLB0029",
+              "stopName": "李家集街养猪场",
+              "longitude": 114.19770099,
+              "latitude": 31.05240657,
+              "originId": ""
+            },
+            {
+              "stopNo": 30,
+              "stopId": "XLB0030",
+              "stopName": "李家集街唐家湾",
+              "longitude": 114.19527528,
+              "latitude": 31.05617779,
+              "originId": ""
+            },
+            {
+              "stopNo": 31,
+              "stopId": "XLB0031",
+              "stopName": "李家集街下易湾",
+              "longitude": 114.19604919,
+              "latitude": 31.05928172,
+              "originId": ""
+            },
+            {
+              "stopNo": 32,
+              "stopId": "XLB0032",
+              "stopName": "李家集街护林岗村委会",
+              "longitude": 114.19637715,
+              "latitude": 31.06095568,
+              "originId": ""
+            },
+            {
+              "stopNo": 33,
+              "stopId": "XLB0033",
+              "stopName": "李家集街大彭湾",
+              "longitude": 114.20320426,
+              "latitude": 31.07059095,
+              "originId": ""
+            },
+            {
+              "stopNo": 34,
+              "stopId": "XLB0034",
+              "stopName": "李家集街泡桐小学",
+              "longitude": 114.20457706,
+              "latitude": 31.07348377,
+              "originId": ""
+            },
+            {
+              "stopNo": 35,
+              "stopId": "XLB0035",
+              "stopName": "李家集街刘家畈",
+              "longitude": 114.19987572,
+              "latitude": 31.07820332,
+              "originId": ""
+            },
+            {
+              "stopNo": 36,
+              "stopId": "XLB0036",
+              "stopName": "李家集街孙家砦",
+              "longitude": 114.19731505,
+              "latitude": 31.08145957,
+              "originId": ""
+            },
+            {
+              "stopNo": 37,
+              "stopId": "XLB0037",
+              "stopName": "李家集街铁江湾",
+              "longitude": 114.19352248,
+              "latitude": 31.08427791,
+              "originId": ""
+            },
+            {
+              "stopNo": 38,
+              "stopId": "XLB0038",
+              "stopName": "祁泡公路关文岗",
+              "longitude": 114.19309253,
+              "latitude": 31.08913594,
+              "originId": ""
+            },
+            {
+              "stopNo": 39,
+              "stopId": "XLB0039",
+              "stopName": "李家集街孙家岗",
+              "longitude": 114.18973685,
+              "latitude": 31.09489619,
+              "originId": ""
+            },
+            {
+              "stopNo": 40,
+              "stopId": "XLB0040",
+              "stopName": "李家集街河边王",
+              "longitude": 114.18603314,
+              "latitude": 31.1009514,
+              "originId": ""
+            }
+          ],
+          "company": "XL",
+          "source": "mygolbs",
+          "realtime": true,
+          "liveCount": 0,
+          "snapped": false
+        },
+        "1": {
+          "base": {
+            "startStop": "李家集街河边王",
+            "endStop": "李家集街",
+            "earlyHour": "06:40",
+            "lastHour": "09:40",
+            "price": "2.0",
+            "lineName": "P55路-协力公交"
+          },
+          "stops": [
+            {
+              "stopNo": 1,
+              "stopId": "XLB0001",
+              "stopName": "李家集街河边王",
+              "longitude": 114.18633612,
+              "latitude": 31.10044039,
+              "originId": ""
+            },
+            {
+              "stopNo": 2,
+              "stopId": "XLB0002",
+              "stopName": "李家集街孙家岗",
+              "longitude": 114.18984583,
+              "latitude": 31.09431218,
+              "originId": ""
+            },
+            {
+              "stopNo": 3,
+              "stopId": "XLB0003",
+              "stopName": "李家集街关文岗",
+              "longitude": 114.19314352,
+              "latitude": 31.08902194,
+              "originId": ""
+            },
+            {
+              "stopNo": 4,
+              "stopId": "XLB0004",
+              "stopName": "李家集街铁江湾",
+              "longitude": 114.19343149,
+              "latitude": 31.08446192,
+              "originId": ""
+            },
+            {
+              "stopNo": 5,
+              "stopId": "XLB0005",
+              "stopName": "李家集街孙家砦",
+              "longitude": 114.19722906,
+              "latitude": 31.08150858,
+              "originId": ""
+            },
+            {
+              "stopNo": 6,
+              "stopId": "XLB0006",
+              "stopName": "李家集街刘家畈",
+              "longitude": 114.19977474,
+              "latitude": 31.07833532,
+              "originId": ""
+            },
+            {
+              "stopNo": 7,
+              "stopId": "XLB0007",
+              "stopName": "李家集街泡桐小学",
+              "longitude": 114.20449808,
+              "latitude": 31.07359278,
+              "originId": ""
+            },
+            {
+              "stopNo": 8,
+              "stopId": "XLB0008",
+              "stopName": "李家集街大彭湾",
+              "longitude": 114.20325926,
+              "latitude": 31.07076394,
+              "originId": ""
+            },
+            {
+              "stopNo": 9,
+              "stopId": "XLB0009",
+              "stopName": "李家集街护林岗村委会",
+              "longitude": 114.19643315,
+              "latitude": 31.06105868,
+              "originId": ""
+            },
+            {
+              "stopNo": 10,
+              "stopId": "XLB0010",
+              "stopName": "李家集街下易湾",
+              "longitude": 114.1959912,
+              "latitude": 31.05917572,
+              "originId": ""
+            },
+            {
+              "stopNo": 11,
+              "stopId": "XLB0011",
+              "stopName": "李家集街唐家湾",
+              "longitude": 114.19528927,
+              "latitude": 31.05627279,
+              "originId": ""
+            },
+            {
+              "stopNo": 12,
+              "stopId": "XLB0012",
+              "stopName": "李家集街养猪场",
+              "longitude": 114.19773199,
+              "latitude": 31.05233856,
+              "originId": ""
+            },
+            {
+              "stopNo": 13,
+              "stopId": "XLB0013",
+              "stopName": "李家集街小任湾村委会",
+              "longitude": 114.1901328,
+              "latitude": 31.04615821,
+              "originId": ""
+            },
+            {
+              "stopNo": 14,
+              "stopId": "XLB0014",
+              "stopName": "李家集街梅家砦",
+              "longitude": 114.18751201,
+              "latitude": 31.04356638,
+              "originId": ""
+            },
+            {
+              "stopNo": 15,
+              "stopId": "XLB0015",
+              "stopName": "李家集街崔家岗",
+              "longitude": 114.18729903,
+              "latitude": 31.0402684,
+              "originId": ""
+            },
+            {
+              "stopNo": 16,
+              "stopId": "XLB0016",
+              "stopName": "李集街陈家砦",
+              "longitude": 114.18578813,
+              "latitude": 31.03585848,
+              "originId": ""
+            },
+            {
+              "stopNo": 17,
+              "stopId": "XLB0017",
+              "stopName": "李集街五显庙村委会",
+              "longitude": 114.18148837,
+              "latitude": 31.03291668,
+              "originId": ""
+            },
+            {
+              "stopNo": 18,
+              "stopId": "XLB0018",
+              "stopName": "李集街五显庙",
+              "longitude": 114.18077241,
+              "latitude": 31.0299617,
+              "originId": ""
+            },
+            {
+              "stopNo": 19,
+              "stopId": "XLB0019",
+              "stopName": "李家集街杨家独屋",
+              "longitude": 114.17783551,
+              "latitude": 31.02433277,
+              "originId": ""
+            },
+            {
+              "stopNo": 20,
+              "stopId": "XLB0020",
+              "stopName": "李家集街张家院子",
+              "longitude": 114.17639255,
+              "latitude": 31.0213138,
+              "originId": ""
+            },
+            {
+              "stopNo": 21,
+              "stopId": "XLB0021",
+              "stopName": "李家集街杨家湾",
+              "longitude": 114.17580455,
+              "latitude": 31.01900481,
+              "originId": ""
+            },
+            {
+              "stopNo": 22,
+              "stopId": "XLB0022",
+              "stopName": "李家集街大畈湾",
+              "longitude": 114.17529756,
+              "latitude": 31.01695781,
+              "originId": ""
+            },
+            {
+              "stopNo": 23,
+              "stopId": "XLB0023",
+              "stopName": "李家集街老砦湾",
+              "longitude": 114.17470257,
+              "latitude": 31.01457082,
+              "originId": ""
+            },
+            {
+              "stopNo": 24,
+              "stopId": "XLB0024",
+              "stopName": "李家集街八家砦",
+              "longitude": 114.17451257,
+              "latitude": 31.01115082,
+              "originId": ""
+            },
+            {
+              "stopNo": 25,
+              "stopId": "XLB0025",
+              "stopName": "李家集街八家砦村委会",
+              "longitude": 114.17624154,
+              "latitude": 31.0106358,
+              "originId": ""
+            },
+            {
+              "stopNo": 26,
+              "stopId": "XLB0026",
+              "stopName": "李家集街宋家集村委会",
+              "longitude": 114.17939145,
+              "latitude": 31.01025875,
+              "originId": ""
+            },
+            {
+              "stopNo": 27,
+              "stopId": "XLB0027",
+              "stopName": "李家集街大邱湾",
+              "longitude": 114.18208434,
+              "latitude": 31.01186067,
+              "originId": ""
+            },
+            {
+              "stopNo": 28,
+              "stopId": "XLB0028",
+              "stopName": "李家集街千家砦",
+              "longitude": 114.18802996,
+              "latitude": 31.01629837,
+              "originId": ""
+            },
+            {
+              "stopNo": 29,
+              "stopId": "XLB0029",
+              "stopName": "李家集街钊家砦",
+              "longitude": 114.19570522,
+              "latitude": 31.01576779,
+              "originId": ""
+            },
+            {
+              "stopNo": 30,
+              "stopId": "XLB0030",
+              "stopName": "李家集街余家寨",
+              "longitude": 114.20265933,
+              "latitude": 31.02010506,
+              "originId": ""
+            },
+            {
+              "stopNo": 31,
+              "stopId": "XLB0031",
+              "stopName": "李家集街六家砦",
+              "longitude": 114.20732762,
+              "latitude": 31.01912747,
+              "originId": ""
+            },
+            {
+              "stopNo": 32,
+              "stopId": "XLB0032",
+              "stopName": "李家集街四家砦",
+              "longitude": 114.21341958,
+              "latitude": 31.01719862,
+              "originId": ""
+            },
+            {
+              "stopNo": 33,
+              "stopId": "XLB0033",
+              "stopName": "李家集街高家湾",
+              "longitude": 114.21453837,
+              "latitude": 31.01649344,
+              "originId": ""
+            },
+            {
+              "stopNo": 34,
+              "stopId": "XLB0034",
+              "stopName": "张家堰村委会",
+              "longitude": 114.21559217,
+              "latitude": 31.01571629,
+              "originId": ""
+            },
+            {
+              "stopNo": 35,
+              "stopId": "XLB0035",
+              "stopName": "李家集街小余湾",
+              "longitude": 114.21661697,
+              "latitude": 31.01489012,
+              "originId": ""
+            },
+            {
+              "stopNo": 36,
+              "stopId": "XLB0036",
+              "stopName": "李家集街张家堰湾",
+              "longitude": 114.22182294,
+              "latitude": 31.01350826,
+              "originId": ""
+            },
+            {
+              "stopNo": 37,
+              "stopId": "XLB0037",
+              "stopName": "李家集街小陈家湾",
+              "longitude": 114.22384751,
+              "latitude": 31.01337391,
+              "originId": ""
+            },
+            {
+              "stopNo": 38,
+              "stopId": "XLB0038",
+              "stopName": "李家集街罗家田",
+              "longitude": 114.22901539,
+              "latitude": 31.01255097,
+              "originId": ""
+            },
+            {
+              "stopNo": 39,
+              "stopId": "XLB0039",
+              "stopName": "李家集街李集茶场",
+              "longitude": 114.23298349,
+              "latitude": 31.01223922,
+              "originId": ""
+            },
+            {
+              "stopNo": 40,
+              "stopId": "XLB0040",
+              "stopName": "李家集街",
+              "longitude": 114.23376532,
+              "latitude": 31.01226207,
+              "originId": ""
+            }
+          ],
+          "company": "XL",
+          "source": "mygolbs",
+          "realtime": true,
+          "liveCount": 0,
+          "snapped": false
+        }
+      }
+    },
+    "P112": {
+      "no": "P112",
+      "dirs": {
+        "0": {
+          "base": {
+            "startStop": "蔡家榨街客运站",
+            "endStop": "蔡家榨汤家大湾",
+            "earlyHour": "08:00",
+            "lastHour": "08:20",
+            "price": "1.0",
+            "lineName": "P112路-协力公交"
+          },
+          "stops": [
+            {
+              "stopNo": 1,
+              "stopId": "XLB0001",
+              "stopName": "蔡家榨街客运站",
+              "longitude": 114.53907157,
+              "latitude": 30.92343422,
+              "originId": ""
+            },
+            {
+              "stopNo": 2,
+              "stopId": "XLB0002",
+              "stopName": "蔡家榨严家田",
+              "longitude": 114.53712892,
+              "latitude": 30.91661151,
+              "originId": ""
+            },
+            {
+              "stopNo": 3,
+              "stopId": "XLB0003",
+              "stopName": "蔡家榨邱家田",
+              "longitude": 114.53524625,
+              "latitude": 30.91450678,
+              "originId": ""
+            },
+            {
+              "stopNo": 4,
+              "stopId": "XLB0004",
+              "stopName": "蔡家榨淌子湾",
+              "longitude": 114.53239673,
+              "latitude": 30.90784117,
+              "originId": ""
+            },
+            {
+              "stopNo": 5,
+              "stopId": "XLB0005",
+              "stopName": "蔡家榨张家畈",
+              "longitude": 114.52988711,
+              "latitude": 30.90593548,
+              "originId": ""
+            },
+            {
+              "stopNo": 6,
+              "stopId": "XLB0006",
+              "stopName": "蔡家榨李家档",
+              "longitude": 114.52626063,
+              "latitude": 30.9051689,
+              "originId": ""
+            },
+            {
+              "stopNo": 7,
+              "stopId": "XLB0007",
+              "stopName": "蔡家榨丁王湾村委会",
+              "longitude": 114.52539475,
+              "latitude": 30.90457499,
+              "originId": ""
+            },
+            {
+              "stopNo": 8,
+              "stopId": "XLB0008",
+              "stopName": "蔡家榨周李家田",
+              "longitude": 114.52320503,
+              "latitude": 30.90963621,
+              "originId": ""
+            },
+            {
+              "stopNo": 9,
+              "stopId": "XLB0009",
+              "stopName": "蔡家榨团山村委会",
+              "longitude": 114.51751865,
+              "latitude": 30.91082369,
+              "originId": ""
+            },
+            {
+              "stopNo": 10,
+              "stopId": "XLB0010",
+              "stopName": "蔡家榨汤家大湾",
+              "longitude": 114.51792662,
+              "latitude": 30.91412467,
+              "originId": ""
+            }
+          ],
+          "company": "XL",
+          "source": "mygolbs",
+          "realtime": true,
+          "liveCount": 0,
+          "snapped": false
+        },
+        "1": {
+          "base": {
+            "startStop": "蔡家榨汤家大湾",
+            "endStop": "蔡家榨街客运站",
+            "earlyHour": "10:00",
+            "lastHour": "10:20",
+            "price": "1.0",
+            "lineName": "P112路-协力公交"
+          },
+          "stops": [
+            {
+              "stopNo": 1,
+              "stopId": "XLB0001",
+              "stopName": "蔡家榨汤家大湾",
+              "longitude": 114.51792662,
+              "latitude": 30.91412467,
+              "originId": ""
+            },
+            {
+              "stopNo": 2,
+              "stopId": "XLB0002",
+              "stopName": "蔡家榨团山村委会",
+              "longitude": 114.51751065,
+              "latitude": 30.91078569,
+              "originId": ""
+            },
+            {
+              "stopNo": 3,
+              "stopId": "XLB0003",
+              "stopName": "蔡家榨周李家田",
+              "longitude": 114.52379996,
+              "latitude": 30.90930715,
+              "originId": ""
+            },
+            {
+              "stopNo": 4,
+              "stopId": "XLB0004",
+              "stopName": "蔡家榨丁王湾村委会",
+              "longitude": 114.52542275,
+              "latitude": 30.90460199,
+              "originId": ""
+            },
+            {
+              "stopNo": 5,
+              "stopId": "XLB0005",
+              "stopName": "蔡家榨李家档",
+              "longitude": 114.52624764,
+              "latitude": 30.90516789,
+              "originId": ""
+            },
+            {
+              "stopNo": 6,
+              "stopId": "XLB0006",
+              "stopName": "蔡家榨张家畈",
+              "longitude": 114.53026305,
+              "latitude": 30.90610744,
+              "originId": ""
+            },
+            {
+              "stopNo": 7,
+              "stopId": "XLB0007",
+              "stopName": "蔡家榨淌子湾",
+              "longitude": 114.53240772,
+              "latitude": 30.90784616,
+              "originId": ""
+            },
+            {
+              "stopNo": 8,
+              "stopId": "XLB0008",
+              "stopName": "蔡家榨邱家田",
+              "longitude": 114.53526724,
+              "latitude": 30.91452778,
+              "originId": ""
+            },
+            {
+              "stopNo": 9,
+              "stopId": "XLB0009",
+              "stopName": "蔡家榨严家田",
+              "longitude": 114.53714291,
+              "latitude": 30.91662351,
+              "originId": ""
+            },
+            {
+              "stopNo": 10,
+              "stopId": "XLB0010",
+              "stopName": "蔡家榨街客运站",
+              "longitude": 114.53896459,
+              "latitude": 30.92341124,
+              "originId": ""
+            }
+          ],
+          "company": "XL",
+          "source": "mygolbs",
+          "realtime": true,
+          "liveCount": 0,
+          "snapped": false
+        }
+      }
+    }
+  }
+}

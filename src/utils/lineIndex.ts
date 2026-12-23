@@ -117,6 +117,8 @@ const FOREIGN_INDEX = (FDB && FDB.lines || []).map((l) => ({
   code: l.code || l.no,
   // 线路名（缺省回退线路号）
   name: l.name || l.no,
+  // 掌上公交原始线路名（专线 / 摆渡车等实时查询直接用）
+  palmName: l.palmName || "",
   // 标准化线路号
   key: normNo(l.no),
   // 别名（线路名与号不同时才收录）

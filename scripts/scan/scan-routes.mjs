@@ -1,7 +1,7 @@
 /**
  * 线路资产生成器：一次扫描两用（站点明细 + 离线算好的走向几何）
  *
- * 产物 src/static/lines/bNN.json（64 个哈希分片），每条线路：
+ * 产物 src/static/lines/jt/JTNN.json（64 个哈希分片），每条线路：
  *   { no, dirs: { "0": { base, stops, route, snapped, source, algo, attempts, clean }, "1": {...} } }
  *   - base    : /line 的 lineDetailBaseDto 原样（LineStops 展示用）
  *   - stops   : 清洗后的精简站点明细（字段名与 stopDetailList 一致，LineMap / LineStops 零改动接入）

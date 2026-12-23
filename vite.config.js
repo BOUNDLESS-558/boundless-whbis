@@ -19,6 +19,21 @@ export default defineConfig({
     port: 5173,
     // 请求代理规则
     proxy: {
+      // 掌上公交 API：上游按微信小程序 Referer 鉴权，浏览器 fetch 无法设置该头，由 dev server 代发
+      '/palm-api': {
+        // 代理目标：掌上公交接口域名
+        target: 'https://wx.mygolbs.com',
+        // 改写 Host 头
+        changeOrigin: true,
+        // URL 重写：/palm-api 前缀换成真实接口路径
+        rewrite: (p) => p.replace(/^\/palm-api/, '/WxBusServer/ApiData.do'),
+        // 补齐上游要求的来源页与 UA（浏览器禁止脚本设置这两个头）
+        headers: {
+          Referer: 'https://servicewechat.com/wxb9e506ed4f66afc4/623/page-frame.html',
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/144.0.0.0 Safari/537.36 MicroMessenger/7.0.20.1781(0x6700143B) NetType/WIFI MiniProgramEnv/Windows WindowsWechat/WMPF WindowsWechat(0x63090a13) UnifiedPCWindowsWechat(0xf2541d41) XWEB/25819',
+        },
+      // /palm-api 代理规则结束
+      },
       // 车辆营运 API（Vercel Serverless + Neon，含全市快照 /api/vehicle-ops?view=city-snapshot）。
       // 本地 dev 没有这个路由（vite 只代理了 /api 给公交接口），loadServerSnapshot 只能拿到空缓存；
       // 把它代理到 Vercel 预览地址，让本地全市视图也能读到真实快照（只读 GET，不需要 x-api-key）。

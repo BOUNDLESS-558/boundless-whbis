@@ -71,7 +71,7 @@ npm run test:ops        # 营运信息写库回归
 
 - **App 端**：Key 随安装包内置（`manifest.json` 的 `sdkConfigs.maps.amap.key`），`APP_CONFIG.mapKey` 非空 → 原生地图。
 - **H5 端**：`APP_CONFIG.mapKey` 留空 → 一律自绘走向图。
-- **用户自填高德 Key 的用途边界**：**不会**把 H5 切成原生地图；只让自绘走向图通过 JS API 2.0 的 `AMap.LineSearch` 拉官方公交轨迹替换 OSRM 贴路。设置面板「账号与设置」有 `Key（Web端 JS API）` + `安全密钥` 两个独立输入框（`settings.js` 的 `getAmapKeyPair()`/`setAmapKeyPair()`，存储 `whbis:amap-key` = `key,secret`）。官方轨迹由 `routeMatchesStops()` 校验（平均偏离 <900m 且远离站点 >1.5km 占比 <25%）才采纳，否则回退资产 / OSRM。采集脚本用的 `AMAP_KEY` 是服务端 Web 服务 Key（环境变量、CI secrets，不入仓库），与界面对话框的 Web端 JS API Key 不是一回事。
+- **高德 JS API Key 的用途边界**：界面已不再提供 Key 配置；**不会**把 H5 切成原生地图。若本机曾保存过 Key（`whbis:amap-key`），自绘走向图仍会尝试通过 JS API 2.0 的 `AMap.LineSearch` 拉官方公交轨迹替换 OSRM 贴路，官方轨迹由 `routeMatchesStops()` 校验（平均偏离 <900m 且远离站点 >1.5km 占比 <25%）才采纳，否则回退资产 / OSRM。采集脚本用的 `AMAP_KEY` 是服务端 Web 服务 Key（环境变量、CI secrets，不入仓库），与该 Key 不是一回事。
 
 **走向图底座**：
 - 底图：`.tile-layer` 用 `<image>` 拼高德标准瓦片（免 Key、GCJ-02、256px），叠 `.tile-shade` 暗蒙版。
@@ -126,7 +126,7 @@ npm run test:ops        # 营运信息写库回归
 
 武汉公交不止公交集团，还有蔡城（C 线）/ 木兰（P 线）/ 汉奇等独立营运主体，统一通过高德获取（`scripts/scan/scan-foreign.mjs`，`npm run scan:foreign`）：
 - 蔡城 `C*` / 木兰 `P*` 走 `/v3/bus/linename?keywords=`；汉奇线路号是中文前缀，必须 `/v3/assistant/inputtips?datatype=busline` 拿 POI id → `/v3/bus/lineid?id=` 取完整站点 / 走向。
-- 分片命名：集团 `jt/bNN.json`（64 桶哈希），非集团 `cc/CCB*`、`ml/MLB*`、`hq/HQB*`，由 `utils/companies.ts` 的 `foreignShardOf()` 与 `utils/lineAsset.js` 的 `shardName()` 定位。高德站点原 `BV...` id 落盘改写为 `${abbr}B${序号}`，原值存 `originId`。
+- 分片命名：统一「公司缩写大写 + 两位数字」，集团 `jt/JTNN.json`（64 桶哈希），非集团 `cc/CCNN`、`ml/MLNN`、`hq/HQNN`、`xz/XZNN`，由 `utils/companies.ts` 的 `foreignShardOf()` 与 `utils/routeClean.ts` 的 `shardOf()` 定位。高德站点原 `BV...` id 落盘改写为 `${abbr}B${序号}`，原值存 `originId`。
 - 高德只给静态站点 / polyline / 首末班 / 票价，**无实时车辆**。非集团线路 `realtime:false`，`loadLive()` 跳过 `/detailData`，UI 标注「静态数据」。
 - `scripts/build/build-foreign-net.mjs` → `src/static/net/network-foreign.json`，单独文件，不并进 `network.json`。
 - **不设「其它公交公司」开关**（用户明确要求）：非集团线路恒定并入检索池、全市线网、线路库、搜索联想、实时视图。历史键 `whbis:show-foreign` 已移除。
@@ -233,7 +233,7 @@ npm run test:ops        # 营运信息写库回归
 - **无属性的 `<template>` 标签在 H5 编译为 HTML `<template>` 元素（`display:none`）**：会把其内子元素的 `getBoundingClientRect()` 压成 0×0。模板里不要用无属性的 `<template>` 包裹内容；需要条件分组用 `<template v-if>` / `<template v-else>`。
 - **uni-h5 事件**：`markertap` 参数在 `e.detail` 里（`e.markerId` 恒 undefined）；marker 绝不能传 `title`（会建隐藏 callout 每点冒白框），站名用 `label`；折线 `color` 只吃十六进制，callout `bgColor` 反过来只认 `rgba()`。
 - **中文源文件 UTF-8**；PowerShell `Get-Content`/`Select-String` 输出控制台会乱码，读文件用编辑器工具。
-- **`lines.json` 不要合并线路站点明细分片**：`jt/bNN.json` 等是运行时按需 HTTP 加载（`lineAsset.js`），合并会把几万条站点明细塞进首屏 bundle。
+- **`lines.json` 不要合并线路站点明细分片**：`jt/JTNN.json` 等是运行时按需 HTTP 加载（`lineAsset.js`），合并会把几万条站点明细塞进首屏 bundle。
 
 ---
 
@@ -290,6 +290,20 @@ boundless-whbis/
 ## 更新日志
 
 > 按日期倒序。更早、更细的逐条历史见 git log。
+
+### 2026-12-23
+- **掌上公交多营运主体接入（协力 / 尧康 / 江夏 / 盛世通）**：`companies.ts` 新增 `XL`（协力公交）、`YK`（尧康公交）、`JC`（江夏公交）、`SS`（盛世通公交）四个主体与专属 Logo。P 前缀由木兰 / 协力共用，公司归属改为「台账 `companyKey` / 公司名」优先：`J8/J9` 仍归集团，`J201~J323` 归江夏。`LineDb` 公司筛选补齐「新洲 / 协力 / 尧康 / 江夏 / 盛世通」。
+- **集团 J 线补全**：线路枚举白名单新增 `J / Y / V / 夜行`（`P170` 单列例外），补入 J1~J11（含 J3/J6 内外环）、Y3xx、V1~V3、夜行 5 条、电5 内外环、H73~H104、P170、D 系等 37 条；官方接口实测不服务江夏 J2xx/J3xx。
+- **仅掌上公交可查的集团补充线（26 条）**：定制微公交、区间线、专线、摆渡车等，走补充台账（`foreign-lines.json`）但归集团，资产仍写 `jt/JTNN.json`；新增 `palmName` 字段保存掌上公交原始线路名，避免给「专线 / 摆渡车」乱补「路」。
+- **面板支持**：`lineAsset` 按台账解析公司分片（P 线不再一律去 `ml/`）；`LineStops` 非集团 / 补充线实时车辆改走掌上公交；`LinePlan` 对掌上公交源显示「不提供计划发车时刻」空态而非报错。
+- **数据规模**：`lines.json` 1333 条、`foreign-lines.json` 263 条（JT 26 / XZ 36 / ML 115 / XL 24 / JC 32 / HQ 15 / CC 10 / SS 4 / YK 1）、`network-foreign.json` 318 条。掌上公交目录 826 条中 775 条已覆盖，剩余为地铁 / 轮渡 / 有轨电车 / 校车 / 机场巴士 / 铁路环线及周边城市线路。
+
+### 2026-12-19（续2 — 数据管道打通 + 数据源分区提升）
+- **数据源设置提升为独立分区**：将"数据源"选项从「偏好设置」的子标签中移除，提升为设置面板的**独立顶级分区**（与"登录有效期""偏好设置""高德数据源"并列），默认展开。`ACCT_SECTION_KEYS` 新增 `'source'`，`ACCT_SECTIONS_DEFAULT` 新增 `source: true`，`acctSecSummary` 新增 `source` 摘要（显示当前选中的数据源名）。打开"账号与设置"即可直接看到"数据源"分区，无需先展开"偏好设置"再横向滚动找子标签。
+- **掌上公交数据管道接入 `boundlessFetch`**：`api.ts` 的 `boundlessFetch` 新增 `forceSource` 可选参数（`'amap'`/`'mygolbs'`），默认读 `getMapSource()` 全局开关，切到掌上公交时自动路由到 `boundlessFetchMygolbs()` 分支。新增 `parseLineCode()`（拆 `cityCode-lineNo-direction`）、`toMygolbsDirection()`（App 0/1 → 掌上公交 1/2）、`normalizeLineInfo()`（CMD=103 站点列表 → `{ stopDetailList }`）、`normalizeRealTime()`（CMD=104 `list[]`+`speedlist[]` → `{ lineBusDtoList }`，`busNumber`→`busId`/`busNo`、`bus_lat`/`bus_lng`→`latitude`/`longitude`、`statusType`→`arrived`、`_recTime`→`gpsTime`）。全市扫描 `sweepCity`（`cityBus.ts:576`）显式传 `{ forceSource: 'amap' }`，确保掌上公交下全城视图仍走高德数据。`busId.ts` 的 `decryptBusId()` 扩展支持 8 位 MD5 前缀输入（掌上公交 `busNumber` 为自编号 MD5 前 8 位大写），懒构建前缀索引 `prefixIdx`（8 位大写前缀 → 自编号），与 32 位完整 MD5 路径并存。`mygolbs.ts` 的 gzip 解压从 `await import('zlib')`（Node 专有，浏览器端静默 fallback）改为 `DecompressionStream('gzip')` + `Response.pipeThrough`，浏览器/Node 双兼容。构建 `npm run build:h5` 通过，`test:md5` / `test:busid` / `test:routeclean` 全 PASS。
+
+### 2026-12-19（续）
+- **新增地图数据源切换（高德地图 ↔ 掌上公交）**：在「账号与设置 → 偏好设置」新增「数据源」子标签，提供 `高德地图`（默认）/ `掌上公交` 两档切换。`settings.ts` 新增 `MAP_SOURCE_KEY` / `MAP_SOURCE_OPTS` / `getMapSource()` / `setMapSource()` / `onMapSourceChange()`，与现有设置模块风格一致（存储键 `whbis:map-source`，本机记忆，切换即时生效）。`config.js` 的 `APP_CONFIG.mygolbs` 录入掌上公交 API 端点、签名密钥 `zsgjwxapi01`、腾讯地图 Key `6GUBZ-WOJKX-J7H46-7WVQI-E7A66-UTB4X`、瓦片端点与版本。新增 `src/utils/mygolbs.ts` 封装 CMD=102/103/104/114/206 业务入口，复用 `src/utils/md5.ts` 的纯 JS MD5（RFC 1321 兼容，已通过 `test:md5` 验证）计算 SIGN。`LineMap.vue` 的 `renderTiles()` 根据 `mapSource` prop 切换瓦片 URL（高德 `webrd*.is.autonavi.com` ↔ 腾讯 `map.qq.com/tile`，坐标系统一 Web Mercator，瓦片编号兼容），新增 `mapSource` watcher 切换时清签名重建瓦片层。`map.vue` 通过 `mapSource` prop 传入 LineMap，订阅 `onMapSourceChange` 反向同步面板选中态。车辆编号走内置 `busId.ts` 字典（MD5→自编号反查），切换后无需额外配置。构建 `npm run build:h5` 通过，`test:md5` / `test:busid` / `test:routeclean` 全 PASS。
 
 ### 2026-12-19
 - **月度归档顶部控制条重设计**：`OpsArchive.vue` 把孤悬在胶囊外的「归档月份」文字改成一枚静态标签芯片 `oa-label-chip`，混入月份胶囊流（同圆角、同细边、同底色，只是不可点），与月份胶囊、导出按钮共用一套控件语汇；月份胶囊内新增配车数徽章；选中月摘要（起止日期 / 配车数 / 记录数）从胶囊 `title` 抽成下行常驻文字，一眼看清数据量；无归档月份时胶囊流自然留空，只余标签芯片 + 置灰导出，不再另写一行冗余提示。统计条、筛选区、表格区各自包进圆角玻璃壳，去掉统计条的上下横线。浏览器实测归档面板层次统一、控件对齐。

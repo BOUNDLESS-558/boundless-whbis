@@ -538,8 +538,8 @@ function shardOf(no) {
     // 乘以 FNV 质数（32 位截断）
     h = Math.imul(h, 16777619);
   }
-  // 取无符号值对 64 取模，补零成 bNN 形式
-  return "b" + String((h >>> 0) % 64).padStart(2, "0");
+  // 取无符号值对 64 取模，补零成 JTNN 形式（全站分片统一「大写缩写+两位数字」）
+  return "JT" + String((h >>> 0) % 64).padStart(2, "0");
 }
 // 经纬度点数组 → 扁平数值数组 [lng,lat,lng,lat,...]（6 位小数），用于 JSON 紧凑存储
 function toFlat(pts) {

@@ -35,6 +35,8 @@ jobs:
       # Vercel 数据库同步：在 GitHub 仓库 Settings → Secrets 配这两个值
       VEHICLE_OPS_API: ${{ secrets.VEHICLE_OPS_API }}
       VEHICLE_OPS_TOKEN: ${{ secrets.VEHICLE_OPS_TOKEN }}
+      # 掌上公交签名（可选）：从微信小程序抓包获取 SIGN 值，配上后非集团线路（新洲/木兰/汉奇）也会采集实时车辆
+      PALM_BUS_SIGN: ${{ secrets.PALM_BUS_SIGN }}
     steps:
       - name: 检出
         uses: actions/checkout@v4
