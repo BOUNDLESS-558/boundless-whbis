@@ -1,13 +1,13 @@
 {
-  "updatedAt": "2026-12-23T05:19:48.690Z",
+  "updatedAt": "2026-12-23T11:01:15.132Z",
   "rule": "每条线路按方向标注站点来源：source=amap（高德官方站点）或 source=osrm（高德未收录、OSRM 兜底）。每次采集逐方向重新探测上游 /line 站点签名；高德官方站点命中即复用。",
-  "total": 366,
+  "total": 418,
   "lines": [
     {
       "no": "1",
       "name": "",
       "company": "公交集团·第二营运公司",
-      "shard": "jt/b28.json",
+      "shard": "jt/JT28.json",
       "osrmDirs": [
         "0",
         "1"
@@ -17,7 +17,7 @@
       "no": "7",
       "name": "",
       "company": "公交集团·第一营运公司",
-      "shard": "jt/b54.json",
+      "shard": "jt/JT54.json",
       "osrmDirs": [
         "0",
         "1"
@@ -27,7 +27,7 @@
       "no": "9",
       "name": "",
       "company": "公交集团·第二营运公司",
-      "shard": "jt/b52.json",
+      "shard": "jt/JT52.json",
       "osrmDirs": [
         "0",
         "1"
@@ -37,7 +37,7 @@
       "no": "10",
       "name": "",
       "company": "公交集团·第七营运公司",
-      "shard": "jt/b04.json",
+      "shard": "jt/JT04.json",
       "osrmDirs": [
         "0",
         "1"
@@ -47,7 +47,7 @@
       "no": "14",
       "name": "",
       "company": "公交集团·第七营运公司",
-      "shard": "jt/b56.json",
+      "shard": "jt/JT56.json",
       "osrmDirs": [
         "0",
         "1"
@@ -57,7 +57,7 @@
       "no": "15",
       "name": "",
       "company": "公交集团·第七营运公司",
-      "shard": "jt/b11.json",
+      "shard": "jt/JT11.json",
       "osrmDirs": [
         "0",
         "1"
@@ -67,7 +67,7 @@
       "no": "16",
       "name": "",
       "company": "公交集团·第六营运公司",
-      "shard": "jt/b30.json",
+      "shard": "jt/JT30.json",
       "osrmDirs": [
         "0",
         "1"
@@ -77,7 +77,7 @@
       "no": "18",
       "name": "",
       "company": "公交集团·第五营运公司",
-      "shard": "jt/b44.json",
+      "shard": "jt/JT44.json",
       "osrmDirs": [
         "0",
         "1"
@@ -87,7 +87,7 @@
       "no": "20",
       "name": "",
       "company": "公交集团·第六营运公司",
-      "shard": "jt/b63.json",
+      "shard": "jt/JT63.json",
       "osrmDirs": [
         "0",
         "1"
@@ -97,7 +97,7 @@
       "no": "23",
       "name": "",
       "company": "公交集团·第六营运公司",
-      "shard": "jt/b18.json",
+      "shard": "jt/JT18.json",
       "osrmDirs": [
         "0",
         "1"
@@ -107,7 +107,7 @@
       "no": "24",
       "name": "",
       "company": "公交集团·第三营运公司",
-      "shard": "jt/b51.json",
+      "shard": "jt/JT51.json",
       "osrmDirs": [
         "0",
         "1"
@@ -117,7 +117,7 @@
       "no": "25",
       "name": "",
       "company": "公交集团·第五营运公司",
-      "shard": "jt/b32.json",
+      "shard": "jt/JT32.json",
       "osrmDirs": [
         "0",
         "1"
@@ -127,7 +127,7 @@
       "no": "26",
       "name": "",
       "company": "公交集团·第三营运公司",
-      "shard": "jt/b25.json",
+      "shard": "jt/JT25.json",
       "osrmDirs": [
         "0",
         "1"
@@ -137,7 +137,7 @@
       "no": "28",
       "name": "",
       "company": "公交集团·第五营运公司",
-      "shard": "jt/b23.json",
+      "shard": "jt/JT23.json",
       "osrmDirs": [
         "0",
         "1"
@@ -147,7 +147,7 @@
       "no": "30",
       "name": "",
       "company": "公交集团·第一营运公司",
-      "shard": "jt/b54.json",
+      "shard": "jt/JT54.json",
       "osrmDirs": [
         "0",
         "1"
@@ -157,7 +157,7 @@
       "no": "34",
       "name": "",
       "company": "公交集团·第七营运公司",
-      "shard": "jt/b02.json",
+      "shard": "jt/JT02.json",
       "osrmDirs": [
         "0",
         "1"
@@ -167,7 +167,7 @@
       "no": "35",
       "name": "",
       "company": "公交集团·第二营运公司",
-      "shard": "jt/b21.json",
+      "shard": "jt/JT21.json",
       "osrmDirs": [
         "0",
         "1"
@@ -177,7 +177,7 @@
       "no": "40",
       "name": "",
       "company": "公交集团·第六营运公司",
-      "shard": "jt/b41.json",
+      "shard": "jt/JT41.json",
       "osrmDirs": [
         "0",
         "1"
@@ -187,7 +187,7 @@
       "no": "42",
       "name": "",
       "company": "公交集团·第三营运公司",
-      "shard": "jt/b03.json",
+      "shard": "jt/JT03.json",
       "osrmDirs": [
         "0",
         "1"
@@ -197,7 +197,7 @@
       "no": "46",
       "name": "",
       "company": "公交集团·第二营运公司",
-      "shard": "jt/b15.json",
+      "shard": "jt/JT15.json",
       "osrmDirs": [
         "0",
         "1"
@@ -207,7 +207,7 @@
       "no": "47",
       "name": "",
       "company": "公交集团·第二营运公司",
-      "shard": "jt/b60.json",
+      "shard": "jt/JT60.json",
       "osrmDirs": [
         "0",
         "1"
@@ -217,7 +217,7 @@
       "no": "59",
       "name": "",
       "company": "公交集团·第七营运公司",
-      "shard": "jt/b11.json",
+      "shard": "jt/JT11.json",
       "osrmDirs": [
         "0",
         "1"
@@ -227,7 +227,7 @@
       "no": "60",
       "name": "",
       "company": "公交集团·第一营运公司",
-      "shard": "jt/b59.json",
+      "shard": "jt/JT59.json",
       "osrmDirs": [
         "0",
         "1"
@@ -237,7 +237,7 @@
       "no": "66",
       "name": "",
       "company": "公交集团·第七营运公司",
-      "shard": "jt/b45.json",
+      "shard": "jt/JT45.json",
       "osrmDirs": [
         "0",
         "1"
@@ -247,7 +247,7 @@
       "no": "71",
       "name": "",
       "company": "公交集团·第二营运公司",
-      "shard": "jt/b05.json",
+      "shard": "jt/JT05.json",
       "osrmDirs": [
         "0",
         "1"
@@ -257,7 +257,7 @@
       "no": "72",
       "name": "",
       "company": "公交集团·第七营运公司",
-      "shard": "jt/b12.json",
+      "shard": "jt/JT12.json",
       "osrmDirs": [
         "0",
         "1"
@@ -267,7 +267,7 @@
       "no": "74",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b38.json",
+      "shard": "jt/JT38.json",
       "osrmDirs": [
         "0",
         "1"
@@ -277,7 +277,7 @@
       "no": "79",
       "name": "",
       "company": "公交集团·第三营运公司",
-      "shard": "jt/b29.json",
+      "shard": "jt/JT29.json",
       "osrmDirs": [
         "0",
         "1"
@@ -287,7 +287,7 @@
       "no": "118",
       "name": "",
       "company": "公交集团·第六营运公司",
-      "shard": "jt/b61.json",
+      "shard": "jt/JT61.json",
       "osrmDirs": [
         "0",
         "1"
@@ -297,7 +297,7 @@
       "no": "119",
       "name": "",
       "company": "公交集团·第二营运公司",
-      "shard": "jt/b42.json",
+      "shard": "jt/JT42.json",
       "osrmDirs": [
         "0",
         "1"
@@ -307,7 +307,7 @@
       "no": "201",
       "name": "",
       "company": "公交集团·第六营运公司",
-      "shard": "jt/b10.json",
+      "shard": "jt/JT10.json",
       "osrmDirs": [
         "0",
         "1"
@@ -317,7 +317,7 @@
       "no": "202",
       "name": "",
       "company": "公交集团·第四营运公司",
-      "shard": "jt/b55.json",
+      "shard": "jt/JT55.json",
       "osrmDirs": [
         "0",
         "1"
@@ -327,7 +327,7 @@
       "no": "203",
       "name": "",
       "company": "公交集团·第四营运公司",
-      "shard": "jt/b36.json",
+      "shard": "jt/JT36.json",
       "osrmDirs": [
         "0",
         "1"
@@ -337,7 +337,7 @@
       "no": "204",
       "name": "",
       "company": "公交集团·第四营运公司",
-      "shard": "jt/b17.json",
+      "shard": "jt/JT17.json",
       "osrmDirs": [
         "0",
         "1"
@@ -347,7 +347,7 @@
       "no": "205",
       "name": "",
       "company": "公交集团·第四营运公司",
-      "shard": "jt/b62.json",
+      "shard": "jt/JT62.json",
       "osrmDirs": [
         "0",
         "1"
@@ -357,7 +357,7 @@
       "no": "207",
       "name": "",
       "company": "公交集团·第二营运公司",
-      "shard": "jt/b24.json",
+      "shard": "jt/JT24.json",
       "osrmDirs": [
         "0",
         "1"
@@ -367,7 +367,7 @@
       "no": "208",
       "name": "",
       "company": "公交集团·第三营运公司",
-      "shard": "jt/b05.json",
+      "shard": "jt/JT05.json",
       "osrmDirs": [
         "0",
         "1"
@@ -377,7 +377,7 @@
       "no": "211",
       "name": "",
       "company": "公交集团·第一营运公司",
-      "shard": "jt/b39.json",
+      "shard": "jt/JT39.json",
       "osrmDirs": [
         "0",
         "1"
@@ -387,7 +387,7 @@
       "no": "212",
       "name": "",
       "company": "公交集团·第一营运公司",
-      "shard": "jt/b58.json",
+      "shard": "jt/JT58.json",
       "osrmDirs": [
         "0",
         "1"
@@ -397,7 +397,7 @@
       "no": "213",
       "name": "",
       "company": "公交集团·第四营运公司",
-      "shard": "jt/b13.json",
+      "shard": "jt/JT13.json",
       "osrmDirs": [
         "0"
       ]
@@ -406,7 +406,7 @@
       "no": "214",
       "name": "",
       "company": "公交集团·第三营运公司",
-      "shard": "jt/b08.json",
+      "shard": "jt/JT08.json",
       "osrmDirs": [
         "0",
         "1"
@@ -416,7 +416,7 @@
       "no": "238",
       "name": "",
       "company": "公交集团·第四营运公司",
-      "shard": "jt/b30.json",
+      "shard": "jt/JT30.json",
       "osrmDirs": [
         "0",
         "1"
@@ -426,7 +426,7 @@
       "no": "242",
       "name": "",
       "company": "公交集团·第四营运公司",
-      "shard": "jt/b19.json",
+      "shard": "jt/JT19.json",
       "osrmDirs": [
         "0",
         "1"
@@ -436,7 +436,7 @@
       "no": "255",
       "name": "",
       "company": "公交集团·第四营运公司",
-      "shard": "jt/b15.json",
+      "shard": "jt/JT15.json",
       "osrmDirs": [
         "0",
         "1"
@@ -446,7 +446,7 @@
       "no": "266",
       "name": "",
       "company": "公交集团·第三营运公司",
-      "shard": "jt/b61.json",
+      "shard": "jt/JT61.json",
       "osrmDirs": [
         "0",
         "1"
@@ -456,7 +456,7 @@
       "no": "277",
       "name": "",
       "company": "公交集团·第三营运公司",
-      "shard": "jt/b35.json",
+      "shard": "jt/JT35.json",
       "osrmDirs": [
         "0",
         "1"
@@ -466,7 +466,7 @@
       "no": "291",
       "name": "",
       "company": "公交集团·第一营运公司",
-      "shard": "jt/b47.json",
+      "shard": "jt/JT47.json",
       "osrmDirs": [
         "0",
         "1"
@@ -476,7 +476,7 @@
       "no": "295",
       "name": "",
       "company": "公交集团·第一营运公司",
-      "shard": "jt/b35.json",
+      "shard": "jt/JT35.json",
       "osrmDirs": [
         "0",
         "1"
@@ -486,7 +486,7 @@
       "no": "309",
       "name": "",
       "company": "公交集团·第三营运公司",
-      "shard": "jt/b29.json",
+      "shard": "jt/JT29.json",
       "osrmDirs": [
         "0",
         "1"
@@ -496,7 +496,7 @@
       "no": "313",
       "name": "",
       "company": "公交集团·第一营运公司",
-      "shard": "jt/b14.json",
+      "shard": "jt/JT14.json",
       "osrmDirs": [
         "0",
         "1"
@@ -506,7 +506,7 @@
       "no": "317",
       "name": "",
       "company": "公交集团·第二营运公司",
-      "shard": "jt/b26.json",
+      "shard": "jt/JT26.json",
       "osrmDirs": [
         "0",
         "1"
@@ -516,7 +516,7 @@
       "no": "318",
       "name": "",
       "company": "公交集团·第二营运公司",
-      "shard": "jt/b35.json",
+      "shard": "jt/JT35.json",
       "osrmDirs": [
         "0",
         "1"
@@ -526,7 +526,7 @@
       "no": "329",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b11.json",
+      "shard": "jt/JT11.json",
       "osrmDirs": [
         "0"
       ]
@@ -535,7 +535,7 @@
       "no": "330",
       "name": "",
       "company": "公交集团·第二营运公司",
-      "shard": "jt/b41.json",
+      "shard": "jt/JT41.json",
       "osrmDirs": [
         "0"
       ]
@@ -544,7 +544,7 @@
       "no": "343",
       "name": "",
       "company": "公交集团·第七营运公司",
-      "shard": "jt/b35.json",
+      "shard": "jt/JT35.json",
       "osrmDirs": [
         "0"
       ]
@@ -553,7 +553,7 @@
       "no": "350",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b63.json",
+      "shard": "jt/JT63.json",
       "osrmDirs": [
         "0",
         "1"
@@ -563,7 +563,7 @@
       "no": "358",
       "name": "",
       "company": "公交集团·第二营运公司",
-      "shard": "jt/b23.json",
+      "shard": "jt/JT23.json",
       "osrmDirs": [
         "0",
         "1"
@@ -573,7 +573,7 @@
       "no": "360",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b04.json",
+      "shard": "jt/JT04.json",
       "osrmDirs": [
         "0"
       ]
@@ -582,7 +582,7 @@
       "no": "372",
       "name": "",
       "company": "公交集团·第六营运公司",
-      "shard": "jt/b39.json",
+      "shard": "jt/JT39.json",
       "osrmDirs": [
         "0",
         "1"
@@ -592,7 +592,7 @@
       "no": "375",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b46.json",
+      "shard": "jt/JT46.json",
       "osrmDirs": [
         "0",
         "1"
@@ -602,7 +602,7 @@
       "no": "391",
       "name": "",
       "company": "公交集团·第六营运公司",
-      "shard": "jt/b48.json",
+      "shard": "jt/JT48.json",
       "osrmDirs": [
         "0",
         "1"
@@ -612,7 +612,7 @@
       "no": "397",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b34.json",
+      "shard": "jt/JT34.json",
       "osrmDirs": [
         "0",
         "1"
@@ -622,7 +622,7 @@
       "no": "408内环",
       "name": "",
       "company": "公交集团·第一营运公司",
-      "shard": "jt/b39.json",
+      "shard": "jt/JT39.json",
       "osrmDirs": [
         "0"
       ]
@@ -631,7 +631,7 @@
       "no": "504",
       "name": "",
       "company": "公交集团·第七营运公司",
-      "shard": "jt/b60.json",
+      "shard": "jt/JT60.json",
       "osrmDirs": [
         "0",
         "1"
@@ -641,7 +641,7 @@
       "no": "509",
       "name": "",
       "company": "公交集团·第一营运公司",
-      "shard": "jt/b27.json",
+      "shard": "jt/JT27.json",
       "osrmDirs": [
         "0",
         "1"
@@ -651,7 +651,7 @@
       "no": "512",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b19.json",
+      "shard": "jt/JT19.json",
       "osrmDirs": [
         "0",
         "1"
@@ -661,7 +661,7 @@
       "no": "522",
       "name": "",
       "company": "公交集团·第一营运公司",
-      "shard": "jt/b28.json",
+      "shard": "jt/JT28.json",
       "osrmDirs": [
         "0",
         "1"
@@ -671,7 +671,7 @@
       "no": "523",
       "name": "",
       "company": "公交集团·第二营运公司",
-      "shard": "jt/b47.json",
+      "shard": "jt/JT47.json",
       "osrmDirs": [
         "1"
       ]
@@ -680,7 +680,7 @@
       "no": "527",
       "name": "",
       "company": "公交集团·第二营运公司",
-      "shard": "jt/b35.json",
+      "shard": "jt/JT35.json",
       "osrmDirs": [
         "0",
         "1"
@@ -690,7 +690,7 @@
       "no": "530内环",
       "name": "",
       "company": "公交集团·第七营运公司",
-      "shard": "jt/b63.json",
+      "shard": "jt/JT63.json",
       "osrmDirs": [
         "0"
       ]
@@ -699,7 +699,7 @@
       "no": "530外环",
       "name": "",
       "company": "公交集团·第七营运公司",
-      "shard": "jt/b24.json",
+      "shard": "jt/JT24.json",
       "osrmDirs": [
         "0"
       ]
@@ -708,7 +708,7 @@
       "no": "536",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b61.json",
+      "shard": "jt/JT61.json",
       "osrmDirs": [
         "0",
         "1"
@@ -718,7 +718,7 @@
       "no": "561",
       "name": "",
       "company": "公交集团·第七营运公司",
-      "shard": "jt/b25.json",
+      "shard": "jt/JT25.json",
       "osrmDirs": [
         "0",
         "1"
@@ -728,7 +728,7 @@
       "no": "567",
       "name": "",
       "company": "公交集团·第七营运公司",
-      "shard": "jt/b63.json",
+      "shard": "jt/JT63.json",
       "osrmDirs": [
         "0"
       ]
@@ -737,7 +737,7 @@
       "no": "567内环",
       "name": "",
       "company": "公交集团·第七营运公司",
-      "shard": "jt/b51.json",
+      "shard": "jt/JT51.json",
       "osrmDirs": [
         "0"
       ]
@@ -746,7 +746,7 @@
       "no": "567外环",
       "name": "",
       "company": "公交集团·第七营运公司",
-      "shard": "jt/b44.json",
+      "shard": "jt/JT44.json",
       "osrmDirs": [
         "0"
       ]
@@ -755,7 +755,7 @@
       "no": "569",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b49.json",
+      "shard": "jt/JT49.json",
       "osrmDirs": [
         "0",
         "1"
@@ -765,7 +765,7 @@
       "no": "598",
       "name": "",
       "company": "公交集团·第二营运公司",
-      "shard": "jt/b09.json",
+      "shard": "jt/JT09.json",
       "osrmDirs": [
         "0",
         "1"
@@ -775,7 +775,7 @@
       "no": "599",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b54.json",
+      "shard": "jt/JT54.json",
       "osrmDirs": [
         "0",
         "1"
@@ -785,7 +785,7 @@
       "no": "608",
       "name": "",
       "company": "公交集团·第三营运公司",
-      "shard": "jt/b57.json",
+      "shard": "jt/JT57.json",
       "osrmDirs": [
         "0",
         "1"
@@ -795,7 +795,7 @@
       "no": "612",
       "name": "",
       "company": "公交集团·第一营运公司",
-      "shard": "jt/b46.json",
+      "shard": "jt/JT46.json",
       "osrmDirs": [
         "0",
         "1"
@@ -805,7 +805,7 @@
       "no": "627",
       "name": "",
       "company": "公交集团·第一营运公司",
-      "shard": "jt/b34.json",
+      "shard": "jt/JT34.json",
       "osrmDirs": [
         "0",
         "1"
@@ -815,7 +815,7 @@
       "no": "638",
       "name": "",
       "company": "公交集团·第五营运公司",
-      "shard": "jt/b02.json",
+      "shard": "jt/JT02.json",
       "osrmDirs": [
         "0",
         "1"
@@ -825,7 +825,7 @@
       "no": "673",
       "name": "",
       "company": "公交集团·第一营运公司",
-      "shard": "jt/b11.json",
+      "shard": "jt/JT11.json",
       "osrmDirs": [
         "0"
       ]
@@ -834,7 +834,7 @@
       "no": "686",
       "name": "",
       "company": "公交集团·第六营运公司",
-      "shard": "jt/b15.json",
+      "shard": "jt/JT15.json",
       "osrmDirs": [
         "0"
       ]
@@ -843,7 +843,7 @@
       "no": "688",
       "name": "",
       "company": "公交集团·第四营运公司",
-      "shard": "jt/b01.json",
+      "shard": "jt/JT01.json",
       "osrmDirs": [
         "0",
         "1"
@@ -853,7 +853,7 @@
       "no": "717",
       "name": "",
       "company": "公交集团·第一营运公司",
-      "shard": "jt/b54.json",
+      "shard": "jt/JT54.json",
       "osrmDirs": [
         "0",
         "1"
@@ -863,7 +863,7 @@
       "no": "729",
       "name": "",
       "company": "公交集团·第一营运公司",
-      "shard": "jt/b47.json",
+      "shard": "jt/JT47.json",
       "osrmDirs": [
         "0",
         "1"
@@ -873,7 +873,7 @@
       "no": "734",
       "name": "",
       "company": "公交集团·第六营运公司",
-      "shard": "jt/b49.json",
+      "shard": "jt/JT49.json",
       "osrmDirs": [
         "0",
         "1"
@@ -883,7 +883,7 @@
       "no": "751",
       "name": "",
       "company": "公交集团·第五营运公司",
-      "shard": "jt/b24.json",
+      "shard": "jt/JT24.json",
       "osrmDirs": [
         "0",
         "1"
@@ -893,7 +893,7 @@
       "no": "796",
       "name": "",
       "company": "公交集团·第二营运公司",
-      "shard": "jt/b49.json",
+      "shard": "jt/JT49.json",
       "osrmDirs": [
         "0",
         "1"
@@ -903,7 +903,7 @@
       "no": "808",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b23.json",
+      "shard": "jt/JT23.json",
       "osrmDirs": [
         "0",
         "1"
@@ -913,7 +913,7 @@
       "no": "931",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b28.json",
+      "shard": "jt/JT28.json",
       "osrmDirs": [
         "0",
         "1"
@@ -923,7 +923,7 @@
       "no": "2371",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b10.json",
+      "shard": "jt/JT10.json",
       "osrmDirs": [
         "0"
       ]
@@ -932,7 +932,7 @@
       "no": "3971",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b41.json",
+      "shard": "jt/JT41.json",
       "osrmDirs": [
         "0"
       ]
@@ -941,7 +941,7 @@
       "no": "D103",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b35.json",
+      "shard": "jt/JT35.json",
       "osrmDirs": [
         "0"
       ]
@@ -950,7 +950,7 @@
       "no": "D104",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b02.json",
+      "shard": "jt/JT02.json",
       "osrmDirs": [
         "0"
       ]
@@ -959,7 +959,7 @@
       "no": "D109",
       "name": "",
       "company": "公交集团·第一营运公司",
-      "shard": "jt/b33.json",
+      "shard": "jt/JT33.json",
       "osrmDirs": [
         "0"
       ]
@@ -968,7 +968,7 @@
       "no": "D111",
       "name": "",
       "company": "公交集团·第一营运公司",
-      "shard": "jt/b44.json",
+      "shard": "jt/JT44.json",
       "osrmDirs": [
         "0"
       ]
@@ -977,7 +977,7 @@
       "no": "D112",
       "name": "",
       "company": "公交集团·第一营运公司",
-      "shard": "jt/b37.json",
+      "shard": "jt/JT37.json",
       "osrmDirs": [
         "0"
       ]
@@ -986,7 +986,7 @@
       "no": "D113",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b18.json",
+      "shard": "jt/JT18.json",
       "osrmDirs": [
         "0"
       ]
@@ -995,7 +995,7 @@
       "no": "D123",
       "name": "",
       "company": "公交集团·第一营运公司",
-      "shard": "jt/b61.json",
+      "shard": "jt/JT61.json",
       "osrmDirs": [
         "0"
       ]
@@ -1004,7 +1004,7 @@
       "no": "D126",
       "name": "",
       "company": "公交集团·第一营运公司",
-      "shard": "jt/b30.json",
+      "shard": "jt/JT30.json",
       "osrmDirs": [
         "0"
       ]
@@ -1013,7 +1013,7 @@
       "no": "D127",
       "name": "",
       "company": "公交集团·第一营运公司",
-      "shard": "jt/b49.json",
+      "shard": "jt/JT49.json",
       "osrmDirs": [
         "0"
       ]
@@ -1022,7 +1022,7 @@
       "no": "D136",
       "name": "",
       "company": "公交集团·第一营运公司",
-      "shard": "jt/b27.json",
+      "shard": "jt/JT27.json",
       "osrmDirs": [
         "0"
       ]
@@ -1031,7 +1031,7 @@
       "no": "D137",
       "name": "",
       "company": "公交集团·第一营运公司",
-      "shard": "jt/b08.json",
+      "shard": "jt/JT08.json",
       "osrmDirs": [
         "0"
       ]
@@ -1040,7 +1040,7 @@
       "no": "D138",
       "name": "",
       "company": "公交集团·第一营运公司",
-      "shard": "jt/b53.json",
+      "shard": "jt/JT53.json",
       "osrmDirs": [
         "0"
       ]
@@ -1049,7 +1049,7 @@
       "no": "D139",
       "name": "",
       "company": "公交集团·第一营运公司",
-      "shard": "jt/b34.json",
+      "shard": "jt/JT34.json",
       "osrmDirs": [
         "0"
       ]
@@ -1058,7 +1058,7 @@
       "no": "D168",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b56.json",
+      "shard": "jt/JT56.json",
       "osrmDirs": [
         "0"
       ]
@@ -1067,7 +1067,7 @@
       "no": "D205",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b36.json",
+      "shard": "jt/JT36.json",
       "osrmDirs": [
         "0"
       ]
@@ -1076,7 +1076,7 @@
       "no": "D207",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b10.json",
+      "shard": "jt/JT10.json",
       "osrmDirs": [
         "0"
       ]
@@ -1085,7 +1085,7 @@
       "no": "D208",
       "name": "",
       "company": "公交集团·第二营运公司",
-      "shard": "jt/b19.json",
+      "shard": "jt/JT19.json",
       "osrmDirs": [
         "0"
       ]
@@ -1094,7 +1094,7 @@
       "no": "D210",
       "name": "",
       "company": "公交集团·第二营运公司",
-      "shard": "jt/b34.json",
+      "shard": "jt/JT34.json",
       "osrmDirs": [
         "0"
       ]
@@ -1103,7 +1103,7 @@
       "no": "D211",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b53.json",
+      "shard": "jt/JT53.json",
       "osrmDirs": [
         "0"
       ]
@@ -1112,7 +1112,7 @@
       "no": "D212",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b60.json",
+      "shard": "jt/JT60.json",
       "osrmDirs": [
         "0"
       ]
@@ -1121,7 +1121,7 @@
       "no": "D213",
       "name": "",
       "company": "公交集团·第二营运公司",
-      "shard": "jt/b15.json",
+      "shard": "jt/JT15.json",
       "osrmDirs": [
         "0"
       ]
@@ -1130,7 +1130,7 @@
       "no": "D225",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b18.json",
+      "shard": "jt/JT18.json",
       "osrmDirs": [
         "0"
       ]
@@ -1139,7 +1139,7 @@
       "no": "D230",
       "name": "",
       "company": "公交集团·第二营运公司",
-      "shard": "jt/b16.json",
+      "shard": "jt/JT16.json",
       "osrmDirs": [
         "0"
       ]
@@ -1148,7 +1148,7 @@
       "no": "D231",
       "name": "",
       "company": "公交集团·第二营运公司",
-      "shard": "jt/b35.json",
+      "shard": "jt/JT35.json",
       "osrmDirs": [
         "0"
       ]
@@ -1157,7 +1157,7 @@
       "no": "D232",
       "name": "",
       "company": "公交集团·第二营运公司",
-      "shard": "jt/b54.json",
+      "shard": "jt/JT54.json",
       "osrmDirs": [
         "0"
       ]
@@ -1166,7 +1166,7 @@
       "no": "D233",
       "name": "",
       "company": "公交集团·第二营运公司",
-      "shard": "jt/b09.json",
+      "shard": "jt/JT09.json",
       "osrmDirs": [
         "0"
       ]
@@ -1175,7 +1175,7 @@
       "no": "D234",
       "name": "",
       "company": "公交集团·第二营运公司",
-      "shard": "jt/b28.json",
+      "shard": "jt/JT28.json",
       "osrmDirs": [
         "0"
       ]
@@ -1184,7 +1184,7 @@
       "no": "D235",
       "name": "",
       "company": "公交集团·第二营运公司",
-      "shard": "jt/b47.json",
+      "shard": "jt/JT47.json",
       "osrmDirs": [
         "0"
       ]
@@ -1193,7 +1193,7 @@
       "no": "D236",
       "name": "",
       "company": "公交集团·第二营运公司",
-      "shard": "jt/b02.json",
+      "shard": "jt/JT02.json",
       "osrmDirs": [
         "0"
       ]
@@ -1202,7 +1202,7 @@
       "no": "D237",
       "name": "",
       "company": "公交集团·第二营运公司",
-      "shard": "jt/b21.json",
+      "shard": "jt/JT21.json",
       "osrmDirs": [
         "0"
       ]
@@ -1211,7 +1211,7 @@
       "no": "D238",
       "name": "",
       "company": "公交集团·第二营运公司",
-      "shard": "jt/b40.json",
+      "shard": "jt/JT40.json",
       "osrmDirs": [
         "0"
       ]
@@ -1220,7 +1220,7 @@
       "no": "D239",
       "name": "",
       "company": "公交集团·第二营运公司",
-      "shard": "jt/b59.json",
+      "shard": "jt/JT59.json",
       "osrmDirs": [
         "0"
       ]
@@ -1229,7 +1229,7 @@
       "no": "D240",
       "name": "",
       "company": "公交集团·第二营运公司",
-      "shard": "jt/b47.json",
+      "shard": "jt/JT47.json",
       "osrmDirs": [
         "0"
       ]
@@ -1238,7 +1238,7 @@
       "no": "D241",
       "name": "",
       "company": "公交集团·第二营运公司",
-      "shard": "jt/b28.json",
+      "shard": "jt/JT28.json",
       "osrmDirs": [
         "0"
       ]
@@ -1247,7 +1247,7 @@
       "no": "D242",
       "name": "",
       "company": "公交集团·第二营运公司",
-      "shard": "jt/b21.json",
+      "shard": "jt/JT21.json",
       "osrmDirs": [
         "0"
       ]
@@ -1256,7 +1256,7 @@
       "no": "D243",
       "name": "",
       "company": "公交集团·第二营运公司",
-      "shard": "jt/b02.json",
+      "shard": "jt/JT02.json",
       "osrmDirs": [
         "0"
       ]
@@ -1265,7 +1265,7 @@
       "no": "D245",
       "name": "",
       "company": "公交集团·第二营运公司",
-      "shard": "jt/b16.json",
+      "shard": "jt/JT16.json",
       "osrmDirs": [
         "0"
       ]
@@ -1274,7 +1274,7 @@
       "no": "D246",
       "name": "",
       "company": "公交集团·第二营运公司",
-      "shard": "jt/b09.json",
+      "shard": "jt/JT09.json",
       "osrmDirs": [
         "0"
       ]
@@ -1283,7 +1283,7 @@
       "no": "D247",
       "name": "",
       "company": "公交集团·第二营运公司",
-      "shard": "jt/b54.json",
+      "shard": "jt/JT54.json",
       "osrmDirs": [
         "0"
       ]
@@ -1292,7 +1292,7 @@
       "no": "D248",
       "name": "",
       "company": "公交集团·第二营运公司",
-      "shard": "jt/b07.json",
+      "shard": "jt/JT07.json",
       "osrmDirs": [
         "0"
       ]
@@ -1301,7 +1301,7 @@
       "no": "D249",
       "name": "",
       "company": "公交集团·第二营运公司",
-      "shard": "jt/b52.json",
+      "shard": "jt/JT52.json",
       "osrmDirs": [
         "0"
       ]
@@ -1310,7 +1310,7 @@
       "no": "D250",
       "name": "",
       "company": "公交集团·第二营运公司",
-      "shard": "jt/b38.json",
+      "shard": "jt/JT38.json",
       "osrmDirs": [
         "0"
       ]
@@ -1319,7 +1319,7 @@
       "no": "D251",
       "name": "",
       "company": "公交集团·第二营运公司",
-      "shard": "jt/b57.json",
+      "shard": "jt/JT57.json",
       "osrmDirs": [
         "0"
       ]
@@ -1328,7 +1328,7 @@
       "no": "D300",
       "name": "",
       "company": "公交集团·第七营运公司",
-      "shard": "jt/b00.json",
+      "shard": "jt/JT00.json",
       "osrmDirs": [
         "0"
       ]
@@ -1337,7 +1337,7 @@
       "no": "D301",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b19.json",
+      "shard": "jt/JT19.json",
       "osrmDirs": [
         "0"
       ]
@@ -1346,7 +1346,7 @@
       "no": "D305",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b31.json",
+      "shard": "jt/JT31.json",
       "osrmDirs": [
         "0"
       ]
@@ -1355,7 +1355,7 @@
       "no": "D306",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b50.json",
+      "shard": "jt/JT50.json",
       "osrmDirs": [
         "0"
       ]
@@ -1364,7 +1364,7 @@
       "no": "D307",
       "name": "",
       "company": "公交集团·第三营运公司",
-      "shard": "jt/b05.json",
+      "shard": "jt/JT05.json",
       "osrmDirs": [
         "0"
       ]
@@ -1373,7 +1373,7 @@
       "no": "D308",
       "name": "",
       "company": "公交集团·第三营运公司",
-      "shard": "jt/b24.json",
+      "shard": "jt/JT24.json",
       "osrmDirs": [
         "0"
       ]
@@ -1382,7 +1382,7 @@
       "no": "D309",
       "name": "",
       "company": "公交集团·第三营运公司",
-      "shard": "jt/b43.json",
+      "shard": "jt/JT43.json",
       "osrmDirs": [
         "0"
       ]
@@ -1391,7 +1391,7 @@
       "no": "D310",
       "name": "",
       "company": "公交集团·第三营运公司",
-      "shard": "jt/b09.json",
+      "shard": "jt/JT09.json",
       "osrmDirs": [
         "0"
       ]
@@ -1400,7 +1400,7 @@
       "no": "D311",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b54.json",
+      "shard": "jt/JT54.json",
       "osrmDirs": [
         "0"
       ]
@@ -1409,16 +1409,34 @@
       "no": "D312",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b35.json",
+      "shard": "jt/JT35.json",
       "osrmDirs": [
         "0"
+      ]
+    },
+    {
+      "no": "D314",
+      "name": "",
+      "company": "公交集团·第三营运公司",
+      "shard": "jt/JT21.json",
+      "osrmDirs": [
+        "1"
+      ]
+    },
+    {
+      "no": "D319",
+      "name": "",
+      "company": "公交集团",
+      "shard": "jt/JT14.json",
+      "osrmDirs": [
+        "1"
       ]
     },
     {
       "no": "D338",
       "name": "",
       "company": "公交集团·第三营运公司",
-      "shard": "jt/b03.json",
+      "shard": "jt/JT03.json",
       "osrmDirs": [
         "0"
       ]
@@ -1427,7 +1445,7 @@
       "no": "D339",
       "name": "",
       "company": "公交集团·第三营运公司",
-      "shard": "jt/b48.json",
+      "shard": "jt/JT48.json",
       "osrmDirs": [
         "0"
       ]
@@ -1436,7 +1454,7 @@
       "no": "D340",
       "name": "",
       "company": "公交集团·第三营运公司",
-      "shard": "jt/b36.json",
+      "shard": "jt/JT36.json",
       "osrmDirs": [
         "0"
       ]
@@ -1445,7 +1463,7 @@
       "no": "D360",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b22.json",
+      "shard": "jt/JT22.json",
       "osrmDirs": [
         "0"
       ]
@@ -1454,7 +1472,7 @@
       "no": "D402",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b07.json",
+      "shard": "jt/JT07.json",
       "osrmDirs": [
         "0"
       ]
@@ -1463,7 +1481,7 @@
       "no": "D403",
       "name": "",
       "company": "公交集团·第四营运公司",
-      "shard": "jt/b52.json",
+      "shard": "jt/JT52.json",
       "osrmDirs": [
         "0"
       ]
@@ -1472,7 +1490,7 @@
       "no": "D404",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b33.json",
+      "shard": "jt/JT33.json",
       "osrmDirs": [
         "0"
       ]
@@ -1481,7 +1499,7 @@
       "no": "D405",
       "name": "",
       "company": "公交集团·第四营运公司",
-      "shard": "jt/b14.json",
+      "shard": "jt/JT14.json",
       "osrmDirs": [
         "0"
       ]
@@ -1490,7 +1508,7 @@
       "no": "D407",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b40.json",
+      "shard": "jt/JT40.json",
       "osrmDirs": [
         "0"
       ]
@@ -1499,7 +1517,7 @@
       "no": "D408",
       "name": "",
       "company": "公交集团·第四营运公司",
-      "shard": "jt/b21.json",
+      "shard": "jt/JT21.json",
       "osrmDirs": [
         "0"
       ]
@@ -1508,7 +1526,7 @@
       "no": "D411",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b55.json",
+      "shard": "jt/JT55.json",
       "osrmDirs": [
         "0"
       ]
@@ -1517,7 +1535,7 @@
       "no": "D412",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b10.json",
+      "shard": "jt/JT10.json",
       "osrmDirs": [
         "0"
       ]
@@ -1526,7 +1544,7 @@
       "no": "D414",
       "name": "",
       "company": "公交集团·第四营运公司",
-      "shard": "jt/b24.json",
+      "shard": "jt/JT24.json",
       "osrmDirs": [
         "0"
       ]
@@ -1535,7 +1553,7 @@
       "no": "D415",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b43.json",
+      "shard": "jt/JT43.json",
       "osrmDirs": [
         "0"
       ]
@@ -1544,7 +1562,7 @@
       "no": "D417",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b17.json",
+      "shard": "jt/JT17.json",
       "osrmDirs": [
         "0"
       ]
@@ -1553,7 +1571,7 @@
       "no": "D418",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b12.json",
+      "shard": "jt/JT12.json",
       "osrmDirs": [
         "0"
       ]
@@ -1562,7 +1580,7 @@
       "no": "D419",
       "name": "",
       "company": "公交集团·第四营运公司",
-      "shard": "jt/b31.json",
+      "shard": "jt/JT31.json",
       "osrmDirs": [
         "0"
       ]
@@ -1571,7 +1589,7 @@
       "no": "D420",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b31.json",
+      "shard": "jt/JT31.json",
       "osrmDirs": [
         "0"
       ]
@@ -1580,7 +1598,7 @@
       "no": "D422",
       "name": "",
       "company": "公交集团·第四营运公司",
-      "shard": "jt/b05.json",
+      "shard": "jt/JT05.json",
       "osrmDirs": [
         "0"
       ]
@@ -1589,7 +1607,7 @@
       "no": "D423",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b50.json",
+      "shard": "jt/JT50.json",
       "osrmDirs": [
         "0"
       ]
@@ -1598,7 +1616,7 @@
       "no": "D424",
       "name": "",
       "company": "公交集团·第四营运公司",
-      "shard": "jt/b19.json",
+      "shard": "jt/JT19.json",
       "osrmDirs": [
         "0"
       ]
@@ -1607,7 +1625,7 @@
       "no": "D425",
       "name": "",
       "company": "公交集团·第四营运公司",
-      "shard": "jt/b00.json",
+      "shard": "jt/JT00.json",
       "osrmDirs": [
         "0"
       ]
@@ -1616,7 +1634,7 @@
       "no": "D426",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b57.json",
+      "shard": "jt/JT57.json",
       "osrmDirs": [
         "0"
       ]
@@ -1625,7 +1643,7 @@
       "no": "D427",
       "name": "",
       "company": "公交集团·第四营运公司",
-      "shard": "jt/b38.json",
+      "shard": "jt/JT38.json",
       "osrmDirs": [
         "0"
       ]
@@ -1634,7 +1652,7 @@
       "no": "D428",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b55.json",
+      "shard": "jt/JT55.json",
       "osrmDirs": [
         "0"
       ]
@@ -1643,7 +1661,7 @@
       "no": "D429",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b36.json",
+      "shard": "jt/JT36.json",
       "osrmDirs": [
         "0"
       ]
@@ -1652,7 +1670,7 @@
       "no": "D430",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b22.json",
+      "shard": "jt/JT22.json",
       "osrmDirs": [
         "0"
       ]
@@ -1661,7 +1679,7 @@
       "no": "D431",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b41.json",
+      "shard": "jt/JT41.json",
       "osrmDirs": [
         "0"
       ]
@@ -1670,7 +1688,7 @@
       "no": "D477",
       "name": "",
       "company": "公交集团·第四营运公司",
-      "shard": "jt/b51.json",
+      "shard": "jt/JT51.json",
       "osrmDirs": [
         "0"
       ]
@@ -1679,7 +1697,7 @@
       "no": "D479",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b61.json",
+      "shard": "jt/JT61.json",
       "osrmDirs": [
         "0"
       ]
@@ -1688,7 +1706,7 @@
       "no": "D483",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b60.json",
+      "shard": "jt/JT60.json",
       "osrmDirs": [
         "0"
       ]
@@ -1697,7 +1715,7 @@
       "no": "D502",
       "name": "",
       "company": "公交集团·第五营运公司",
-      "shard": "jt/b28.json",
+      "shard": "jt/JT28.json",
       "osrmDirs": [
         "0"
       ]
@@ -1706,7 +1724,7 @@
       "no": "D503",
       "name": "",
       "company": "公交集团·第五营运公司",
-      "shard": "jt/b47.json",
+      "shard": "jt/JT47.json",
       "osrmDirs": [
         "0"
       ]
@@ -1715,7 +1733,7 @@
       "no": "D511",
       "name": "",
       "company": "公交集团·第五营运公司",
-      "shard": "jt/b56.json",
+      "shard": "jt/JT56.json",
       "osrmDirs": [
         "0"
       ]
@@ -1724,7 +1742,7 @@
       "no": "D514",
       "name": "",
       "company": "公交集团·第五营运公司",
-      "shard": "jt/b23.json",
+      "shard": "jt/JT23.json",
       "osrmDirs": [
         "0"
       ]
@@ -1733,7 +1751,7 @@
       "no": "D517",
       "name": "",
       "company": "公交集团·第五营运公司",
-      "shard": "jt/b42.json",
+      "shard": "jt/JT42.json",
       "osrmDirs": [
         "0"
       ]
@@ -1742,7 +1760,7 @@
       "no": "D520",
       "name": "",
       "company": "公交集团·第五营运公司",
-      "shard": "jt/b48.json",
+      "shard": "jt/JT48.json",
       "osrmDirs": [
         "0"
       ]
@@ -1751,7 +1769,7 @@
       "no": "D524",
       "name": "",
       "company": "公交集团·第五营运公司",
-      "shard": "jt/b60.json",
+      "shard": "jt/JT60.json",
       "osrmDirs": [
         "0"
       ]
@@ -1760,7 +1778,7 @@
       "no": "D526",
       "name": "",
       "company": "公交集团·第五营运公司",
-      "shard": "jt/b34.json",
+      "shard": "jt/JT34.json",
       "osrmDirs": [
         "0"
       ]
@@ -1769,7 +1787,7 @@
       "no": "D528",
       "name": "",
       "company": "公交集团·第五营运公司",
-      "shard": "jt/b08.json",
+      "shard": "jt/JT08.json",
       "osrmDirs": [
         "0"
       ]
@@ -1778,7 +1796,7 @@
       "no": "D533",
       "name": "",
       "company": "公交集团·第五营运公司",
-      "shard": "jt/b00.json",
+      "shard": "jt/JT00.json",
       "osrmDirs": [
         "0"
       ]
@@ -1787,7 +1805,7 @@
       "no": "D535",
       "name": "",
       "company": "公交集团·第五营运公司",
-      "shard": "jt/b50.json",
+      "shard": "jt/JT50.json",
       "osrmDirs": [
         "0"
       ]
@@ -1796,7 +1814,7 @@
       "no": "D543",
       "name": "",
       "company": "公交集团·第五营运公司",
-      "shard": "jt/b51.json",
+      "shard": "jt/JT51.json",
       "osrmDirs": [
         "0"
       ]
@@ -1805,7 +1823,7 @@
       "no": "D547",
       "name": "",
       "company": "公交集团·第五营运公司",
-      "shard": "jt/b63.json",
+      "shard": "jt/JT63.json",
       "osrmDirs": [
         "0"
       ]
@@ -1814,7 +1832,7 @@
       "no": "D549",
       "name": "",
       "company": "公交集团·第五营运公司",
-      "shard": "jt/b49.json",
+      "shard": "jt/JT49.json",
       "osrmDirs": [
         "0"
       ]
@@ -1823,7 +1841,7 @@
       "no": "D556",
       "name": "",
       "company": "公交集团·第五营运公司",
-      "shard": "jt/b41.json",
+      "shard": "jt/JT41.json",
       "osrmDirs": [
         "0"
       ]
@@ -1832,7 +1850,7 @@
       "no": "D591",
       "name": "",
       "company": "公交集团·第五营运公司",
-      "shard": "jt/b00.json",
+      "shard": "jt/JT00.json",
       "osrmDirs": [
         "0"
       ]
@@ -1841,7 +1859,7 @@
       "no": "D598",
       "name": "",
       "company": "公交集团·第五营运公司",
-      "shard": "jt/b43.json",
+      "shard": "jt/JT43.json",
       "osrmDirs": [
         "0"
       ]
@@ -1850,7 +1868,7 @@
       "no": "D600",
       "name": "",
       "company": "公交集团·第六营运公司",
-      "shard": "jt/b23.json",
+      "shard": "jt/JT23.json",
       "osrmDirs": [
         "0"
       ]
@@ -1859,7 +1877,7 @@
       "no": "D632",
       "name": "",
       "company": "公交集团·第六营运公司",
-      "shard": "jt/b34.json",
+      "shard": "jt/JT34.json",
       "osrmDirs": [
         "0"
       ]
@@ -1868,7 +1886,7 @@
       "no": "D635",
       "name": "",
       "company": "公交集团·第六营运公司",
-      "shard": "jt/b03.json",
+      "shard": "jt/JT03.json",
       "osrmDirs": [
         "0"
       ]
@@ -1877,7 +1895,7 @@
       "no": "D638",
       "name": "",
       "company": "公交集团·第六营运公司",
-      "shard": "jt/b20.json",
+      "shard": "jt/JT20.json",
       "osrmDirs": [
         "0"
       ]
@@ -1886,7 +1904,7 @@
       "no": "D639",
       "name": "",
       "company": "公交集团·第六营运公司",
-      "shard": "jt/b39.json",
+      "shard": "jt/JT39.json",
       "osrmDirs": [
         "0"
       ]
@@ -1895,7 +1913,7 @@
       "no": "D643",
       "name": "",
       "company": "公交集团·第六营运公司",
-      "shard": "jt/b06.json",
+      "shard": "jt/JT06.json",
       "osrmDirs": [
         "0"
       ]
@@ -1904,7 +1922,7 @@
       "no": "D644",
       "name": "",
       "company": "公交集团·第六营运公司",
-      "shard": "jt/b63.json",
+      "shard": "jt/JT63.json",
       "osrmDirs": [
         "0"
       ]
@@ -1913,7 +1931,7 @@
       "no": "D646",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b37.json",
+      "shard": "jt/JT37.json",
       "osrmDirs": [
         "0"
       ]
@@ -1922,7 +1940,7 @@
       "no": "D647",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b18.json",
+      "shard": "jt/JT18.json",
       "osrmDirs": [
         "0"
       ]
@@ -1931,7 +1949,7 @@
       "no": "D648",
       "name": "",
       "company": "公交集团·第六营运公司",
-      "shard": "jt/b11.json",
+      "shard": "jt/JT11.json",
       "osrmDirs": [
         "0"
       ]
@@ -1940,7 +1958,7 @@
       "no": "D650",
       "name": "",
       "company": "公交集团·第六营运公司",
-      "shard": "jt/b10.json",
+      "shard": "jt/JT10.json",
       "osrmDirs": [
         "0"
       ]
@@ -1949,7 +1967,7 @@
       "no": "D651",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b29.json",
+      "shard": "jt/JT29.json",
       "osrmDirs": [
         "0"
       ]
@@ -1958,7 +1976,7 @@
       "no": "D652",
       "name": "",
       "company": "公交集团·第六营运公司",
-      "shard": "jt/b36.json",
+      "shard": "jt/JT36.json",
       "osrmDirs": [
         "0"
       ]
@@ -1967,7 +1985,7 @@
       "no": "D654",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b62.json",
+      "shard": "jt/JT62.json",
       "osrmDirs": [
         "0"
       ]
@@ -1976,7 +1994,7 @@
       "no": "D655",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b17.json",
+      "shard": "jt/JT17.json",
       "osrmDirs": [
         "0"
       ]
@@ -1985,7 +2003,7 @@
       "no": "D656",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b24.json",
+      "shard": "jt/JT24.json",
       "osrmDirs": [
         "0"
       ]
@@ -1994,7 +2012,7 @@
       "no": "D657",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b43.json",
+      "shard": "jt/JT43.json",
       "osrmDirs": [
         "0"
       ]
@@ -2003,7 +2021,7 @@
       "no": "D658",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b50.json",
+      "shard": "jt/JT50.json",
       "osrmDirs": [
         "0"
       ]
@@ -2012,7 +2030,7 @@
       "no": "D659",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b05.json",
+      "shard": "jt/JT05.json",
       "osrmDirs": [
         "0"
       ]
@@ -2021,7 +2039,7 @@
       "no": "D661",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b46.json",
+      "shard": "jt/JT46.json",
       "osrmDirs": [
         "0"
       ]
@@ -2030,7 +2048,7 @@
       "no": "D664",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b13.json",
+      "shard": "jt/JT13.json",
       "osrmDirs": [
         "0"
       ]
@@ -2039,7 +2057,7 @@
       "no": "D666",
       "name": "",
       "company": "公交集团·第六营运公司",
-      "shard": "jt/b39.json",
+      "shard": "jt/JT39.json",
       "osrmDirs": [
         "0"
       ]
@@ -2048,7 +2066,7 @@
       "no": "D668",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b41.json",
+      "shard": "jt/JT41.json",
       "osrmDirs": [
         "0"
       ]
@@ -2057,7 +2075,7 @@
       "no": "D669",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b22.json",
+      "shard": "jt/JT22.json",
       "osrmDirs": [
         "0"
       ]
@@ -2066,7 +2084,7 @@
       "no": "D670",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b56.json",
+      "shard": "jt/JT56.json",
       "osrmDirs": [
         "0"
       ]
@@ -2075,7 +2093,7 @@
       "no": "D671",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b11.json",
+      "shard": "jt/JT11.json",
       "osrmDirs": [
         "0"
       ]
@@ -2084,7 +2102,7 @@
       "no": "D687",
       "name": "",
       "company": "公交集团·第六营运公司",
-      "shard": "jt/b54.json",
+      "shard": "jt/JT54.json",
       "osrmDirs": [
         "0"
       ]
@@ -2093,7 +2111,7 @@
       "no": "D688",
       "name": "",
       "company": "公交集团·第六营运公司",
-      "shard": "jt/b07.json",
+      "shard": "jt/JT07.json",
       "osrmDirs": [
         "0"
       ]
@@ -2102,7 +2120,7 @@
       "no": "D689",
       "name": "",
       "company": "公交集团·第六营运公司",
-      "shard": "jt/b52.json",
+      "shard": "jt/JT52.json",
       "osrmDirs": [
         "0"
       ]
@@ -2111,7 +2129,7 @@
       "no": "D690",
       "name": "",
       "company": "公交集团·第六营运公司",
-      "shard": "jt/b38.json",
+      "shard": "jt/JT38.json",
       "osrmDirs": [
         "0"
       ]
@@ -2120,7 +2138,7 @@
       "no": "D691",
       "name": "",
       "company": "公交集团·第六营运公司",
-      "shard": "jt/b57.json",
+      "shard": "jt/JT57.json",
       "osrmDirs": [
         "0"
       ]
@@ -2129,7 +2147,7 @@
       "no": "D692",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b00.json",
+      "shard": "jt/JT00.json",
       "osrmDirs": [
         "0"
       ]
@@ -2138,7 +2156,7 @@
       "no": "D693",
       "name": "",
       "company": "公交集团·第六营运公司",
-      "shard": "jt/b19.json",
+      "shard": "jt/JT19.json",
       "osrmDirs": [
         "0"
       ]
@@ -2147,7 +2165,7 @@
       "no": "D694",
       "name": "",
       "company": "公交集团·第六营运公司",
-      "shard": "jt/b50.json",
+      "shard": "jt/JT50.json",
       "osrmDirs": [
         "0"
       ]
@@ -2156,7 +2174,7 @@
       "no": "D695",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b05.json",
+      "shard": "jt/JT05.json",
       "osrmDirs": [
         "0"
       ]
@@ -2165,7 +2183,7 @@
       "no": "D697",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b31.json",
+      "shard": "jt/JT31.json",
       "osrmDirs": [
         "0"
       ]
@@ -2174,7 +2192,7 @@
       "no": "D700",
       "name": "",
       "company": "公交集团·第七营运公司",
-      "shard": "jt/b44.json",
+      "shard": "jt/JT44.json",
       "osrmDirs": [
         "0"
       ]
@@ -2183,7 +2201,7 @@
       "no": "D701",
       "name": "",
       "company": "公交集团·第七营运公司",
-      "shard": "jt/b63.json",
+      "shard": "jt/JT63.json",
       "osrmDirs": [
         "0"
       ]
@@ -2192,7 +2210,7 @@
       "no": "D702",
       "name": "",
       "company": "公交集团·第七营运公司",
-      "shard": "jt/b18.json",
+      "shard": "jt/JT18.json",
       "osrmDirs": [
         "0"
       ]
@@ -2201,7 +2219,7 @@
       "no": "D703",
       "name": "",
       "company": "公交集团·第七营运公司",
-      "shard": "jt/b37.json",
+      "shard": "jt/JT37.json",
       "osrmDirs": [
         "0"
       ]
@@ -2210,7 +2228,7 @@
       "no": "D704",
       "name": "",
       "company": "公交集团·第七营运公司",
-      "shard": "jt/b32.json",
+      "shard": "jt/JT32.json",
       "osrmDirs": [
         "0"
       ]
@@ -2219,7 +2237,7 @@
       "no": "D706",
       "name": "",
       "company": "公交集团·第七营运公司",
-      "shard": "jt/b06.json",
+      "shard": "jt/JT06.json",
       "osrmDirs": [
         "0"
       ]
@@ -2228,7 +2246,7 @@
       "no": "D707",
       "name": "",
       "company": "公交集团·第七营运公司",
-      "shard": "jt/b25.json",
+      "shard": "jt/JT25.json",
       "osrmDirs": [
         "0"
       ]
@@ -2237,7 +2255,7 @@
       "no": "D708",
       "name": "",
       "company": "公交集团·第七营运公司",
-      "shard": "jt/b04.json",
+      "shard": "jt/JT04.json",
       "osrmDirs": [
         "0"
       ]
@@ -2246,7 +2264,7 @@
       "no": "D710",
       "name": "",
       "company": "公交集团·第七营运公司",
-      "shard": "jt/b53.json",
+      "shard": "jt/JT53.json",
       "osrmDirs": [
         "0"
       ]
@@ -2255,7 +2273,7 @@
       "no": "D714",
       "name": "",
       "company": "公交集团·第七营运公司",
-      "shard": "jt/b41.json",
+      "shard": "jt/JT41.json",
       "osrmDirs": [
         "0"
       ]
@@ -2264,7 +2282,7 @@
       "no": "D719",
       "name": "",
       "company": "公交集团·第七营运公司",
-      "shard": "jt/b58.json",
+      "shard": "jt/JT58.json",
       "osrmDirs": [
         "0"
       ]
@@ -2273,7 +2291,7 @@
       "no": "D720",
       "name": "",
       "company": "公交集团·第七营运公司",
-      "shard": "jt/b62.json",
+      "shard": "jt/JT62.json",
       "osrmDirs": [
         "0"
       ]
@@ -2282,7 +2300,7 @@
       "no": "D721",
       "name": "",
       "company": "公交集团·第七营运公司",
-      "shard": "jt/b17.json",
+      "shard": "jt/JT17.json",
       "osrmDirs": [
         "0"
       ]
@@ -2291,7 +2309,7 @@
       "no": "D722",
       "name": "",
       "company": "公交集团·第七营运公司",
-      "shard": "jt/b24.json",
+      "shard": "jt/JT24.json",
       "osrmDirs": [
         "0"
       ]
@@ -2300,7 +2318,7 @@
       "no": "D723",
       "name": "",
       "company": "公交集团·第七营运公司",
-      "shard": "jt/b43.json",
+      "shard": "jt/JT43.json",
       "osrmDirs": [
         "0"
       ]
@@ -2309,7 +2327,7 @@
       "no": "D724",
       "name": "",
       "company": "公交集团·第七营运公司",
-      "shard": "jt/b10.json",
+      "shard": "jt/JT10.json",
       "osrmDirs": [
         "0"
       ]
@@ -2318,7 +2336,7 @@
       "no": "D725",
       "name": "",
       "company": "公交集团·第七营运公司",
-      "shard": "jt/b29.json",
+      "shard": "jt/JT29.json",
       "osrmDirs": [
         "0"
       ]
@@ -2327,7 +2345,7 @@
       "no": "D727",
       "name": "",
       "company": "公交集团·第七营运公司",
-      "shard": "jt/b55.json",
+      "shard": "jt/JT55.json",
       "osrmDirs": [
         "0"
       ]
@@ -2336,7 +2354,7 @@
       "no": "D728",
       "name": "",
       "company": "公交集团·第七营运公司",
-      "shard": "jt/b38.json",
+      "shard": "jt/JT38.json",
       "osrmDirs": [
         "0"
       ]
@@ -2345,7 +2363,7 @@
       "no": "D729",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b57.json",
+      "shard": "jt/JT57.json",
       "osrmDirs": [
         "0"
       ]
@@ -2354,7 +2372,7 @@
       "no": "D730",
       "name": "",
       "company": "公交集团·第七营运公司",
-      "shard": "jt/b07.json",
+      "shard": "jt/JT07.json",
       "osrmDirs": [
         "0"
       ]
@@ -2363,7 +2381,7 @@
       "no": "D732",
       "name": "",
       "company": "公交集团·第七营运公司",
-      "shard": "jt/b45.json",
+      "shard": "jt/JT45.json",
       "osrmDirs": [
         "0"
       ]
@@ -2372,7 +2390,7 @@
       "no": "D739",
       "name": "",
       "company": "公交集团·第七营运公司",
-      "shard": "jt/b28.json",
+      "shard": "jt/JT28.json",
       "osrmDirs": [
         "0"
       ]
@@ -2381,7 +2399,7 @@
       "no": "D742",
       "name": "",
       "company": "公交集团·第七营运公司",
-      "shard": "jt/b14.json",
+      "shard": "jt/JT14.json",
       "osrmDirs": [
         "0"
       ]
@@ -2390,7 +2408,7 @@
       "no": "D744",
       "name": "",
       "company": "公交集团·第七营运公司",
-      "shard": "jt/b52.json",
+      "shard": "jt/JT52.json",
       "osrmDirs": [
         "0"
       ]
@@ -2399,7 +2417,7 @@
       "no": "D749",
       "name": "",
       "company": "公交集团·第七营运公司",
-      "shard": "jt/b35.json",
+      "shard": "jt/JT35.json",
       "osrmDirs": [
         "0"
       ]
@@ -2408,7 +2426,7 @@
       "no": "D750",
       "name": "",
       "company": "公交集团·第七营运公司",
-      "shard": "jt/b49.json",
+      "shard": "jt/JT49.json",
       "osrmDirs": [
         "0"
       ]
@@ -2417,7 +2435,7 @@
       "no": "D755",
       "name": "",
       "company": "公交集团·第七营运公司",
-      "shard": "jt/b42.json",
+      "shard": "jt/JT42.json",
       "osrmDirs": [
         "0"
       ]
@@ -2426,7 +2444,7 @@
       "no": "D760",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b58.json",
+      "shard": "jt/JT58.json",
       "osrmDirs": [
         "0"
       ]
@@ -2435,7 +2453,7 @@
       "no": "D761",
       "name": "",
       "company": "公交集团·第七营运公司",
-      "shard": "jt/b13.json",
+      "shard": "jt/JT13.json",
       "osrmDirs": [
         "0"
       ]
@@ -2444,7 +2462,7 @@
       "no": "D762",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b20.json",
+      "shard": "jt/JT20.json",
       "osrmDirs": [
         "0"
       ]
@@ -2453,7 +2471,7 @@
       "no": "D763",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b39.json",
+      "shard": "jt/JT39.json",
       "osrmDirs": [
         "0"
       ]
@@ -2462,7 +2480,7 @@
       "no": "D782",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b10.json",
+      "shard": "jt/JT10.json",
       "osrmDirs": [
         "0"
       ]
@@ -2471,7 +2489,7 @@
       "no": "D789",
       "name": "",
       "company": "公交集团·第七营运公司",
-      "shard": "jt/b31.json",
+      "shard": "jt/JT31.json",
       "osrmDirs": [
         "0"
       ]
@@ -2480,7 +2498,7 @@
       "no": "D791",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b26.json",
+      "shard": "jt/JT26.json",
       "osrmDirs": [
         "0"
       ]
@@ -2489,7 +2507,7 @@
       "no": "D799",
       "name": "",
       "company": "公交集团·第七营运公司",
-      "shard": "jt/b02.json",
+      "shard": "jt/JT02.json",
       "osrmDirs": [
         "0"
       ]
@@ -2498,7 +2516,7 @@
       "no": "D851",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b07.json",
+      "shard": "jt/JT07.json",
       "osrmDirs": [
         "0"
       ]
@@ -2507,7 +2525,7 @@
       "no": "D1123",
       "name": "",
       "company": "公交集团·第一营运公司",
-      "shard": "jt/b34.json",
+      "shard": "jt/JT34.json",
       "osrmDirs": [
         "0"
       ]
@@ -2516,7 +2534,7 @@
       "no": "D1212",
       "name": "",
       "company": "公交集团·第一营运公司",
-      "shard": "jt/b63.json",
+      "shard": "jt/JT63.json",
       "osrmDirs": [
         "0"
       ]
@@ -2525,7 +2543,7 @@
       "no": "D1221",
       "name": "",
       "company": "公交集团·第一营运公司",
-      "shard": "jt/b01.json",
+      "shard": "jt/JT01.json",
       "osrmDirs": [
         "0"
       ]
@@ -2534,7 +2552,7 @@
       "no": "D1222",
       "name": "",
       "company": "公交集团·第一营运公司",
-      "shard": "jt/b08.json",
+      "shard": "jt/JT08.json",
       "osrmDirs": [
         "0"
       ]
@@ -2543,7 +2561,7 @@
       "no": "D1223",
       "name": "",
       "company": "公交集团·第一营运公司",
-      "shard": "jt/b27.json",
+      "shard": "jt/JT27.json",
       "osrmDirs": [
         "0"
       ]
@@ -2552,7 +2570,7 @@
       "no": "D1225",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b13.json",
+      "shard": "jt/JT13.json",
       "osrmDirs": [
         "0"
       ]
@@ -2561,7 +2579,7 @@
       "no": "D1230",
       "name": "",
       "company": "公交集团·第一营运公司",
-      "shard": "jt/b55.json",
+      "shard": "jt/JT55.json",
       "osrmDirs": [
         "0"
       ]
@@ -2570,7 +2588,7 @@
       "no": "D1292",
       "name": "",
       "company": "公交集团·第一营运公司",
-      "shard": "jt/b55.json",
+      "shard": "jt/JT55.json",
       "osrmDirs": [
         "0"
       ]
@@ -2579,7 +2597,7 @@
       "no": "D1301",
       "name": "",
       "company": "公交集团·第一营运公司",
-      "shard": "jt/b52.json",
+      "shard": "jt/JT52.json",
       "osrmDirs": [
         "0"
       ]
@@ -2588,7 +2606,7 @@
       "no": "D1302",
       "name": "",
       "company": "公交集团·第一营运公司",
-      "shard": "jt/b45.json",
+      "shard": "jt/JT45.json",
       "osrmDirs": [
         "0"
       ]
@@ -2597,7 +2615,7 @@
       "no": "D1303",
       "name": "",
       "company": "公交集团·第一营运公司",
-      "shard": "jt/b26.json",
+      "shard": "jt/JT26.json",
       "osrmDirs": [
         "0"
       ]
@@ -2606,7 +2624,7 @@
       "no": "D1304",
       "name": "",
       "company": "公交集团·第一营运公司",
-      "shard": "jt/b59.json",
+      "shard": "jt/JT59.json",
       "osrmDirs": [
         "0"
       ]
@@ -2615,7 +2633,7 @@
       "no": "D1305",
       "name": "",
       "company": "公交集团·第一营运公司",
-      "shard": "jt/b40.json",
+      "shard": "jt/JT40.json",
       "osrmDirs": [
         "0"
       ]
@@ -2624,7 +2642,7 @@
       "no": "D1575",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b61.json",
+      "shard": "jt/JT61.json",
       "osrmDirs": [
         "0"
       ]
@@ -2633,7 +2651,7 @@
       "no": "D1576",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b04.json",
+      "shard": "jt/JT04.json",
       "osrmDirs": [
         "0"
       ]
@@ -2642,7 +2660,7 @@
       "no": "D1750",
       "name": "",
       "company": "公交集团·第一营运公司",
-      "shard": "jt/b22.json",
+      "shard": "jt/JT22.json",
       "osrmDirs": [
         "0"
       ]
@@ -2651,7 +2669,7 @@
       "no": "D1985",
       "name": "",
       "company": "公交集团·第一营运公司",
-      "shard": "jt/b14.json",
+      "shard": "jt/JT14.json",
       "osrmDirs": [
         "0"
       ]
@@ -2660,7 +2678,7 @@
       "no": "D2517",
       "name": "",
       "company": "公交集团·第二营运公司",
-      "shard": "jt/b10.json",
+      "shard": "jt/JT10.json",
       "osrmDirs": [
         "0"
       ]
@@ -2669,7 +2687,7 @@
       "no": "D3145",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b32.json",
+      "shard": "jt/JT32.json",
       "osrmDirs": [
         "0"
       ]
@@ -2678,7 +2696,7 @@
       "no": "D3157",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b47.json",
+      "shard": "jt/JT47.json",
       "osrmDirs": [
         "0"
       ]
@@ -2687,7 +2705,7 @@
       "no": "D3158",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b14.json",
+      "shard": "jt/JT14.json",
       "osrmDirs": [
         "0"
       ]
@@ -2696,7 +2714,7 @@
       "no": "D5119",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b19.json",
+      "shard": "jt/JT19.json",
       "osrmDirs": [
         "0"
       ]
@@ -2705,7 +2723,7 @@
       "no": "D5194",
       "name": "",
       "company": "公交集团·第五营运公司",
-      "shard": "jt/b60.json",
+      "shard": "jt/JT60.json",
       "osrmDirs": [
         "0",
         "1"
@@ -2715,7 +2733,17 @@
       "no": "D5249",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b31.json",
+      "shard": "jt/JT31.json",
+      "osrmDirs": [
+        "0",
+        "1"
+      ]
+    },
+    {
+      "no": "D5802",
+      "name": "",
+      "company": "公交集团",
+      "shard": "jt/JT08.json",
       "osrmDirs": [
         "0",
         "1"
@@ -2725,8 +2753,18 @@
       "no": "D5811",
       "name": "",
       "company": "公交集团·第五营运公司",
-      "shard": "jt/b36.json",
+      "shard": "jt/JT36.json",
       "osrmDirs": [
+        "1"
+      ]
+    },
+    {
+      "no": "D5812",
+      "name": "",
+      "company": "公交集团",
+      "shard": "jt/JT29.json",
+      "osrmDirs": [
+        "0",
         "1"
       ]
     },
@@ -2734,7 +2772,7 @@
       "no": "D5813",
       "name": "",
       "company": "公交集团·第五营运公司",
-      "shard": "jt/b10.json",
+      "shard": "jt/JT10.json",
       "osrmDirs": [
         "1"
       ]
@@ -2743,7 +2781,7 @@
       "no": "D5938",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b58.json",
+      "shard": "jt/JT58.json",
       "osrmDirs": [
         "0",
         "1"
@@ -2753,17 +2791,26 @@
       "no": "D6202",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b21.json",
+      "shard": "jt/JT21.json",
       "osrmDirs": [
         "0",
         "1"
       ]
     },
     {
+      "no": "D6402",
+      "name": "",
+      "company": "公交集团",
+      "shard": "jt/JT19.json",
+      "osrmDirs": [
+        "0"
+      ]
+    },
+    {
       "no": "D6522",
       "name": "",
       "company": "公交集团·第六营运公司",
-      "shard": "jt/b34.json",
+      "shard": "jt/JT34.json",
       "osrmDirs": [
         "1"
       ]
@@ -2772,7 +2819,7 @@
       "no": "D6524",
       "name": "",
       "company": "公交集团·第六营运公司",
-      "shard": "jt/b48.json",
+      "shard": "jt/JT48.json",
       "osrmDirs": [
         "0",
         "1"
@@ -2782,7 +2829,7 @@
       "no": "D6532",
       "name": "",
       "company": "公交集团·第六营运公司",
-      "shard": "jt/b31.json",
+      "shard": "jt/JT31.json",
       "osrmDirs": [
         "0",
         "1"
@@ -2792,7 +2839,7 @@
       "no": "D6535",
       "name": "",
       "company": "公交集团·第六营运公司",
-      "shard": "jt/b38.json",
+      "shard": "jt/JT38.json",
       "osrmDirs": [
         "0"
       ]
@@ -2801,7 +2848,7 @@
       "no": "D6536",
       "name": "",
       "company": "公交集团·第六营运公司",
-      "shard": "jt/b19.json",
+      "shard": "jt/JT19.json",
       "osrmDirs": [
         "0"
       ]
@@ -2810,7 +2857,7 @@
       "no": "D6901",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b53.json",
+      "shard": "jt/JT53.json",
       "osrmDirs": [
         "0",
         "1"
@@ -2820,7 +2867,7 @@
       "no": "D6902",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b60.json",
+      "shard": "jt/JT60.json",
       "osrmDirs": [
         "0",
         "1"
@@ -2830,7 +2877,46 @@
       "no": "D6903",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b15.json",
+      "shard": "jt/JT15.json",
+      "osrmDirs": [
+        "0",
+        "1"
+      ]
+    },
+    {
+      "no": "H73",
+      "name": "",
+      "company": "公交集团",
+      "shard": "jt/JT09.json",
+      "osrmDirs": [
+        "0"
+      ]
+    },
+    {
+      "no": "H76",
+      "name": "",
+      "company": "公交集团",
+      "shard": "jt/JT02.json",
+      "osrmDirs": [
+        "0",
+        "1"
+      ]
+    },
+    {
+      "no": "H78",
+      "name": "",
+      "company": "公交集团",
+      "shard": "jt/JT40.json",
+      "osrmDirs": [
+        "0",
+        "1"
+      ]
+    },
+    {
+      "no": "H79",
+      "name": "",
+      "company": "公交集团",
+      "shard": "jt/JT59.json",
       "osrmDirs": [
         "0",
         "1"
@@ -2840,7 +2926,7 @@
       "no": "H81",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b04.json",
+      "shard": "jt/JT04.json",
       "osrmDirs": [
         "0"
       ]
@@ -2849,7 +2935,7 @@
       "no": "H82",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b61.json",
+      "shard": "jt/JT61.json",
       "osrmDirs": [
         "0"
       ]
@@ -2858,7 +2944,7 @@
       "no": "H83",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b42.json",
+      "shard": "jt/JT42.json",
       "osrmDirs": [
         "0"
       ]
@@ -2867,7 +2953,7 @@
       "no": "H84",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b11.json",
+      "shard": "jt/JT11.json",
       "osrmDirs": [
         "0"
       ]
@@ -2876,7 +2962,7 @@
       "no": "H85",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b56.json",
+      "shard": "jt/JT56.json",
       "osrmDirs": [
         "0",
         "1"
@@ -2886,7 +2972,7 @@
       "no": "H86",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b49.json",
+      "shard": "jt/JT49.json",
       "osrmDirs": [
         "0",
         "1"
@@ -2896,7 +2982,7 @@
       "no": "H87",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b30.json",
+      "shard": "jt/JT30.json",
       "osrmDirs": [
         "0",
         "1"
@@ -2906,7 +2992,7 @@
       "no": "H88",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b63.json",
+      "shard": "jt/JT63.json",
       "osrmDirs": [
         "0",
         "1"
@@ -2916,7 +3002,7 @@
       "no": "H89",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b44.json",
+      "shard": "jt/JT44.json",
       "osrmDirs": [
         "0",
         "1"
@@ -2926,7 +3012,7 @@
       "no": "H90",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b14.json",
+      "shard": "jt/JT14.json",
       "osrmDirs": [
         "0",
         "1"
@@ -2936,7 +3022,7 @@
       "no": "H91",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b33.json",
+      "shard": "jt/JT33.json",
       "osrmDirs": [
         "0",
         "1"
@@ -2946,7 +3032,7 @@
       "no": "H92",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b40.json",
+      "shard": "jt/JT40.json",
       "osrmDirs": [
         "0",
         "1"
@@ -2956,7 +3042,7 @@
       "no": "H93",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b59.json",
+      "shard": "jt/JT59.json",
       "osrmDirs": [
         "0",
         "1"
@@ -2966,7 +3052,17 @@
       "no": "H94",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b26.json",
+      "shard": "jt/JT26.json",
+      "osrmDirs": [
+        "0",
+        "1"
+      ]
+    },
+    {
+      "no": "H95",
+      "name": "",
+      "company": "公交集团",
+      "shard": "jt/JT45.json",
       "osrmDirs": [
         "0",
         "1"
@@ -2976,7 +3072,7 @@
       "no": "H96",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b52.json",
+      "shard": "jt/JT52.json",
       "osrmDirs": [
         "0",
         "1"
@@ -2986,7 +3082,7 @@
       "no": "H97",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b07.json",
+      "shard": "jt/JT07.json",
       "osrmDirs": [
         "0",
         "1"
@@ -2996,7 +3092,7 @@
       "no": "H98",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b54.json",
+      "shard": "jt/JT54.json",
       "osrmDirs": [
         "0",
         "1"
@@ -3006,7 +3102,163 @@
       "no": "H99",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b09.json",
+      "shard": "jt/JT09.json",
+      "osrmDirs": [
+        "0",
+        "1"
+      ]
+    },
+    {
+      "no": "H101",
+      "name": "",
+      "company": "公交集团",
+      "shard": "jt/JT53.json",
+      "osrmDirs": [
+        "0",
+        "1"
+      ]
+    },
+    {
+      "no": "H103",
+      "name": "",
+      "company": "公交集团",
+      "shard": "jt/JT15.json",
+      "osrmDirs": [
+        "0",
+        "1"
+      ]
+    },
+    {
+      "no": "H104",
+      "name": "",
+      "company": "公交集团",
+      "shard": "jt/JT22.json",
+      "osrmDirs": [
+        "0",
+        "1"
+      ]
+    },
+    {
+      "no": "J1",
+      "name": "",
+      "company": "公交集团",
+      "shard": "jt/JT04.json",
+      "osrmDirs": [
+        "0",
+        "1"
+      ]
+    },
+    {
+      "no": "J2",
+      "name": "",
+      "company": "公交集团",
+      "shard": "jt/JT61.json",
+      "osrmDirs": [
+        "0",
+        "1"
+      ]
+    },
+    {
+      "no": "J3内环",
+      "name": "",
+      "company": "公交集团",
+      "shard": "jt/JT22.json",
+      "osrmDirs": [
+        "0"
+      ]
+    },
+    {
+      "no": "J3外环",
+      "name": "",
+      "company": "公交集团",
+      "shard": "jt/JT01.json",
+      "osrmDirs": [
+        "0"
+      ]
+    },
+    {
+      "no": "J4",
+      "name": "",
+      "company": "公交集团",
+      "shard": "jt/JT11.json",
+      "osrmDirs": [
+        "0",
+        "1"
+      ]
+    },
+    {
+      "no": "J5",
+      "name": "",
+      "company": "公交集团",
+      "shard": "jt/JT56.json",
+      "osrmDirs": [
+        "0",
+        "1"
+      ]
+    },
+    {
+      "no": "J6内环",
+      "name": "",
+      "company": "公交集团",
+      "shard": "jt/JT09.json",
+      "osrmDirs": [
+        "0"
+      ]
+    },
+    {
+      "no": "J6外环",
+      "name": "",
+      "company": "公交集团",
+      "shard": "jt/JT62.json",
+      "osrmDirs": [
+        "0"
+      ]
+    },
+    {
+      "no": "J7",
+      "name": "",
+      "company": "公交集团",
+      "shard": "jt/JT30.json",
+      "osrmDirs": [
+        "0",
+        "1"
+      ]
+    },
+    {
+      "no": "J8",
+      "name": "",
+      "company": "公交集团",
+      "shard": "jt/JT63.json",
+      "osrmDirs": [
+        "0",
+        "1"
+      ]
+    },
+    {
+      "no": "J9",
+      "name": "",
+      "company": "公交集团",
+      "shard": "jt/JT44.json",
+      "osrmDirs": [
+        "0",
+        "1"
+      ]
+    },
+    {
+      "no": "J10",
+      "name": "",
+      "company": "公交集团",
+      "shard": "jt/JT28.json",
+      "osrmDirs": [
+        "0",
+        "1"
+      ]
+    },
+    {
+      "no": "J11",
+      "name": "",
+      "company": "公交集团",
+      "shard": "jt/JT47.json",
       "osrmDirs": [
         "0",
         "1"
@@ -3016,7 +3268,7 @@
       "no": "K26",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b58.json",
+      "shard": "jt/JT58.json",
       "osrmDirs": [
         "0",
         "1"
@@ -3026,7 +3278,7 @@
       "no": "K61",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b31.json",
+      "shard": "jt/JT31.json",
       "osrmDirs": [
         "0"
       ]
@@ -3035,7 +3287,7 @@
       "no": "K202",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b14.json",
+      "shard": "jt/JT14.json",
       "osrmDirs": [
         "0"
       ]
@@ -3044,7 +3296,7 @@
       "no": "K205",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b07.json",
+      "shard": "jt/JT07.json",
       "osrmDirs": [
         "0"
       ]
@@ -3053,7 +3305,7 @@
       "no": "K208",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b16.json",
+      "shard": "jt/JT16.json",
       "osrmDirs": [
         "0"
       ]
@@ -3062,7 +3314,7 @@
       "no": "K213",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b56.json",
+      "shard": "jt/JT56.json",
       "osrmDirs": [
         "0"
       ]
@@ -3071,7 +3323,7 @@
       "no": "K267",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b55.json",
+      "shard": "jt/JT55.json",
       "osrmDirs": [
         "0"
       ]
@@ -3080,7 +3332,7 @@
       "no": "K295",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b02.json",
+      "shard": "jt/JT02.json",
       "osrmDirs": [
         "0"
       ]
@@ -3089,7 +3341,7 @@
       "no": "K377",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b41.json",
+      "shard": "jt/JT41.json",
       "osrmDirs": [
         "0"
       ]
@@ -3098,7 +3350,7 @@
       "no": "K399",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b13.json",
+      "shard": "jt/JT13.json",
       "osrmDirs": [
         "0"
       ]
@@ -3107,7 +3359,7 @@
       "no": "K401",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b61.json",
+      "shard": "jt/JT61.json",
       "osrmDirs": [
         "0"
       ]
@@ -3116,7 +3368,7 @@
       "no": "K402",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b04.json",
+      "shard": "jt/JT04.json",
       "osrmDirs": [
         "0"
       ]
@@ -3125,7 +3377,7 @@
       "no": "K411",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b00.json",
+      "shard": "jt/JT00.json",
       "osrmDirs": [
         "0"
       ]
@@ -3134,7 +3386,7 @@
       "no": "K502",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b15.json",
+      "shard": "jt/JT15.json",
       "osrmDirs": [
         "0"
       ]
@@ -3143,7 +3395,7 @@
       "no": "K508",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b13.json",
+      "shard": "jt/JT13.json",
       "osrmDirs": [
         "0"
       ]
@@ -3152,7 +3404,7 @@
       "no": "K509",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b58.json",
+      "shard": "jt/JT58.json",
       "osrmDirs": [
         "0"
       ]
@@ -3161,7 +3413,7 @@
       "no": "K514",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b32.json",
+      "shard": "jt/JT32.json",
       "osrmDirs": [
         "0"
       ]
@@ -3170,7 +3422,7 @@
       "no": "K539",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b57.json",
+      "shard": "jt/JT57.json",
       "osrmDirs": [
         "0"
       ]
@@ -3179,7 +3431,7 @@
       "no": "K540",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b49.json",
+      "shard": "jt/JT49.json",
       "osrmDirs": [
         "0"
       ]
@@ -3188,7 +3440,7 @@
       "no": "K541",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b30.json",
+      "shard": "jt/JT30.json",
       "osrmDirs": [
         "0"
       ]
@@ -3197,7 +3449,7 @@
       "no": "K549",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b06.json",
+      "shard": "jt/JT06.json",
       "osrmDirs": [
         "0"
       ]
@@ -3206,7 +3458,7 @@
       "no": "K555",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b07.json",
+      "shard": "jt/JT07.json",
       "osrmDirs": [
         "0"
       ]
@@ -3215,7 +3467,7 @@
       "no": "K561",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b16.json",
+      "shard": "jt/JT16.json",
       "osrmDirs": [
         "0"
       ]
@@ -3224,7 +3476,7 @@
       "no": "K577",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b27.json",
+      "shard": "jt/JT27.json",
       "osrmDirs": [
         "0"
       ]
@@ -3233,7 +3485,7 @@
       "no": "K583",
       "name": "",
       "company": "公交集团·第五营运公司",
-      "shard": "jt/b52.json",
+      "shard": "jt/JT52.json",
       "osrmDirs": [
         "0"
       ]
@@ -3242,7 +3494,7 @@
       "no": "K606",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b14.json",
+      "shard": "jt/JT14.json",
       "osrmDirs": [
         "0"
       ]
@@ -3251,7 +3503,7 @@
       "no": "K610",
       "name": "",
       "company": "公交集团·第六营运公司",
-      "shard": "jt/b61.json",
+      "shard": "jt/JT61.json",
       "osrmDirs": [
         "0"
       ]
@@ -3260,7 +3512,7 @@
       "no": "K653",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b32.json",
+      "shard": "jt/JT32.json",
       "osrmDirs": [
         "0"
       ]
@@ -3269,7 +3521,7 @@
       "no": "K654",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b37.json",
+      "shard": "jt/JT37.json",
       "osrmDirs": [
         "0"
       ]
@@ -3278,7 +3530,7 @@
       "no": "K703",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b18.json",
+      "shard": "jt/JT18.json",
       "osrmDirs": [
         "0"
       ]
@@ -3287,7 +3539,7 @@
       "no": "K707",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b06.json",
+      "shard": "jt/JT06.json",
       "osrmDirs": [
         "0"
       ]
@@ -3296,7 +3548,7 @@
       "no": "K709",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b04.json",
+      "shard": "jt/JT04.json",
       "osrmDirs": [
         "0"
       ]
@@ -3305,7 +3557,7 @@
       "no": "K716",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b28.json",
+      "shard": "jt/JT28.json",
       "osrmDirs": [
         "0"
       ]
@@ -3314,7 +3566,7 @@
       "no": "K722",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b39.json",
+      "shard": "jt/JT39.json",
       "osrmDirs": [
         "0"
       ]
@@ -3323,7 +3575,7 @@
       "no": "K903",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b24.json",
+      "shard": "jt/JT24.json",
       "osrmDirs": [
         "0"
       ]
@@ -3332,7 +3584,7 @@
       "no": "K908",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b57.json",
+      "shard": "jt/JT57.json",
       "osrmDirs": [
         "0"
       ]
@@ -3341,16 +3593,194 @@
       "no": "K913",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b01.json",
+      "shard": "jt/JT01.json",
       "osrmDirs": [
         "0"
       ]
     },
     {
+      "no": "P170",
+      "name": "",
+      "company": "公交集团",
+      "shard": "jt/JT37.json",
+      "osrmDirs": [
+        "0",
+        "1"
+      ]
+    },
+    {
+      "no": "V1",
+      "name": "",
+      "company": "公交集团",
+      "shard": "jt/JT08.json",
+      "osrmDirs": [
+        "0",
+        "1"
+      ]
+    },
+    {
+      "no": "V2",
+      "name": "",
+      "company": "公交集团",
+      "shard": "jt/JT01.json",
+      "osrmDirs": [
+        "0",
+        "1"
+      ]
+    },
+    {
+      "no": "V3",
+      "name": "",
+      "company": "公交集团",
+      "shard": "jt/JT46.json",
+      "osrmDirs": [
+        "0",
+        "1"
+      ]
+    },
+    {
+      "no": "Y301",
+      "name": "",
+      "company": "公交集团",
+      "shard": "jt/JT26.json",
+      "osrmDirs": [
+        "0",
+        "1"
+      ]
+    },
+    {
+      "no": "Y302",
+      "name": "",
+      "company": "公交集团",
+      "shard": "jt/JT07.json",
+      "osrmDirs": [
+        "0",
+        "1"
+      ]
+    },
+    {
+      "no": "Y303",
+      "name": "",
+      "company": "公交集团",
+      "shard": "jt/JT52.json",
+      "osrmDirs": [
+        "0",
+        "1"
+      ]
+    },
+    {
+      "no": "Y305",
+      "name": "",
+      "company": "公交集团",
+      "shard": "jt/JT14.json",
+      "osrmDirs": [
+        "0",
+        "1"
+      ]
+    },
+    {
+      "no": "Y306",
+      "name": "",
+      "company": "公交集团",
+      "shard": "jt/JT59.json",
+      "osrmDirs": [
+        "0",
+        "1"
+      ]
+    },
+    {
+      "no": "Y307",
+      "name": "",
+      "company": "公交集团",
+      "shard": "jt/JT40.json",
+      "osrmDirs": [
+        "0",
+        "1"
+      ]
+    },
+    {
+      "no": "Y308",
+      "name": "",
+      "company": "公交集团",
+      "shard": "jt/JT21.json",
+      "osrmDirs": [
+        "0",
+        "1"
+      ]
+    },
+    {
+      "no": "Y309内环",
+      "name": "",
+      "company": "公交集团",
+      "shard": "jt/JT30.json",
+      "osrmDirs": [
+        "0"
+      ]
+    },
+    {
+      "no": "Y309外环",
+      "name": "",
+      "company": "公交集团",
+      "shard": "jt/JT41.json",
+      "osrmDirs": [
+        "0"
+      ]
+    },
+    {
+      "no": "Y310",
+      "name": "",
+      "company": "公交集团",
+      "shard": "jt/JT36.json",
+      "osrmDirs": [
+        "0",
+        "1"
+      ]
+    },
+    {
+      "no": "Y311",
+      "name": "",
+      "company": "公交集团",
+      "shard": "jt/JT55.json",
+      "osrmDirs": [
+        "0",
+        "1"
+      ]
+    },
+    {
+      "no": "Y312",
+      "name": "",
+      "company": "公交集团",
+      "shard": "jt/JT10.json",
+      "osrmDirs": [
+        "0",
+        "1"
+      ]
+    },
+    {
+      "no": "Y313",
+      "name": "",
+      "company": "公交集团",
+      "shard": "jt/JT29.json",
+      "osrmDirs": [
+        "0",
+        "1"
+      ]
+    },
+    {
+      "no": "Y315",
+      "name": "",
+      "company": "公交集团",
+      "shard": "jt/JT43.json",
+      "osrmDirs": [
+        "0",
+        "1"
+      ]
+    },
+    {
       "no": "YX10",
       "name": "",
-      "company": "公交集团·第七营运公司",
-      "shard": "jt/b45.json",
+      "company": "公交集团",
+      "shard": "jt/JT45.json",
       "osrmDirs": [
         "0",
         "1"
@@ -3360,7 +3790,7 @@
       "no": "YX511",
       "name": "",
       "company": "公交集团",
-      "shard": "jt/b05.json",
+      "shard": "jt/JT05.json",
       "osrmDirs": [
         "0",
         "1"
@@ -3369,8 +3799,8 @@
     {
       "no": "YX518",
       "name": "",
-      "company": "公交集团·第五营运公司",
-      "shard": "jt/b10.json",
+      "company": "公交集团",
+      "shard": "jt/JT10.json",
       "osrmDirs": [
         "0",
         "1"
@@ -3379,8 +3809,8 @@
     {
       "no": "YX610",
       "name": "",
-      "company": "公交集团·第六营运公司",
-      "shard": "jt/b15.json",
+      "company": "公交集团",
+      "shard": "jt/JT15.json",
       "osrmDirs": [
         "0",
         "1"
@@ -3389,8 +3819,68 @@
     {
       "no": "YX703",
       "name": "",
+      "company": "公交集团",
+      "shard": "jt/JT56.json",
+      "osrmDirs": [
+        "0",
+        "1"
+      ]
+    },
+    {
+      "no": "夜行10",
+      "name": "",
+      "company": "公交集团·第七营运公司",
+      "shard": "jt/JT52.json",
+      "osrmDirs": [
+        "0",
+        "1"
+      ]
+    },
+    {
+      "no": "夜行511",
+      "name": "",
+      "company": "公交集团",
+      "shard": "jt/JT22.json",
+      "osrmDirs": [
+        "0",
+        "1"
+      ]
+    },
+    {
+      "no": "夜行518",
+      "name": "",
+      "company": "公交集团·第五营运公司",
+      "shard": "jt/JT01.json",
+      "osrmDirs": [
+        "0",
+        "1"
+      ]
+    },
+    {
+      "no": "夜行525",
+      "name": "",
+      "company": "公交集团",
+      "shard": "jt/JT57.json",
+      "osrmDirs": [
+        "0",
+        "1"
+      ]
+    },
+    {
+      "no": "夜行610",
+      "name": "",
+      "company": "公交集团·第六营运公司",
+      "shard": "jt/JT56.json",
+      "osrmDirs": [
+        "0",
+        "1"
+      ]
+    },
+    {
+      "no": "夜行703",
+      "name": "",
       "company": "公交集团·第二营运公司",
-      "shard": "jt/b56.json",
+      "shard": "jt/JT03.json",
       "osrmDirs": [
         "0",
         "1"
@@ -3400,10 +3890,28 @@
       "no": "电2",
       "name": "",
       "company": "公交集团·第七营运公司",
-      "shard": "jt/b06.json",
+      "shard": "jt/JT06.json",
       "osrmDirs": [
         "0",
         "1"
+      ]
+    },
+    {
+      "no": "电5内环",
+      "name": "",
+      "company": "公交集团",
+      "shard": "jt/JT51.json",
+      "osrmDirs": [
+        "0"
+      ]
+    },
+    {
+      "no": "电5外环",
+      "name": "",
+      "company": "公交集团",
+      "shard": "jt/JT44.json",
+      "osrmDirs": [
+        "0"
       ]
     }
   ]
