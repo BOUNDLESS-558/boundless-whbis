@@ -1,0 +1,674 @@
+{
+  "updated": "2026-12-23T09:17:40.031Z",
+  "version": 1,
+  "lines": {
+    "P39": {
+      "no": "P39",
+      "dirs": {
+        "0": {
+          "base": {
+            "startStop": "六指街甘棠铺",
+            "endStop": "六指街甘棠铺",
+            "earlyHour": "06:30",
+            "lastHour": "10:30",
+            "price": "2.0",
+            "lineName": "P39路-协力公交"
+          },
+          "stops": [
+            {
+              "stopNo": 1,
+              "stopId": "XLB0001",
+              "stopName": "六指街甘棠铺",
+              "longitude": 114.58260299,
+              "latitude": 30.88144545,
+              "originId": ""
+            },
+            {
+              "stopNo": 2,
+              "stopId": "XLB0002",
+              "stopName": "六指街周湾",
+              "longitude": 114.57377339,
+              "latitude": 30.85507544,
+              "originId": ""
+            },
+            {
+              "stopNo": 3,
+              "stopId": "XLB0003",
+              "stopName": "六指街雷湾",
+              "longitude": 114.57592081,
+              "latitude": 30.85071395,
+              "originId": ""
+            },
+            {
+              "stopNo": 4,
+              "stopId": "XLB0004",
+              "stopName": "六指街姜湾",
+              "longitude": 114.57810321,
+              "latitude": 30.84541946,
+              "originId": ""
+            },
+            {
+              "stopNo": 5,
+              "stopId": "XLB0005",
+              "stopName": "六指街东徐湾",
+              "longitude": 114.57941186,
+              "latitude": 30.83812215,
+              "originId": ""
+            },
+            {
+              "stopNo": 6,
+              "stopId": "XLB0006",
+              "stopName": "六指街冯家田",
+              "longitude": 114.57950584,
+              "latitude": 30.83416013,
+              "originId": ""
+            },
+            {
+              "stopNo": 7,
+              "stopId": "XLB0007",
+              "stopName": "六指街李家田",
+              "longitude": 114.57713648,
+              "latitude": 30.83022766,
+              "originId": ""
+            },
+            {
+              "stopNo": 8,
+              "stopId": "XLB0008",
+              "stopName": "六指街万家榨",
+              "longitude": 114.57316155,
+              "latitude": 30.83278856,
+              "originId": ""
+            },
+            {
+              "stopNo": 9,
+              "stopId": "XLB0009",
+              "stopName": "六指街新农村",
+              "longitude": 114.56781996,
+              "latitude": 30.83231573,
+              "originId": ""
+            },
+            {
+              "stopNo": 10,
+              "stopId": "XLB0010",
+              "stopName": "六指街吴湾",
+              "longitude": 114.56024688,
+              "latitude": 30.83056734,
+              "originId": ""
+            },
+            {
+              "stopNo": 11,
+              "stopId": "XLB0011",
+              "stopName": "六指街张湾",
+              "longitude": 114.55609089,
+              "latitude": 30.82440017,
+              "originId": ""
+            },
+            {
+              "stopNo": 12,
+              "stopId": "XLB0012",
+              "stopName": "六指街徐林湾",
+              "longitude": 114.55343651,
+              "latitude": 30.82544569,
+              "originId": ""
+            },
+            {
+              "stopNo": 13,
+              "stopId": "XLB0013",
+              "stopName": "六指街西湖村委会",
+              "longitude": 114.55241775,
+              "latitude": 30.82605988,
+              "originId": ""
+            },
+            {
+              "stopNo": 14,
+              "stopId": "XLB0014",
+              "stopName": "六指街徐家大湾",
+              "longitude": 114.55344751,
+              "latitude": 30.83033968,
+              "originId": ""
+            },
+            {
+              "stopNo": 15,
+              "stopId": "XLB0015",
+              "stopName": "六指街徐竹湾",
+              "longitude": 114.55336353,
+              "latitude": 30.8346377,
+              "originId": ""
+            },
+            {
+              "stopNo": 16,
+              "stopId": "XLB0016",
+              "stopName": "六指街山庄站",
+              "longitude": 114.55634783,
+              "latitude": 30.83961813,
+              "originId": ""
+            },
+            {
+              "stopNo": 17,
+              "stopId": "XLB0017",
+              "stopName": "六指街五房湾",
+              "longitude": 114.55181588,
+              "latitude": 30.84219,
+              "originId": ""
+            },
+            {
+              "stopNo": 18,
+              "stopId": "XLB0018",
+              "stopName": "六指街吴家岔湾",
+              "longitude": 114.55026624,
+              "latitude": 30.8444693,
+              "originId": ""
+            },
+            {
+              "stopNo": 19,
+              "stopId": "XLB0019",
+              "stopName": "六指街白树湾",
+              "longitude": 114.55015426,
+              "latitude": 30.84561132,
+              "originId": ""
+            },
+            {
+              "stopNo": 20,
+              "stopId": "XLB0020",
+              "stopName": "六指街张岗村委会",
+              "longitude": 114.54892853,
+              "latitude": 30.84654954,
+              "originId": ""
+            },
+            {
+              "stopNo": 21,
+              "stopId": "XLB0021",
+              "stopName": "六指街张岗湾",
+              "longitude": 114.54997531,
+              "latitude": 30.85060035,
+              "originId": ""
+            },
+            {
+              "stopNo": 22,
+              "stopId": "XLB0022",
+              "stopName": "六指街皮家湾",
+              "longitude": 114.56049882,
+              "latitude": 30.8493903,
+              "originId": ""
+            },
+            {
+              "stopNo": 23,
+              "stopId": "XLB0023",
+              "stopName": "六指街郑家稻场",
+              "longitude": 114.56223139,
+              "latitude": 30.85015194,
+              "originId": ""
+            },
+            {
+              "stopNo": 24,
+              "stopId": "XLB0024",
+              "stopName": "六指街朱冲湾",
+              "longitude": 114.56326713,
+              "latitude": 30.85134072,
+              "originId": ""
+            },
+            {
+              "stopNo": 25,
+              "stopId": "XLB0025",
+              "stopName": "六指街新博村",
+              "longitude": 114.56229837,
+              "latitude": 30.85654493,
+              "originId": ""
+            },
+            {
+              "stopNo": 26,
+              "stopId": "XLB0026",
+              "stopName": "六指街鲢鱼湾",
+              "longitude": 114.56745007,
+              "latitude": 30.86598084,
+              "originId": ""
+            },
+            {
+              "stopNo": 27,
+              "stopId": "XLB0027",
+              "stopName": "六指街池塘湾",
+              "longitude": 114.57171994,
+              "latitude": 30.87022791,
+              "originId": ""
+            },
+            {
+              "stopNo": 28,
+              "stopId": "XLB0028",
+              "stopName": "六指街甘棠大道",
+              "longitude": 114.58103142,
+              "latitude": 30.87823281,
+              "originId": ""
+            },
+            {
+              "stopNo": 29,
+              "stopId": "XLB0029",
+              "stopName": "六指街甘棠铺",
+              "longitude": 114.5815243,
+              "latitude": 30.87949469,
+              "originId": ""
+            }
+          ],
+          "company": "XL",
+          "source": "mygolbs",
+          "realtime": true,
+          "liveCount": 0,
+          "snapped": false
+        }
+      }
+    },
+    "P103": {
+      "no": "P103",
+      "dirs": {
+        "0": {
+          "base": {
+            "startStop": "蔡家榨街客运站",
+            "endStop": "汉口北大道地铁汉口北站",
+            "earlyHour": "06:00",
+            "lastHour": "16:00",
+            "price": "2.03.0",
+            "lineName": "P103路-协力公交"
+          },
+          "stops": [
+            {
+              "stopNo": 1,
+              "stopId": "XLB0001",
+              "stopName": "蔡家榨街客运站",
+              "longitude": 114.53907157,
+              "latitude": 30.92343422,
+              "originId": ""
+            },
+            {
+              "stopNo": 2,
+              "stopId": "XLB0002",
+              "stopName": "G318岔马路",
+              "longitude": 114.54581321,
+              "latitude": 30.88601712,
+              "originId": ""
+            },
+            {
+              "stopNo": 3,
+              "stopId": "XLB0003",
+              "stopName": "G318什仔铺",
+              "longitude": 114.50213353,
+              "latitude": 30.88405131,
+              "originId": ""
+            },
+            {
+              "stopNo": 4,
+              "stopId": "XLB0004",
+              "stopName": "G318岗上湾",
+              "longitude": 114.41936085,
+              "latitude": 30.88101276,
+              "originId": ""
+            },
+            {
+              "stopNo": 5,
+              "stopId": "XLB0005",
+              "stopName": "G318甘露山文创城",
+              "longitude": 114.40502083,
+              "latitude": 30.88320719,
+              "originId": ""
+            },
+            {
+              "stopNo": 6,
+              "stopId": "XLB0006",
+              "stopName": "黄武公路火庙",
+              "longitude": 114.4004736,
+              "latitude": 30.85468409,
+              "originId": ""
+            },
+            {
+              "stopNo": 7,
+              "stopId": "XLB0007",
+              "stopName": "黄武公路甲山",
+              "longitude": 114.41088246,
+              "latitude": 30.7927706,
+              "originId": ""
+            },
+            {
+              "stopNo": 8,
+              "stopId": "XLB0008",
+              "stopName": "新黄武公路环宇集贸市场",
+              "longitude": 114.39722973,
+              "latitude": 30.75358124,
+              "originId": ""
+            },
+            {
+              "stopNo": 9,
+              "stopId": "XLB0009",
+              "stopName": "新黄武公路红木家具城",
+              "longitude": 114.39314868,
+              "latitude": 30.72522728,
+              "originId": ""
+            },
+            {
+              "stopNo": 10,
+              "stopId": "XLB0010",
+              "stopName": "汉口北大道滠口街",
+              "longitude": 114.35191711,
+              "latitude": 30.7170935,
+              "originId": ""
+            },
+            {
+              "stopNo": 11,
+              "stopId": "XLB0011",
+              "stopName": "汉口北大道四季美农贸城",
+              "longitude": 114.34221442,
+              "latitude": 30.71452786,
+              "originId": ""
+            },
+            {
+              "stopNo": 12,
+              "stopId": "XLB0012",
+              "stopName": "汉口北大道地铁汉口北站",
+              "longitude": 114.32981322,
+              "latitude": 30.71116163,
+              "originId": ""
+            }
+          ],
+          "company": "XL",
+          "source": "mygolbs",
+          "realtime": true,
+          "liveCount": 1,
+          "snapped": false
+        },
+        "1": {
+          "base": {
+            "startStop": "汉口北大道地铁汉口北站",
+            "endStop": "蔡家榨街客运站",
+            "earlyHour": "07:10",
+            "lastHour": "17:00",
+            "price": "2.03.0",
+            "lineName": "P103路-协力公交"
+          },
+          "stops": [
+            {
+              "stopNo": 1,
+              "stopId": "XLB0001",
+              "stopName": "汉口北大道地铁汉口北站",
+              "longitude": 114.32983322,
+              "latitude": 30.71103663,
+              "originId": ""
+            },
+            {
+              "stopNo": 2,
+              "stopId": "XLB0002",
+              "stopName": "汉口北大道四季美农贸城",
+              "longitude": 114.3418114,
+              "latitude": 30.71388283,
+              "originId": ""
+            },
+            {
+              "stopNo": 3,
+              "stopId": "XLB0003",
+              "stopName": "汉口北大道滠口街",
+              "longitude": 114.35155309,
+              "latitude": 30.71689748,
+              "originId": ""
+            },
+            {
+              "stopNo": 4,
+              "stopId": "XLB0004",
+              "stopName": "新黄武公路红木家具城",
+              "longitude": 114.39273658,
+              "latitude": 30.72183018,
+              "originId": ""
+            },
+            {
+              "stopNo": 5,
+              "stopId": "XLB0005",
+              "stopName": "新黄武公路环宇集贸市场",
+              "longitude": 114.39725575,
+              "latitude": 30.75316525,
+              "originId": ""
+            },
+            {
+              "stopNo": 6,
+              "stopId": "XLB0006",
+              "stopName": "黄武公路甲山",
+              "longitude": 114.41097649,
+              "latitude": 30.79274162,
+              "originId": ""
+            },
+            {
+              "stopNo": 7,
+              "stopId": "XLB0007",
+              "stopName": "黄武公路火庙",
+              "longitude": 114.40033056,
+              "latitude": 30.85405106,
+              "originId": ""
+            },
+            {
+              "stopNo": 8,
+              "stopId": "XLB0008",
+              "stopName": "G318甘露山文创城",
+              "longitude": 114.40510386,
+              "latitude": 30.88315521,
+              "originId": ""
+            },
+            {
+              "stopNo": 9,
+              "stopId": "XLB0009",
+              "stopName": "G318岗上湾",
+              "longitude": 114.41766237,
+              "latitude": 30.88129734,
+              "originId": ""
+            },
+            {
+              "stopNo": 10,
+              "stopId": "XLB0010",
+              "stopName": "G318什仔铺",
+              "longitude": 114.50182254,
+              "latitude": 30.88403732,
+              "originId": ""
+            },
+            {
+              "stopNo": 11,
+              "stopId": "XLB0011",
+              "stopName": "G318岔马路",
+              "longitude": 114.54501538,
+              "latitude": 30.88595826,
+              "originId": ""
+            },
+            {
+              "stopNo": 12,
+              "stopId": "XLB0012",
+              "stopName": "蔡家榨街客运站",
+              "longitude": 114.53896459,
+              "latitude": 30.92341124,
+              "originId": ""
+            }
+          ],
+          "company": "XL",
+          "source": "mygolbs",
+          "realtime": true,
+          "liveCount": 2,
+          "snapped": false
+        }
+      }
+    },
+    "P172": {
+      "no": "P172",
+      "dirs": {
+        "0": {
+          "base": {
+            "startStop": "祁泡公路泡桐客运站",
+            "endStop": "丰山发展大道鑫达广场",
+            "earlyHour": "06:40",
+            "lastHour": "17:30",
+            "price": "2.0",
+            "lineName": "P172路-协力公交"
+          },
+          "stops": [
+            {
+              "stopNo": 1,
+              "stopId": "XLB0001",
+              "stopName": "祁泡公路泡桐客运站",
+              "longitude": 114.21074107,
+              "latitude": 31.07406395,
+              "originId": ""
+            },
+            {
+              "stopNo": 2,
+              "stopId": "XLB0002",
+              "stopName": "祁泡公路孙家楼子",
+              "longitude": 114.20519497,
+              "latitude": 31.08234769,
+              "originId": ""
+            },
+            {
+              "stopNo": 3,
+              "stopId": "XLB0003",
+              "stopName": "祁泡公路袁李湾",
+              "longitude": 114.19752503,
+              "latitude": 31.08722354,
+              "originId": ""
+            },
+            {
+              "stopNo": 4,
+              "stopId": "XLB0004",
+              "stopName": "祁泡公路关文岗",
+              "longitude": 114.19309253,
+              "latitude": 31.08913594,
+              "originId": ""
+            },
+            {
+              "stopNo": 5,
+              "stopId": "XLB0005",
+              "stopName": "祁泡公路孙家岗",
+              "longitude": 114.18974784,
+              "latitude": 31.09487419,
+              "originId": ""
+            },
+            {
+              "stopNo": 6,
+              "stopId": "XLB0006",
+              "stopName": "祁泡公路河边王",
+              "longitude": 114.18603714,
+              "latitude": 31.10091641,
+              "originId": ""
+            },
+            {
+              "stopNo": 7,
+              "stopId": "XLB0007",
+              "stopName": "丰泡线丰山小杨湾",
+              "longitude": 114.17811953,
+              "latitude": 31.10639168,
+              "originId": ""
+            },
+            {
+              "stopNo": 8,
+              "stopId": "XLB0008",
+              "stopName": "丰泡线丰山阳岗社区",
+              "longitude": 114.17085062,
+              "latitude": 31.10790371,
+              "originId": ""
+            },
+            {
+              "stopNo": 9,
+              "stopId": "XLB0009",
+              "stopName": "丰山发展大道鑫达广场",
+              "longitude": 114.16768156,
+              "latitude": 31.10975965,
+              "originId": ""
+            }
+          ],
+          "company": "XL",
+          "source": "mygolbs",
+          "realtime": true,
+          "liveCount": 0,
+          "snapped": false
+        },
+        "1": {
+          "base": {
+            "startStop": "丰山发展大道鑫达广场",
+            "endStop": "祁泡公路泡桐客运站",
+            "earlyHour": "06:00",
+            "lastHour": "17:30",
+            "price": "2.0",
+            "lineName": "P172路-协力公交"
+          },
+          "stops": [
+            {
+              "stopNo": 1,
+              "stopId": "XLB0001",
+              "stopName": "丰山发展大道鑫达广场",
+              "longitude": 114.16768156,
+              "latitude": 31.10975965,
+              "originId": ""
+            },
+            {
+              "stopNo": 2,
+              "stopId": "XLB0002",
+              "stopName": "丰泡线丰山阳岗社区",
+              "longitude": 114.17092961,
+              "latitude": 31.10787272,
+              "originId": ""
+            },
+            {
+              "stopNo": 3,
+              "stopId": "XLB0003",
+              "stopName": "丰泡线丰山小杨湾",
+              "longitude": 114.17828353,
+              "latitude": 31.10630869,
+              "originId": ""
+            },
+            {
+              "stopNo": 4,
+              "stopId": "XLB0004",
+              "stopName": "祁泡公路河边王",
+              "longitude": 114.18487921,
+              "latitude": 31.10249247,
+              "originId": ""
+            },
+            {
+              "stopNo": 5,
+              "stopId": "XLB0005",
+              "stopName": "祁泡公路孙家岗",
+              "longitude": 114.18984884,
+              "latitude": 31.09427318,
+              "originId": ""
+            },
+            {
+              "stopNo": 6,
+              "stopId": "XLB0006",
+              "stopName": "祁泡公路关文岗",
+              "longitude": 114.19325151,
+              "latitude": 31.08905093,
+              "originId": ""
+            },
+            {
+              "stopNo": 7,
+              "stopId": "XLB0007",
+              "stopName": "祁泡公路袁李湾",
+              "longitude": 114.197761,
+              "latitude": 31.08712752,
+              "originId": ""
+            },
+            {
+              "stopNo": 8,
+              "stopId": "XLB0008",
+              "stopName": "祁泡公路孙家楼子",
+              "longitude": 114.20586487,
+              "latitude": 31.0814366,
+              "originId": ""
+            },
+            {
+              "stopNo": 9,
+              "stopId": "XLB0009",
+              "stopName": "祁泡公路泡桐客运站",
+              "longitude": 114.21072807,
+              "latitude": 31.07404796,
+              "originId": ""
+            }
+          ],
+          "company": "XL",
+          "source": "mygolbs",
+          "realtime": true,
+          "liveCount": 0,
+          "snapped": false
+        }
+      }
+    }
+  }
+}

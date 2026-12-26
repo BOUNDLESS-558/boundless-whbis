@@ -1,0 +1,1699 @@
+{
+  "updated": "2026-12-23T03:44:49.707Z",
+  "version": 1,
+  "lines": {
+    "Z209": {
+      "no": "Z209",
+      "dirs": {
+        "0": {
+          "base": {
+            "startStop": "武汉市新洲区邾城客运站",
+            "endStop": "关山大道华夏学院",
+            "earlyHour": "",
+            "lastHour": "",
+            "price": "9.012.0",
+            "lineName": "Z209路-盛世通"
+          },
+          "stops": [
+            {
+              "stopNo": 1,
+              "stopId": "XZB0001",
+              "stopName": "武汉市新洲区邾城客运站",
+              "longitude": 114.81315152,
+              "latitude": 30.81187451
+            },
+            {
+              "stopNo": 2,
+              "stopId": "XZB0002",
+              "stopName": "和谐路白云路",
+              "longitude": 114.42738504,
+              "latitude": 30.6033474
+            },
+            {
+              "stopNo": 3,
+              "stopId": "XZB0003",
+              "stopName": "关山大道华夏学院",
+              "longitude": 114.40865082,
+              "latitude": 30.46645247
+            }
+          ],
+          "company": "XZ",
+          "source": "mygolbs"
+        },
+        "1": {
+          "base": {
+            "startStop": "关山大道华夏学院",
+            "endStop": "武汉市新洲区邾城客运站",
+            "earlyHour": "",
+            "lastHour": "",
+            "price": "9.012.0",
+            "lineName": "Z209路-盛世通"
+          },
+          "stops": [
+            {
+              "stopNo": 1,
+              "stopId": "XZB0001",
+              "stopName": "关山大道华夏学院",
+              "longitude": 114.40838575,
+              "latitude": 30.4666524
+            },
+            {
+              "stopNo": 2,
+              "stopId": "XZB0002",
+              "stopName": "和谐路白云路",
+              "longitude": 114.42738504,
+              "latitude": 30.6033474
+            },
+            {
+              "stopNo": 3,
+              "stopId": "XZB0003",
+              "stopName": "问津大道邱贤村",
+              "longitude": 114.72203766,
+              "latitude": 30.79676948
+            },
+            {
+              "stopNo": 4,
+              "stopId": "XZB0004",
+              "stopName": "问津大道肖桥",
+              "longitude": 114.77360471,
+              "latitude": 30.80525729
+            },
+            {
+              "stopNo": 5,
+              "stopId": "XZB0005",
+              "stopName": "武汉市新洲区邾城客运站",
+              "longitude": 114.81329952,
+              "latitude": 30.81123953
+            }
+          ],
+          "company": "XZ",
+          "source": "mygolbs"
+        }
+      }
+    },
+    "Z217路": {
+      "no": "Z217路",
+      "dirs": {
+        "0": {
+          "base": {
+            "startStop": "江夏大道堤边",
+            "endStop": "江夏大道堤边",
+            "earlyHour": "06:50",
+            "lastHour": "18:20",
+            "price": "2.0",
+            "lineName": "Z217路-新洲公交"
+          },
+          "stops": [
+            {
+              "stopNo": 1,
+              "stopId": "XZB0001",
+              "stopName": "江夏大道堤边",
+              "longitude": 114.79707883,
+              "latitude": 30.851183,
+              "originId": ""
+            },
+            {
+              "stopNo": 2,
+              "stopId": "XZB0002",
+              "stopName": "江夏大道第一初级中学",
+              "longitude": 114.80153841,
+              "latitude": 30.85104752,
+              "originId": ""
+            },
+            {
+              "stopNo": 3,
+              "stopId": "XZB0003",
+              "stopName": "江夏大道蔡濠社区",
+              "longitude": 114.80567787,
+              "latitude": 30.85091395,
+              "originId": ""
+            },
+            {
+              "stopNo": 4,
+              "stopId": "XZB0004",
+              "stopName": "永安大道区烟草公司",
+              "longitude": 114.80849014,
+              "latitude": 30.84932419,
+              "originId": ""
+            },
+            {
+              "stopNo": 5,
+              "stopId": "XZB0005",
+              "stopName": "邾城街区长源供水公司",
+              "longitude": 114.80848914,
+              "latitude": 30.84661119,
+              "originId": ""
+            },
+            {
+              "stopNo": 6,
+              "stopId": "XZB0006",
+              "stopName": "邾城街文明里",
+              "longitude": 114.8114964,
+              "latitude": 30.84651243,
+              "originId": ""
+            },
+            {
+              "stopNo": 7,
+              "stopId": "XZB0007",
+              "stopName": "文昌大道龙城华庭",
+              "longitude": 114.81252648,
+              "latitude": 30.8410515,
+              "originId": ""
+            },
+            {
+              "stopNo": 8,
+              "stopId": "XZB0008",
+              "stopName": "文昌大道农贸市场",
+              "longitude": 114.81224245,
+              "latitude": 30.83443247,
+              "originId": ""
+            },
+            {
+              "stopNo": 9,
+              "stopId": "XZB0009",
+              "stopName": "文昌大道向东小区",
+              "longitude": 114.81207344,
+              "latitude": 30.82978746,
+              "originId": ""
+            },
+            {
+              "stopNo": 10,
+              "stopId": "XZB0010",
+              "stopName": "汪铁匠湾",
+              "longitude": 114.81180942,
+              "latitude": 30.82135943,
+              "originId": ""
+            },
+            {
+              "stopNo": 11,
+              "stopId": "XZB0011",
+              "stopName": "孔雀城问津兰亭",
+              "longitude": 114.8116924,
+              "latitude": 30.81570442,
+              "originId": ""
+            },
+            {
+              "stopNo": 12,
+              "stopId": "XZB0012",
+              "stopName": "武汉市新洲区邾城客运站",
+              "longitude": 114.81162741,
+              "latitude": 30.81311141,
+              "originId": ""
+            },
+            {
+              "stopNo": 13,
+              "stopId": "XZB0013",
+              "stopName": "东辛公路单岗村",
+              "longitude": 114.82344502,
+              "latitude": 30.808375,
+              "originId": ""
+            },
+            {
+              "stopNo": 14,
+              "stopId": "XZB0014",
+              "stopName": "东辛公路虎山村",
+              "longitude": 114.82160997,
+              "latitude": 30.79772993,
+              "originId": ""
+            },
+            {
+              "stopNo": 15,
+              "stopId": "XZB0015",
+              "stopName": "东辛公路四岗村",
+              "longitude": 114.81963888,
+              "latitude": 30.79105785,
+              "originId": ""
+            },
+            {
+              "stopNo": 16,
+              "stopId": "XZB0016",
+              "stopName": "东辛公路浏湖村",
+              "longitude": 114.81984789,
+              "latitude": 30.78530585,
+              "originId": ""
+            },
+            {
+              "stopNo": 17,
+              "stopId": "XZB0017",
+              "stopName": "东辛公路龙岗村",
+              "longitude": 114.82052892,
+              "latitude": 30.78198687,
+              "originId": ""
+            },
+            {
+              "stopNo": 18,
+              "stopId": "XZB0018",
+              "stopName": "辛冲农贸市场",
+              "longitude": 114.8201279,
+              "latitude": 30.77614185,
+              "originId": ""
+            },
+            {
+              "stopNo": 19,
+              "stopId": "XZB0019",
+              "stopName": "东辛公路龙岗村",
+              "longitude": 114.82056092,
+              "latitude": 30.78199587,
+              "originId": ""
+            },
+            {
+              "stopNo": 20,
+              "stopId": "XZB0020",
+              "stopName": "东辛公路浏湖村",
+              "longitude": 114.81985389,
+              "latitude": 30.78547385,
+              "originId": ""
+            },
+            {
+              "stopNo": 21,
+              "stopId": "XZB0021",
+              "stopName": "东辛公路四岗村",
+              "longitude": 114.81966088,
+              "latitude": 30.79099885,
+              "originId": ""
+            },
+            {
+              "stopNo": 22,
+              "stopId": "XZB0022",
+              "stopName": "东辛公路虎山村",
+              "longitude": 114.82148196,
+              "latitude": 30.79737392,
+              "originId": ""
+            },
+            {
+              "stopNo": 23,
+              "stopId": "XZB0023",
+              "stopName": "东辛公路单岗村",
+              "longitude": 114.82428104,
+              "latitude": 30.80995902,
+              "originId": ""
+            },
+            {
+              "stopNo": 24,
+              "stopId": "XZB0024",
+              "stopName": "武汉市新洲区邾城客运站",
+              "longitude": 114.81181742,
+              "latitude": 30.81274542,
+              "originId": ""
+            },
+            {
+              "stopNo": 25,
+              "stopId": "XZB0025",
+              "stopName": "孔雀城问津兰亭",
+              "longitude": 114.81191442,
+              "latitude": 30.81763944,
+              "originId": ""
+            },
+            {
+              "stopNo": 26,
+              "stopId": "XZB0026",
+              "stopName": "汪铁匠湾",
+              "longitude": 114.81204244,
+              "latitude": 30.82321945,
+              "originId": ""
+            },
+            {
+              "stopNo": 27,
+              "stopId": "XZB0027",
+              "stopName": "文昌大道向东小区",
+              "longitude": 114.81217245,
+              "latitude": 30.83037347,
+              "originId": ""
+            },
+            {
+              "stopNo": 28,
+              "stopId": "XZB0028",
+              "stopName": "衡州大街新华大厦",
+              "longitude": 114.80565586,
+              "latitude": 30.83315992,
+              "originId": ""
+            },
+            {
+              "stopNo": 29,
+              "stopId": "XZB0029",
+              "stopName": "衡州大街摩尔城",
+              "longitude": 114.80180443,
+              "latitude": 30.83328053,
+              "originId": ""
+            },
+            {
+              "stopNo": 30,
+              "stopId": "XZB0030",
+              "stopName": "古城大道太平洋保险",
+              "longitude": 114.79889507,
+              "latitude": 30.83439021,
+              "originId": ""
+            },
+            {
+              "stopNo": 31,
+              "stopId": "XZB0031",
+              "stopName": "古城大道南安街",
+              "longitude": 114.79905609,
+              "latitude": 30.83886022,
+              "originId": ""
+            },
+            {
+              "stopNo": 32,
+              "stopId": "XZB0032",
+              "stopName": "红旗街解放路口",
+              "longitude": 114.80009222,
+              "latitude": 30.84129935,
+              "originId": ""
+            },
+            {
+              "stopNo": 33,
+              "stopId": "XZB0033",
+              "stopName": "红旗街老干部活动中心",
+              "longitude": 114.80280755,
+              "latitude": 30.84114865,
+              "originId": ""
+            },
+            {
+              "stopNo": 34,
+              "stopId": "XZB0034",
+              "stopName": "齐安大道区人民医院",
+              "longitude": 114.80431872,
+              "latitude": 30.84168981,
+              "originId": ""
+            },
+            {
+              "stopNo": 35,
+              "stopId": "XZB0035",
+              "stopName": "齐安大道清安社区",
+              "longitude": 114.80423071,
+              "latitude": 30.8447948,
+              "originId": ""
+            },
+            {
+              "stopNo": 36,
+              "stopId": "XZB0036",
+              "stopName": "齐安大道区财政局",
+              "longitude": 114.80436973,
+              "latitude": 30.84776681,
+              "originId": ""
+            },
+            {
+              "stopNo": 37,
+              "stopId": "XZB0037",
+              "stopName": "江夏大道第一初级中学",
+              "longitude": 114.80064029,
+              "latitude": 30.85108542,
+              "originId": ""
+            },
+            {
+              "stopNo": 38,
+              "stopId": "XZB0038",
+              "stopName": "江夏大道堤边",
+              "longitude": 114.79733986,
+              "latitude": 30.85121003,
+              "originId": ""
+            }
+          ],
+          "company": "XZ",
+          "source": "mygolbs",
+          "realtime": true,
+          "liveCount": 0
+        },
+        "1": {
+          "base": {
+            "startStop": "江夏大道堤边",
+            "endStop": "江夏大道堤边",
+            "earlyHour": "06:00",
+            "lastHour": "17:50",
+            "price": "2.0",
+            "lineName": "Z217路-新洲公交"
+          },
+          "stops": [
+            {
+              "stopNo": 1,
+              "stopId": "XZB0001",
+              "stopName": "江夏大道堤边",
+              "longitude": 114.79707883,
+              "latitude": 30.851183,
+              "originId": ""
+            },
+            {
+              "stopNo": 2,
+              "stopId": "XZB0002",
+              "stopName": "江夏大道第一初级中学",
+              "longitude": 114.80153841,
+              "latitude": 30.85104752,
+              "originId": ""
+            },
+            {
+              "stopNo": 3,
+              "stopId": "XZB0003",
+              "stopName": "齐安大道区财政局",
+              "longitude": 114.80439173,
+              "latitude": 30.84818881,
+              "originId": ""
+            },
+            {
+              "stopNo": 4,
+              "stopId": "XZB0004",
+              "stopName": "齐安大道清安社区",
+              "longitude": 114.80423471,
+              "latitude": 30.84484579,
+              "originId": ""
+            },
+            {
+              "stopNo": 5,
+              "stopId": "XZB0005",
+              "stopName": "齐安大道区人民医院",
+              "longitude": 114.80422471,
+              "latitude": 30.8427238,
+              "originId": ""
+            },
+            {
+              "stopNo": 6,
+              "stopId": "XZB0006",
+              "stopName": "红旗街老干部活动中心",
+              "longitude": 114.80296856,
+              "latitude": 30.84115766,
+              "originId": ""
+            },
+            {
+              "stopNo": 7,
+              "stopId": "XZB0007",
+              "stopName": "红旗街解放路口",
+              "longitude": 114.79973318,
+              "latitude": 30.84132631,
+              "originId": ""
+            },
+            {
+              "stopNo": 8,
+              "stopId": "XZB0008",
+              "stopName": "古城大道南安街",
+              "longitude": 114.79904309,
+              "latitude": 30.83875823,
+              "originId": ""
+            },
+            {
+              "stopNo": 9,
+              "stopId": "XZB0009",
+              "stopName": "古城大道太平洋保险",
+              "longitude": 114.79888606,
+              "latitude": 30.8340192,
+              "originId": ""
+            },
+            {
+              "stopNo": 10,
+              "stopId": "XZB0010",
+              "stopName": "衡州大街摩尔城",
+              "longitude": 114.80202945,
+              "latitude": 30.83321356,
+              "originId": ""
+            },
+            {
+              "stopNo": 11,
+              "stopId": "XZB0011",
+              "stopName": "衡州大街新华大厦",
+              "longitude": 114.80512181,
+              "latitude": 30.83311388,
+              "originId": ""
+            },
+            {
+              "stopNo": 12,
+              "stopId": "XZB0012",
+              "stopName": "文昌大道向东小区",
+              "longitude": 114.81207344,
+              "latitude": 30.82978746,
+              "originId": ""
+            },
+            {
+              "stopNo": 13,
+              "stopId": "XZB0013",
+              "stopName": "汪铁匠湾",
+              "longitude": 114.81180942,
+              "latitude": 30.82135943,
+              "originId": ""
+            },
+            {
+              "stopNo": 14,
+              "stopId": "XZB0014",
+              "stopName": "孔雀城问津兰亭",
+              "longitude": 114.8116924,
+              "latitude": 30.81570442,
+              "originId": ""
+            },
+            {
+              "stopNo": 15,
+              "stopId": "XZB0015",
+              "stopName": "武汉市新洲区邾城客运站",
+              "longitude": 114.81162741,
+              "latitude": 30.81311141,
+              "originId": ""
+            },
+            {
+              "stopNo": 16,
+              "stopId": "XZB0016",
+              "stopName": "东辛公路单岗村",
+              "longitude": 114.82344502,
+              "latitude": 30.808375,
+              "originId": ""
+            },
+            {
+              "stopNo": 17,
+              "stopId": "XZB0017",
+              "stopName": "东辛公路虎山村",
+              "longitude": 114.82160997,
+              "latitude": 30.79772993,
+              "originId": ""
+            },
+            {
+              "stopNo": 18,
+              "stopId": "XZB0018",
+              "stopName": "东辛公路四岗村",
+              "longitude": 114.81963888,
+              "latitude": 30.79105785,
+              "originId": ""
+            },
+            {
+              "stopNo": 19,
+              "stopId": "XZB0019",
+              "stopName": "东辛公路浏湖村",
+              "longitude": 114.81984789,
+              "latitude": 30.78530585,
+              "originId": ""
+            },
+            {
+              "stopNo": 20,
+              "stopId": "XZB0020",
+              "stopName": "东辛公路龙岗村",
+              "longitude": 114.82052892,
+              "latitude": 30.78198687,
+              "originId": ""
+            },
+            {
+              "stopNo": 21,
+              "stopId": "XZB0021",
+              "stopName": "辛冲农贸市场",
+              "longitude": 114.8201279,
+              "latitude": 30.77614185,
+              "originId": ""
+            },
+            {
+              "stopNo": 22,
+              "stopId": "XZB0022",
+              "stopName": "东辛公路龙岗村",
+              "longitude": 114.82056092,
+              "latitude": 30.78199587,
+              "originId": ""
+            },
+            {
+              "stopNo": 23,
+              "stopId": "XZB0023",
+              "stopName": "东辛公路浏湖村",
+              "longitude": 114.81985389,
+              "latitude": 30.78547385,
+              "originId": ""
+            },
+            {
+              "stopNo": 24,
+              "stopId": "XZB0024",
+              "stopName": "东辛公路四岗村",
+              "longitude": 114.81966088,
+              "latitude": 30.79099885,
+              "originId": ""
+            },
+            {
+              "stopNo": 25,
+              "stopId": "XZB0025",
+              "stopName": "东辛公路虎山村",
+              "longitude": 114.82148196,
+              "latitude": 30.79737392,
+              "originId": ""
+            },
+            {
+              "stopNo": 26,
+              "stopId": "XZB0026",
+              "stopName": "东辛公路单岗村",
+              "longitude": 114.82428104,
+              "latitude": 30.80995902,
+              "originId": ""
+            },
+            {
+              "stopNo": 27,
+              "stopId": "XZB0027",
+              "stopName": "武汉市新洲区邾城客运站",
+              "longitude": 114.81181742,
+              "latitude": 30.81274542,
+              "originId": ""
+            },
+            {
+              "stopNo": 28,
+              "stopId": "XZB0028",
+              "stopName": "孔雀城问津兰亭",
+              "longitude": 114.81191442,
+              "latitude": 30.81763944,
+              "originId": ""
+            },
+            {
+              "stopNo": 29,
+              "stopId": "XZB0029",
+              "stopName": "汪铁匠湾",
+              "longitude": 114.81204244,
+              "latitude": 30.82321945,
+              "originId": ""
+            },
+            {
+              "stopNo": 30,
+              "stopId": "XZB0030",
+              "stopName": "文昌大道向东小区",
+              "longitude": 114.81217245,
+              "latitude": 30.83037347,
+              "originId": ""
+            },
+            {
+              "stopNo": 31,
+              "stopId": "XZB0031",
+              "stopName": "文昌大道农贸市场",
+              "longitude": 114.81234647,
+              "latitude": 30.83483948,
+              "originId": ""
+            },
+            {
+              "stopNo": 32,
+              "stopId": "XZB0032",
+              "stopName": "文昌大道龙城华庭",
+              "longitude": 114.81261649,
+              "latitude": 30.84122551,
+              "originId": ""
+            },
+            {
+              "stopNo": 33,
+              "stopId": "XZB0033",
+              "stopName": "邾城街文明里",
+              "longitude": 114.81201044,
+              "latitude": 30.84649547,
+              "originId": ""
+            },
+            {
+              "stopNo": 34,
+              "stopId": "XZB0034",
+              "stopName": "邾城街区长源供水公司",
+              "longitude": 114.80873416,
+              "latitude": 30.84660922,
+              "originId": ""
+            },
+            {
+              "stopNo": 35,
+              "stopId": "XZB0035",
+              "stopName": "永安大道区烟草公司",
+              "longitude": 114.80851214,
+              "latitude": 30.85019619,
+              "originId": ""
+            },
+            {
+              "stopNo": 36,
+              "stopId": "XZB0036",
+              "stopName": "江夏大道蔡濠社区",
+              "longitude": 114.80500279,
+              "latitude": 30.85093088,
+              "originId": ""
+            },
+            {
+              "stopNo": 37,
+              "stopId": "XZB0037",
+              "stopName": "江夏大道第一初级中学",
+              "longitude": 114.80064029,
+              "latitude": 30.85108542,
+              "originId": ""
+            },
+            {
+              "stopNo": 38,
+              "stopId": "XZB0038",
+              "stopName": "江夏大道堤边",
+              "longitude": 114.79733986,
+              "latitude": 30.85121003,
+              "originId": ""
+            }
+          ],
+          "company": "XZ",
+          "source": "mygolbs",
+          "realtime": true,
+          "liveCount": 2
+        }
+      }
+    },
+    "Z226路": {
+      "no": "Z226路",
+      "dirs": {
+        "0": {
+          "base": {
+            "startStop": "武汉市新洲区邾城客运站",
+            "endStop": "徐古街",
+            "earlyHour": "05:30",
+            "lastHour": "18:00",
+            "price": "3.0",
+            "lineName": "Z226路-新洲公交"
+          },
+          "stops": [
+            {
+              "stopNo": 1,
+              "stopId": "XZB0001",
+              "stopName": "武汉市新洲区邾城客运站",
+              "longitude": 114.81315152,
+              "latitude": 30.81187451,
+              "originId": ""
+            },
+            {
+              "stopNo": 2,
+              "stopId": "XZB0002",
+              "stopName": "孔雀城问津兰亭",
+              "longitude": 114.81191442,
+              "latitude": 30.81763944,
+              "originId": ""
+            },
+            {
+              "stopNo": 3,
+              "stopId": "XZB0003",
+              "stopName": "汪铁匠湾",
+              "longitude": 114.81204244,
+              "latitude": 30.82321945,
+              "originId": ""
+            },
+            {
+              "stopNo": 4,
+              "stopId": "XZB0004",
+              "stopName": "文昌大道向东小区",
+              "longitude": 114.81217245,
+              "latitude": 30.83037347,
+              "originId": ""
+            },
+            {
+              "stopNo": 5,
+              "stopId": "XZB0005",
+              "stopName": "文昌大道农贸市场",
+              "longitude": 114.81234647,
+              "latitude": 30.83483948,
+              "originId": ""
+            },
+            {
+              "stopNo": 6,
+              "stopId": "XZB0006",
+              "stopName": "文昌大道龙城华庭",
+              "longitude": 114.81261649,
+              "latitude": 30.84122551,
+              "originId": ""
+            },
+            {
+              "stopNo": 7,
+              "stopId": "XZB0007",
+              "stopName": "新洲大街邾城四小",
+              "longitude": 114.81497065,
+              "latitude": 30.84379066,
+              "originId": ""
+            },
+            {
+              "stopNo": 8,
+              "stopId": "XZB0008",
+              "stopName": "新徐路华家东湾",
+              "longitude": 114.82451805,
+              "latitude": 30.84354506,
+              "originId": ""
+            },
+            {
+              "stopNo": 9,
+              "stopId": "XZB0009",
+              "stopName": "新徐路红峰村",
+              "longitude": 114.83302305,
+              "latitude": 30.8494381,
+              "originId": ""
+            },
+            {
+              "stopNo": 10,
+              "stopId": "XZB0010",
+              "stopName": "新徐路青龙陵园",
+              "longitude": 114.83977282,
+              "latitude": 30.86251694,
+              "originId": ""
+            },
+            {
+              "stopNo": 11,
+              "stopId": "XZB0011",
+              "stopName": "新徐路顾岗村",
+              "longitude": 114.84175471,
+              "latitude": 30.87021486,
+              "originId": ""
+            },
+            {
+              "stopNo": 12,
+              "stopId": "XZB0012",
+              "stopName": "新徐路胜英村",
+              "longitude": 114.84422355,
+              "latitude": 30.87394672,
+              "originId": ""
+            },
+            {
+              "stopNo": 13,
+              "stopId": "XZB0013",
+              "stopName": "新徐路刘六村",
+              "longitude": 114.84609141,
+              "latitude": 30.87860362,
+              "originId": ""
+            },
+            {
+              "stopNo": 14,
+              "stopId": "XZB0014",
+              "stopName": "新徐路陶田村",
+              "longitude": 114.86155165,
+              "latitude": 30.88580617,
+              "originId": ""
+            },
+            {
+              "stopNo": 15,
+              "stopId": "XZB0015",
+              "stopName": "新徐路松林村",
+              "longitude": 114.86631591,
+              "latitude": 30.88796654,
+              "originId": ""
+            },
+            {
+              "stopNo": 16,
+              "stopId": "XZB0016",
+              "stopName": "新徐路蔡畈村",
+              "longitude": 114.87668501,
+              "latitude": 30.89123595,
+              "originId": ""
+            },
+            {
+              "stopNo": 17,
+              "stopId": "XZB0017",
+              "stopName": "新徐路蔡河村",
+              "longitude": 114.88315565,
+              "latitude": 30.89428081,
+              "originId": ""
+            },
+            {
+              "stopNo": 18,
+              "stopId": "XZB0018",
+              "stopName": "新徐路贺桥村",
+              "longitude": 114.89385916,
+              "latitude": 30.89950169,
+              "originId": ""
+            },
+            {
+              "stopNo": 19,
+              "stopId": "XZB0019",
+              "stopName": "新徐路金塘村",
+              "longitude": 114.90310482,
+              "latitude": 30.9023217,
+              "originId": ""
+            },
+            {
+              "stopNo": 20,
+              "stopId": "XZB0020",
+              "stopName": "新徐路李河村",
+              "longitude": 114.91406591,
+              "latitude": 30.90957122,
+              "originId": ""
+            },
+            {
+              "stopNo": 21,
+              "stopId": "XZB0021",
+              "stopName": "新徐路富山村",
+              "longitude": 114.9305015,
+              "latitude": 30.92155245,
+              "originId": ""
+            },
+            {
+              "stopNo": 22,
+              "stopId": "XZB0022",
+              "stopName": "桔子园",
+              "longitude": 114.93149223,
+              "latitude": 30.92615822,
+              "originId": ""
+            },
+            {
+              "stopNo": 23,
+              "stopId": "XZB0023",
+              "stopName": "新徐路谢元村",
+              "longitude": 114.93492433,
+              "latitude": 30.93160645,
+              "originId": ""
+            },
+            {
+              "stopNo": 24,
+              "stopId": "XZB0024",
+              "stopName": "新徐路谢店村",
+              "longitude": 114.94115075,
+              "latitude": 30.93484309,
+              "originId": ""
+            },
+            {
+              "stopNo": 25,
+              "stopId": "XZB0025",
+              "stopName": "新徐路周山村",
+              "longitude": 114.94764215,
+              "latitude": 30.93641873,
+              "originId": ""
+            },
+            {
+              "stopNo": 26,
+              "stopId": "XZB0026",
+              "stopName": "新徐路许易村",
+              "longitude": 114.95552137,
+              "latitude": 30.9392242,
+              "originId": ""
+            },
+            {
+              "stopNo": 27,
+              "stopId": "XZB0027",
+              "stopName": "新徐路茅岗村",
+              "longitude": 114.96402165,
+              "latitude": 30.94179872,
+              "originId": ""
+            },
+            {
+              "stopNo": 28,
+              "stopId": "XZB0028",
+              "stopName": "新徐路刘二村",
+              "longitude": 114.97372799,
+              "latitude": 30.94281729,
+              "originId": ""
+            },
+            {
+              "stopNo": 29,
+              "stopId": "XZB0029",
+              "stopName": "徐古街",
+              "longitude": 114.97417792,
+              "latitude": 30.94602723,
+              "originId": ""
+            }
+          ],
+          "company": "XZ",
+          "source": "mygolbs",
+          "realtime": true,
+          "liveCount": 2
+        },
+        "1": {
+          "base": {
+            "startStop": "徐古街",
+            "endStop": "武汉市新洲区邾城客运站",
+            "earlyHour": "06:35",
+            "lastHour": "18:50",
+            "price": "3.0",
+            "lineName": "Z226路-新洲公交"
+          },
+          "stops": [
+            {
+              "stopNo": 1,
+              "stopId": "XZB0001",
+              "stopName": "徐古街",
+              "longitude": 114.97409692,
+              "latitude": 30.94572824,
+              "originId": ""
+            },
+            {
+              "stopNo": 2,
+              "stopId": "XZB0002",
+              "stopName": "新徐路刘二村",
+              "longitude": 114.97315708,
+              "latitude": 30.94278837,
+              "originId": ""
+            },
+            {
+              "stopNo": 3,
+              "stopId": "XZB0003",
+              "stopName": "新徐路茅岗村",
+              "longitude": 114.96459854,
+              "latitude": 30.94197162,
+              "originId": ""
+            },
+            {
+              "stopNo": 4,
+              "stopId": "XZB0004",
+              "stopName": "新徐路许易村",
+              "longitude": 114.9558823,
+              "latitude": 30.93935513,
+              "originId": ""
+            },
+            {
+              "stopNo": 5,
+              "stopId": "XZB0005",
+              "stopName": "新徐路周山村",
+              "longitude": 114.94735823,
+              "latitude": 30.93633779,
+              "originId": ""
+            },
+            {
+              "stopNo": 6,
+              "stopId": "XZB0006",
+              "stopName": "新徐路谢店村",
+              "longitude": 114.94053989,
+              "latitude": 30.93468022,
+              "originId": ""
+            },
+            {
+              "stopNo": 7,
+              "stopId": "XZB0007",
+              "stopName": "新徐路谢元村",
+              "longitude": 114.93483636,
+              "latitude": 30.93137947,
+              "originId": ""
+            },
+            {
+              "stopNo": 8,
+              "stopId": "XZB0008",
+              "stopName": "桔子园",
+              "longitude": 114.93170718,
+              "latitude": 30.92650817,
+              "originId": ""
+            },
+            {
+              "stopNo": 9,
+              "stopId": "XZB0009",
+              "stopName": "新徐路富山村",
+              "longitude": 114.93061846,
+              "latitude": 30.92174142,
+              "originId": ""
+            },
+            {
+              "stopNo": 10,
+              "stopId": "XZB0010",
+              "stopName": "新徐路李河村",
+              "longitude": 114.91395395,
+              "latitude": 30.90943724,
+              "originId": ""
+            },
+            {
+              "stopNo": 11,
+              "stopId": "XZB0011",
+              "stopName": "新徐路金塘村",
+              "longitude": 114.90240501,
+              "latitude": 30.90214285,
+              "originId": ""
+            },
+            {
+              "stopNo": 12,
+              "stopId": "XZB0012",
+              "stopName": "新徐路贺桥村",
+              "longitude": 114.89471495,
+              "latitude": 30.89975851,
+              "originId": ""
+            },
+            {
+              "stopNo": 13,
+              "stopId": "XZB0013",
+              "stopName": "新徐路蔡河村",
+              "longitude": 114.88298969,
+              "latitude": 30.89417283,
+              "originId": ""
+            },
+            {
+              "stopNo": 14,
+              "stopId": "XZB0014",
+              "stopName": "新徐路蔡畈村",
+              "longitude": 114.87652004,
+              "latitude": 30.89118197,
+              "originId": ""
+            },
+            {
+              "stopNo": 15,
+              "stopId": "XZB0015",
+              "stopName": "新徐路松林村",
+              "longitude": 114.86592197,
+              "latitude": 30.8877886,
+              "originId": ""
+            },
+            {
+              "stopNo": 16,
+              "stopId": "XZB0016",
+              "stopName": "新徐路陶田村",
+              "longitude": 114.86099673,
+              "latitude": 30.88545023,
+              "originId": ""
+            },
+            {
+              "stopNo": 17,
+              "stopId": "XZB0017",
+              "stopName": "新徐路刘六村",
+              "longitude": 114.84592542,
+              "latitude": 30.87822162,
+              "originId": ""
+            },
+            {
+              "stopNo": 18,
+              "stopId": "XZB0018",
+              "stopName": "新徐路胜英村",
+              "longitude": 114.84430755,
+              "latitude": 30.87406172,
+              "originId": ""
+            },
+            {
+              "stopNo": 19,
+              "stopId": "XZB0019",
+              "stopName": "新徐路顾岗村",
+              "longitude": 114.8418477,
+              "latitude": 30.87034285,
+              "originId": ""
+            },
+            {
+              "stopNo": 20,
+              "stopId": "XZB0020",
+              "stopName": "新徐路青龙陵园",
+              "longitude": 114.83966982,
+              "latitude": 30.86214594,
+              "originId": ""
+            },
+            {
+              "stopNo": 21,
+              "stopId": "XZB0021",
+              "stopName": "新徐路红峰村",
+              "longitude": 114.83254306,
+              "latitude": 30.84887211,
+              "originId": ""
+            },
+            {
+              "stopNo": 22,
+              "stopId": "XZB0022",
+              "stopName": "新徐路华家东湾",
+              "longitude": 114.82467006,
+              "latitude": 30.84357006,
+              "originId": ""
+            },
+            {
+              "stopNo": 23,
+              "stopId": "XZB0023",
+              "stopName": "新洲大街邾城四小",
+              "longitude": 114.81461063,
+              "latitude": 30.84388264,
+              "originId": ""
+            },
+            {
+              "stopNo": 24,
+              "stopId": "XZB0024",
+              "stopName": "文昌大道龙城华庭",
+              "longitude": 114.81252648,
+              "latitude": 30.8410515,
+              "originId": ""
+            },
+            {
+              "stopNo": 25,
+              "stopId": "XZB0025",
+              "stopName": "文昌大道农贸市场",
+              "longitude": 114.81224245,
+              "latitude": 30.83443247,
+              "originId": ""
+            },
+            {
+              "stopNo": 26,
+              "stopId": "XZB0026",
+              "stopName": "文昌大道向东小区",
+              "longitude": 114.81207344,
+              "latitude": 30.82978746,
+              "originId": ""
+            },
+            {
+              "stopNo": 27,
+              "stopId": "XZB0027",
+              "stopName": "汪铁匠湾",
+              "longitude": 114.81180942,
+              "latitude": 30.82135943,
+              "originId": ""
+            },
+            {
+              "stopNo": 28,
+              "stopId": "XZB0028",
+              "stopName": "孔雀城问津兰亭",
+              "longitude": 114.8116924,
+              "latitude": 30.81570442,
+              "originId": ""
+            },
+            {
+              "stopNo": 29,
+              "stopId": "XZB0029",
+              "stopName": "武汉市新洲区邾城客运站",
+              "longitude": 114.81329952,
+              "latitude": 30.81123953,
+              "originId": ""
+            }
+          ],
+          "company": "XZ",
+          "source": "mygolbs",
+          "realtime": true,
+          "liveCount": 1
+        }
+      }
+    },
+    "Z224路区间": {
+      "no": "Z224路区间",
+      "dirs": {
+        "0": {
+          "base": {
+            "startStop": "武汉市新洲区邾城客运站",
+            "endStop": "柳明路东门村",
+            "earlyHour": "08:06",
+            "lastHour": "18:30",
+            "price": "2.0",
+            "lineName": "Z224路区间-新洲公交"
+          },
+          "stops": [
+            {
+              "stopNo": 1,
+              "stopId": "XZB0001",
+              "stopName": "武汉市新洲区邾城客运站",
+              "longitude": 114.81315152,
+              "latitude": 30.81187451,
+              "originId": ""
+            },
+            {
+              "stopNo": 2,
+              "stopId": "XZB0002",
+              "stopName": "孔雀城问津兰亭",
+              "longitude": 114.81191442,
+              "latitude": 30.81763944,
+              "originId": ""
+            },
+            {
+              "stopNo": 3,
+              "stopId": "XZB0003",
+              "stopName": "汪铁匠湾",
+              "longitude": 114.81204244,
+              "latitude": 30.82321945,
+              "originId": ""
+            },
+            {
+              "stopNo": 4,
+              "stopId": "XZB0004",
+              "stopName": "文昌大道向东小区",
+              "longitude": 114.81217245,
+              "latitude": 30.83037347,
+              "originId": ""
+            },
+            {
+              "stopNo": 5,
+              "stopId": "XZB0005",
+              "stopName": "文昌大道农贸市场",
+              "longitude": 114.81234647,
+              "latitude": 30.83483948,
+              "originId": ""
+            },
+            {
+              "stopNo": 6,
+              "stopId": "XZB0006",
+              "stopName": "文昌大道龙城华庭",
+              "longitude": 114.81261649,
+              "latitude": 30.84122551,
+              "originId": ""
+            },
+            {
+              "stopNo": 7,
+              "stopId": "XZB0007",
+              "stopName": "新洲大街邾城四小",
+              "longitude": 114.81497065,
+              "latitude": 30.84379066,
+              "originId": ""
+            },
+            {
+              "stopNo": 8,
+              "stopId": "XZB0008",
+              "stopName": "博物大道区博物馆",
+              "longitude": 114.81847485,
+              "latitude": 30.84413685,
+              "originId": ""
+            },
+            {
+              "stopNo": 9,
+              "stopId": "XZB0009",
+              "stopName": "骆畈村",
+              "longitude": 114.81551369,
+              "latitude": 30.8555057,
+              "originId": ""
+            },
+            {
+              "stopNo": 10,
+              "stopId": "XZB0010",
+              "stopName": "龙桥村",
+              "longitude": 114.81182743,
+              "latitude": 30.86884447,
+              "originId": ""
+            },
+            {
+              "stopNo": 11,
+              "stopId": "XZB0011",
+              "stopName": "涂河村",
+              "longitude": 114.80455876,
+              "latitude": 30.88007285,
+              "originId": ""
+            },
+            {
+              "stopNo": 12,
+              "stopId": "XZB0012",
+              "stopName": "七里村",
+              "longitude": 114.8014814,
+              "latitude": 30.89040853,
+              "originId": ""
+            },
+            {
+              "stopNo": 13,
+              "stopId": "XZB0013",
+              "stopName": "施庙村",
+              "longitude": 114.79285022,
+              "latitude": 30.90431247,
+              "originId": ""
+            },
+            {
+              "stopNo": 14,
+              "stopId": "XZB0014",
+              "stopName": "坨坑村",
+              "longitude": 114.78422778,
+              "latitude": 30.91395917,
+              "originId": ""
+            },
+            {
+              "stopNo": 15,
+              "stopId": "XZB0015",
+              "stopName": "竹园村",
+              "longitude": 114.78313558,
+              "latitude": 30.922796,
+              "originId": ""
+            },
+            {
+              "stopNo": 16,
+              "stopId": "XZB0016",
+              "stopName": "柳明路三店一中",
+              "longitude": 114.78759337,
+              "latitude": 30.9245277,
+              "originId": ""
+            },
+            {
+              "stopNo": 17,
+              "stopId": "XZB0017",
+              "stopName": "柳明路三店村",
+              "longitude": 114.79710384,
+              "latitude": 30.92684702,
+              "originId": ""
+            },
+            {
+              "stopNo": 18,
+              "stopId": "XZB0018",
+              "stopName": "柳明路东门村",
+              "longitude": 114.80242652,
+              "latitude": 30.92726164,
+              "originId": ""
+            }
+          ],
+          "company": "XZ",
+          "source": "mygolbs",
+          "realtime": true,
+          "liveCount": 0
+        },
+        "1": {
+          "base": {
+            "startStop": "柳明路东门村",
+            "endStop": "武汉市新洲区邾城客运站",
+            "earlyHour": "06:00",
+            "lastHour": "18:30",
+            "price": "2.0",
+            "lineName": "Z224路区间-新洲公交"
+          },
+          "stops": [
+            {
+              "stopNo": 1,
+              "stopId": "XZB0001",
+              "stopName": "柳明路东门村",
+              "longitude": 114.80258654,
+              "latitude": 30.92735766,
+              "originId": ""
+            },
+            {
+              "stopNo": 2,
+              "stopId": "XZB0002",
+              "stopName": "柳明路三店村",
+              "longitude": 114.79664778,
+              "latitude": 30.92692397,
+              "originId": ""
+            },
+            {
+              "stopNo": 3,
+              "stopId": "XZB0003",
+              "stopName": "柳明路三店一中",
+              "longitude": 114.78739633,
+              "latitude": 30.92451068,
+              "originId": ""
+            },
+            {
+              "stopNo": 4,
+              "stopId": "XZB0004",
+              "stopName": "竹园村",
+              "longitude": 114.78334261,
+              "latitude": 30.92295703,
+              "originId": ""
+            },
+            {
+              "stopNo": 5,
+              "stopId": "XZB0005",
+              "stopName": "坨坑村",
+              "longitude": 114.78413076,
+              "latitude": 30.91423617,
+              "originId": ""
+            },
+            {
+              "stopNo": 6,
+              "stopId": "XZB0006",
+              "stopName": "施庙村",
+              "longitude": 114.79224813,
+              "latitude": 30.90470338,
+              "originId": ""
+            },
+            {
+              "stopNo": 7,
+              "stopId": "XZB0007",
+              "stopName": "七里村",
+              "longitude": 114.8013974,
+              "latitude": 30.89087553,
+              "originId": ""
+            },
+            {
+              "stopNo": 8,
+              "stopId": "XZB0008",
+              "stopName": "涂河村",
+              "longitude": 114.80471877,
+              "latitude": 30.87982486,
+              "originId": ""
+            },
+            {
+              "stopNo": 9,
+              "stopId": "XZB0009",
+              "stopName": "龙桥村",
+              "longitude": 114.81189744,
+              "latitude": 30.86860947,
+              "originId": ""
+            },
+            {
+              "stopNo": 10,
+              "stopId": "XZB0010",
+              "stopName": "骆畈村",
+              "longitude": 114.81529367,
+              "latitude": 30.85630869,
+              "originId": ""
+            },
+            {
+              "stopNo": 11,
+              "stopId": "XZB0011",
+              "stopName": "博物大道区博物馆",
+              "longitude": 114.81841985,
+              "latitude": 30.84453284,
+              "originId": ""
+            },
+            {
+              "stopNo": 12,
+              "stopId": "XZB0012",
+              "stopName": "新洲大街邾城四小",
+              "longitude": 114.81461063,
+              "latitude": 30.84388264,
+              "originId": ""
+            },
+            {
+              "stopNo": 13,
+              "stopId": "XZB0013",
+              "stopName": "文昌大道龙城华庭",
+              "longitude": 114.81252648,
+              "latitude": 30.8410515,
+              "originId": ""
+            },
+            {
+              "stopNo": 14,
+              "stopId": "XZB0014",
+              "stopName": "文昌大道农贸市场",
+              "longitude": 114.81224245,
+              "latitude": 30.83443247,
+              "originId": ""
+            },
+            {
+              "stopNo": 15,
+              "stopId": "XZB0015",
+              "stopName": "文昌大道向东小区",
+              "longitude": 114.81207344,
+              "latitude": 30.82978746,
+              "originId": ""
+            },
+            {
+              "stopNo": 16,
+              "stopId": "XZB0016",
+              "stopName": "汪铁匠湾",
+              "longitude": 114.81180942,
+              "latitude": 30.82135943,
+              "originId": ""
+            },
+            {
+              "stopNo": 17,
+              "stopId": "XZB0017",
+              "stopName": "孔雀城问津兰亭",
+              "longitude": 114.8116924,
+              "latitude": 30.81570442,
+              "originId": ""
+            },
+            {
+              "stopNo": 18,
+              "stopId": "XZB0018",
+              "stopName": "武汉市新洲区邾城客运站",
+              "longitude": 114.81329952,
+              "latitude": 30.81123953,
+              "originId": ""
+            }
+          ],
+          "company": "XZ",
+          "source": "mygolbs",
+          "realtime": true,
+          "liveCount": 0
+        }
+      }
+    },
+    "Z503路": {
+      "no": "Z503路",
+      "dirs": {
+        "0": {
+          "base": {
+            "startStop": "三店村",
+            "endStop": "份子街",
+            "earlyHour": "06:30",
+            "lastHour": "16:00",
+            "price": "2.0",
+            "lineName": "Z503路-新洲公交"
+          },
+          "stops": [
+            {
+              "stopNo": 1,
+              "stopId": "XZB0001",
+              "stopName": "三店村",
+              "longitude": 114.7927312,
+              "latitude": 30.93333845,
+              "originId": ""
+            },
+            {
+              "stopNo": 2,
+              "stopId": "XZB0002",
+              "stopName": "李旻村",
+              "longitude": 114.78952269,
+              "latitude": 30.94016099,
+              "originId": ""
+            },
+            {
+              "stopNo": 3,
+              "stopId": "XZB0003",
+              "stopName": "西黄村",
+              "longitude": 114.78737334,
+              "latitude": 30.95605766,
+              "originId": ""
+            },
+            {
+              "stopNo": 4,
+              "stopId": "XZB0004",
+              "stopName": "徐贵村",
+              "longitude": 114.7843488,
+              "latitude": 30.96430819,
+              "originId": ""
+            },
+            {
+              "stopNo": 5,
+              "stopId": "XZB0005",
+              "stopName": "徐远村",
+              "longitude": 114.7832566,
+              "latitude": 30.97050201,
+              "originId": ""
+            },
+            {
+              "stopNo": 6,
+              "stopId": "XZB0006",
+              "stopName": "份子街",
+              "longitude": 114.78697627,
+              "latitude": 30.9849626,
+              "originId": ""
+            }
+          ],
+          "company": "XZ",
+          "source": "mygolbs",
+          "realtime": true,
+          "liveCount": 0
+        },
+        "1": {
+          "base": {
+            "startStop": "份子街",
+            "endStop": "三店村",
+            "earlyHour": "07:00",
+            "lastHour": "16:30",
+            "price": "2.0",
+            "lineName": "Z503路-新洲公交"
+          },
+          "stops": [
+            {
+              "stopNo": 1,
+              "stopId": "XZB0001",
+              "stopName": "份子街",
+              "longitude": 114.78678124,
+              "latitude": 30.98463457,
+              "originId": ""
+            },
+            {
+              "stopNo": 2,
+              "stopId": "XZB0002",
+              "stopName": "徐远村",
+              "longitude": 114.7832386,
+              "latitude": 30.97067201,
+              "originId": ""
+            },
+            {
+              "stopNo": 3,
+              "stopId": "XZB0003",
+              "stopName": "徐贵村",
+              "longitude": 114.78448083,
+              "latitude": 30.96389021,
+              "originId": ""
+            },
+            {
+              "stopNo": 4,
+              "stopId": "XZB0004",
+              "stopName": "西黄村",
+              "longitude": 114.78730333,
+              "latitude": 30.95617665,
+              "originId": ""
+            },
+            {
+              "stopNo": 5,
+              "stopId": "XZB0005",
+              "stopName": "李旻村",
+              "longitude": 114.78901261,
+              "latitude": 30.94133592,
+              "originId": ""
+            },
+            {
+              "stopNo": 6,
+              "stopId": "XZB0006",
+              "stopName": "三店村",
+              "longitude": 114.7933603,
+              "latitude": 30.93240353,
+              "originId": ""
+            }
+          ],
+          "company": "XZ",
+          "source": "mygolbs",
+          "realtime": true,
+          "liveCount": 1
+        }
+      }
+    }
+  }
+}

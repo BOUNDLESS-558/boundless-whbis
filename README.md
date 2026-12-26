@@ -291,6 +291,9 @@ boundless-whbis/
 
 > 按日期倒序。更早、更细的逐条历史见 git log。
 
+### 2026-12-26
+- **Android 线路资产按需加载**：完成 Android 端线路资产分片懒加载实现，移除 `JT00.json` 单独文件限制，支持分片异步加载。新增 `CompanyMap.kt` 公司归属与分片映射，更新 `LineRepositoryImpl.kt` 按公司库（JT/CC/ML/HQ/XZ/XL/YK/JC/SS）和哈希分片动态读取 JSON 资产。全量分散资产约 118 个 JSON 文件（~19.9 MB）已拷贝至 `android-app/app/src/main/assets/lines/`，支持全线路实时追踪与走向渲染。APK 构建通过 `assembleDebug`，原生地图未启用但 Canvas 自绘走向图已完全就绪。
+
 ### 2026-12-23
 - **车辆编号解码与自动学习**：`busId.ts` 增加 8 位 MD5 前缀索引。实测掌上公交的 8 位编号并不是自编号 MD5 的截断（同一辆车官方 `2F9FB60D` vs 掌上 `35C165C1`），因此新增「位置配对」解码：官方 32 位车辆与掌上公交 8 位车辆按同一时刻坐标匹配，反推 8 位编号对应的自编号并写回 `bus-id-dict.json`。新增 `scripts/scan/learn-bus-ids.mjs` 并接入 `daily-collect`（`auto-collect.mjs`），随数据资产自动提交；本地已有映射直接使用不再校验，CI 每轮最多 300 个任务并按日轮转覆盖全库。`bus-id-dict.json` 已重建为 44,218 条。337 路实测配对出 `35C165C1→32379`、`F5E7AD9F→32195`，独立请求复核一致。
 - **buspedia 多公司车队数据采集**：新增 `scripts/scan/scan-buspedia-fleet.mjs`（BDO1 响应解密 + 浏览器请求头 + 本地缓存），从 buspedia 采集 8 家营运主体的车型 / 车辆 / 自编号并合并进 `src/static/data/bus-number-map.json`：30,609 个完整编号、136 个车型、21,686 个系统编号键。集团只取 2017 年起的新增数据（原有更早条目保留），其它公司取全部年份（最早 2008 年）；汉奇 buspedia 未收录。登录态 / 账号 / 公司目录 / 车型缓存全部写入 `.cache/`（已 gitignore）。同步移除被取代的 `buspedia-scrape-new.py`、`scan-buspedia-data.py`。

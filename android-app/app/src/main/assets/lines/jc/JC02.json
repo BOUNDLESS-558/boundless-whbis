@@ -1,0 +1,1355 @@
+{
+  "updated": "2026-12-23T10:17:05.101Z",
+  "version": 1,
+  "lines": {
+    "J305": {
+      "no": "J305",
+      "dirs": {
+        "0": {
+          "base": {
+            "startStop": "金星村",
+            "endStop": "北华街江夏市民之家",
+            "earlyHour": "07:30",
+            "lastHour": "17:20",
+            "price": "",
+            "lineName": "J305路-江夏公交"
+          },
+          "stops": [
+            {
+              "stopNo": 1,
+              "stopId": "JCB0001",
+              "stopName": "金星村",
+              "longitude": 114.23149968,
+              "latitude": 30.26455437,
+              "originId": ""
+            },
+            {
+              "stopNo": 2,
+              "stopId": "JCB0002",
+              "stopName": "八相湾路口",
+              "longitude": 114.2375443,
+              "latitude": 30.2641222,
+              "originId": ""
+            },
+            {
+              "stopNo": 3,
+              "stopId": "JCB0003",
+              "stopName": "大屋杨",
+              "longitude": 114.24151837,
+              "latitude": 30.26424542,
+              "originId": ""
+            },
+            {
+              "stopNo": 4,
+              "stopId": "JCB0004",
+              "stopName": "小屋杨",
+              "longitude": 114.24710703,
+              "latitude": 30.26604629,
+              "originId": ""
+            },
+            {
+              "stopNo": 5,
+              "stopId": "JCB0005",
+              "stopName": "栗岭赵",
+              "longitude": 114.26321017,
+              "latitude": 30.263648,
+              "originId": ""
+            },
+            {
+              "stopNo": 6,
+              "stopId": "JCB0006",
+              "stopName": "冯家岭",
+              "longitude": 114.26819601,
+              "latitude": 30.26314202,
+              "originId": ""
+            },
+            {
+              "stopNo": 7,
+              "stopId": "JCB0007",
+              "stopName": "孙家湾",
+              "longitude": 114.2777019,
+              "latitude": 30.26541023,
+              "originId": ""
+            },
+            {
+              "stopNo": 8,
+              "stopId": "JCB0008",
+              "stopName": "武咸公路乌段路",
+              "longitude": 114.28026336,
+              "latitude": 30.26621478,
+              "originId": ""
+            },
+            {
+              "stopNo": 9,
+              "stopId": "JCB0009",
+              "stopName": "武咸公路段岭庙街北",
+              "longitude": 114.27967548,
+              "latitude": 30.27461089,
+              "originId": ""
+            },
+            {
+              "stopNo": 10,
+              "stopId": "JCB0010",
+              "stopName": "武咸公路海园湾",
+              "longitude": 114.27614423,
+              "latitude": 30.28101654,
+              "originId": ""
+            },
+            {
+              "stopNo": 11,
+              "stopId": "JCB0011",
+              "stopName": "武咸公路云井山",
+              "longitude": 114.27208613,
+              "latitude": 30.29295532,
+              "originId": ""
+            },
+            {
+              "stopNo": 12,
+              "stopId": "JCB0012",
+              "stopName": "武咸公路劳七村",
+              "longitude": 114.26908181,
+              "latitude": 30.29936291,
+              "originId": ""
+            },
+            {
+              "stopNo": 13,
+              "stopId": "JCB0013",
+              "stopName": "武咸公路廖桥",
+              "longitude": 114.26494677,
+              "latitude": 30.30768574,
+              "originId": ""
+            },
+            {
+              "stopNo": 14,
+              "stopId": "JCB0014",
+              "stopName": "武咸公路海吉星",
+              "longitude": 114.26367106,
+              "latitude": 30.312846,
+              "originId": ""
+            },
+            {
+              "stopNo": 15,
+              "stopId": "JCB0015",
+              "stopName": "武咸公路姚家咀",
+              "longitude": 114.2613996,
+              "latitude": 30.31958947,
+              "originId": ""
+            },
+            {
+              "stopNo": 16,
+              "stopId": "JCB0016",
+              "stopName": "武咸公路纸金路",
+              "longitude": 114.25798941,
+              "latitude": 30.32853918,
+              "originId": ""
+            },
+            {
+              "stopNo": 17,
+              "stopId": "JCB0017",
+              "stopName": "纸金路郑店街办事处",
+              "longitude": 114.25858128,
+              "latitude": 30.32983906,
+              "originId": ""
+            },
+            {
+              "stopNo": 18,
+              "stopId": "JCB0018",
+              "stopName": "纸金路郑店街",
+              "longitude": 114.26173552,
+              "latitude": 30.32925843,
+              "originId": ""
+            },
+            {
+              "stopNo": 19,
+              "stopId": "JCB0019",
+              "stopName": "纸金路劳一村",
+              "longitude": 114.27169221,
+              "latitude": 30.32993447,
+              "originId": ""
+            },
+            {
+              "stopNo": 20,
+              "stopId": "JCB0020",
+              "stopName": "纸金路李家湾",
+              "longitude": 114.27559534,
+              "latitude": 30.33079074,
+              "originId": ""
+            },
+            {
+              "stopNo": 21,
+              "stopId": "JCB0021",
+              "stopName": "纸金路3303工厂",
+              "longitude": 114.28024435,
+              "latitude": 30.3321889,
+              "originId": ""
+            },
+            {
+              "stopNo": 22,
+              "stopId": "JCB0022",
+              "stopName": "纸金路马角湾",
+              "longitude": 114.28883666,
+              "latitude": 30.33213848,
+              "originId": ""
+            },
+            {
+              "stopNo": 23,
+              "stopId": "JCB0023",
+              "stopName": "纸金路还建小区",
+              "longitude": 114.29636537,
+              "latitude": 30.33230239,
+              "originId": ""
+            },
+            {
+              "stopNo": 24,
+              "stopId": "JCB0024",
+              "stopName": "武昌大道秀山加油站",
+              "longitude": 114.30196553,
+              "latitude": 30.33958469,
+              "originId": ""
+            },
+            {
+              "stopNo": 25,
+              "stopId": "JCB0025",
+              "stopName": "武昌大道二道口",
+              "longitude": 114.30330034,
+              "latitude": 30.34248855,
+              "originId": ""
+            },
+            {
+              "stopNo": 26,
+              "stopId": "JCB0026",
+              "stopName": "武昌大道一道口",
+              "longitude": 114.30402225,
+              "latitude": 30.34431447,
+              "originId": ""
+            },
+            {
+              "stopNo": 27,
+              "stopId": "JCB0027",
+              "stopName": "武昌大道兴新街",
+              "longitude": 114.306015,
+              "latitude": 30.34772327,
+              "originId": ""
+            },
+            {
+              "stopNo": 28,
+              "stopId": "JCB0028",
+              "stopName": "武昌大道纸坊火车站",
+              "longitude": 114.30840371,
+              "latitude": 30.35219805,
+              "originId": ""
+            },
+            {
+              "stopNo": 29,
+              "stopId": "JCB0029",
+              "stopName": "北华街复江道",
+              "longitude": 114.31317921,
+              "latitude": 30.35700865,
+              "originId": ""
+            },
+            {
+              "stopNo": 30,
+              "stopId": "JCB0030",
+              "stopName": "北华街地铁北华街站",
+              "longitude": 114.32078264,
+              "latitude": 30.35783019,
+              "originId": ""
+            },
+            {
+              "stopNo": 31,
+              "stopId": "JCB0031",
+              "stopName": "北华街九全嘉国际广场",
+              "longitude": 114.32762135,
+              "latitude": 30.35796897,
+              "originId": ""
+            },
+            {
+              "stopNo": 32,
+              "stopId": "JCB0032",
+              "stopName": "北华街江夏大道",
+              "longitude": 114.3313433,
+              "latitude": 30.35780293,
+              "originId": ""
+            },
+            {
+              "stopNo": 33,
+              "stopId": "JCB0033",
+              "stopName": "北华街兴苑街",
+              "longitude": 114.33587031,
+              "latitude": 30.35774697,
+              "originId": ""
+            },
+            {
+              "stopNo": 34,
+              "stopId": "JCB0034",
+              "stopName": "北华街江夏市民之家",
+              "longitude": 114.34218551,
+              "latitude": 30.35760817,
+              "originId": ""
+            }
+          ],
+          "company": "JC",
+          "source": "mygolbs",
+          "realtime": true,
+          "liveCount": 0,
+          "snapped": false
+        },
+        "1": {
+          "base": {
+            "startStop": "北华街江夏市民之家",
+            "endStop": "金星村",
+            "earlyHour": "06:30",
+            "lastHour": "16:00",
+            "price": "",
+            "lineName": "J305路-江夏公交"
+          },
+          "stops": [
+            {
+              "stopNo": 1,
+              "stopId": "JCB0001",
+              "stopName": "北华街江夏市民之家",
+              "longitude": 114.34253753,
+              "latitude": 30.3576852,
+              "originId": ""
+            },
+            {
+              "stopNo": 2,
+              "stopId": "JCB0002",
+              "stopName": "北华街兴苑街",
+              "longitude": 114.33557831,
+              "latitude": 30.35785497,
+              "originId": ""
+            },
+            {
+              "stopNo": 3,
+              "stopId": "JCB0003",
+              "stopName": "北华街江夏大道",
+              "longitude": 114.33205829,
+              "latitude": 30.35789593,
+              "originId": ""
+            },
+            {
+              "stopNo": 4,
+              "stopId": "JCB0004",
+              "stopName": "北华街九全嘉国际广场",
+              "longitude": 114.32880632,
+              "latitude": 30.35800595,
+              "originId": ""
+            },
+            {
+              "stopNo": 5,
+              "stopId": "JCB0005",
+              "stopName": "北华街地铁北华街站",
+              "longitude": 114.32108562,
+              "latitude": 30.35797517,
+              "originId": ""
+            },
+            {
+              "stopNo": 6,
+              "stopId": "JCB0006",
+              "stopName": "北华街复江道",
+              "longitude": 114.31373216,
+              "latitude": 30.35712361,
+              "originId": ""
+            },
+            {
+              "stopNo": 7,
+              "stopId": "JCB0007",
+              "stopName": "武昌大道纸坊火车站",
+              "longitude": 114.30790777,
+              "latitude": 30.35161509,
+              "originId": ""
+            },
+            {
+              "stopNo": 8,
+              "stopId": "JCB0008",
+              "stopName": "武昌大道兴新街",
+              "longitude": 114.30618297,
+              "latitude": 30.34844325,
+              "originId": ""
+            },
+            {
+              "stopNo": 9,
+              "stopId": "JCB0009",
+              "stopName": "武昌大道一道口",
+              "longitude": 114.3043912,
+              "latitude": 30.34510143,
+              "originId": ""
+            },
+            {
+              "stopNo": 10,
+              "stopId": "JCB0010",
+              "stopName": "武昌大道二道口",
+              "longitude": 114.30320035,
+              "latitude": 30.34189756,
+              "originId": ""
+            },
+            {
+              "stopNo": 11,
+              "stopId": "JCB0011",
+              "stopName": "武昌大道秀山加油站",
+              "longitude": 114.30223448,
+              "latitude": 30.34016166,
+              "originId": ""
+            },
+            {
+              "stopNo": 12,
+              "stopId": "JCB0012",
+              "stopName": "纸金路还建小区",
+              "longitude": 114.29692828,
+              "latitude": 30.33252631,
+              "originId": ""
+            },
+            {
+              "stopNo": 13,
+              "stopId": "JCB0013",
+              "stopName": "纸金路马角湾",
+              "longitude": 114.28861771,
+              "latitude": 30.33215151,
+              "originId": ""
+            },
+            {
+              "stopNo": 14,
+              "stopId": "JCB0014",
+              "stopName": "纸金路3303工厂",
+              "longitude": 114.27975946,
+              "latitude": 30.33202999,
+              "originId": ""
+            },
+            {
+              "stopNo": 15,
+              "stopId": "JCB0015",
+              "stopName": "纸金路李家湾",
+              "longitude": 114.2757783,
+              "latitude": 30.33084971,
+              "originId": ""
+            },
+            {
+              "stopNo": 16,
+              "stopId": "JCB0016",
+              "stopName": "纸金路劳一村",
+              "longitude": 114.27197915,
+              "latitude": 30.32996541,
+              "originId": ""
+            },
+            {
+              "stopNo": 17,
+              "stopId": "JCB0017",
+              "stopName": "纸金路郑店街",
+              "longitude": 114.26211643,
+              "latitude": 30.32926035,
+              "originId": ""
+            },
+            {
+              "stopNo": 18,
+              "stopId": "JCB0018",
+              "stopName": "纸金路郑店街办事处",
+              "longitude": 114.25881422,
+              "latitude": 30.32985002,
+              "originId": ""
+            },
+            {
+              "stopNo": 19,
+              "stopId": "JCB0019",
+              "stopName": "武咸公路纸金路",
+              "longitude": 114.25738956,
+              "latitude": 30.32935931,
+              "originId": ""
+            },
+            {
+              "stopNo": 20,
+              "stopId": "JCB0020",
+              "stopName": "武咸公路姚家咀",
+              "longitude": 114.26048182,
+              "latitude": 30.32129467,
+              "originId": ""
+            },
+            {
+              "stopNo": 21,
+              "stopId": "JCB0021",
+              "stopName": "武咸公路海吉星",
+              "longitude": 114.26272329,
+              "latitude": 30.3151442,
+              "originId": ""
+            },
+            {
+              "stopNo": 22,
+              "stopId": "JCB0022",
+              "stopName": "武咸公路廖桥",
+              "longitude": 114.26461884,
+              "latitude": 30.3078358,
+              "originId": ""
+            },
+            {
+              "stopNo": 23,
+              "stopId": "JCB0023",
+              "stopName": "武咸公路劳七村",
+              "longitude": 114.26902782,
+              "latitude": 30.29945092,
+              "originId": ""
+            },
+            {
+              "stopNo": 24,
+              "stopId": "JCB0024",
+              "stopName": "武咸公路云井山",
+              "longitude": 114.27265299,
+              "latitude": 30.29057021,
+              "originId": ""
+            },
+            {
+              "stopNo": 25,
+              "stopId": "JCB0025",
+              "stopName": "武咸公路海园湾",
+              "longitude": 114.27619022,
+              "latitude": 30.28093854,
+              "originId": ""
+            },
+            {
+              "stopNo": 26,
+              "stopId": "JCB0026",
+              "stopName": "武咸公路段岭庙街北",
+              "longitude": 114.2795695,
+              "latitude": 30.27507691,
+              "originId": ""
+            },
+            {
+              "stopNo": 27,
+              "stopId": "JCB0027",
+              "stopName": "武咸公路乌段路",
+              "longitude": 114.2800694,
+              "latitude": 30.26569682,
+              "originId": ""
+            },
+            {
+              "stopNo": 28,
+              "stopId": "JCB0028",
+              "stopName": "孙家湾",
+              "longitude": 114.27772689,
+              "latitude": 30.26541623,
+              "originId": ""
+            },
+            {
+              "stopNo": 29,
+              "stopId": "JCB0029",
+              "stopName": "冯家岭",
+              "longitude": 114.268231,
+              "latitude": 30.26313702,
+              "originId": ""
+            },
+            {
+              "stopNo": 30,
+              "stopId": "JCB0030",
+              "stopName": "栗岭赵",
+              "longitude": 114.26318518,
+              "latitude": 30.26366201,
+              "originId": ""
+            },
+            {
+              "stopNo": 31,
+              "stopId": "JCB0031",
+              "stopName": "小屋杨",
+              "longitude": 114.24716203,
+              "latitude": 30.26604628,
+              "originId": ""
+            },
+            {
+              "stopNo": 32,
+              "stopId": "JCB0032",
+              "stopName": "大屋杨",
+              "longitude": 114.24114746,
+              "latitude": 30.26414949,
+              "originId": ""
+            },
+            {
+              "stopNo": 33,
+              "stopId": "JCB0033",
+              "stopName": "八相湾路口",
+              "longitude": 114.23729136,
+              "latitude": 30.26414426,
+              "originId": ""
+            },
+            {
+              "stopNo": 34,
+              "stopId": "JCB0034",
+              "stopName": "金星村",
+              "longitude": 114.23153368,
+              "latitude": 30.26458136,
+              "originId": ""
+            }
+          ],
+          "company": "JC",
+          "source": "mygolbs",
+          "realtime": true,
+          "liveCount": 0,
+          "snapped": false
+        }
+      }
+    },
+    "J312": {
+      "no": "J312",
+      "dirs": {
+        "0": {
+          "base": {
+            "startStop": "均堡村委会",
+            "endStop": "湖泗街停车场",
+            "earlyHour": "07:30",
+            "lastHour": "16:30",
+            "price": "",
+            "lineName": "J312路-江夏公交"
+          },
+          "stops": [
+            {
+              "stopNo": 1,
+              "stopId": "JCB0001",
+              "stopName": "均堡村委会",
+              "longitude": 114.52861388,
+              "latitude": 29.97885206,
+              "originId": ""
+            },
+            {
+              "stopNo": 2,
+              "stopId": "JCB0002",
+              "stopName": "均堡村",
+              "longitude": 114.52802896,
+              "latitude": 29.97908713,
+              "originId": ""
+            },
+            {
+              "stopNo": 3,
+              "stopId": "JCB0003",
+              "stopName": "大屋河湾",
+              "longitude": 114.51717923,
+              "latitude": 29.98237414,
+              "originId": ""
+            },
+            {
+              "stopNo": 4,
+              "stopId": "JCB0004",
+              "stopName": "何堰村委会",
+              "longitude": 114.51514441,
+              "latitude": 29.98560328,
+              "originId": ""
+            },
+            {
+              "stopNo": 5,
+              "stopId": "JCB0005",
+              "stopName": "罗家",
+              "longitude": 114.5126066,
+              "latitude": 29.99081344,
+              "originId": ""
+            },
+            {
+              "stopNo": 6,
+              "stopId": "JCB0006",
+              "stopName": "祝思亭",
+              "longitude": 114.5095368,
+              "latitude": 29.99747258,
+              "originId": ""
+            },
+            {
+              "stopNo": 7,
+              "stopId": "JCB0007",
+              "stopName": "南山村委会",
+              "longitude": 114.50828187,
+              "latitude": 29.99985663,
+              "originId": ""
+            },
+            {
+              "stopNo": 8,
+              "stopId": "JCB0008",
+              "stopName": "祝杨区湾",
+              "longitude": 114.50614797,
+              "latitude": 30.00639169,
+              "originId": ""
+            },
+            {
+              "stopNo": 9,
+              "stopId": "JCB0009",
+              "stopName": "株山村村委会",
+              "longitude": 114.491225,
+              "latitude": 30.0104366,
+              "originId": ""
+            },
+            {
+              "stopNo": 10,
+              "stopId": "JCB0010",
+              "stopName": "湖泗街",
+              "longitude": 114.46677265,
+              "latitude": 30.01520337,
+              "originId": ""
+            },
+            {
+              "stopNo": 11,
+              "stopId": "JCB0011",
+              "stopName": "湖泗街停车场",
+              "longitude": 114.46281901,
+              "latitude": 30.01531278,
+              "originId": ""
+            }
+          ],
+          "company": "JC",
+          "source": "mygolbs",
+          "realtime": true,
+          "liveCount": 0,
+          "snapped": false
+        },
+        "1": {
+          "base": {
+            "startStop": "湖泗街停车场",
+            "endStop": "均堡村委会",
+            "earlyHour": "07:00",
+            "lastHour": "16:00",
+            "price": "",
+            "lineName": "J312路-江夏公交"
+          },
+          "stops": [
+            {
+              "stopNo": 1,
+              "stopId": "JCB0001",
+              "stopName": "湖泗街停车场",
+              "longitude": 114.46280701,
+              "latitude": 30.01504177,
+              "originId": ""
+            },
+            {
+              "stopNo": 2,
+              "stopId": "JCB0002",
+              "stopName": "湖泗街",
+              "longitude": 114.46674165,
+              "latitude": 30.01520836,
+              "originId": ""
+            },
+            {
+              "stopNo": 3,
+              "stopId": "JCB0003",
+              "stopName": "株山村村委会",
+              "longitude": 114.49114099,
+              "latitude": 30.0104386,
+              "originId": ""
+            },
+            {
+              "stopNo": 4,
+              "stopId": "JCB0004",
+              "stopName": "祝杨区湾",
+              "longitude": 114.50612497,
+              "latitude": 30.00640969,
+              "originId": ""
+            },
+            {
+              "stopNo": 5,
+              "stopId": "JCB0005",
+              "stopName": "南山村委会",
+              "longitude": 114.50801489,
+              "latitude": 30.00029663,
+              "originId": ""
+            },
+            {
+              "stopNo": 6,
+              "stopId": "JCB0006",
+              "stopName": "祝思亭",
+              "longitude": 114.50934681,
+              "latitude": 29.99769758,
+              "originId": ""
+            },
+            {
+              "stopNo": 7,
+              "stopId": "JCB0007",
+              "stopName": "罗家",
+              "longitude": 114.51234063,
+              "latitude": 29.99105445,
+              "originId": ""
+            },
+            {
+              "stopNo": 8,
+              "stopId": "JCB0008",
+              "stopName": "何堰村委会",
+              "longitude": 114.5152244,
+              "latitude": 29.98522528,
+              "originId": ""
+            },
+            {
+              "stopNo": 9,
+              "stopId": "JCB0009",
+              "stopName": "大屋河湾",
+              "longitude": 114.51839011,
+              "latitude": 29.98224906,
+              "originId": ""
+            },
+            {
+              "stopNo": 10,
+              "stopId": "JCB0010",
+              "stopName": "均堡村",
+              "longitude": 114.52800596,
+              "latitude": 29.97909912,
+              "originId": ""
+            },
+            {
+              "stopNo": 11,
+              "stopId": "JCB0011",
+              "stopName": "均堡村委会",
+              "longitude": 114.52857488,
+              "latitude": 29.97885706,
+              "originId": ""
+            }
+          ],
+          "company": "JC",
+          "source": "mygolbs",
+          "realtime": true,
+          "liveCount": 0,
+          "snapped": false
+        }
+      }
+    },
+    "J323": {
+      "no": "J323",
+      "dirs": {
+        "0": {
+          "base": {
+            "startStop": "北华街江夏市民之家",
+            "endStop": "闵尚线杨湖村",
+            "earlyHour": "06:40",
+            "lastHour": "15:40",
+            "price": "2",
+            "lineName": "J323路-江夏公交"
+          },
+          "stops": [
+            {
+              "stopNo": 1,
+              "stopId": "JCB0001",
+              "stopName": "北华街江夏市民之家",
+              "longitude": 114.34253753,
+              "latitude": 30.3576852,
+              "originId": ""
+            },
+            {
+              "stopNo": 2,
+              "stopId": "JCB0002",
+              "stopName": "北华街兴苑街",
+              "longitude": 114.33557831,
+              "latitude": 30.35785497,
+              "originId": ""
+            },
+            {
+              "stopNo": 3,
+              "stopId": "JCB0003",
+              "stopName": "北华街江夏大道",
+              "longitude": 114.33205829,
+              "latitude": 30.35789593,
+              "originId": ""
+            },
+            {
+              "stopNo": 4,
+              "stopId": "JCB0004",
+              "stopName": "北华街九全嘉国际广场",
+              "longitude": 114.32880632,
+              "latitude": 30.35800595,
+              "originId": ""
+            },
+            {
+              "stopNo": 5,
+              "stopId": "JCB0005",
+              "stopName": "文化大道地铁北华街站",
+              "longitude": 114.3236075,
+              "latitude": 30.35734908,
+              "originId": ""
+            },
+            {
+              "stopNo": 6,
+              "stopId": "JCB0006",
+              "stopName": "文化大道熊廷弼街",
+              "longitude": 114.32419447,
+              "latitude": 30.35304004,
+              "originId": ""
+            },
+            {
+              "stopNo": 7,
+              "stopId": "JCB0007",
+              "stopName": "文化大道地铁纸坊大街站",
+              "longitude": 114.32446246,
+              "latitude": 30.34644502,
+              "originId": ""
+            },
+            {
+              "stopNo": 8,
+              "stopId": "JCB0008",
+              "stopName": "青龙路实验中学",
+              "longitude": 114.32263255,
+              "latitude": 30.34145807,
+              "originId": ""
+            },
+            {
+              "stopNo": 9,
+              "stopId": "JCB0009",
+              "stopName": "青龙路熊廷弼公园",
+              "longitude": 114.32237956,
+              "latitude": 30.33485607,
+              "originId": ""
+            },
+            {
+              "stopNo": 10,
+              "stopId": "JCB0010",
+              "stopName": "青龙路环山绿道",
+              "longitude": 114.32459946,
+              "latitude": 30.32664398,
+              "originId": ""
+            },
+            {
+              "stopNo": 11,
+              "stopId": "JCB0011",
+              "stopName": "青龙路宁港桔园",
+              "longitude": 114.32434647,
+              "latitude": 30.32241998,
+              "originId": ""
+            },
+            {
+              "stopNo": 12,
+              "stopId": "JCB0012",
+              "stopName": "陈纸线孙家湾",
+              "longitude": 114.3312963,
+              "latitude": 30.31986287,
+              "originId": ""
+            },
+            {
+              "stopNo": 13,
+              "stopId": "JCB0013",
+              "stopName": "陈纸线地铁小镇站",
+              "longitude": 114.3333493,
+              "latitude": 30.31596386,
+              "originId": ""
+            },
+            {
+              "stopNo": 14,
+              "stopId": "JCB0014",
+              "stopName": "陈纸线徐司爷",
+              "longitude": 114.34167549,
+              "latitude": 30.31103306,
+              "originId": ""
+            },
+            {
+              "stopNo": 15,
+              "stopId": "JCB0015",
+              "stopName": "陈纸线宁港",
+              "longitude": 114.35142916,
+              "latitude": 30.30842869,
+              "originId": ""
+            },
+            {
+              "stopNo": 16,
+              "stopId": "JCB0016",
+              "stopName": "陈纸线王马岭",
+              "longitude": 114.35980011,
+              "latitude": 30.30410855,
+              "originId": ""
+            },
+            {
+              "stopNo": 17,
+              "stopId": "JCB0017",
+              "stopName": "陈纸线陈安益湾",
+              "longitude": 114.36509387,
+              "latitude": 30.30134523,
+              "originId": ""
+            },
+            {
+              "stopNo": 18,
+              "stopId": "JCB0018",
+              "stopName": "天子山大道照耀村",
+              "longitude": 114.37125791,
+              "latitude": 30.29800015,
+              "originId": ""
+            },
+            {
+              "stopNo": 19,
+              "stopId": "JCB0019",
+              "stopName": "天子山大道狮子山村",
+              "longitude": 114.37662594,
+              "latitude": 30.28489606,
+              "originId": ""
+            },
+            {
+              "stopNo": 20,
+              "stopId": "JCB0020",
+              "stopName": "天子山大道吴潮海湾",
+              "longitude": 114.37863335,
+              "latitude": 30.27317341,
+              "originId": ""
+            },
+            {
+              "stopNo": 21,
+              "stopId": "JCB0021",
+              "stopName": "天子山大道茅家边",
+              "longitude": 114.37969958,
+              "latitude": 30.26745361,
+              "originId": ""
+            },
+            {
+              "stopNo": 22,
+              "stopId": "JCB0022",
+              "stopName": "天子山大道灵山村",
+              "longitude": 114.38050975,
+              "latitude": 30.26280875,
+              "originId": ""
+            },
+            {
+              "stopNo": 23,
+              "stopId": "JCB0023",
+              "stopName": "闵灵路胡一师湾",
+              "longitude": 114.39403093,
+              "latitude": 30.26087759,
+              "originId": ""
+            },
+            {
+              "stopNo": 24,
+              "stopId": "JCB0024",
+              "stopName": "闵灵路勤劳村村委会",
+              "longitude": 114.39894719,
+              "latitude": 30.26122073,
+              "originId": ""
+            },
+            {
+              "stopNo": 25,
+              "stopId": "JCB0025",
+              "stopName": "闵灵路李谱湾",
+              "longitude": 114.40283623,
+              "latitude": 30.26175864,
+              "originId": ""
+            },
+            {
+              "stopNo": 26,
+              "stopId": "JCB0026",
+              "stopName": "闵灵路柯家湾",
+              "longitude": 114.41203574,
+              "latitude": 30.25732288,
+              "originId": ""
+            },
+            {
+              "stopNo": 27,
+              "stopId": "JCB0027",
+              "stopName": "闵灵路艺术家塔",
+              "longitude": 114.41376722,
+              "latitude": 30.25586931,
+              "originId": ""
+            },
+            {
+              "stopNo": 28,
+              "stopId": "JCB0028",
+              "stopName": "闵灵路谌家咀湾",
+              "longitude": 114.41774432,
+              "latitude": 30.25198329,
+              "originId": ""
+            },
+            {
+              "stopNo": 29,
+              "stopId": "JCB0029",
+              "stopName": "闵灵路悦湾",
+              "longitude": 114.42283072,
+              "latitude": 30.24015652,
+              "originId": ""
+            },
+            {
+              "stopNo": 30,
+              "stopId": "JCB0030",
+              "stopName": "闵尚线后湖海湾",
+              "longitude": 114.41837349,
+              "latitude": 30.23474541,
+              "originId": ""
+            },
+            {
+              "stopNo": 31,
+              "stopId": "JCB0031",
+              "stopName": "闵尚线托斯卡纳",
+              "longitude": 114.42399604,
+              "latitude": 30.2290158,
+              "originId": ""
+            },
+            {
+              "stopNo": 32,
+              "stopId": "JCB0032",
+              "stopName": "闵尚线杨湖村",
+              "longitude": 114.43677144,
+              "latitude": 30.22363883,
+              "originId": ""
+            }
+          ],
+          "company": "JC",
+          "source": "mygolbs",
+          "realtime": true,
+          "liveCount": 0,
+          "snapped": false
+        },
+        "1": {
+          "base": {
+            "startStop": "闵尚线杨湖村",
+            "endStop": "北华街江夏市民之家",
+            "earlyHour": "08:10",
+            "lastHour": "17:10",
+            "price": "2",
+            "lineName": "J323路-江夏公交"
+          },
+          "stops": [
+            {
+              "stopNo": 1,
+              "stopId": "JCB0001",
+              "stopName": "闵尚线杨湖村",
+              "longitude": 114.43677144,
+              "latitude": 30.22363883,
+              "originId": ""
+            },
+            {
+              "stopNo": 2,
+              "stopId": "JCB0002",
+              "stopName": "闵尚线托斯卡纳",
+              "longitude": 114.42392002,
+              "latitude": 30.22906978,
+              "originId": ""
+            },
+            {
+              "stopNo": 3,
+              "stopId": "JCB0003",
+              "stopName": "闵尚线后湖海湾",
+              "longitude": 114.4184075,
+              "latitude": 30.23484442,
+              "originId": ""
+            },
+            {
+              "stopNo": 4,
+              "stopId": "JCB0004",
+              "stopName": "闵灵路悦湾",
+              "longitude": 114.42283572,
+              "latitude": 30.24026653,
+              "originId": ""
+            },
+            {
+              "stopNo": 5,
+              "stopId": "JCB0005",
+              "stopName": "闵灵路谌家咀湾",
+              "longitude": 114.41774432,
+              "latitude": 30.25198329,
+              "originId": ""
+            },
+            {
+              "stopNo": 6,
+              "stopId": "JCB0006",
+              "stopName": "闵灵路艺术家塔",
+              "longitude": 114.4136842,
+              "latitude": 30.25603229,
+              "originId": ""
+            },
+            {
+              "stopNo": 7,
+              "stopId": "JCB0007",
+              "stopName": "闵灵路柯家湾",
+              "longitude": 114.41187369,
+              "latitude": 30.25745084,
+              "originId": ""
+            },
+            {
+              "stopNo": 8,
+              "stopId": "JCB0008",
+              "stopName": "闵灵路李谱湾",
+              "longitude": 114.40259216,
+              "latitude": 30.26171059,
+              "originId": ""
+            },
+            {
+              "stopNo": 9,
+              "stopId": "JCB0009",
+              "stopName": "闵灵路勤劳村村委会",
+              "longitude": 114.39857009,
+              "latitude": 30.26127463,
+              "originId": ""
+            },
+            {
+              "stopNo": 10,
+              "stopId": "JCB0010",
+              "stopName": "闵灵路胡一师湾",
+              "longitude": 114.39381787,
+              "latitude": 30.26089154,
+              "originId": ""
+            },
+            {
+              "stopNo": 11,
+              "stopId": "JCB0011",
+              "stopName": "天子山大道灵山村",
+              "longitude": 114.38069579,
+              "latitude": 30.26227479,
+              "originId": ""
+            },
+            {
+              "stopNo": 12,
+              "stopId": "JCB0012",
+              "stopName": "天子山大道茅家边",
+              "longitude": 114.37984961,
+              "latitude": 30.26709663,
+              "originId": ""
+            },
+            {
+              "stopNo": 13,
+              "stopId": "JCB0013",
+              "stopName": "天子山大道吴朝海湾",
+              "longitude": 114.37874638,
+              "latitude": 30.27329843,
+              "originId": ""
+            },
+            {
+              "stopNo": 14,
+              "stopId": "JCB0014",
+              "stopName": "天子山大道狮子山村",
+              "longitude": 114.37661494,
+              "latitude": 30.28547906,
+              "originId": ""
+            },
+            {
+              "stopNo": 15,
+              "stopId": "JCB0015",
+              "stopName": "天子山大道照耀村",
+              "longitude": 114.37102987,
+              "latitude": 30.29820713,
+              "originId": ""
+            },
+            {
+              "stopNo": 16,
+              "stopId": "JCB0016",
+              "stopName": "陈纸线陈安益湾",
+              "longitude": 114.36488684,
+              "latitude": 30.3014792,
+              "originId": ""
+            },
+            {
+              "stopNo": 17,
+              "stopId": "JCB0017",
+              "stopName": "陈纸线王马岭",
+              "longitude": 114.35993412,
+              "latitude": 30.30403456,
+              "originId": ""
+            },
+            {
+              "stopNo": 18,
+              "stopId": "JCB0018",
+              "stopName": "陈纸线宁港",
+              "longitude": 114.35157918,
+              "latitude": 30.3083497,
+              "originId": ""
+            },
+            {
+              "stopNo": 19,
+              "stopId": "JCB0019",
+              "stopName": "陈纸线徐司爷",
+              "longitude": 114.3417425,
+              "latitude": 30.31102307,
+              "originId": ""
+            },
+            {
+              "stopNo": 20,
+              "stopId": "JCB0020",
+              "stopName": "陈纸线地铁小镇站",
+              "longitude": 114.3333473,
+              "latitude": 30.31587186,
+              "originId": ""
+            },
+            {
+              "stopNo": 21,
+              "stopId": "JCB0021",
+              "stopName": "陈纸线孙家湾",
+              "longitude": 114.3313933,
+              "latitude": 30.31975586,
+              "originId": ""
+            },
+            {
+              "stopNo": 22,
+              "stopId": "JCB0022",
+              "stopName": "青龙路宁港桔园",
+              "longitude": 114.32438547,
+              "latitude": 30.32286798,
+              "originId": ""
+            },
+            {
+              "stopNo": 23,
+              "stopId": "JCB0023",
+              "stopName": "青龙路环山绿道",
+              "longitude": 114.32473345,
+              "latitude": 30.32688698,
+              "originId": ""
+            },
+            {
+              "stopNo": 24,
+              "stopId": "JCB0024",
+              "stopName": "青龙路熊廷弼公园",
+              "longitude": 114.32217957,
+              "latitude": 30.33513208,
+              "originId": ""
+            },
+            {
+              "stopNo": 25,
+              "stopId": "JCB0025",
+              "stopName": "青龙路实验中学",
+              "longitude": 114.32241355,
+              "latitude": 30.34060108,
+              "originId": ""
+            },
+            {
+              "stopNo": 26,
+              "stopId": "JCB0026",
+              "stopName": "文化大道地铁纸坊大街站",
+              "longitude": 114.32457645,
+              "latitude": 30.34637402,
+              "originId": ""
+            },
+            {
+              "stopNo": 27,
+              "stopId": "JCB0027",
+              "stopName": "文化大道熊廷弼街",
+              "longitude": 114.32440046,
+              "latitude": 30.35251404,
+              "originId": ""
+            },
+            {
+              "stopNo": 28,
+              "stopId": "JCB0028",
+              "stopName": "文化大道地铁北华街站",
+              "longitude": 114.32382149,
+              "latitude": 30.35669906,
+              "originId": ""
+            },
+            {
+              "stopNo": 29,
+              "stopId": "JCB0029",
+              "stopName": "北华街九全嘉国际广场",
+              "longitude": 114.32762135,
+              "latitude": 30.35796897,
+              "originId": ""
+            },
+            {
+              "stopNo": 30,
+              "stopId": "JCB0030",
+              "stopName": "北华街江夏大道",
+              "longitude": 114.3313433,
+              "latitude": 30.35780293,
+              "originId": ""
+            },
+            {
+              "stopNo": 31,
+              "stopId": "JCB0031",
+              "stopName": "北华街兴苑街",
+              "longitude": 114.33587031,
+              "latitude": 30.35774697,
+              "originId": ""
+            },
+            {
+              "stopNo": 32,
+              "stopId": "JCB0032",
+              "stopName": "北华街江夏市民之家",
+              "longitude": 114.34218551,
+              "latitude": 30.35760817,
+              "originId": ""
+            }
+          ],
+          "company": "JC",
+          "source": "mygolbs",
+          "realtime": true,
+          "liveCount": 0,
+          "snapped": false
+        }
+      }
+    }
+  }
+}

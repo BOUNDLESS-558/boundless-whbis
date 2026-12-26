@@ -52,4 +52,11 @@ ssh_err.txt
 ssh_test_err.txt
 probe-map-blank.png
 scripts/probe-map-blank.tmp.mjs
+# Android 构建产物（gradle 缓存与 APK 输出）
+android-app/.gradle/
+android-app/app/build/
+android-app/build/
+# Android 抽象属性数据（aapt 资源合并等）
+android-app/app/build/**/generated/
+android-app/app/build/**/intermediates/
 
