@@ -16,7 +16,7 @@ export default defineConfig({
     // 或局域网/手机访问时连不上（表现为 ERR_CONNECTION_TIMED_OUT）
     host: true,
     // 开发服务器端口
-    port: 5173,
+    port: 3337,
     // 请求代理规则
     proxy: {
       // 掌上公交 API：上游按微信小程序 Referer 鉴权，浏览器 fetch 无法设置该头，由 dev server 代发

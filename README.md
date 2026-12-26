@@ -1,297 +1,432 @@
+<div align="center">
+
+<img src="src/static/img/brand/logo.png" alt="WuhanBus" width="112" />
+
 # 武汉公交信息实时查询（WuhanBus）
 
-面向武汉市民的跨平台公交信息查询应用，覆盖公交集团、蔡城（C 线）、木兰（P 线）、汉奇等全线营运主体，提供线路检索、站点查询、实时车辆追踪、走向图绘制、时刻表查询、全市线网与营运数据面板等一站式服务。
+面向武汉市民的跨平台实时公交信息查询应用
 
-**平台**：Android App + Web（H5）
-**技术栈**：uni-app / Vue 3 / Vite 5
-**部署**：H5 主站在 Vercel（`main` 推送自动构建部署）→ https://boundless-whbis.vercel.app/
-**仓库**：`https://github.com/BOUNDLESS-558/boundless-whbis.git`
+![Vue](https://img.shields.io/badge/Vue-3.x-42b883?logo=vuedotjs&logoColor=white)
+![uni-app](https://img.shields.io/badge/uni--app-3.x-2B9939)
+![Vite](https://img.shields.io/badge/Vite-5.x-646CFF?logo=vite&logoColor=white)
+![Kotlin](https://img.shields.io/badge/Kotlin-Compose-7F52FF?logo=kotlin&logoColor=white)
+![Vercel](https://img.shields.io/badge/Deploy-Vercel-000000?logo=vercel&logoColor=white)
 
----
+**在线体验**：<https://boundless-whbis.vercel.app/>　|　**代码仓库**：[BOUNDLESS-558/boundless-whbis](https://github.com/BOUNDLESS-558/boundless-whbis)
 
-## 功能总览
-
-- **实时地图**：线路走向图（自绘双轨渲染，上行青蓝 / 下行玫红 / 环线紫罗兰，色盲友好）+ 实时车辆定位 + 悬停自编号 + 车辆详情浮窗（遥测主带、调配记录）；原生 `<map>`（高德底图）仅在 App 端配置 Key 后启用，判据 `useNativeMap()`。
-- **全市线网**：与实时地图同一画布、同一视图（`mapMode` 双档切换），静态线网底图不占 API 配额；集成数据中心（车速榜 / 营运明细 / 月度归档 / 自编号查车）。
-- **实时线路面板**：站点序列、在线车辆、营运信息、完整 / 竖版布局切换、📷 走向图导出（自绘 SVG / PNG 两种实现）。
-- **发车时刻**：计划发车时间分组展示、随方向过滤、行悬停提示。
-- **线路库**：全量线路检索（号段 / 公司筛选），双击营运公司徽标反向定位筛选。
-- **收藏夹**：最多 10 条（`whbis:fav-lines:v1`）。
-- **数据面板**：每车营运公司 / 线路号 / 自编号 / 记录时间 / 最高车速 / 超速次数 / 展开详情（上线时间 / 下线时间 / 调配记录）；「全部 / 仅超速 / 仅调配」快捷档；表格列头排序；导出（文本 / Excel / 图片三档，全站统一 `CopyPill`）。
-- **设置**：账号与口令（仅黑色皮肤）、刷新间隔（0/15/20/30 秒，全站唯一真源）、主题色自定义、界面字体、用户自填高德 Web 端 JS API Key（用于拉官方公交轨迹）。
+</div>
 
 ---
+
+## 目录
+
+- [项目简介](#项目简介)
+- [功能特性](#功能特性)
+- [技术栈](#技术栈)
+- [系统架构](#系统架构)
+- [快速开始](#快速开始)
+- [测试与质量保障](#测试与质量保障)
+- [项目结构](#项目结构)
+- [核心设计](#核心设计)
+- [数据采集与 CI](#数据采集与-ci)
+- [部署](#部署)
+- [环境变量与密钥](#环境变量与密钥)
+- [开发规范](#开发规范)
+- [文档](#文档)
+- [更新日志](#更新日志)
+- [声明](#声明)
+
+## 项目简介
+
+WuhanBus 是一款面向武汉市民的跨平台公交信息查询应用。项目聚合武汉公交集团及多家区域营运主体的线路、站点、走向与实时车辆数据，提供线路检索、站点查询、实时车辆追踪、走向图绘制、发车时刻查询、全市线网与营运数据面板等一站式服务。
+
+项目由 Web（H5）与原生 Android 客户端两部分组成，并配套完整的数据采集、存储、调度与自动发布流水线：
+
+- **H5**：基于 uni-app + Vue 3 + Vite 5，适配 PC 与移动端；
+- **原生 Android**：基于 Kotlin + Jetpack Compose，位于 `android-app/`；
+- **服务端**：Vercel Serverless Functions + Neon PostgreSQL，配合 Cloudflare Worker 进行反向代理与定时编排；
+- **数据采集**：GitHub Actions 定时采集高德地图、武汉公交实时接口、buspedia 与掌上公交数据。
+
+覆盖的营运主体包括：公交集团（JT）、蔡城公交（CC，C 线）、木兰公交（ML，P 线）、汉奇公交（HQ）、新洲公交（XZ，Z 线）、协力公交（XL，P 线）、尧康公交（YK，4308）、江夏公交（JC，J2xx/J3xx）、盛世通公交（SS）。
+
+## 功能特性
+
+| 模块 | 说明 |
+| --- | --- |
+| 实时地图 | 自绘双轨走向图（上行青蓝 / 下行玫红 / 环线紫罗兰，色盲友好）+ 实时车辆定位 + 悬停提示 + 车辆详情浮窗（遥测主带、调配记录）；原生高德地图在 App 端配置 Key 后启用 |
+| 全市线网 | 与实时地图共用同一画布（`mapMode` 双档切换）；数据来自服务端每 30 分钟刷新的全市车辆快照，不占用客户端 API 配额；内嵌营运数据中心 |
+| 线路库与搜索 | 全量线路检索与联想、营运主体归并筛选、分页与详情弹层；双击公司徽标可反向定位筛选 |
+| 实时线路面板 | 站点序列、在线车辆、营运信息、完整 / 竖版双布局切换，支持走向图导出（SVG / PNG） |
+| 发车时刻 | 计划发车时间按方向分组展示，支持方向过滤与结果悬停提示；提供未开班 / 已收班状态提示 |
+| 数据中心 | 车速榜（单车榜 / 线路榜）、营运明细（超速 / 调配记录）、月度归档、自编号查车；支持文本 / Excel / 图片三种导出 |
+| 收藏夹 | 最多收藏 10 条线路，本机持久化 |
+| 多数据源 | 高德地图（默认）与掌上公交实时数据源切换，自适应解析与归一化 |
+| 账号与设置 | 本地账号 + 云端账号；刷新间隔、导出方式、主题色、界面字体等设置 |
+| 跨端体验 | PC 浮窗与移动端 APP 化底部导航；原生 Android 客户端按公司分片按需加载线路资产 |
+
+## 技术栈
+
+| 层级 | 技术 |
+| --- | --- |
+| Web / H5 | uni-app 3、Vue 3、Vite 5、Canvas 2D / SVG |
+| 原生 Android | Kotlin、Jetpack Compose、Material 3、Navigation Compose、Retrofit、Koin、DataStore |
+| Serverless | Vercel Functions（TypeScript）、Neon PostgreSQL |
+| 边缘计算与调度 | Cloudflare Workers（反向代理 + Cron 编排） |
+| 自动化 | GitHub Actions（线路采集、全市快照、营运档案、月度归档） |
+| 外部数据源 | 武汉公交实时接口、高德地图（网页 SSR / Web 服务 / 标准瓦片）、OSRM、buspedia、掌上公交 |
+
+## 系统架构
+
+```mermaid
+flowchart LR
+    subgraph Clients["客户端"]
+        H5["H5 / Web<br/>uni-app + Vue 3"]
+        Android["原生 Android<br/>Kotlin + Compose"]
+    end
+
+    subgraph Vercel["Vercel"]
+        Web["静态站点<br/>dist/build/h5"]
+        Functions["Serverless Functions<br/>/api/auth · /api/vehicle-ops"]
+        Rewrite["同域转发<br/>/bus-api/*"]
+    end
+
+    Upstream[("武汉公交实时接口")]
+    CFProxy["Cloudflare Worker<br/>备用 API 反代"]
+    Neon[("Neon PostgreSQL")]
+
+    H5 --> Web
+    H5 --> Functions
+    H5 --> Rewrite
+    H5 -.-> CFProxy
+    Android --> Upstream
+    Rewrite --> Upstream
+    CFProxy --> Upstream
+    Functions --> Neon
+
+    subgraph CI["数据管道"]
+        Cron["Cloudflare Worker Cron<br/>5 min / 30 min"]
+        GHA["GitHub Actions"]
+        Scanner["采集脚本<br/>scripts/scan/*"]
+    end
+
+    Cron -->|workflow_dispatch| GHA
+    GHA --> Scanner
+    Scanner --> Upstream
+    Scanner -->|写入快照 / 营运档案| Functions
+    Scanner -->|提交数据资产| Repo[("GitHub main")]
+    Repo -->|自动构建| Vercel
+```
 
 ## 快速开始
 
+### 环境要求
+
+- Node.js 20 及以上
+- npm（仓库以 `package-lock.json` 为准）
+- 构建原生 Android 客户端需要 JDK 17 与 Android SDK 34
+
+### 本地开发
+
 ```bash
 npm install
-npm run dev:h5        # http://localhost:5173/boundless-whbis/，自带 /api 跨域代理
-npm run build:h5      # → dist/build/h5（本地构建验证；部署由 Vercel 自动完成）
-npm run build:app     # → dist/build/app（之后必须 HBuilderX 云打包）
+npm run dev:h5
 ```
 
-### 单元测试（`npm run test:*` → `scripts/test/*.mjs`，失败退出码非 0，可当 CI）
+访问 <http://localhost:3337/boundless-whbis/>。开发端口默认 **3337**，可通过 Vite 参数覆盖。
+
+开发服务器已在 `vite.config.js` 中配置以下代理：
+
+| 前缀 | 目标 | 用途 |
+| --- | --- | --- |
+| `/api` | 武汉公交上游接口 | 规避浏览器跨域限制 |
+| `/palm-api` | 掌上公交接口 | 补齐微信小程序 Referer 与 UA |
+| `/api/vehicle-ops` | 线上 Vercel 同名接口 | 本地全市快照只读 |
+| `/static` | 线上静态资源 | 本地复用线上资产 |
+
+### 构建
 
 ```bash
-npm run test:md5        # MD5 单测（RFC 1321 向量 + 实测）
-npm run test:busid      # 车辆编号还原（全量建字典约 400ms，30s 超时）
-npm run test:routeclean # 站点序列清洗回归（离线读 network.json，不发请求/不写文件）
-npm run test:ops        # 营运信息写库回归
+npm run build:h5          # → dist/build/h5
+npm run build:app:assets  # 从 src/static/ 同步 Android 数据资产（生成物不入库）
+npm run build:app:gradle  # 原生 Android Gradle 构建（assembleDebug）
+npm run build:app         # 资产同步 + 原生构建（推荐）
+npm run build:app:hbx     # uni-app HBuilderX 云打包（→ dist/build/app）
 ```
 
-> 改 `md5.js` / `busId.js` 必跑前两个；改走向清洗规则必跑 `test:routeclean`。
-> 别给 `package.json` 加 `"type":"module"`，会破坏 uni-app 工具链（`MODULE_TYPELESS_PACKAGE_JSON` 警告无害）。
+H5 生产部署由 Vercel 在 `main` 推送后自动完成，本地构建仅用于验证产物。
 
----
+### 原生 Android 客户端
 
-## 架构要点
+Android 数据资产以 `src/static/` 为唯一来源，通过脚本同步生成（不再手工拷贝）：
+
+```bash
+npm run build:app:assets    # src/static → android-app/app/src/main/assets/
+npm run build:app:gradle    # 原生 Gradle 构建（Windows: gradlew.bat assembleDebug）
+npm run build:app           # 资产同步 + 原生构建
+```
+
+APK 输出位于 `android-app/app/build/outputs/apk/debug/`。应用包名为 `com.boundless.whbis.app`，最低支持 Android 8.0（API 26），目标 API 34。线路资产位于 `android-app/app/src/main/assets/lines/`，按公司分片动态加载。资产目录为生成物，已在 `.gitignore` 中排除，请勿手工修改。
+
+## 测试与质量保障
+
+| 命令 | 说明 |
+| --- | --- |
+| `npm run test:md5` | MD5 单测（RFC 1321 向量 + 实测） |
+| `npm run test:busid` | 车辆编号还原回归（全量字典约 400ms，30s 超时） |
+| `npm run test:routeclean` | 站点序列清洗回归（离线读取 `network.json`，不发请求、不写文件） |
+| `npm run test:ops` | 营运信息写库回归 |
+
+> 修改 `md5.ts` / `busId.ts` 后必须运行前两项；修改走向清洗规则后必须运行 `test:routeclean`。
+> 请勿为 `package.json` 添加 `"type": "module"`，否则会破坏 uni-app 工具链。
+
+### 页面回归探针（CDP）
+
+先启动 `npm run dev:h5`。部分探针内置默认地址 `http://localhost:3337/boundless-whbis/`，可通过 `PROBE_BASE` 环境变量覆盖；地址必须带子路径（`manifest.json` 的 `h5.router.base`），写成 `/` 会 404。
+
+| 脚本 | 作用 |
+| --- | --- |
+| `scripts/probes/probe-label-overlap.mjs "<url>" 30 [--mobile]` | 检查站名 / 车号 / 圆点两两重叠 |
+| `scripts/probes/probe-line-colors.mjs 337` | 校验实时线路视图的方向配色 |
+| `scripts/probes/probe-hover-focus.mjs` | 校验悬停浮标与「在地图上定位」落点；修改布局后必跑 |
+| `scripts/probes/probe-ctrl-row.mjs 337` | 校验左上控制卡版式（1440 / 390 / 360 / 320）；修改 `.ctrl` 内版式后必跑 |
+| `scripts/probes/probe-refresh.mjs 337 [PROBE_MOBILE=1]` | 校验刷新控件结构、下拉命中与请求节奏 |
+| `scripts/probes/probe-line-suggest.mjs` | 校验地图页线路号联想、排序、白名单；修改 `lineIndex.ts` 或搜索区后必跑 |
+
+探针不产出任何文件；临时排查脚本命名为 `scripts/probes/probe-*.tmp.mjs` 并在用后删除。切勿在探针输出或仓库中写入密钥、Cookie 或 token。
+
+## 项目结构
+
+```text
+boundless-whbis/
+├── src/                          # H5 前端（uni-app + Vue 3）
+│   ├── pages/                    # login / map 两个页面
+│   ├── components/               # LineMap、LineStops、LinePlan、SpeedRank 等 13 个组件
+│   ├── utils/                    # 26 个 .ts 工具模块
+│   └── static/                   # 线路分片、线网、编号字典、月度归档、图片资源
+├── android-app/                  # 原生 Android 客户端（Kotlin + Jetpack Compose）
+│   └── app/src/main/assets/      # 生成物：由 npm run build:app:assets 从 src/static 同步
+├── api/                          # Vercel Serverless Functions（auth / vehicle-ops）+ init.sql
+├── deploy/                       # Cloudflare Worker（反代 + Cron 编排）配置
+├── scripts/
+│   ├── auto-collect.mjs          # CI 采集编排器
+│   ├── scan/                     # 线路 / 站点 / 走向 / 快照 / 营运档案采集器
+│   ├── build/                    # 资产构建（manifest、线网底图、Android 资产同步）
+│   ├── validate/                 # 几何校验与交叉验证
+│   ├── test/                     # 单元测试
+│   ├── probes/                   # 页面回归探针（CDP）
+│   ├── tools/                    # 运维与一次性工具
+│   └── lib/                      # 脚本共享模块
+├── .github/workflows/            # 定时采集、快照、营运档案与月度归档工作流
+├── docs/                         # 接口文档、TODO、Cloudflare 调度文档、运营分析报告
+├── reports/                      # 采集来源报告
+├── AGENTS.md                     # 开发规约与符号级代码地图
+├── vercel.json                   # Vercel 构建配置与 API 重写
+└── README.md
+```
+
+## 核心设计
 
 ### 页面与视图
 
-- 页面只有 `login` 和 `map` 两个（`/pages/login/login`、`/pages/map/map`）。
-- `map` 页靠 URL query `view` 切档：`NAV_KEYS = ['map','db','fav']`（地图 / 线路库 / 收藏）为顶部分段；`VIEW_KEYS` 另含 `city/stops/board` 仅作旧 URL 兼容（落到地图底座并展开对应面板 / 模式）。
-- 实时地图与全市线网已合并为同一视图：`mapMode: 'line'|'city'`（键 `whbis:map-mode`）是唯一判据，`?view=city` 等价映射，`?view=map` 强制线路模式。
+- 应用只有 `login` 与 `map` 两个页面（`/pages/login/login`、`/pages/map/map`）。
+- `map` 页通过 URL 查询参数 `view` 切换视图：`NAV_KEYS = ['map', 'db', 'fav']` 对应地图 / 线路库 / 收藏三个顶部分段；`VIEW_KEYS` 另含 `city / stops / board`，仅用于旧 URL 兼容。
+- 实时地图与全市线网合并为同一视图，以 `mapMode: 'line' | 'city'`（存储键 `whbis:map-mode`）作为唯一判据；`?view=city` 等价映射到全市模式，`?view=map` 强制线路模式。
 
-### 请求与接口协议（三条铁律）
+### 上游接口协议
 
-后端 `https://customized.wuhanbus.com/gps-resapi/wechat/bus`，完整文档见 **`docs/武汉公交实时API接口文档.md`**。
+后端基址：`https://customized.wuhanbus.com/gps-resapi/wechat/bus`，完整字段与示例见 [`docs/武汉公交实时API接口文档.md`](docs/武汉公交实时API接口文档.md)。
 
-1. 必须 `POST + application/json`，GET 不支持。
-2. **`openId` 必须放请求头**；放 query/body 返回 `90001`。值不校验——`src/config.js` 任意非空字符串即可。
-3. `/line` 传 `lineCode`，`/detailPlanTime`、`/detailData` 传 `lineId`（用错报 `3014`）。格式 `{cityCode}-{线路号}-{方向0|1}`，由 `buildLineCode()` 生成。
+1. 必须使用 `POST + application/json`，不支持 GET。
+2. `openId` 必须放在请求头；放在 query 或 body 会返回 `90001`。服务端不校验其值，`src/config.js` 中任意非空字符串即可。
+3. `/line` 传 `lineCode`，`/detailPlanTime`、`/detailData` 传 `lineId`（用错会报 `3014`）。格式为 `{cityCode}-{线路号}-{方向 0|1}`，由 `buildLineCode()` 生成。
 
-响应判据 `payload.success === true && payload.msg.code === '20000'`（`api.js` 的 `post()`）。后端怪癖：响应 `direction` 与请求方向相反，一律以请求编码 / `stopDetailList` 顺序为准。
+响应成功判据为 `payload.success === true && payload.msg.code === '20000'`（见 `api.ts` 的 `post()`）。后端存在一个怪癖：响应中的 `direction` 与请求方向相反，一律以请求编码与 `stopDetailList` 顺序为准。
 
-**请求 base 三段切换**（`api.js`）：H5 dev → `/api` 代理；H5 prod → 主线路 `/bus-api`（Vercel 同域转发，`vercel.json` rewrites），失败 / 429 / 5xx 自动切换备用线路 Cloudflare Worker（`deploy/cloudflare-worker.js`，上游 `OPTIONS` 无 CORS 头）；App → 直连。
+请求基址按环境分三段切换：
 
-**到站 / 离站判定**：`/detailData.arrived` 是快照状态（`'1'` 在站 / `'0'` 行驶）而非事件，统一走 `src/utils/busArrival.js` 的 `annotateArrival()`——按「线路 + 方向 + 车辆ID」跨轮比较，`0→1` 标 `arrive`、`1→0` 标 `depart`，带 GPS 时间乱序保护。`LineMap` / `LineStops` / `SpeedRank` / 悬浮提示 / 复制文本全部以 `arrivalEvent` 为权威。
+- **H5 开发**：`/api` 代理；
+- **H5 生产**：主线路 `/bus-api`（Vercel 同域转发），失败、429 或 5xx 时自动切换备用线路 Cloudflare Worker（`deploy/cloudflare-worker.js`）；
+- **App**：直连上游。
 
-### 地图双模式（判据 `useNativeMap()`）
+### 到站 / 离站判定
 
-- **App 端**：Key 随安装包内置（`manifest.json` 的 `sdkConfigs.maps.amap.key`），`APP_CONFIG.mapKey` 非空 → 原生地图。
-- **H5 端**：`APP_CONFIG.mapKey` 留空 → 一律自绘走向图。
-- **高德 JS API Key 的用途边界**：界面已不再提供 Key 配置；**不会**把 H5 切成原生地图。若本机曾保存过 Key（`whbis:amap-key`），自绘走向图仍会尝试通过 JS API 2.0 的 `AMap.LineSearch` 拉官方公交轨迹替换 OSRM 贴路，官方轨迹由 `routeMatchesStops()` 校验（平均偏离 <900m 且远离站点 >1.5km 占比 <25%）才采纳，否则回退资产 / OSRM。采集脚本用的 `AMAP_KEY` 是服务端 Web 服务 Key（环境变量、CI secrets，不入仓库），与该 Key 不是一回事。
+`/detailData.arrived` 是快照状态（`'1'` 在站、`'0'` 行驶）而非事件。项目统一通过 `src/utils/busArrival.ts` 的 `annotateArrival()`，按「线路 + 方向 + 车辆 ID」跨轮比较：`0→1` 记为 `arrive`，`1→0` 记为 `depart`，并包含 GPS 时间乱序保护。`LineMap`、`LineStops`、`SpeedRank`、悬浮提示与复制文本均以 `arrivalEvent` 为权威。
 
-**走向图底座**：
-- 底图：`.tile-layer` 用 `<image>` 拼高德标准瓦片（免 Key、GCJ-02、256px），叠 `.tile-shade` 暗蒙版。
-- 走向：静态资产优先（`src/static/lines/**`，`utils/lineAsset.js` 懒加载，不进 bundle），无资产时 `utils/osrm.js` 调 OSRM（WGS-84，需与 GCJ-02 互转）吸附站点序列；接口坐标已是 GCJ-02，`wgs84ToGcj02()` 只用于确实持有 WGS-84 的场景。
-- 清洗规则 `utils/routeClean.ts` 唯一真源（运行时与两生成器共用），回归 `npm run test:routeclean`。
-- 走向未贴路时画站间直连（细虚线 + `routeAlert`）。
+### 地图与走向图
+
+- **渲染模式**：以 `useNativeMap()` 为判据。App 端内置高德 Key（`manifest.json` 的 `sdkConfigs.maps.amap.key`）时使用原生地图；H5 端 Key 留空，统一自绘走向图。
+- **底图**：`.tile-layer` 使用 `<image>` 拼接高德标准瓦片（免 Key、GCJ-02、256px），叠加 `.tile-shade` 暗色蒙版。
+- **走向**：优先使用静态资产（`src/static/lines/**`，由 `lineAsset.ts` 懒加载，不进入首屏 bundle）；无资产时由 `osrm.ts` 调用 OSRM 将站点序列吸附到道路（WGS-84 与 GCJ-02 互转）。接口坐标已是 GCJ-02，`wgs84ToGcj02()` 仅用于确实持有 WGS-84 坐标的场景。
+- **清洗规则**：`routeClean.ts` 是运行时与生成器共用的唯一真源，对应回归命令 `npm run test:routeclean`。
+- **未贴路兜底**：站点间绘制直连细虚线并附带 `routeAlert` 提示。
+- **方向配色**：`DIR_STYLE` 为全站唯一真源——上行青蓝 `#06B6D4` / `#22D3EE`，下行玫红 `#F43F5E` / `#FB7185`，环线紫罗兰；上下行同屏时分轨绘制（SVG 各偏 3.5px，原生折线各偏 14m）。`#06b6d4` 已被征用为上行色，不可用作普通信息色。
+- **高德 JS API Key 的用途边界**：不会把 H5 切换为原生地图。若本机曾保存 Key（`whbis:amap-key`），自绘走向图会尝试通过 JS API 2.0 的 `AMap.LineSearch` 拉取官方公交轨迹替换 OSRM 贴路；官方轨迹需通过 `routeMatchesStops()` 校验（平均偏离 < 900m 且远离站点 > 1.5km 的占比 < 25%）才会采纳，否则回退静态资产 / OSRM。
+
+### 多营运主体与数据源
+
+- 营运主体字典在 `src/utils/companies.ts`：包含缩写、名称、Logo、配色、号段正则与分片名，`companyOf()` 永不返回 null。
+- 非集团线路由高德采集（`scripts/scan/scan-foreign.mjs`）。高德只提供静态站点 / polyline / 首末班 / 票价，无实时车辆，因此非集团线路默认 `realtime: false`，无实时车辆时界面标注「静态数据」。
+- 支持在「账号与设置 → 数据源」中切换 **高德地图** 与 **掌上公交**。掌上公交数据由 `src/utils/mygolbs.ts` 封装（CMD 102 / 103 / 104 / 114 / 206，SIGN 由内置纯 JS MD5 计算），响应在 `api.ts` 中归一化为统一结构。
+- 不提供「显示其它公交公司」开关：非集团线路恒定并入检索池、全市线网、线路库与实时视图。
+
+### 线路库与联想
+
+后端仅支持按 `lineCode` 查询单条线路，没有线路列表接口。线路库通过枚举探测生成：`scripts/scan/scan-lines.mjs` → `src/static/lines/lines.json`，由 `lineIndex.ts` 直接 import 进 bundle，联想零请求。
+
+- 判据是 `lineName` 有值，而不是站点非空。
+- `lineCode` 不等于线路号：JSON 的 `no` 是归一后的真实线路号（用于展示与联想），`code` 是内部 lineCode（用于查询）。
+- 前缀白名单为 `电 / BRT / K / D`。
+- 联想检索池与全量库分离：`suggestLines` / `countMatches` 使用 `SEARCH_INDEX`。
+- 线路库筛选按营运主体归并：提供「全部 / 公交集团 / 蔡城公交 / 木兰公交 / 汉奇公交……」，集团下属分公司与号段作为选中「公交集团」后的二级筛选。
 
 ### 车辆编号还原
 
-`busId.ts`：`busId = MD5(自编号)`，直接加载预生成的静态字典 `src/static/data/bus-id-dict.json`（~18.6K 条真实编号）。
+- `busId.ts`：上游车辆 ID 为 `MD5(自编号)`，通过静态字典 `src/static/data/bus-id-dict.json` 反查自编号，同时支持掌上公交 8 位 MD5 前缀输入。
+- 字典异步加载，加载期间 `decryptBusId()` 返回 null，页面通过 `onBusIdReady(cb)` 进行二次刷新。
+- 字典由 `scripts/tools/generate-busid-dict.mjs` 生成；8 位前缀映射由 `scripts/scan/learn-bus-ids.mjs` 通过坐标配对自动学习并回写，已接入 `daily-collect`。
 
-异步加载字典（`uni.request`），加载期间 `decryptBusId()` 返回 null，页面用 `onBusIdReady(cb)` 二次刷新。
+### 账号与数据存储
 
-### 本地账号（`auth.js`）
+- 预置账号制，默认口令由 `genPass(账号)` 确定性派生，不落地存储。
+- 用户修改密码时仅将 `hashPass(账号, 新密码)` 写入 `whbis:pass-override`，不保存明文。
+- 登录与校验统一走 `verifyPass()`。H5 生产环境账号与会话通过 Vercel Serverless + Neon（`api/auth.ts`，`POST /api/auth`）持久化；本地开发环境回退预置逻辑。
 
-预置账号制，默认口令 = `genPass(账号)`（确定性 md5 派生，不落地）。用户改密只把 `hashPass(账号,新密码)` 写进 `whbis:pass-override`，仍不存明文。**登录 / 校验一律走 `verifyPass()`**。H5 生产环境账号 / 会话走 Vercel Serverless + Neon（`api/auth.ts`，POST `/api/auth`），本地 dev 回退预置逻辑。
+### 数据库
 
-### 数据库（Vercel Serverless + Neon）
-
-- `api/vehicle-ops.ts`：GET 读 / POST 写（`x-api-key` 鉴权），按日明细保留 `VEHICLE_OPS_KEEP_DAYS`（默认 31）天，累计表不清。`DATABASE_URL` 由 Vercel 注入，写库环境变量 `VEHICLE_OPS_API` / `VEHICLE_OPS_TOKEN` 存 GitHub Secrets。
-- `api/init.sql`：建表留档（首次请求自动 `CREATE TABLE IF NOT EXISTS`）。
-- `api/` 下三个文件全是 `.ts`（`auth.ts` / `vehicle-ops.ts`）+ `init.sql`，没有 `.js` 副本。
-- 采集本地缓存写入 `.cache/vehicle-ops/`（`profile.json` + `YYYY-MM-DD/HHMM.json`，已 gitignore，不放进 `src/static` 以免被打进 dist）；`src/static/vehicle-ops/archive/` 为月度归档（入库静态文件，前端只读）。
-
----
+- `api/vehicle-ops.ts`：GET 读取、POST 写入（`x-api-key` 鉴权）、DELETE 清理；按日明细保留 `VEHICLE_OPS_KEEP_DAYS`（默认 31）天，累计档案不清除。
+- `api/init.sql`：表结构留档；接口首次请求时会自动 `CREATE TABLE IF NOT EXISTS`。
+- `api/` 下文件均为 `.ts`（`auth.ts`、`vehicle-ops.ts`）加 `init.sql`，没有 `.js` 副本。
+- 采集本地缓存写入 `.cache/vehicle-ops/`（`profile.json` + `YYYY-MM-DD/HHMM.json`，已 gitignore）；`src/static/vehicle-ops/archive/` 存放入库的月度归档，前端只读。
 
 ## 数据采集与 CI
 
 ### GitHub Actions
 
-| workflow | 触发 | 作用 |
+| Workflow | 触发 | 作用 |
 | --- | --- | --- |
-| `daily-collect.yml` | 每 12 小时（`0 */12 * * *`）+ 周日全量重枚举（`23 4 * * 0`）+ push main | 采集线路 / 站点 / 走向，提交数据资产到 `origin/main`，Vercel 随之自动重建部署 |
-| `city-snapshot.yml` | **Cloudflare Worker Cron 每 30 分钟经 `workflow_dispatch` API 触发**（GitHub 自带 schedule 高峰延迟数小时且丢任务，已停用；schedule 仅留每 30 分钟兜底）+ 手动 dispatch | 全库线路 × 方向拉 `detailData`（并发 6 + 25ms），保留全量车辆经纬度，直写 Neon `city_snapshot` 单行表；前端全市视图只读此快照，不再逐方向拉取 1535 次 |
-| `vehicle-ops.yml` | **Cloudflare Worker Cron 每 5 分钟经 `workflow_dispatch` API 触发**（GitHub 自带 schedule 高峰延迟数小时且丢任务，已停用；schedule 仅留每 12 小时兜底） | 全库线路 × 方向拉 `detailData`（并发 16），过滤低于 `OPS_MIN_SPEED`（默认 40km/h）的车辆，按自编号聚合营运档案，直写 Neon 数据库 |
-| `vehicle-ops-archive.yml` | 每月 28-31 日 UTC 15:50（北京 23:50） | 归档上月按日明细 + 超速事件 + 累计档案到 `src/static/vehicle-ops/archive/YYYY-MM.json` + `index.json`，前端只读静态文件 |
+| `daily-collect.yml` | 每 12 小时（`0 */12 * * *`）、周日全量重枚举（`23 4 * * 0`）、push main | 采集线路 / 站点 / 走向，提交数据资产到 `origin/main`，触发 Vercel 自动重建 |
+| `city-snapshot.yml` | Cloudflare Worker Cron 每 30 分钟经 `workflow_dispatch` 触发；GitHub schedule 兜底；手动 dispatch | 全库线路 × 方向拉取 `detailData`（并发 6 + 25ms），保留全量车辆经纬度，直写 Neon `city_snapshot` 单行表 |
+| `vehicle-ops.yml` | Cloudflare Worker Cron 每 5 分钟经 `workflow_dispatch` 触发；GitHub schedule 兜底 | 全库线路 × 方向拉取 `detailData`（并发 16），过滤低于 `OPS_MIN_SPEED`（默认 40 km/h）的车辆，按自编号聚合营运档案直写 Neon |
+| `vehicle-ops-archive.yml` | 每月 28–31 日 UTC 15:50（北京时间 23:50） | 归档上月按日明细、超速事件与累计档案到 `src/static/vehicle-ops/archive/YYYY-MM.json` 与 `index.json` |
 
-所有采集 / 归档 commit 都带 `[skip ci]`，避免数据 push main 反触发 daily-collect 全量采集循环。
+所有采集 / 归档提交均带有 `[skip ci]`，避免数据提交反向触发 `daily-collect` 形成循环。
 
-> ⚠️ **CF Worker 编排依赖 `GITHUB_TOKEN`**（`deploy/cloudflare-cron-worker.js` 用它调 GitHub `workflow_dispatch` API 触发两个 workflow）。该 token 自 **2026-12-14 03:20 UTC** 起已失效（vehicle-ops 连续数小时无新 run、city-snapshot 0 runs），5 分钟 / 30 分钟两条编排线目前处于停摆状态。恢复步骤见 `deploy/CLOUDFLARE-CRON.md`：重新生成 Fine-grained PAT（**Actions: Read and write**）→ `cd deploy && wrangler secret put GITHUB_TOKEN` → 用 `/trigger-city` 探针验证。GitHub 自带 schedule 只作兜底（高峰延迟 3~4 小时，不可靠），不能替代它。
+> GitHub 自带的 `schedule` 在高峰期可能延迟数小时并丢失任务，因此 `city-snapshot` 与 `vehicle-ops` 的主触发链路为 Cloudflare Worker Cron 调用 `workflow_dispatch`。编排器依赖 Worker Secret `GITHUB_TOKEN`（Fine-grained PAT，具备 Actions 读写权限），恢复与排障步骤见 [`docs/CLOUDFLARE-CRON.md`](docs/CLOUDFLARE-CRON.md)。
 
-**推送前处理 CI 采集分叉**：`git fetch origin`，若 `origin/main` 有新的「数据: 自动采集更新」提交，先 `git merge origin/main`；资产文件冲突一律保留本地手工修复版本（`git checkout --ours -- <file>` 后 `git add`），再推送。
+**推送前处理 CI 采集分叉**：先 `git fetch origin`；若 `origin/main` 有新的自动采集提交，先 `git merge origin/main`。数据资产冲突一律保留本地手工修复版本（`git checkout --ours -- <file>` 后 `git add`），再推送。
 
 ### 高德采集（SSR 为主、linename 为辅）
 
-- **主方案 = SSR**（`scan-poi-newbus.mjs`，`ditu.amap.com/ssr/api`，免 Web 服务 Key、仅需 Cookie）：`--overwrite` 覆盖 `route + stops`，是最终落盘权威数据源。覆盖时写 `source:'amap'` + `row.amap.primary='newbus'`，站点 stopId 是高德 POI id（poiid2）而非 BV 前缀。
-- **辅助方案 = linename**（`scan-routes-amap.mjs`，需 `AMAP_KEY`）：`auto-collect.mjs` 用 `--retry-unmatched`（不带 `--force`），只补台账未完成 / SSR 未命中的线路，不再全量覆盖 SSR 数据。
-- 前置：SSR 需要资产里有 `amap.id`，由「POI id 回填」（`scan-amap-ids.mjs`，需 Key+Cookie）写入；执行顺序为 ① id 回填 → ② SSR 主方案 → ③ 主链路辅助 → ④ 站点补齐。
-- 限流：`--batch-size` 默认 3（每 3 条线暂停 3×DELAY）；`queryAmap()` 内 3 次重试 + 退避。
+- **主方案：SSR**（`scripts/scan/scan-poi-newbus.mjs`，`ditu.amap.com/ssr/api`，免 Web 服务 Key、仅需 Cookie）。`--overwrite` 覆盖 `route + stops`，是最终落盘的权威数据源；覆盖时写入 `source: 'amap'` 与 `row.amap.primary = 'newbus'`，站点 `stopId` 为高德 POI ID。
+- **辅助方案：linename**（`scripts/scan/scan-routes-amap.mjs`，需要 `AMAP_KEY`）。`auto-collect.mjs` 以 `--retry-unmatched` 只补充台账未完成 / SSR 未命中的线路，不再全量覆盖 SSR 数据。
+- **前置依赖**：SSR 需要资产中已有 `amap.id`，由 `scripts/scan/scan-amap-ids.mjs`（需要 Key + Cookie）回填。执行顺序为：① id 回填 → ② SSR 主方案 → ③ 主链路辅助 → ④ 站点补齐。
+- **限流**：`--batch-size` 默认 3（每 3 条线路暂停 3 × DELAY）；`queryAmap()` 内置 3 次重试与退避。
 
-### 其它公交公司
+### 其他公交公司
 
-武汉公交不止公交集团，还有蔡城（C 线）/ 木兰（P 线）/ 汉奇等独立营运主体，统一通过高德获取（`scripts/scan/scan-foreign.mjs`，`npm run scan:foreign`）：
-- 蔡城 `C*` / 木兰 `P*` 走 `/v3/bus/linename?keywords=`；汉奇线路号是中文前缀，必须 `/v3/assistant/inputtips?datatype=busline` 拿 POI id → `/v3/bus/lineid?id=` 取完整站点 / 走向。
-- 分片命名：统一「公司缩写大写 + 两位数字」，集团 `jt/JTNN.json`（64 桶哈希），非集团 `cc/CCNN`、`ml/MLNN`、`hq/HQNN`、`xz/XZNN`，由 `utils/companies.ts` 的 `foreignShardOf()` 与 `utils/routeClean.ts` 的 `shardOf()` 定位。高德站点原 `BV...` id 落盘改写为 `${abbr}B${序号}`，原值存 `originId`。
-- 高德只给静态站点 / polyline / 首末班 / 票价，**无实时车辆**。非集团线路 `realtime:false`，`loadLive()` 跳过 `/detailData`，UI 标注「静态数据」。
-- `scripts/build/build-foreign-net.mjs` → `src/static/net/network-foreign.json`，单独文件，不并进 `network.json`。
-- **不设「其它公交公司」开关**（用户明确要求）：非集团线路恒定并入检索池、全市线网、线路库、搜索联想、实时视图。历史键 `whbis:show-foreign` 已移除。
+- 蔡城 `C*`、木兰 `P*` 走高德 `/v3/bus/linename?keywords=`；汉奇线路号为中文前缀，必须先通过 `/v3/assistant/inputtips?datatype=busline` 获取 POI ID，再经 `/v3/bus/lineid?id=` 获取完整站点与走向。
+- 分片命名统一为「公司缩写大写 + 两位数字」：集团使用 `jt/JTNN.json`（64 桶哈希），非集团使用 `cc/CCNN`、`ml/MLNN`、`hq/HQNN`、`xz/XZNN` 等，由 `utils/companies.ts` 的 `foreignShardOf()` 与 `utils/routeClean.ts` 的 `shardOf()` 定位。高德站点原 `BV...` ID 落盘时改写为 `${abbr}B${序号}`，原值保存在 `originId`。
+- 非集团线网的构建：
+  - 高德来源：`scripts/scan/scan-foreign.mjs`（`npm run scan:foreign`）→ `scripts/build/build-foreign-net.mjs` → `src/static/net/network-foreign.json`（单独文件，不并入 `network.json`）。
+  - 掌上公交补充台账：`foreign-lines.json` 记录仅掌上公交可查的补充线路，包含集团补充线与非集团线路；实时车辆改走掌上公交。
+  - 数据规模示例：`lines.json` 1333 条、`foreign-lines.json` 263 条、`network-foreign.json` 318 条（随采集动态更新）。
 
-### 线路库与联想
+### 采集调度
 
-后端只有「按 lineCode 查单条」的 `/line`，**无线路列表接口**，线路库靠枚举探测生成：`scripts/scan/scan-lines.mjs` → `src/static/lines/lines.json`（`utils/lineIndex.js` 直接 import，构建期进 bundle，联想 0 请求）。**只补强不降级**。
+- 前端进入「全市线网」时默认只读取服务端快照；用户点击「刷新快照」时由本机 `sweepCity()` 对全库线路 × 方向并发重扫。
+- `city-snapshot.yml` 与 `vehicle-ops.yml` 分工明确：前者保存全量车辆瞬时位置（不过滤），后者按自编号聚合营运档案并过滤低速车辆。
+- 采集脚本读取本地缓存与状态文件，状态目录为 `.cache/state/`（已 gitignore）。
 
-- 判据是 `lineName` 有值，不是站点非空。
-- **`lineCode` ≠ 线路号**：后端 lineCode 是内部编码（`1001`=电1、`2001`=J1、`81`=H81）。JSON 的 `no` = 归一后的真实线路号（展示 / 联想），`code` = lineCode（查询）。
-- 前缀白名单只有 `电 / BRT / K / D`。
-- 联想检索池与全量库分离：`suggestLines`/`countMatches` 走 `SEARCH_INDEX`（武汉公交全量），`allLines()` 也只回武汉公交。
-- 线路库筛选按营运主体归并：公司行只有「全部 / 公交集团 / 蔡城公交 / 木兰公交 / 汉奇公交」。集团下属各营运公司、`org` 未收录的历史线、`数字/电/BRT/K/D` 等号段全归「公交集团」；号段细分是选中「公交集团」后的二级行。`companyOf(line).label` 对集团一律「公交集团」，分公司全名在 `.full`。
+## 部署
 
----
+### H5（Vercel）
 
-## 组件与工具
+- `main` 分支推送后自动触发构建部署；`vercel.json` 的构建命令为 `node scripts/tools/set-h5-base.mjs / && npm run build:h5`，输出目录为 `dist/build/h5`。
+- `vercel.json` 将 `/bus-api/*` 重写到武汉公交上游接口，解决生产环境跨域问题。
+- `api/` 下的 Serverless Functions 自动部署为 `/api/auth` 与 `/api/vehicle-ops`。
+- 部署后首次访问接口会自动建表；也可在 Neon 控制台手动执行 `api/init.sql`。
 
-### 核心组件（`src/components/`）
+### Cloudflare Workers
 
-| 组件 | 职责 |
+| 文件 | 作用 |
 | --- | --- |
-| `LineMap.vue` | 地图画布主组件：自绘 / 原生双模式、走向投影、车辆实时刷新、全市线网、方向配色（`DIR_STYLE` 全站唯一真源）、数据中心集成区定位 |
-| `LineStops.vue` | 实时线路面板内容：站点序列 / 在线车辆 / 营运信息，完整 + 竖版双布局（`min-mode`） |
-| `LinePlan.vue` | 发车时刻面板：方向分组、折叠、行悬停提示（emit 上抛，宿主渲染） |
-| `LineSearch.vue` | 顶部线路搜索胶囊 + 联想下拉（`suggest-change` 上抛） |
-| `LineDb.vue` | 线路库：全量列表、公司归并筛选、翻页、详情弹层 |
-| `SpeedRank.vue` | 数据中心：车速榜（单车榜 / 线路榜）+ 营运明细表格 + 月度归档 + 自编号查车 |
-| `DataPanel.vue` | 营运明细表格（并入 SpeedRank 第一档，`.rk-ops-sep` 分区） |
-| `OpsArchive.vue` | 月度归档视图 |
-| `FloatWin.vue` | 通用悬浮窗（标题栏拖动 / 📌 固定 / ✕ 关闭 / 尺寸记忆） |
-| `CopyPill.vue` | 统一复制按钮（文本 / Excel / 图片三档，右半下拉切换） |
-| `FavStar.vue` / `FavPanel.vue` | 收藏星标 / 收藏夹面板（挂设置窗分区） |
-| `Signboard.vue` | 仿真站牌组件（保留供「📷 走向图」导出复用） |
+| `deploy/cloudflare-worker.js` | 反向代理 `/bus-api/*` 至上游接口，作为 Vercel 主线路失败时的备用线路 |
+| `deploy/cloudflare-cron-worker.js` | Cron 编排器：每 5 分钟触发 `vehicle-ops.yml`，每 30 分钟触发 `city-snapshot.yml` |
+| `deploy/wrangler.toml` | Worker 配置（名称、路由、Cron） |
+| `docs/CLOUDFLARE-CRON.md` | 部署、排障与令牌恢复说明 |
 
-### 核心工具（`src/utils/`）
+### 原生 Android
 
-> 同一模块有 `.js` / `.ts` 两份：**组件一律 import `.ts`**（12 个 Vue 组件已全部切完），**两个页面（`map.vue` / `login.vue`）仍 import `.js`**。两份是独立模块实例，内存状态 / 监听器不跨份共享——`settings` 的 `_refreshListeners`、`auth` 的会话态只在页面那份 `.js` 里存活，组件改设置后页面必须二次刷新才能反映。`.ts` 是迁移产物，已丢失中文注释与 `#ifdef` 条件编译（`api.ts` 硬编码 `const isH5 = true`，App 端行为有回归风险）。详见 `AGENTS.md`。
+- 应用包名 `com.boundless.whbis.app`，使用 Kotlin + Jetpack Compose，无需高德 SDK（自绘走向图）。
+- 线路资产已拷贝至 `android-app/app/src/main/assets/lines/`，由 `CompanyMap.kt` 与 `LineRepositoryImpl.kt` 按公司分片（JT / CC / ML / HQ / XZ / XL / YK / JC / SS）动态加载。
+- 使用 `assembleDebug` 构建调试包；原生地图暂未启用，走向图由 Canvas 自绘。
 
-| 工具 | 职责 |
+### 本地验证建议
+
+- 日常验证不要主动执行完整构建，使用 `npm run dev:h5` 配合单元测试与探针即可。
+- 修改 `vite.config.js` 中端口后，请同步更新文档与探针默认地址（当前默认端口为 3337）。
+
+## 环境变量与密钥
+
+| 变量 | 位置 | 说明 |
+| --- | --- | --- |
+| `DATABASE_URL` | Vercel（Neon 集成注入） | `api/auth.ts`、`api/vehicle-ops.ts` 的数据库连接 |
+| `VEHICLE_OPS_TOKEN` | Vercel 环境变量 + GitHub Secrets | 写库鉴权（`x-api-key`） |
+| `VEHICLE_OPS_API` | GitHub Secrets / Cloudflare Worker | 采集脚本写库接口地址 |
+| `VEHICLE_OPS_KEEP_DAYS` | Vercel（可选） | 按日营运明细保留天数，默认 31 |
+| `GITHUB_TOKEN` | Cloudflare Worker Secret | 编排器调用 GitHub `workflow_dispatch` |
+| `AMAP_KEY` / `AMAP_SECRET` | GitHub Secrets | 高德 Web 服务采集 |
+| `AMAP_WEB_COOKIE` | GitHub Secrets | 高德网页 SSR 采集 |
+| `PALM_BUS_SIGN` | GitHub Secrets（可选） | 掌上公交签名，用于非集团线路实时车辆 |
+| `SCAN_BASE` | Workflow 环境变量 | 采集脚本使用的上游基址 |
+| `OPS_MIN_SPEED` / `OPS_SPEED_LIMIT` | Workflow 环境变量 | 营运采集速度过滤阈值（默认 40 km/h）与超速阈值（默认 60 km/h） |
+| `OPS_CONCURRENCY` / `OPS_DELAY` | Workflow 环境变量 | 采集并发与请求间隔 |
+
+前端运行配置位于 `src/config.js` 与 `src/manifest.json`（`openId`、`cityCode`、`apiPrimary`、`apiProxy`、高德地图 Key 等）。用户自填的高德 Key / 安全密钥只保存在浏览器 `localStorage`（`whbis:amap-key`），不进入源码与版本库。
+
+## 开发规范
+
+完整规范见 [`AGENTS.md`](AGENTS.md)，以下是需要牢记的要点：
+
+- **开发前先制定实现计划**：改动范围、受影响文件、技术方案、验证方式与风险点，计划明确后再修改代码。
+- **PC / 移动端双端兼容**：新功能必须兼容 `@media (max-width: 720px)` 的窄屏布局；移动端放不下时做响应式、折叠或抽屉化处理。
+- **皮肤**：仅保留黑色皮肤；`SKIN_OPTS` 仅含 `{ key: 'dark', label: '黑色' }`。
+- **注释规范**：`.vue` 组件按函数级中文注释，`.js` / `.ts` / `.mjs` 按严格逐行中文注释，注释率为 100%。
+- **TS / JS 规范**：`src/utils/` 下的工具模块统一为 `.ts`（`// @ts-nocheck`，保留纯 JS 语义）；Vue 单文件组件仍使用 `<script>`；新增工具模块优先写 `.ts`。
+- **分支约定**：`main` 为稳定主干，`BETA` 为开发分支，`ui` 为 UI 改进专用分支；合并后保持同步。
+- **提交约定**：仅在用户明确要求时执行提交与推送；提交前先 `git fetch origin && git merge origin/main` 处理 CI 采集分叉。
+- **文档同步**：变更记录写入本 README 的「更新日志」章节（顶部新增当天日期条目，已有则合并），并保持 README 与代码一致。
+
+### 已知约束与开发提示
+
+- **横向滚动容器**：`.route-strip` 内层 `.strip-inner` 需使用 `display: inline-flex + min-width: 100%` 实现 shrink-to-fit，否则默认 `display: flex` 会压缩内容。
+- **H5 的 rpx 换算**：宽屏（> 960px）按 375 基准换算，1rpx = 0.5px，而非窗口宽度 / 750。
+- **无属性的 `<template>` 标签**：H5 会编译为 `display: none` 的真正 `<template>` 元素，导致子元素 `getBoundingClientRect()` 为 0×0；需要条件分组时请使用 `<template v-if>` / `<template v-else>`。
+- **uni-h5 事件**：`markertap` 参数位于 `e.detail`；marker 不要传 `title`（会创建隐藏 callout），站名使用 `label`；折线 `color` 只接受十六进制，callout `bgColor` 只接受 `rgba()`。
+- **源文件编码**：中文源文件统一使用 UTF-8。
+- **`lines.json` 不合并站点分片**：`jt/JTNN.json` 等按需 HTTP 加载，合并会把数万条站点明细塞入首屏 bundle。
+- **探针不写文件**：Vite 会 watch 整个项目，探针写日志可能触发 `EBUSY` 并终止 dev server。
+- **页面 readiness 使用轮询**：Vite 按需编译，首次进入页面较慢，不要使用固定 `sleep`。
+- **同一 hash 路由内 `Page.navigate` 不会重建页面**：切换存储或模式时必须先 `about:blank` 再访问目标页，或调用 `location.reload()`。
+
+## 文档
+
+| 文档 | 内容 |
 | --- | --- |
-| `api.ts` | 上游接口封装：POST 协议、base 三段切换、`post()` 判据 |
-| `busId.ts` / `busNumber.ts` | 车辆 MD5 编号还原字典 / 完整自编号映射（含车型字母） |
-| `busArrival.ts` | 到站 / 离站事件判定（全站唯一权威口径） |
-| `geo.ts` | Haversine + 车辆最近站点 |
-| `osrm.ts` | 免 Key OSRM 贴路（WGS-84 / GCJ-02 互转） |
-| `routeClean.ts` | 站点序列清洗规则唯一真源 |
-| `lineIndex.ts` | 线路库索引（`lines.json` import 进 bundle） |
-| `lineAsset.ts` | 线路静态资产懒加载（内存缓存 + Promise 去重，404 回退原链路） |
-| `cityBus.ts` | 全市车辆快照：`loadServerSnapshot()` 读服务端 Neon 快照（city-snapshot.yml 每 30 分钟写），前端不再逐方向扫描；旧扫描函数保留作工具/兼容 |
-| `companies.ts` | 公司字典唯一真源（缩写 / Logo / 颜色 / 号段正则 / 分片名），`companyOf()` 永不返回 null |
-| `speedRank.ts` | 车速榜计算（`rankByLine()` 与 `fetchLineVehicles()` 匹配口径一致） |
-| `settings.ts` | 全局设置中心（皮肤 / 刷新间隔 / 主题色 / 字体 / 高德 Key 对 / Cookie） |
-| `auth.ts` | 本地账号（预置 + `whbis:pass-override`） |
-| `favorites.ts` | 收藏夹（上限 10 条） |
-| `clipboard.ts` | 统一复制出口 `copyTable({title, columns, rows, text})`，别直接调 `uni.setClipboardData` |
-| `dropdown.ts` | 就地下拉全局互斥唯一仲裁器（`attachDropdown(vm, stateKey, prefix)`） |
-| `panelPos.ts` / `panelResize.ts` | 浮窗拖动定位（`bindFloatDrag` / `clampPanelPos`）/ 面板自由缩放（`createResizable`，仅 H5/桌面） |
-| `asset.ts` | `assetUrl()` 基址拼接（适配 `h5.router.base`） |
-| `pagination.ts` / `xlsx.ts` / `kdtree.ts` | 分页 / Excel 导出 / 空间索引 |
-
-### 方向配色（全站唯一真源 `LineMap.vue` 的 `DIR_STYLE`）
-
-上行青蓝 `#06B6D4`/`#22D3EE`，下行玫红 `#F43F5E`/`#FB7185`（色盲友好），环线紫罗兰。上下行同屏必须分轨（SVG 投影各偏 3.5px，原生 `offsetPolyline()` 各偏 14m）。⚠️ `#06b6d4` 已被征用为上行色，别当普通信息色。
-
----
-
-## 交付约定（每次改完自动执行）
-
-1. **同步 `README.md`**：在「更新日志」顶部新增当天日期条目（当天已有就合并），写明本次改动要点。README 与代码冲突时以代码为准，但 README 不能落后。
-2. **提交并推送两分支**：`main` 提交 → 合并到 `BETA` → `git push origin main` 和 `git push origin BETA`。Vercel 监听 `main` push 自动构建部署（配置见 `vercel.json`），不再需要手动部署。
-3. **推送前处理 CI 采集分叉**（见上文 CI 节）。
-4. **收尾验证**：`main`/`BETA` 的 `git rev-parse` 与 `origin/<branch>` 一致、工作区干净；临时探针 / `%TEMP%` 下的 Edge profile 全部清理。
-
-**分支约定**：`main` 是稳定主干（日常改动直接提交于此）；`BETA` 是开发分支（`main` 验证通过后合并至此，保持同步）；`ui` 是 **UI 专用分支**（2026-12-16 起，专门用于 UI 改进，完成后合并入 BETA → main）；`pages` 已删除（GitHub Pages 已关闭）。
-
-**部署不依赖本地构建**：推 `main` 即触发 Vercel 构建部署；本地 `build:h5` 只用于验证产物能否编译。日常验证**不要主动构建**，用 `dev:h5` + 探针 / 单测。
-
-**提交前注意**：`src/config.js` 的 openId 是占位值、`apiProxy`（Cloudflare Worker 地址）不涉密，可入库；用户自填的高德 KEY / 安全密钥只存浏览器 localStorage（`whbis:amap-key`），不入源码。
-
----
-
-## 地图回归探针（先 `npm run dev:h5`，端口可能顺延 5174/5175）
-
-端口不确定用 `PROBE_BASE` 传真实地址。默认 base `http://localhost:5173/boundless-whbis/`——**必须带子路径**（`manifest.json` 的 `h5.router.base`），写 `/` 会 404。
-
-**探针不产出任何文件**：不截图、不写日志；要断言就 `Runtime.evaluate` 取量测值打控制台。临时排查用的 CDP 脚本命名 `scripts/probes/probe-*.tmp.mjs`，**用完即删**；`%TEMP%/edge-*-prof` profile 目录异常中断会残留，定期清。数据生成器落盘数据资产属合法写文件例外。**绝不把密钥、Cookie、token 写进探针输出或仓库。**
-
-| 命令 | 作用 |
-| --- | --- |
-| `scripts/probes/probe-label-overlap.mjs "<url>" 30 [--mobile]` | 站名 / 车号 / 圆点两两重叠，四类全空才算过 |
-| `scripts/probes/probe-line-colors.mjs 337` | 实时线路视图方向配色，读 `.seg`/圆点 / 页签计算样式 |
-| `scripts/probes/probe-hover-focus.mjs` | 悬停浮标 + 「在地图上定位」落点；**改布局后必跑** |
-| `scripts/probes/probe-ctrl-row.mjs 337` | 左上控制卡版式：整卡包裹 / 四块左缘对齐 / 单行方向行 / tab 居中 / 徽标紧邻线路号，跑 1440·390·360·320。**改 `.ctrl` 内版式后必跑** |
-| `scripts/probes/probe-refresh.mjs 337 [PROBE_MOBILE=1]` | 刷新控件体检：结构 / 下拉真实命中（`elementFromPoint`）/ 选档写入 / 请求节奏；移动端会先点底栏「实时车辆」露出胶囊，再验向上展开与存储 |
-| `scripts/probes/probe-line-suggest.mjs` | 地图页线路号联想：面板定位 / 排序 / 命中总数 / 白名单（J1、G73 必须"未收录"）。**改 `lineIndex.js` 或搜索区后必跑** |
-
----
-
-## 已知约束与坑
-
-- **横向滚动容器**：内容行会被默认 `display:flex` 压到容器宽，内容裁切而非滚动——`.route-strip` 内层 `.strip-inner` 用 `display:inline-flex + min-width:100%` 做 shrink-to-fit。
-- **H5 的 rpx 在宽屏（>960px）按 375 基准换算**（1rpx = 0.5px），不是窗口宽 /750。
-- **无属性的 `<template>` 标签在 H5 编译为 HTML `<template>` 元素（`display:none`）**：会把其内子元素的 `getBoundingClientRect()` 压成 0×0。模板里不要用无属性的 `<template>` 包裹内容；需要条件分组用 `<template v-if>` / `<template v-else>`。
-- **uni-h5 事件**：`markertap` 参数在 `e.detail` 里（`e.markerId` 恒 undefined）；marker 绝不能传 `title`（会建隐藏 callout 每点冒白框），站名用 `label`；折线 `color` 只吃十六进制，callout `bgColor` 反过来只认 `rgba()`。
-- **中文源文件 UTF-8**；PowerShell `Get-Content`/`Select-String` 输出控制台会乱码，读文件用编辑器工具。
-- **`lines.json` 不要合并线路站点明细分片**：`jt/JTNN.json` 等是运行时按需 HTTP 加载（`lineAsset.js`），合并会把几万条站点明细塞进首屏 bundle。
-
----
-
-## 目录结构
-
-```
-boundless-whbis/
-├── package.json               # npm 命令
-├── scripts/                   # 脚本根目录（按职责分子目录，见下）
-│   ├── scan/                  # 采集器（线路/站点/走向/全市快照/营运档案）
-│   ├── build/                 # 资产构建（manifest、线网底图）
-│   ├── validate/              # 校验与审计（几何贴合、交叉验证）
-│   ├── test/                  # 单测（md5 / busid / routeclean / 写库回归）
-│   ├── probes/                # 页面回归探针（CDP）
-│   ├── tools/                 # 一次性/运维工具（归档、字典生成、base 设置）
-│   ├── lib/                   # 脚本共享模块（清洗规则载入、几何、几何校验）
-│   ├── auto-collect.mjs       # CI 编排器（保持根目录，workflow 直接调用）
-│   ├── amap-cookie.json       # 免 Key Cookie 桥梁（CI 读取）
-│   └── .stops-sig.json        # 站点签名基线（跨轮次增量，入库）
-├── api/                       # Vercel Serverless（vehicle-ops / auth）+ init.sql
-├── deploy/                    # Cloudflare Worker 反向代理 + Cron 调度
-├── .github/workflows/         # daily-collect / vehicle-ops / vehicle-ops-archive
-├── reports/                   # 采集来源报告（osrm-lines.json 等，随提交入库）
-├── src/
-│   ├── pages/                 # 登录页 / 地图页
-│   ├── components/            # 地图、线路、站点、车速榜、数据面板等
-│   ├── utils/                 # 接口、编号还原、geo、缓存、收藏等
-│   └── static/                # 线路资产（jt/cc/ml/hq 分片）、线网、映射表、图片
-├── src/static/vehicle-ops/    # 仅 archive/ 月度归档入库；本地采集缓存已移至 .cache/vehicle-ops/
-├── README.md
-├── AGENTS.md                  # 工作规约
-├── docs/                      # 项目文档（TODO + 上游接口文档）
-│   ├── TODO.md                # 待办清单
-│   └── 武汉公交实时API接口文档.md  # 上游接口完整文档
-```
-
----
-
-## 下一步
-
-- [x] 工程初始化、架构搭建、双端构建验证
-- [x] 接口联调与数据接入
-- [x] H5 生产部署（Vercel）
-- [x] 线路收藏 + 多档复制
-- [x] 蔡城 / 木兰 / 汉奇非集团线路统一纳入
-- [x] 本地账号制 + 数据库账号存储
-- [x] 数据中心（车速榜 / 营运明细 / 月度归档 / 自编号查车）
-- [ ] 配置高德 Key，验证 Android 真机原生地图
-- [ ] 公交到站距离估算
-- [ ] 评估 nvue / uni-app x 原生渲染路线
-
----
+| [`docs/武汉公交实时API接口文档.md`](docs/武汉公交实时API接口文档.md) | 上游接口完整协议、字段说明与采集方法 |
+| [`docs/TODO.md`](docs/TODO.md) | 待实现 / 进行中的计划 |
+| [`docs/CLOUDFLARE-CRON.md`](docs/CLOUDFLARE-CRON.md) | Cloudflare Worker 编排器与调度说明 |
+| [`AGENTS.md`](AGENTS.md) | 开发规约、交付约定与符号级代码地图 |
 
 ## 更新日志
 
-> 按日期倒序。更早、更细的逐条历史见 git log。
+> 按日期倒序。更早、更细的逐条历史见 `git log`。
 
 ### 2026-12-26
+- **探针脚本重构**：新增 `scripts/probes/probe-lib.mjs` 提取无头 Edge 启动 / CDP 连接 / 页面初始化 / 登录态注入等共享样板（`launchBrowser`、`awaitCDP`、`createCDP`、`setupPage`、`shot`），`probe-line-colors.mjs`（171→110 行）与 `probe-label-overlap.mjs`（158→97 行）改为 import 复用，消除 122 行重复代码。重跑 `analyze-merge-candidates.mjs` 相似组从 1 降至 0。
+- **新增脚本合并候选分析器**：`scripts/tools/analyze-merge-candidates.mjs` 扫描项目内 95 个脚本，基于 Jaccard 相似度（阈值 0.3）检测内容高度相似的文件组，输出 `merge-candidates-report.md`，含相似组、文件名同族、共享模块引用统计。
+- **架构重构：Android 资产统一与目录整理**：新增 `scripts/build/sync-android-assets.mjs`，以 `src/static/` 为唯一数据源增量同步 Android 数据资产到 `android-app/app/src/main/assets/`（生成物加入 `.gitignore`），新增 `npm run build:app:assets`。整合三条 Android 构建路径：`build:app:hbx`（uni-app 云打包）、`build:app:gradle`（Gradle 构建）、`build:app`（资产同步 + Gradle 构建）。目录整理：`deploy/CLOUDFLARE-CRON.md` 与 `reports/palm-xz-ml-ops.md` 移入 `docs/`，`scripts/fix-bynum.cjs` 移入 `scripts/tools/`，删除与项目无关的 `scripts/verify-reqable-mcp.js`。
+- **文档与开发体验**：重构 `README.md` 为专业化结构（项目简介 / 功能特性 / 技术栈 / 系统架构 / 快速开始 / 测试 / 项目结构 / 核心设计 / 数据采集与 CI / 部署 / 环境变量 / 开发规范 / 文档）；更新日志统一收归 README.md「更新日志」章节；默认开发端口由 `5173` 调整为 `3337`（`vite.config.js`、4 个探针默认地址、`AGENTS.md` 同步更新）。
 - **Android 线路资产按需加载**：完成 Android 端线路资产分片懒加载实现，移除 `JT00.json` 单独文件限制，支持分片异步加载。新增 `CompanyMap.kt` 公司归属与分片映射，更新 `LineRepositoryImpl.kt` 按公司库（JT/CC/ML/HQ/XZ/XL/YK/JC/SS）和哈希分片动态读取 JSON 资产。全量分散资产约 118 个 JSON 文件（~19.9 MB）已拷贝至 `android-app/app/src/main/assets/lines/`，支持全线路实时追踪与走向渲染。APK 构建通过 `assembleDebug`，原生地图未启用但 Canvas 自绘走向图已完全就绪。
 
 ### 2026-12-23
@@ -358,11 +493,11 @@ boundless-whbis/
 - **重设计「实时车辆」列表条目 UI**：`LineMap.vue` 原条目把自编号 / 车型 / 所在站点 / MD5 哈希堆在左栏、状态与速度与时间堆在右栏，信息分裂杂乱。改为双层紧凑卡片：上行左「自编号 + 车型」、右「大号车速 + 小号单位」；下行把到离站状态徽标与 📍 所在站点合并为同一视觉组（左），GPS 更新时间弱化到右下角；列表条目隐藏 MD5 哈希（仍保留在悬浮提示/详情中）；新增卡片描边、渐变底与悬停主题色高亮，并同步调整 PC/移动端两套字号。
 - **修复实时车辆自编号全部显示「未知」**：`bus-id-dict.json` 生成脚本只遍历了 `bus-number-map.json` 的 `byFull`（含字母的完整编号如 `125G2019`），遗漏了 `byNum` 的系统编号键（如 `3030`）；而上游 `/detailData` 的 `busId = MD5(orgBusId)` 原像正是纯数字 `orgBusId`（如 `2d95666e2649fcfc6e3af75e09f5adb9 = MD5("3030")`），导致实时车辆（含地图车辆/实时线路面板/全市快照）反查全部落空，仅发车时刻因接口直带明文 `orgBusId` 正常。现生成脚本同时纳入 `byNum` 全部 17,529 条系统编号，字典从 18,621 条扩至 36,143 条；`test-busid.mjs` 新增 `2d95666e2649fcfc6e3af75e09f5adb9 → 3030` 回归用例，测试全 PASS；`busId.ts` 的字典地址追加 `?v=2` 避免浏览器沿用旧缓存。
 - **新增 `ui` 分支（UI 改进专用）**：从 `BETA` 分出，专用于 UI 部分改进，完成后合并入 `BETA` → `main`。同步更新 AGENTS.md / README.md 分支约定与更新日志。
-- **项目文档归入 `docs/`**：根目录 `TODO.md`、`武汉公交实时API接口文档.md` 移入 `docs/`，根目录只保留 `README.md` 与 `AGENTS.md` 两份规约。README / AGENTS 的接口文档引用与目录树同步更新；`deploy/CLOUDFLARE-CRON.md` 属部署目录自带说明，保持原位。
+- **项目文档归入 `docs/`**：根目录 `TODO.md`、`武汉公交实时API接口文档.md` 移入 `docs/`，根目录只保留 `README.md` 与 `AGENTS.md` 两份规约。README / AGENTS 的接口文档引用与目录树同步更新；`docs/CLOUDFLARE-CRON.md` 属部署目录自带说明，保持原位。
 - **`scripts/` 按职责细分目录**：33 个脚本从平铺根目录拆为 `scan/`（10 个采集器）、`build/`（3 个资产构建）、`validate/`（2 个校验审计）、`test/`（4 个单测）、`probes/`（8 个页面探针）、`tools/`（4 个运维工具）、`lib/`（3 个共享模块：`_loadRouteClean` / `_geo` / `_validate`）。`auto-collect.mjs` 仍留在 `scripts/` 根（CI workflow 直接调用），`amap-cookie.json` 与 `.stops-sig.json` 原位不动（用户明确保留：前者 CI 读取、后者入库做跨轮次增量基线）。
 - **路径依赖全量同步**：脚本内部 `ROOT` 推导由 `'..'` 改为 `'..', '..'`（多下沉一层）、`../src/utils/*.ts` 相对 import 改为 `../../src/utils/*.ts`、`_loadRouteClean`/`_geo`/`_validate` 改为 `../lib/*`；`auto-collect.mjs` 的 16 处子进程路径、`package.json` 19 条 npm script、`vercel.json` 的 `buildCommand`、三个 workflow（`city-snapshot` / `vehicle-ops` / `vehicle-ops-archive`，含 `hashFiles` 缓存键）、README / AGENTS / API 文档全部同步。
 - **顺带修复 `npm run test:ops` 长期失效**（TS 迁移遗留，非本次搬迁引入）：① 测试脚本仍在复制 `api/vehicle-ops.js`，该文件已随 TS 迁移删除，改为复制 `api/vehicle-ops.ts` 并以 `.mjs` 扩展名落到临时目录加载（`package.json` 无 `type: module`，`.ts` 会被当 CJS 报错）；② 文案与断言过期——空 `buses` 现在只做过期清理（2 条 DELETE）而非零 SQL，按日表 `speed_count` 已由取最大值改为累加；改为按 `INSERT INTO vehicle_ops` 过滤写入语句并更新断言，11 项全 PASS。
-- **仓库杂物清理与运行时状态文件归位**：① `src/utils/settings.ts` 拆分：两张静态选项表（`ACCENT_PRESETS` 约 87 KB、`FONT_OPTS` 约 68 KB）移至新文件 `src/utils/settings-presets.ts`，`settings.ts` 从 228 KB / 4487 行降到 30 KB / 955 行并 import 后原样 re-export（导出值逐项比对：50 个导出键全等，`ACCENT_PRESETS` 1500 档、`FONT_OPTS` 300 档）。② 删除与 `package-lock.json` 重复的 `bun.lock`（workflows 全用 npm），删除文件名拼错且内容重叠的 `src/shime-uni.d.ts`（保留根 `shims-uni.d.ts`）。③ `scripts/.amap-progress.json` / `.changed-lines.txt` / `.busnumber-runtime.json` / `.buspedia-state.json` 统一迁到 `.cache/state/`（改 `scan-routes` / `scan-routes-amap` / `scan-busnumber` / `validate-cross` / `validate-routes` / `auto-collect` 的默认路径，`.gitignore` 去重，文档同步），本地已有状态文件已迁移；`auto-collect.mjs` 的 `DATA_PATHS` 不再把 `.cache/state/` 下状态文件列进 `git add`。
+- **仓库杂物清理与运行时状态文件归位**：① `src/utils/settings.ts` 拆分：两张静态选项表（`ACCENT_PRESETS` 约 87 KB、`FONT_OPTS` 约 68 KB）移至新文件 `src/utils/settings-presets.ts`，`settings.ts` 从 228 KB / 4487 行降到 30 KB / 955 行并 import 后原样 re-export（导出值逐项比对：50 个导出键全等，`ACCENT_PRESETS` 1500 档、`FONT_OPTS` 300 档）。② 删除与 `package-lock.json` 重复的 `bun.lock`（workflows 全用 npm），删除文件名拼错且内容重叠的 `src/shime-uni.d.ts`（保留根 `shims-uni.d.ts`）。③ `scripts/.amap-progress.json` / `.changed-lines.txt` / `.busnumber-runtime.json` / `.buspedia-state.json` 统一迁到 `.cache/state/`（改 `scan-routes` / `scan-routes-amap` / `scan-busnumber-api` / `validate-cross` / `validate-routes` / `auto-collect` 的默认路径，`.gitignore` 去重，文档同步），本地已有状态文件已迁移；`auto-collect.mjs` 的 `DATA_PATHS` 不再把 `.cache/state/` 下状态文件列进 `git add`。
 - **`src/static` 资产归类**：`img/` 拆为 `img/brand/`（`logo.png`、`logo-cc/hq/ml.svg`、`background.jpg` 共 5 个品牌图）与 `img/map/`（`bus-live-0/1`、`bus-city-0..3`、`bus-city-cluster`、`stop-dot-0/1`、`stop-end-0/1` 共 11 个地图标注图标），删除 3 个全仓库无引用的旧图（`logo-jt.svg`、`bus-live.png`、`stop-dot.png`）；同步更新 `index.html`、`src/manifest.json`、`src/App.vue`、`src/utils/companies.ts`、`LineMap.vue`、`DataPanel.vue`、`LineSearch.vue`、`login.vue` 共 8 个文件的路径引用。`scripts/scan/scan-vehicle-ops.mjs` 的本地输出 `OUT_DIR` 从 `src/static/vehicle-ops` 改为 `.cache/vehicle-ops`（`profile.json` + 日期分片，已 gitignore，不再被 uni-app 原样拷入 `dist`），现有本地缓存已迁移到 `.cache/vehicle-ops/`；`src/static/vehicle-ops/archive/` 月度归档保持原地不动。
 - **全仓库代码注释补全 + 100% 注释规范写入 AGENTS.md**：在 `AGENTS.md`「开发规范」新增第 0 条强制规范——全仓库源码注释率 100%，粒度分两类：`.vue` 组件按**函数级注释**（methods/computed/watch/生命周期/普通函数各一条中文注释说明实现功能，template/style 不动），`.js/.ts/.mjs` 按**严格逐行注释**；附编码安全（合法 UTF-8）与 esbuild minify 等价性校验（必须 `IDENTICAL`）要求。本次据此补全全部源码：26 个 `src/utils/*.ts`、2 个 `api/*.ts`、2 个 `deploy/*.js`、33 个 `scripts/*.mjs`、`src/config.js`/`main.js`/`vite.config.js`、16 个 `.vue`（含 `LineMap.vue` 230 个函数、`DataPanel.vue` 77、`map.vue` 51 等，合计约 567 个函数注释）。全部改动为「只插入注释行」，逐文件用 esbuild 压缩原文与改后比对确认 `IDENTICAL`（Vue 另校验 template/style 逐字未变），代码零改动。**顺带修复历史 mojibake**：`scripts/probes/probe-auth.mjs`(12 行)、`test-md5.mjs`(4 行) 的注释在 `f52a2791` TS 迁移时被截断成非法 UTF-8 字节（编辑器回退 GBK 则整片乱码），已从干净的 `b1ad816b` 原文逐行还原；全仓库 234 个文本文件非法 UTF-8 归零。
 - **车辆编号还原改用静态字典（大幅提升加载性能）**：基于已有 `src/static/data/bus-number-map.json`（约 18,614 条真实完整编号），生成静态 CMD5 反查字典 `src/static/data/bus-id-dict.json`，前端直接异步加载（~20kb），不再枚举 0~200000 慢速构建。`busId.ts` 改为 `loadStaticDict()` 路径，预置的 7 个已知 ID 仍保留作为超现实编号的快路径；构建耗时从 ~400ms 降至网络拉取 ~100ms，页面渲染无损。生成脚本 `scripts/tools/generate-busid-dict.mjs` 已入库，后续定期重新生成即可。
@@ -384,14 +519,14 @@ boundless-whbis/
   - 校验：esbuild minify 等价性逐文件比对 JS script 块全部 `IDENTICAL`，代码零改动
 
 ### 2026-12-14
-- **刷新 README（修正过时引用）**：①`api/` 下 `auth.js` / `vehicle-ops.js` 改为 `.ts`（实际只有 `auth.ts` / `vehicle-ops.ts` + `init.sql`，无 `.js` 副本）；②`src/utils/` 核心工具表统一改用 `.ts`（组件侧真值），并加注「两个页面仍 import `.js`、两份是独立模块实例、状态不跨份共享」的已知坑；③CI 节新增 `GITHUB_TOKEN` 失效告警（2026-12-14 03:20 UTC 起，CF Worker 编排停摆，恢复步骤见 `deploy/CLOUDFLARE-CRON.md`）。其余内容与代码现状一致，未改动。
+- **刷新 README（修正过时引用）**：①`api/` 下 `auth.js` / `vehicle-ops.js` 改为 `.ts`（实际只有 `auth.ts` / `vehicle-ops.ts` + `init.sql`，无 `.js` 副本）；②`src/utils/` 核心工具表统一改用 `.ts`（组件侧真值），并加注「两个页面仍 import `.js`、两份是独立模块实例、状态不跨份共享」的已知坑；③CI 节新增 `GITHUB_TOKEN` 失效告警（2026-12-14 03:20 UTC 起，CF Worker 编排停摆，恢复步骤见 `docs/CLOUDFLARE-CRON.md`）。其余内容与代码现状一致，未改动。
 - **修复数据中心两层折叠异常**：①**榜单设置折叠**：此前只收起三组控件，车速榜列表与营运明细仍留在下方，看起来「有一部分内容没被折叠进去」。按用户最终确认的口径——两层折叠**互不隶属**：榜单设置折叠收起榜单维度 / 线路号 / 榜单容量三组控件**以及车速榜列表**（榜单选行区），摘要行常驻；营运明细是独立一层，只受自己标题条的折叠开关控制，不受榜单设置影响。②**营运明细折叠**：分区容器此前是 `display:flex; align-items:center`（row），导致明细表格被挤到标题条右侧同排、折叠后残留半截高度；改为 `flex-direction:column + align-items:stretch`，标题行在上、明细表在下，整条标题栏可点击折叠，表格区 `@click.stop` 避免误触，折叠态收紧留白并去掉底部分割线。③**两层标题字号统一**：截图反馈「榜单设置 / 营运明细」两大一小——根因是 `.rk-ops-sep.dc-section text` 一刀切规则（含移动端 `30rpx !important`）把摘要文字也顶成标题字号。删掉该规则，改由 `.dc-ctl-*` / `.dc-sec-*` 各自控字号：标题 20rpx、摘要 18rpx、箭头 20rpx（移动端 24/22/24rpx），两行完全一致。④**导出按钮移入榜单设置的展开内容**：`CopyPill` 从标题栏 `.dc-head-ops` → `.dc-ctl-head` → 最终放进展开区 `.dc-controls` 末尾的 `.dc-ctl-export-row`（右对齐，「导出当前榜单」轻提示），点胶囊不触发榜单设置折叠；标题栏保留 ▾ 折叠按钮与 ✕ 关闭按钮。⑤**两层标题 UI 彻底统一**：此前榜单设置是无强调条的白底细边框胶囊、营运明细是琥珀底带左侧强调竖条，两行观感不同。现在 `.dc-ctl-head` 与 `.rk-ops-sep` 共用同一套视觉（左侧 4rpx 强调竖条 + `rgba(var(--ac-rgb),0.08)` 底 + 顶/底细边 + 16rpx 圆角 + 同款 margin/padding），内容元素也统一改用共享的 `.dc-sec-ico/.dc-sec-title/.dc-sec-sum/.dc-sec-arrow`（标题 20/24rpx、摘要 18/22rpx、箭头旋转定位），移动端窄屏两行同款收紧；折叠态同样收紧留白去底边。⑥**移除营运明细标题行的摘要文字**：标题「营运明细 · 按日 / 按车辆」后面的「按日 · 加载中 / 已记录 N 次」多余，已删除对应 `<text class="dc-sec-sum">` 与 `opsSummary` computed；折叠箭头改由 `margin-left:auto` 统一靠右（榜单设置行摘要保留不受影响）。⑦**两层标题设计统一**：删掉只作用于营运明细的 `.dc-sec-head:hover{color:#fff}`（造成 hover 与静态态两行颜色不一致）；两行标题/图标强制同一近白色 `#e8edf5 !important`、摘要与箭头同一 `rgba(232,237,245,0.55) !important`，不依赖 `var(--ac-text)` 或父级继承（强调色变量在主题色切换时会被改写）。⑧**尺寸/字重统一**：截图反馈「一大一小、一粗一细」——摘要从 18rpx/常规字重改为与标题完全相同的 20rpx/800（移动端同为 24rpx），层级只靠透明度区分（标题 1.0 / 摘要 0.5）；图标固定 30rpx 宽居中，两行图标与文字起点对齐。验证：SFC 模板/脚本语法校验通过。
 - **全市线网「刷新快照」改回本机逐方向重扫**：进入全市线网仍默认只读服务端快照（每 30 分钟由 `city-snapshot.yml` 写入 Neon，零请求成本）；点底栏「🔄 刷新快照」时不再重新 GET 服务端快照，而是由本机调用 `cityBus.ts` 的 `sweepCity()` 对全库线路×方向并发（12）拉取 `/detailData`，进度以百分比显示在控制卡指标格与进度条上。本机全扫失败或一辆未拉到时自动回退服务端快照；切出全市视图会取消剩余方向（已拉到的部分按 `sweepCity` 既有语义存档）。同时去掉强制刷新前清空本地缓存再 sleep 500ms 的旧逻辑（避免服务器失败时连离线兜底都没了）。- **全市线网默认从服务器拉取数据**：重构 `runCity` 方法，统一为从服务器调用 `loadServerSnapshot` 并清除本地缓存，不再兜底本地缓存。用户点击刷新按钮时同样行为，确保获取最新快照。提示语从「本地快照」改为「全市快照」以区分来源。验证：H5 构建通过、`node --check` 通过。
 - **数据中心新增两层独立折叠（面板折叠之外）**：用户反馈「折叠」没按预期生效——原以为榜单维度/榜单容量/营运明细可以各自收起。修复：在保留整面板折叠（标题栏 ▾）的基础上，新增两层可独立收起的区域。①**榜单设置**（榜单维度 + 线路号 + 榜单容量）：控制行上方加一条常驻摘要头「🎛 榜单设置 · 单车榜 · 前 10 名」，右侧箭头点击折叠/展开，折叠后只留这一行并显示当前选择摘要（线路榜会附线路号），随时可再展开；键 `whbis:rank-ctl-folded` 本机记忆。②**营运明细**：分区标题条「📋 营运明细 · 按日 / 按车辆」整条改为可点击折叠头，右侧箭头常驻，折叠后只留标题条并显示当前档位与已记录次数摘要（读 `DataPanel.filteredCount` / `mode`），随时可再展开；键 `whbis:rank-ops-folded` 本机记忆。两层折叠均通过 `$emit('fold')` 通知父组件重排占位，与整面板折叠互不干扰。样式对齐全站玻璃风（`rgba(255,255,255,0.04)` 底 + `1px solid rgba(255,255,255,0.08)` 边 + 强调色箭头旋转），窄屏留白收紧、字号走 MOBILE-FONT-BOOST 档位。验证：H5 构建通过、`node --check` 通过。
 - **数据中心营运明细全面重设计**：`DataPanel.vue` 按日模式从「堆叠控件+拥挤表格」改造为「分层工具栏+呼吸感表格」。①快捷筛选三档（全部/仅超速/仅调配）从散落 chip 收进同一胶囊容器（`inline-flex + border-radius:999rpx`），视觉上是一组互斥切换而非三枚独立按钮；提示文字右移脱离按钮组。②筛选条与筛选面板统一为胶囊+细边视觉语言（`rgba(255,255,255,0.04)` 底 + `1px solid rgba(255,255,255,0.08)` 边），不再用蓝灰色 `rgba(120,160,220,…)` 与全站玻璃风脱节。③表格行内距 12→16rpx、列间距 12→14rpx，公司徽标列宽 132→140rpx、线路号 100→108rpx、自编号 176→184rpx、车速 132→140rpx，给每列更多呼吸空间；表头 padding 同步对齐。④分页器、详情展开区、空态、排序胶囊条全部统一为「白底 4% + 细边」玻璃风。⑤`SpeedRank.vue` 分区标题条 margin-top 8→20rpx，与上方车速榜拉开明确距离，加底部分割线。移动端字号 boost 同步微调（+1rpx 档位），PC 端零影响。
 - **数据中心 UI 对齐修复**：`SpeedRank.vue`（车速榜）控制行的 `align-items: flex-end` 改为 `center`，分组标签字号 19→21rpx、透明度 0.4→0.55，标签与胶囊控件垂直居中对齐；榜单行 `dc-line-unit` 的 `margin-left: -4rpx` 负边距改为 `+2rpx`，消除「337路」数字与「路」字错位；车速色条 `dc-band` 高度 34→42rpx，与 42rpx 车速数字等高，`dc-speed-wrap` 改为 `align-items:center` + `gap:8rpx`，色条/数字/单位/漂移徽标 Baseline 对齐。`DataPanel.vue`（营运明细）：搜索工具栏的 `flex-direction:column` 全局规则曾污染主工具栏（模式分段+统计+导出被竖排堆叠），改为 scoped `.dp-toolbar-search` 选择器，主工具栏恢复 `row + space-between` 横排；真表头 `.dp-head` 与数据行 `.dp-item-head` 的 padding 统一为 `12rpx 8rpx`（原 10 vs 14 错位）；`.dp-cell` 基础规则加 `display:inline-flex; align-items:center`，消除 `<view>` 与 `<text>` 混用导致的格子垂直不对齐。PC 端与移动端均验证通过。
 - **全市线网扫描改由服务端后台执行（移除前端定时器）**：原本每位用户进入「全市线网」要各自逐方向拉取 1535 次 `/detailData`（约 1 分钟），且有 ⏱️ 自动跟随（5/15/30 分钟，默认关）——请求量随在线用户数放大、页面关掉就停。现改为服务端后台统一扫描：新增 `scripts/scan/scan-city-snapshot.mjs`（遍历全库方向、保留全量车辆含低速的经纬度，并发 6 + 25ms 防限流，直写 Neon `city_snapshot` 单行表，写库失败非零退出）+ `.github/workflows/city-snapshot.yml`（cron `*/30 * * * *`，直连上游）；`api/vehicle-ops.ts` / `init.sql` 加 `?view=city-snapshot` GET 读 / POST 写（x-api-key 鉴权）。前端 `LineMap.vue` 移除 ⏱️ 定时器、扫描代价弹窗和 `sweepCity` 逐方向扫描，`runCity()` 改为读服务端快照（本地 localStorage 仅离线兜底）；`cityBus.ts` 新增 `loadServerSnapshot()`。与每 5 分钟的营运档案采集（`vehicle-ops.yml`，按自编号聚合、过滤低速、不含经纬度）分工明确、互不影响。验证：H5 构建通过、脚本 Node 20 语法/导入检查通过、`test:md5`/`test:busid`/`test:routeclean` 全 PASS。
-- **city-snapshot 改由 Cloudflare Worker 编排触发（GitHub schedule 延迟 3~4 小时不可用）**：最初设计让 city-snapshot 走 GitHub 自带 schedule（`*/30`），不依赖当时已失效的 CF Worker GITHUB_TOKEN。但实测该仓库 GitHub cron 延迟 3~4 小时（vehicle-ops 的 `0 */12` schedule 实际在 03:20/03:57 才触发），30 分钟快照完全不可用；且 CF Worker 的 5 分钟主链路自 03:20 UTC 起也已停摆 4+ 小时。修复：`deploy/cloudflare-cron-worker.js` 从单 workflow 编排扩为**双 workflow 编排**——每 5 分钟触发 `vehicle-ops.yml`（不变），每 30 分钟（`minute%30===0`）触发 `city-snapshot.yml`（新增 `orchestrateCity()`，仅防堆积+dispatch，无需健康对账）；新增 `/trigger-city` 手动探针端点；`wrangler.toml` 与 `deploy/CLOUDFLARE-CRON.md` 同步更新。**GITHUB_TOKEN 需用户重新生成 PAT（Actions: Read and write）并 `wrangler secret put GITHUB_TOKEN`**，否则两个 workflow 都不会触发。
+- **city-snapshot 改由 Cloudflare Worker 编排触发（GitHub schedule 延迟 3~4 小时不可用）**：最初设计让 city-snapshot 走 GitHub 自带 schedule（`*/30`），不依赖当时已失效的 CF Worker GITHUB_TOKEN。但实测该仓库 GitHub cron 延迟 3~4 小时（vehicle-ops 的 `0 */12` schedule 实际在 03:20/03:57 才触发），30 分钟快照完全不可用；且 CF Worker 的 5 分钟主链路自 03:20 UTC 起也已停摆 4+ 小时。修复：`deploy/cloudflare-cron-worker.js` 从单 workflow 编排扩为**双 workflow 编排**——每 5 分钟触发 `vehicle-ops.yml`（不变），每 30 分钟（`minute%30===0`）触发 `city-snapshot.yml`（新增 `orchestrateCity()`，仅防堆积+dispatch，无需健康对账）；新增 `/trigger-city` 手动探针端点；`wrangler.toml` 与 `docs/CLOUDFLARE-CRON.md` 同步更新。**GITHUB_TOKEN 需用户重新生成 PAT（Actions: Read and write）并 `wrangler secret put GITHUB_TOKEN`**，否则两个 workflow 都不会触发。
 - **精简 scripts/ 脚本（42→32）**：删除 10 个已被取代 / 一次性的脚本——过时方案 `backfill-vehicle-ops`（历史回填已完成、数据迁库）、`daemon-vehicle-ops`（常驻轮询被 Cloudflare Worker Cron 取代）、`scan-org`（buspedia 停更，已被 `scan-org-live` 实时反推取代）；一次性诊断探针 `probe-nearest` / `probe-osrm-legs` / `probe-osrm-visual` / `probe-roadfit`（OSRM 几何调试）、`probe-actions` / `probe-citynet` / `probe-map-diag`（临时、README 未收录）。同步删除 `package.json` 的 `scan:org`、`backfill:ops`、`backfill:ops:dry`、`daemon:ops` 四条命令，并清理 README 探针表中对应的 4 行及写文件例外说明。保留 7 个有回归价值的 UI 探针、`validate-routes` 审计工具及全部生产 / 测试 / 共享模块。
 - **修复 GitHub Actions 采集连续失败（TS 迁移遗留）**：`vehicle-ops.yml` 从 12-08 起连续 7 次 failure，根因是 `f52a2791`（TS 迁移收尾）把 `scripts/scan/scan-vehicle-ops.mjs` 的中文字符串写成 mojibake、其中引号被截断造成**语法错误**（Node 无法加载，step 6「采集全车营运信息」直接崩），并把 `import { md5 } from '../src/utils/md5.js'` 改成 Actions 的 Node 20 不支持的 `.ts`。修复：`scan-vehicle-ops.mjs` / `scan-org-live.mjs` 用 `f52a2791^` 干净版本恢复（中文正常 + import 回 `.js`）；`test-busid.mjs` / `test-md5.mjs` / `probe-auth.mjs` 的 `.ts` import 一并回 `.js`，并修复 `test-busid.mjs` 同批引入的 mojibake 语法错误。验证：全部 `.mjs` 脚本 `node --check` 通过，`npx node@20 --check` 全通过、Node 20 真实 import 依赖链成功（md5/账号正常）；`test:md5`、`test:busid` 全 PASS。注：CF Worker 的 5 分钟主触发自 12-01 停摆（需在 Cloudflare 后台查 cron/token），本次只修脚本侧。
 - **PC 端数据中心面板改为整条标题栏可拖动**：此前面板只有一个约 16×19px 的小 `⣿` 拖柄，用户按直觉拖动标题栏文字区完全无效，视觉上像「固定在打开位置」。现在 `SpeedRank.vue` 把拖动 handle 从 `.rk-grip` 换成整条 `.dc-head`（右侧导出/折叠/关闭区 `.dc-head-ops` 标 `fd-nodrag` 排除），`bindFloatDrag`（`panelPos.ts`/`panelPos.js` 同步）在拖动收尾补一次捕获阶段 click 拦截，避免「拖完顺手把面板折叠了」。**移动端不受影响**：`bindFloatDrag` 在 `max-width:720px` 直接忽略拖动（沿用 FloatWin 策略），不写脏位置、不破坏全页布局。顺带修正 `LineMap.vue` 的 `rankPos` 夹取尺寸（720×460 → 380×600，按 dock 实际宽度），解决宽屏下拖到右侧的面板 reload 后被从 x=848 拽回 x=714 的位置跳变。浏览器实测：1440 宽屏拖标题文字区即移动、拖后不折叠、reload 位置保持；390 宽屏面板仍全页铺满、拖动被忽略、无脏位置写入。
@@ -467,3 +602,8 @@ boundless-whbis/
 - 高德网页端站点采集器、POI 采集对齐、自动采集流水线（每日 / 每 12 小时）、断点续跑与备用链路。
 - 线路收藏、多档复制、本地账号制、自编号补全与映射修复。
 
+---
+
+## 声明
+
+本项目为技术学习与交流项目，与武汉公交集团及相关营运企业无隶属关系。应用数据来自公开的实时查询接口及高德地图、buspedia、掌上公交等第三方服务，仅供参考，请以官方发布信息为准。

@@ -24,8 +24,8 @@
 ### 仅在用户明确要求提交后，按以下顺序执行
 
 1. **同步 README.md**  
-   - 在「更新日志」顶部新增当天日期条目（已有就合并）  
-   - 写明本次改动要点（参考文档开头本节）  
+   - 在 README.md 的「更新日志」顶部新增当天日期条目（已有就合并），写明本次改动要点  
+   - **不要新建或维护单独的更新日志文件（如 CHANGELOG.md）**，所有更新日志统一写在 README.md 中  
    - README 与代码冲突时**以代码为准**，但 README 不能落后
 
 2. **提交并推送两分支**  
@@ -81,8 +81,8 @@
 
 ## 调试地址默认约定（★ 强制）
 
-- 用户没有明确指定「线上」「生产」「正式站」「Vercel」等环境时，**一律默认指本地开发服务 `http://localhost:5173/boundless-whbis/`**（`npm run dev:h5`）。
-- 预览、验证、对比界面效果、描述页面现状时，都以本地 5173 为准，**不得默认指向** `https://boundless-whbis.vercel.app/`。
+- 用户没有明确指定「线上」「生产」「正式站」「Vercel」等环境时，**一律默认指本地开发服务 `http://localhost:3337/boundless-whbis/`**（`npm run dev:h5`）。
+- 预览、验证、对比界面效果、描述页面现状时，都以本地 3337 为准，**不得默认指向** `https://boundless-whbis.vercel.app/`。
 - 只有用户明确说出线上地址或线上环境时，才使用 Vercel 线上站点。
 
 ---
@@ -91,9 +91,12 @@
 
 ```bash
 npm install
-npm run dev:h5        # http://localhost:5173/boundless-whbis/，H5 开发模式
-npm run build:h5      # → dist/build/h5（本地构建验证；生产部署由 Vercel 自动完成）
-npm run build:app     # → dist/build/app（需 HBuilderX 云打包）
+npm run dev:h5        # http://localhost:3337/boundless-whbis/，H5 开发模式
+npm run build:h5         # → dist/build/h5（本地构建验证；生产部署由 Vercel 自动完成）
+npm run build:app        # 同步 Android 资产 + 原生 Gradle 构建
+npm run build:app:assets # 仅同步 Android 数据资产（src/static → android-app/app/src/main/assets）
+npm run build:app:gradle # 仅原生 Gradle 构建（assembleDebug）
+npm run build:app:hbx    # uni-app HBuilderX 云打包（→ dist/build/app）
 npm run test:md5      # MD5 单测
 npm run test:busid    # 车辆编号还原
 npm run test:routeclean # 站点序列清洗回归
@@ -207,6 +210,14 @@ npm run test:ops      # 营运信息写库回归
 ---
 
 ## 架构要点
+
+### Android 原生客户端（`android-app/`）
+- 原生 Android 客户端使用 Kotlin + Jetpack Compose + Gradle，与 `src/` 的 uni-app H5 工程相互独立。
+- **数据资产以 `src/static/` 为唯一数据源**：运行 `npm run build:app:assets`（`scripts/build/sync-android-assets.mjs`）同步到 `android-app/app/src/main/assets/`；该目录为生成物（已在 `.gitignore` 中排除），不要手工编辑。
+- **三条构建路径**：
+  - `npm run build:app:hbx` — uni-app HBuilderX 云打包（原 `build:app` 的云打包命令）
+  - `npm run build:app:gradle` — 原生 Gradle 构建（`assembleDebug`）
+  - `npm run build:app` — 先同步资产，再执行原生 Gradle 构建
 
 ### 页面与视图
 - **页面只有 `login` 和 `map` 两个**（`/pages/login/login`、`/pages/map/map`）

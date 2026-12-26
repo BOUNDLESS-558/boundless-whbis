@@ -60,3 +60,5 @@ android-app/build/
 android-app/app/build/**/generated/
 android-app/app/build/**/intermediates/
 
+# Android 原生 App 数据资产（由 npm run build:app:assets 从 src/static/ 同步生成，不入库）
+android-app/app/src/main/assets/

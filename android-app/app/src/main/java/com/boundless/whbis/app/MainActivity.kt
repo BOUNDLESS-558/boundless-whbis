@@ -6,10 +6,10 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -23,6 +23,9 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.boundless.whbis.app.data.Line
+import com.boundless.whbis.app.data.LineRepository
+import com.boundless.whbis.app.state.SelectionStore
 import com.boundless.whbis.app.ui.navigation.Screen
 import com.boundless.whbis.app.ui.screen.fav.FavPanelScreen
 import com.boundless.whbis.app.ui.screen.lineDb.LineDbScreen
@@ -32,8 +35,12 @@ import com.boundless.whbis.app.ui.theme.Accent
 import com.boundless.whbis.app.ui.theme.BoundlessTheme
 import com.boundless.whbis.app.ui.theme.Surface
 import com.boundless.whbis.app.ui.theme.TextMain
+import org.koin.androidx.compose.get
 
-/** 应用主活动：Compose 导航 + 移动端四档底部导航（对齐 H5 的 app-tabs） */
+/**
+ * 应用主活动：Compose 导航 + 四档底部导航（地图 / 线路库 / 收藏 / 设置）。
+ * 线路库与收藏点选后写入同一个 SelectionStore，再回到地图页展示该线路。
+ */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -42,6 +49,16 @@ class MainActivity : ComponentActivity() {
                 val nav = rememberNavController()
                 val entry by nav.currentBackStackEntryAsState()
                 val current = entry?.destination?.route ?: Screen.Map.route
+
+                val selectionStore: SelectionStore = get()
+                val lineRepo: LineRepository = get()
+
+                // 回到地图页：地图在栈里就弹回，否则新开（避免重复入栈）
+                val goMap: () -> Unit = {
+                    if (!nav.popBackStack(Screen.Map.route, false)) {
+                        nav.navigate(Screen.Map.route) { launchSingleTop = true }
+                    }
+                }
 
                 Scaffold(
                     modifier = Modifier.fillMaxSize(),
@@ -54,16 +71,18 @@ class MainActivity : ComponentActivity() {
                             val items = listOf(
                                 Triple(Screen.Map.route, "地图", Icons.Filled.Map),
                                 Triple(Screen.Db.route, "线路库", Icons.Filled.List),
-                                Triple(Screen.Fav.route, "收藏", Icons.Filled.Favorite),
-                                Triple(Screen.Settings.route, "我的", Icons.Filled.Person)
+                                Triple(Screen.Fav.route, "收藏", Icons.Filled.Star),
+                                Triple(Screen.Settings.route, "设置", Icons.Filled.Person)
                             )
                             items.forEach { (route, label, icon) ->
                                 NavigationBarItem(
                                     selected = current == route,
                                     onClick = {
-                                        nav.navigate(route) {
-                                            popUpTo(Screen.Map.route)
-                                            launchSingleTop = true
+                                        if (current != route) {
+                                            nav.navigate(route) {
+                                                popUpTo(Screen.Map.route)
+                                                launchSingleTop = true
+                                            }
                                         }
                                     },
                                     icon = { Icon(icon, contentDescription = label) },
@@ -87,13 +106,26 @@ class MainActivity : ComponentActivity() {
                     ) {
                         composable(Screen.Map.route) { MapShellScreen() }
                         composable(Screen.Db.route) {
-                            LineDbScreen(onPickLine = { _, _, _ -> nav.navigate(Screen.Map.route) })
+                            LineDbScreen(
+                                onPickLine = { line: Line ->
+                                    selectionStore.select(line, 0)
+                                    goMap()
+                                }
+                            )
                         }
                         composable(Screen.Fav.route) {
-                            FavPanelScreen(onPickLine = { _, _, _ -> nav.navigate(Screen.Map.route) })
+                            FavPanelScreen(
+                                onPick = { fav ->
+                                    // 优先用索引里的完整条目，索引缺失时按收藏里记录的信息兜底
+                                    val line = lineRepo.find(fav.no)
+                                        ?: Line(code = fav.code, no = fav.no, name = fav.name)
+                                    selectionStore.select(line, fav.direction)
+                                    goMap()
+                                }
+                            )
                         }
                         composable(Screen.Settings.route) {
-                            SettingsScreen(onBack = { nav.popBackStack() })
+                            SettingsScreen()
                         }
                     }
                 }

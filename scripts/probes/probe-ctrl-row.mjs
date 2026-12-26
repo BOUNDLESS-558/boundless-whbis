@@ -22,7 +22,7 @@ import { seedLogin } from './probe-auth.mjs'
 // 定义探测的线路号默认取 337
 const LINE_NO = process.argv[2] || '337'
 // 定义探测目标基址可由环境变量覆盖
-const BASE = process.env.PROBE_BASE || 'http://localhost:5173/boundless-whbis/'
+const BASE = process.env.PROBE_BASE || 'http://localhost:3337/boundless-whbis/'
 // 定义 Edge 浏览器可执行文件路径
 const EDGE = 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe'
 // 定义 CDP 远程调试端口

@@ -14,7 +14,7 @@
  * 新增环境变量（可选）：VEHICLE_OPS_API = https://boundless-whbis.vercel.app/api/vehicle-ops
  *   配置后启用健康对账 + 触发上报；未配则退化为纯触发器，向后兼容。
  *   部署：wrangler secret put GITHUB_TOKEN（必需）、wrangler secret put VEHICLE_OPS_API（可选）
- *   文档：deploy/CLOUDFLARE-CRON.md
+ *   文档：docs/CLOUDFLARE-CRON.md
  *
  * GITHUB_TOKEN 修复：本 token 自 2026-12-14 03:20 UTC 起失效（vehicle-ops 连续 4+ 小时无新 run），
  *   需重新生成 PAT（Actions: Read and write）并 `wrangler secret put GITHUB_TOKEN`。
