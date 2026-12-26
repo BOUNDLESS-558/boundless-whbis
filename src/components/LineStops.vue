@@ -289,7 +289,7 @@
 </template>
 
 <script>
-import { boundlessFetch, decryptBusId, onBusIdReady } from "../utils/api.ts"
+import { boundlessFetch, decryptBusId, onBusIdReady, palmFetchRealtime, palmLineNameOf } from "../utils/api.ts"
 import { matchBusesToStops } from "../utils/geo.ts"
 import { annotateArrival } from "../utils/busArrival.ts"
 import { buildLineCode } from '../config.js'
@@ -301,10 +301,8 @@ import { loadLineAsset, assetDir } from "../utils/lineAsset.ts"
 import { copyTable, renderRoutePng } from "../utils/clipboard.ts"
 import { companyKeyOfNo, orgInfo } from "../utils/companies.ts"
 import { isLoopLine, foreignLineOf } from "../utils/lineIndex.ts"
-import { palmFetchRealtime, palmLineNameOf } from "../utils/palmBus.ts"
 import { assetUrl } from "../utils/asset.ts"
-import { formatBusNo, getBusModel, onBusNumberReady } from "../utils/busNumber.ts"
-import { getBrand } from "../utils/busBrand.ts"
+import { formatBusNo, getBusModel, onBusNumberReady, getBrand } from "../utils/busNumber.ts"
 import FavStar from './FavStar.vue'
 import CopyPill from './CopyPill.vue'
 

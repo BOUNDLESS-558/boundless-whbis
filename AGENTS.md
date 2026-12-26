@@ -190,7 +190,7 @@ npm run test:ops      # 营运信息写库回归
 - 复用已有的 `view` / `accountShow` 状态与 `switchView` / `onAccount` 方法
 - PC 端 `app-tabs { display: none }`，保持原有顶部分段 + 浮窗布局不变
 
-### 11. 面板定位与折叠（`src/utils/panelPos.js`）
+### 11. 面板定位与折叠（`src/utils/panel.ts`，合并自 `panelPos.js` + `panelResize.js`）
 - `readPanelPos(key)` / `writePanelPos(key, pos)`：存视口绝对坐标 `{x, y}`，键前缀 `whbis:panel-pos:v1:`
 - **只在真的拖动过才写入**；默认居中/贴底态不落盘
 - `bindFloatDrag(handle, panel, onDrag)`：只按标题栏 grip 拖，面板本体不拖动；`fd-nodrag` 排除内部按钮
@@ -331,13 +331,16 @@ npm run test:ops      # 营运信息写库回归
 | `settings.ts` | `SETTINGS`、`loadSettings()`、`saveSettings()`、`resolvedSkin()`、`applySkin()` | 全局设置中心（皮肤/刷新间隔/主题色/字体/高德 Key 对/Cookie） |
 | `auth.ts` | `verifyPass()`、`hashPass()`、`genPass()`、`checkPassOverride()` | 本地账号（预置 + `whbis:pass-override`） |
 | `favorites.ts` | `loadFav()`、`saveFav()`、`toggleFav()`、`isFav()` | 收藏夹（上限 10 条） |
-| `clipboard.ts` | `copyTable()` | 统一复制出口（文本/Excel/图片） |
+| `busNumber.ts` | `formatBusNo()`、`getAllVehicles()`、`getBusModel()`、`getBrand()`、`getBrandInfo()`、`getBrandGroup()`、`getBrandOptions()`、`getBrandDistribution()`、`parseBusNo()`、`onBusNumberReady()`、`isBusNumberReady()`、`warmUpBusNumber()` | 车牌号/自编号 ↔ 线路号映射 + 车型品牌映射（合并自 `busBrand.ts`） |
+| `clipboard.ts` | `copyTable()`、`buildXlsx()`、`buildXlsxBytes()` | 统一复制出口（文本/Excel/图片）+ Excel 生成（自实现 ZIP/CRC32/OpenXML，合并自 `xlsx.ts`） |
+| `geo.ts` | `distance()`、`formatDistance()`、`gcj02ToWgs84()`、`wgs84ToGcj02()`、`matchBusesToStops()`、`build()`、`nearest()`、`nearby()`、`heading()`、`projectOnPolyline()`、`estimateDirection()` | 坐标工具（Haversine/GCJ-WGS 互转/车辆站点匹配）+ KD-Tree 空间索引 + 车辆方向估算（合并自 `kdtree.ts`、`busDir.ts`） |
+| `panel.ts` | `bindFloatDrag()`、`clampPanelPos()`、`clearPanelPos()`、`createResizable()`、`readPanelPos()`、`readSideFold()`、`saveSideFold()`、`writePanelPos()` | 浮动面板位置持久化 + 拖拽绑定 + 尺寸缩放 + 侧边栏折叠（合并自 `panelPos.ts`、`panelResize.ts`） |
+| `api.ts` | `fetchLine()`、`fetchPlanTime()`、`fetchRealTime()`、`boundlessFetch()`、`decryptBusId()`、`decryptBusIds()`、`warmUp()`、`onBusIdReady()`、`isBusIdReady()`、`palmRequest()`、`palmFetchRealtime()`、`palmLineNameOf()`、`palmGroupLineName()`、`palmFetchRealtimeFallback()` | 上游武汉公交实时接口封装 + 掌上公交实时车辆与线路查询（合并自 `palmBus.ts`） |
 | `dropdown.ts` | `attachDropdown()` | 就地下拉全局互斥唯一仲裁器 |
 | `panelPos.ts` | `readPanelPos()`、`writePanelPos()`、`bindFloatDrag()` | 浮窗拖动定位（键 `whbis:panel-pos:v1:`） |
 | `panelResize.ts` | `createResizable()` | 面板自由缩放（仅 H5/桌面） |
 | `asset.ts` | `assetUrl()` | 资产基址拼接（适配 `h5.router.base`） |
 | `pagination.ts` | `paginate()`、`usePagination()` | 分页逻辑 |
-| `xlsx.ts` | `exportSheet()` | Excel 导出 |
 | `kdtree.ts` | `KDTree`、`nearest()` | 2D 空间索引 |
 | `routeMatchesStops.ts` | `routeMatchesStops()` | 官方轨迹校验（平均偏离 <900m 且 >1.5km 站点占比 <25% 才采信） |
 | `lineColor.ts` | `lineColor()`、`DIR_STYLE` | 方向配色唯一真源（上行青蓝 / 下行玫红 / 环线紫罗兰） |
@@ -442,7 +445,7 @@ src/static/
 | `dropdown.ts` | 就地下拉全局互斥唯一仲裁器（`attachDropdown(vm, stateKey, prefix)`） |
 | `panelPos.ts` / `panelResize.ts` | 浮窗拖动定位（`bindFloatDrag`/`clampPanelPos`）/面板自由缩放（`createResizable`，仅 H5/桌面） |
 | `asset.ts` | `assetUrl()` 基址拼接（适配 `h5.router.base`） |
-| `pagination.ts` / `xlsx.ts` / `kdtree.ts` | 分页/Excel 导出/空间索引 |
+| `pagination.ts` / `kdtree.ts` | 分页/空间索引（Excel 导出已并入 `clipboard.ts`） |
 
 ### 方向配色（全站唯一真源 `LineMap.vue` 的 `DIR_STYLE`）
 - 上行青蓝 `#06B6D4`/`#22D3EE`，下行玫红 `#F43F5E`/`#FB7185`（色盲友好），环线紫罗兰

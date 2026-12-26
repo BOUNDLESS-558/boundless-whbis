@@ -5,6 +5,76 @@
 // ─────────────────────────────────────────────────────────────
 // 资源基址拼接
 import { assetUrl } from "./asset";
+// 车型 - 品牌映射表（按品牌归并，供面板展示和导出使用）
+import BRAND_MAP from '../static/data/bus-brand-map.json';
+// ═══════════════════════════════════════════════════════════════
+// busBrand.ts 内联 — 车型 ↔ 品牌映射（getBrand / getBrandGroup / getBrandOptions / getBrandDistribution）
+// ═══════════════════════════════════════════════════════════════
+// 缓存已加载的品牌名列表
+let CACHE = null;
+
+function ensureCache() {
+  if (CACHE) return CACHE;
+  CACHE = Object.create(null);
+  for (const model in BRAND_MAP) {
+    const brand = BRAND_MAP[model];
+    // 转为大写键，方便查询
+    const key = brand.toUpperCase();
+    if (!CACHE[key]) CACHE[key] = [];
+    CACHE[key].push({ model, brand });
+  }
+  return CACHE;
+}
+
+// 根据车型字符串获取品牌名（不区分大小写）
+function getBrand(model) {
+  if (!model) return '未知';
+  // 先直接匹配（大小写敏感）
+  const direct = BRAND_MAP[model] || '未知';
+  if (direct !== '未知') return direct;
+  // 如果没找到，尝试将车型转为大写再匹配一次
+  const upper = String(model).toUpperCase();
+  const result = BRAND_MAP[upper] || BRAND_MAP[upper.toLowerCase()];
+  return result || '未知';
+}
+
+// 获取车型对应的品牌信息对象（含品牌和车型）
+function getBrandInfo(model) {
+  if (!model) return null;
+  const brand = getBrand(model);
+  return { brand, model };
+}
+
+// 按品牌归并的车辆信息列表（合并自编号全称和车型）
+function getBrandGroup(model) {
+  if (!model) return [];
+  const brand = getBrand(model);
+  const group = ensureCache()[brand.toUpperCase()] || [];
+  return group.sort((a, b) => a.model.localeCompare(b.model));
+}
+
+// 获取品牌选项列表（不区分大小写）
+function getBrandOptions() {
+  const set = new Set(Object.keys(ensureCache()).map(k => k.toLowerCase()));
+  return Array.from(set).sort();
+}
+
+// 根据车型列表返回品牌分布对象
+function getBrandDistribution(models) {
+  const dist = Object.create(null);
+  let unknownCnt = 0;
+  for (const model of models) {
+    const brand = getBrand(model);
+    if (brand === '未知') {
+      unknownCnt++;
+    } else {
+      dist[brand] = (dist[brand] || 0) + 1;
+    }
+  }
+  if (unknownCnt > 0) dist['未知'] = unknownCnt;
+  return dist;
+}
+// ═══════════════════════════════════════════════════════════════
 // 映射表缓存：加载完成后为对象，未加载时为 null
 let MAP = null;
 // 加载中的 Promise，用于并发去重
@@ -217,6 +287,16 @@ function isBusNumberReady() {
 }
 // 对外导出映射查询 API
 export {
+  // 车型 → 品牌
+  getBrand,
+  // 车型 → 品牌信息对象
+  getBrandInfo,
+  // 按品牌归并车型列表
+  getBrandGroup,
+  // 品牌选项列表
+  getBrandOptions,
+  // 品牌分布统计
+  getBrandDistribution,
   // orgId → 线路号
   formatBusNo,
   // 全量车辆清单

@@ -171,11 +171,9 @@
 
 <script>
 import { RANK_LIMITS, DEFAULT_RANK_LIMIT, DRIFT_SPEED, rankBySpeed, rankByLine } from "../utils/speedRank.ts"
-import { bindFloatDrag } from "../utils/panelPos.ts"
-import { createResizable } from "../utils/panelResize.ts"
+import { bindFloatDrag, createResizable } from "../utils/panel.ts"
 import { SPEED_BANDS, fetchLineVehicles } from "../utils/cityBus.ts"
-import { formatBusNo, getBusModel, onBusNumberReady } from "../utils/busNumber.ts"
-import { getBrand } from "../utils/busBrand.ts"
+import { formatBusNo, getBusModel, onBusNumberReady, getBrand } from "../utils/busNumber.ts"
 import { loadLineAsset, assetDir } from "../utils/lineAsset.ts"
 import { distance } from "../utils/geo.ts"
 import { copyTable } from "../utils/clipboard.ts"

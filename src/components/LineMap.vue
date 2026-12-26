@@ -853,16 +853,15 @@
 
 <script>
 import { markRaw as _markRaw } from 'vue'
-import { boundlessFetch, decryptBusId, onBusIdReady } from "../utils/api.ts"
+import { boundlessFetch, decryptBusId, onBusIdReady, palmFetchRealtime, palmLineNameOf, palmFetchRealtimeFallback } from "../utils/api.ts"
 import { fetchRoadRoute } from "../utils/osrm.ts"
 import { APP_CONFIG, buildLineCode, useNativeMap } from '../config.js'
 import { getAmapKey, bumpAmapUsage } from "../utils/settings.ts"
 import { assetUrl } from "../utils/asset.ts"
-import { distance } from "../utils/geo.ts"
+import { distance, build as kdtreeBuild, nearest as kdtreeNearest, estimateDirection, heading } from "../utils/geo.ts"
 import { annotateArrival } from "../utils/busArrival.ts"
 import { allLines, findLine, isLoopLine, foreignLineOf } from "../utils/lineIndex.ts"
-import { createResizable } from "../utils/panelResize.ts"
-import { readPanelPos, writePanelPos, clampPanelPos } from "../utils/panelPos.ts"
+import { createResizable, readPanelPos, writePanelPos, clampPanelPos } from "../utils/panel.ts"
 import {
   loadServerSnapshot, loadLastSnapshot, saveSnapshot, snapshotAge, sweepCity,
   findBusByOrgId, searchBusesByOrgSuffix, refreshOrgIds, clusterPoints, SPEED_BANDS, speedBandOf,
@@ -881,13 +880,9 @@ import { loadLineAsset, assetDir } from "../utils/lineAsset.ts"
 // 冻结/不可扩展对象无法打标记，原样返回。
 const markRaw = (v) => (v && typeof v === 'object' && Object.isExtensible(v) ? _markRaw(v) : v)
 import { orgCompanyOf, routeOf } from "../utils/speedRank.ts"
-import { formatBusNo, getBusModel, onBusNumberReady } from "../utils/busNumber.ts"
-import { getBrand } from "../utils/busBrand.ts"
-import { palmFetchRealtime, palmLineNameOf, palmFetchRealtimeFallback } from "../utils/palmBus.ts"
+import { formatBusNo, getBusModel, onBusNumberReady, getBrand } from "../utils/busNumber.ts"
 import { copyTable } from "../utils/clipboard.ts"
 import { orgInfo, COMPANIES, companyKeyOfNo, companyOf } from "../utils/companies.ts"
-import { build as kdtreeBuild, nearest as kdtreeNearest } from "../utils/kdtree.ts"
-import { estimateDirection, heading } from "../utils/busDir.ts"
 import FavStar from './FavStar.vue'
 import CopyPill from './CopyPill.vue'
 

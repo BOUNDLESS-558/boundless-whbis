@@ -100,9 +100,8 @@ import { boundlessFetch, decryptBusId, onBusIdReady, isBusIdReady } from "../uti
 import { buildLineCode } from '../config.js'
 import { isLoopLine, foreignLineOf } from "../utils/lineIndex.ts"
 import { copyTable } from "../utils/clipboard.ts"
-import { formatBusNo, getBusModel, onBusNumberReady } from "../utils/busNumber.ts"
+import { formatBusNo, getBusModel, onBusNumberReady, getBrand } from "../utils/busNumber.ts"
 import { orgCompanyOf } from "../utils/speedRank.ts"
-import { getBrand } from "../utils/busBrand.ts"
 import { COPY_MODE_OPTS, getCopyMode, onCopyModeChange } from "../utils/settings.ts"
 
 // 方向常量：0 上行 / 1 下行（两方向同屏，顺序与地图控制卡一致）
