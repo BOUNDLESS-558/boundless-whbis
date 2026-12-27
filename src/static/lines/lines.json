@@ -1,7 +1,7 @@
 {
   "city": "420100",
   "cityName": "武汉",
-  "updated": "2026-12-27T04:42:24.660Z",
+  "updated": "2026-12-27T11:28:41.402Z",
   "source": "customized.wuhanbus.com /line 枚举探测",
   "probe": {
     "from": 1,
@@ -11,11 +11,15 @@
     "scanned": 3,
     "hit": 0,
     "append": {
-      "at": "2026-12-27T04:42:24.660Z",
+      "at": "2026-12-27T11:28:41.402Z",
+      "loops": [
+        "内环",
+        "外环"
+      ],
       "from": 1,
       "to": 999,
-      "scanned": 0,
-      "hit": 0
+      "scanned": 2997,
+      "hit": 536
     }
   },
   "count": 1333,
@@ -1423,11 +1427,11 @@
       "code": "223",
       "name": "223",
       "start": "永安大街代家庄",
-      "end": "永桐公路刘家咀",
+      "end": "永桐公路桐湖停车场",
       "early": "06:00",
       "last": "17:00",
       "price": "2",
-      "stops": 16,
+      "stops": 22,
       "type": 0,
       "dirs": [
         0,
