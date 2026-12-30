@@ -909,3 +909,10 @@ function routeQualityScore(points) {
 }
 // 对外导出坐标系、OSRM 与路径工具
 
+// 合并自 osrm.ts 的导出
+export {
+  fetchRoadRoute,
+  haversine,
+  perpDistToSegment,
+  routeQualityScore,
+};
