@@ -846,6 +846,7 @@
 <script>
 import { markRaw as _markRaw } from 'vue'
 import { boundlessFetch, decryptBusId, onBusIdReady, palmFetchRealtime, palmLineNameOf, palmFetchRealtimeFallback } from "../utils/api.ts"
+import { isGoodBusNo, ensureOrgIds } from "../utils/busId.ts"
 import { fetchRoadRoute } from "../utils/osrm.ts"
 import { APP_CONFIG, buildLineCode, useNativeMap } from '../config.js'
 import { getAmapKey, bumpAmapUsage } from "../utils/settings.ts"
@@ -2214,6 +2215,16 @@ export default {
         }
         // 全市快照可能扫于字典就绪之前，这里统一补一遍自编号明文
         if (this.cityBuses.length && refreshOrgIds(this.cityBuses)) this.cityDirty++
+        // 解码结果仍缺失/乱码的：先清掉乱码，再走重试补齐，绝不给用户看乱码
+        for (const dir of [0, 1]) {
+          this.busesByDir[dir].forEach((b) => {
+            if (!isGoodBusNo(b.orgId)) {
+              const v = decryptBusId(b.busId)
+              b.orgId = isGoodBusNo(v) ? v : ''
+            }
+          })
+          ensureOrgIds(this.busesByDir[dir])
+        }
         // 自编号就绪后标记图文会变化，原生模式重建地图保证渲染一致；自绘模式标记走 SVG/HTML 图层，无需重建
         if (this.useMap) this.mapKey++
         // 自编号就绪后营运公司徽章才出现，控制卡会变高 → 重新量取占位

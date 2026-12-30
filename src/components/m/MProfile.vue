@@ -247,6 +247,7 @@ import {
 } from '../../utils/settings.ts'
 import { currentAccount, getSessionInfo, hasCustomPass, changePassword, resetPassword } from '../../utils/auth.ts'
 import { getAvatar, removeAvatar, pickAvatar } from '../../utils/avatar.ts'
+import { bindScrollMemo, elOf } from '../../utils/mobile/scrollMemo.ts'
 
 // 登录有效期可选档位
 const SESSION_OPTS = [
@@ -346,9 +347,20 @@ export default {
       if (v === 'font') this.$nextTick(() => this.preloadFonts())
     },
   },
-  // 挂载时读取账号资料与全部设置
+  // 挂载时读取账号资料与全部设置，并恢复滚动位置
   mounted() {
     this.loadAll()
+    this.$nextTick(() => this.bindScroll())
+  },
+  // 卸载时解绑滚动监听
+  beforeUnmount() {
+    this.unbindScroll()
+  },
+  watch: {
+    // 进入 / 退出子页时重新绑定各自的滚动位置
+    sub() {
+      this.$nextTick(() => this.bindScroll())
+    },
   },
   methods: {
     // 读取账号资料与设置当前值
@@ -688,3 +700,4 @@ export default {
   color: rgba(232, 236, 255, 0.45);
 }
 </style>
+

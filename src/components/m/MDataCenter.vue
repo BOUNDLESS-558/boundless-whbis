@@ -9,7 +9,7 @@
         <MIcon name="refresh" :size="20" />
       </view>
     </view>
-    <view class="boundless-mdc-body">
+    <view class="boundless-mdc-body" ref="scrollEl">
       <SpeedRank
         :buses="buses"
         :meta="meta"
@@ -58,6 +58,7 @@
 import MIcon from './MIcon.vue'
 import SpeedRank from '../SpeedRank.vue'
 import { loadServerSnapshot, loadLastSnapshot, saveSnapshot, refreshOrgIds, searchBusesByOrgSuffix } from '../../utils/cityBus.ts'
+import { bindScrollMemo, elOf } from '../../utils/mobile/scrollMemo.ts'
 
 export default {
   name: 'MDataCenter',
@@ -85,9 +86,16 @@ export default {
       }
     },
   },
-  // 挂载时加载快照
+  // 挂载时加载快照，并恢复上次滚动位置
   mounted() {
     this.load()
+    this.$nextTick(() => {
+      this._offScroll = bindScrollMemo(elOf(this.$refs.scrollEl), 'whbis:scroll-data')
+    })
+  },
+  // 卸载时解绑滚动监听
+  beforeUnmount() {
+    if (this._offScroll) { this._offScroll(); this._offScroll = null }
   },
   methods: {
     // 加载全市快照（先用本地缓存，再取服务端最新）

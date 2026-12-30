@@ -423,6 +423,8 @@ boundless-whbis/
 > 按日期倒序。更早、更细的逐条历史见 `git log`。
 
 ### 2026-12-30
+- **移动端页面栈持久化**：`MobileApp.vue` 新增页面栈记忆（`MOBILE_STACK_KEY`），刷新后仍停留在原页面而非回退到首页；`openScreen`/`closeScreen`/`openMap`/`onPickLine` 均联动持久化；新增 `scrollMemo.ts` 记录各页滚动位置。
+- **车辆编号解码增强**：`busId.ts` 新增 `isGoodBusNo()` 编号质量校验 + `decryptBusIdRetry()` 重试解码（最多 4 次，递增延迟 250~1000ms，自动重载静态字典），解决弱网下首次解码返回空/异常值的问题。
 - **新增提交前过时文件检索强制规则（AGENTS.md §3.2）**：任何 `git commit`/`git push` 之前必须检索并删除过时文档（`docs/` 下已完成/已废弃报告）、过时路径引用、空文件/孤立脚本、`.gitignore` 陈旧条目、临时产物，未执行即提交视为违规。
 - **文档清理**：`docs/` 删除 3 个过时文件（`ARCHITECTURE-RESTRUCTURE.md` — Android 集成计划已废弃、`FILE-AUDIT-2026-12-26.md` — 审计已完成、`palm-xz-ml-ops.md` — 一次性数据分析已入库）；根目录 `plan/` 迁入 `docs/plan/`，只保留 `master-plan.md`，`.gitignore` 同步更新。
 - **移除开班前/收班后不显示待发车辆的限制**：清理 `LinePlan.vue` 和 `LineMap.vue` 中所有 `isOffService` 相关模板规则与 CSS，任何时段都显示待发车辆；新增 `AGENTS.md` 浏览器测试规范（CDP 探针机制）。

@@ -497,7 +497,9 @@
 }
 /* 卡片主文字跟随主题色（与 PC 端强调色口径一致） */
 .boundless-mlib-item .boundless-mlib-route,
-.boundless-mfav-item .boundless-mfav-route,
+.boundless-mfav-item .boundless-mfav-route {
+  color: var(--boundless-ac-text, #c7d2fe) !important;
+}
 
 /* ═══════════════════════════════════════════════════════════════
    运营公司徽标：与 PC 端 LineStops / LineMap 的 .org-tag 完全同款

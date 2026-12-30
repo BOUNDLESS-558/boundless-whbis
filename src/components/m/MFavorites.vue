@@ -13,7 +13,7 @@
       <text class="boundless-mfav-hint">点一条直达实时公交</text>
       <view class="boundless-mfav-clear" data-tip="清空全部收藏线路" @click="clearAll">清空</view>
     </view>
-    <view class="boundless-m-page boundless-m-page--tab">
+    <view class="boundless-m-page boundless-m-page--tab" ref="scrollEl">
       <view class="boundless-m-empty" v-if="!list.length">
         <MIcon name="star" :size="34" />
         <text>还没有收藏线路</text>
@@ -37,6 +37,7 @@
 import MIcon from './MIcon.vue'
 import { getFavorites, removeFavorite, toPick, FAV_MAX } from '../../utils/favorites.ts'
 import { companyOf } from '../../utils/companies.ts'
+import { bindScrollMemo, elOf } from '../../utils/mobile/scrollMemo.ts'
 
 export default {
   name: 'MFavorites',
@@ -55,9 +56,16 @@ export default {
       return Math.min(100, Math.round((this.list.length / (this.favMax || 10)) * 100)) + '%'
     },
   },
-  // 挂载时读取收藏
+  // 挂载时读取收藏并恢复上次滚动位置
   mounted() {
     this.reload()
+    this.$nextTick(() => {
+      this._offScroll = bindScrollMemo(elOf(this.$refs.scrollEl), 'whbis:scroll-fav')
+    })
+  },
+  // 卸载时解绑滚动监听
+  beforeUnmount() {
+    if (this._offScroll) { this._offScroll(); this._offScroll = null }
   },
   methods: {
     // 清空全部收藏

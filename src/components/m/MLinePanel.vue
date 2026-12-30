@@ -16,7 +16,7 @@
             <text class="boundless-org-name">{{ o.short }}</text>
           </view>
         </view>
-        <view class="boundless-mlp-meta">
+        <view class="boundless-mlp-meta" v-if="!expanded">
           <text v-if="base.earlyHour">首班 {{ base.earlyHour }}</text>
           <text v-if="base.lastHour" class="boundless-mlp-sep">·</text>
           <text v-if="base.lastHour">末班 {{ base.lastHour }}</text>
@@ -52,7 +52,6 @@
           <view class="boundless-m-seg-item boundless-mlp-seg-up" :class="{ 'boundless-is-on': direction === 0 }" @click="$emit('set-dir', 0)">上行</view>
           <view class="boundless-m-seg-item boundless-mlp-seg-down" :class="{ 'boundless-is-on': direction === 1 }" @click="$emit('set-dir', 1)">下行</view>
         </view>
-        <view class="boundless-mlp-dirrow-count">{{ stops.length }} 站 · {{ onlineCount }} 辆</view>
       </view>
       <!-- 指标行：首末班 / 票价 / 站数 / 在线（点站数复制站点明细、点在线复制车辆明细） -->
       <view class="boundless-mlp-ops">

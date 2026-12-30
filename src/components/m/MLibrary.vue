@@ -1,6 +1,5 @@
 <template>
   <view class="boundless-mlib">
-    <!-- 顶部导航 -->
     <view class="boundless-mlib-head">
       <view class="boundless-mlib-back" data-tip="返回首页" @click="$emit('close')">
         <MIcon name="back" :size="22" />
@@ -9,10 +8,8 @@
         <view class="boundless-mlib-title">线路库</view>
         <view class="boundless-mlib-sub">全市 {{ totalCount }} 条 · 集团 / 蔡城 / 木兰 / 汉奇等</view>
       </view>
-      <view class="boundless-mlib-count">{{ list.length }} 条</view>
     </view>
 
-    <!-- 搜索 + 三态统计（玻璃卡） -->
     <view class="boundless-mlib-hero">
       <view class="boundless-mlib-search">
         <MIcon name="search" :size="18" />
@@ -44,27 +41,23 @@
       </view>
     </view>
 
-    <!-- 营运主体筛选（常驻） -->
-    <view class="boundless-m-chip-scroll boundless-mlib-chips">
-      <view class="boundless-m-chip" :class="{ 'boundless-is-on': company === 'all' }" @click="setCompany('all')">全部</view>
-      <view
-        class="boundless-m-chip"
-        v-for="c in companies"
-        :key="c.abbr"
-        :class="{ 'boundless-is-on': company === c.abbr }"
-        @click="setCompany(c.abbr)"
-      >{{ c.short }}</view>
-    </view>
-
-    <!-- 更多筛选（折叠） -->
-    <view class="boundless-mlib-more" @click="more = !more">
-      <text>更多筛选{{ more ? '' : ' · 号段 / 分公司 / 排序 / 状态' }}</text>
-      <MIcon :name="more ? 'chevron' : 'chevron'" :size="16" />
-    </view>
-    <block v-if="more">
-      <view class="boundless-mlib-filter-row" v-if="company === 'JT'">
+    <view class="boundless-mlib-filters">
+      <view class="boundless-mlib-frow">
+        <text class="boundless-mlib-fl">主体</text>
+        <view class="boundless-mlib-fchips">
+          <view class="boundless-m-chip" :class="{ 'boundless-is-on': company === 'all' }" @click="setCompany('all')">全部</view>
+          <view
+            class="boundless-m-chip"
+            v-for="c in companies"
+            :key="c.abbr"
+            :class="{ 'boundless-is-on': company === c.abbr }"
+            @click="setCompany(c.abbr)"
+          >{{ c.short }}</view>
+        </view>
+      </view>
+      <view class="boundless-mlib-frow" v-if="company === 'JT'">
         <text class="boundless-mlib-fl">号段</text>
-        <view class="boundless-m-chip-scroll boundless-mlib-chips">
+        <view class="boundless-mlib-fchips">
           <view
             class="boundless-m-chip"
             v-for="p in prefixOpts"
@@ -74,9 +67,9 @@
           >{{ p === 'all' ? '全部' : p }}</view>
         </view>
       </view>
-      <view class="boundless-mlib-filter-row" v-if="company === 'JT'">
+      <view class="boundless-mlib-frow" v-if="company === 'JT'">
         <text class="boundless-mlib-fl">公司</text>
-        <view class="boundless-m-chip-scroll boundless-mlib-chips">
+        <view class="boundless-mlib-fchips">
           <view
             class="boundless-m-chip"
             v-for="o in jtOrgOpts"
@@ -86,25 +79,25 @@
           >{{ o.label }}</view>
         </view>
       </view>
-      <view class="boundless-mlib-filter-row">
+      <view class="boundless-mlib-frow">
         <text class="boundless-mlib-fl">状态</text>
-        <view class="boundless-m-chip-scroll boundless-mlib-chips">
+        <view class="boundless-mlib-fchips">
           <view class="boundless-m-chip" :class="{ 'boundless-is-on': status === 'all' }" @click="status = 'all'">全部</view>
           <view class="boundless-m-chip" :class="{ 'boundless-is-on': status === 'live' }" @click="status = 'live'">营运中</view>
           <view class="boundless-m-chip" :class="{ 'boundless-is-on': status === 'end' }" @click="status = 'end'">已收班</view>
           <view class="boundless-m-chip" :class="{ 'boundless-is-on': status === 'off' }" @click="status = 'off'">已停运</view>
         </view>
       </view>
-      <view class="boundless-mlib-filter-row">
+      <view class="boundless-mlib-frow">
         <text class="boundless-mlib-fl">排序</text>
-        <view class="boundless-m-chip-scroll boundless-mlib-chips">
+        <view class="boundless-mlib-fchips">
           <view class="boundless-m-chip" :class="{ 'boundless-is-on': sort === 'default' }" @click="sort = 'default'">默认</view>
           <view class="boundless-m-chip" :class="{ 'boundless-is-on': sort === 'no' }" @click="sort = 'no'">按线路号</view>
         </view>
       </view>
-    </block>
+    </view>
 
-    <view class="boundless-mlib-list">
+    <view class="boundless-mlib-list" ref="listEl">
       <view class="boundless-mlib-empty" v-if="!list.length">
         <MIcon name="list" :size="30" />
         <text>没有找到匹配的线路</text>
@@ -121,7 +114,7 @@
         </view>
         <text class="boundless-mlib-status" :class="statusCls(l)">{{ statusLabel(l) }}</text>
       </view>
-      <view class="boundless-mlib-pager" v-if="list.length > PAGE_SIZE">
+      <view class="boundless-mlib-pager" v-if="list.length > pageSize">
         <view class="boundless-m-btn boundless-m-btn--sm" :class="{ 'boundless-is-disabled': page <= 0 }" @click="page > 0 && page--">上一页</view>
         <text class="boundless-mlib-pager-info">{{ page + 1 }} / {{ pageCount }}</text>
         <view class="boundless-m-btn boundless-m-btn--sm" :class="{ 'boundless-is-disabled': page >= pageCount - 1 }" @click="page < pageCount - 1 && page++">下一页</view>
@@ -136,6 +129,7 @@ import MIcon from './MIcon.vue'
 import { allLines, suggestLines, lineStatus, linePrefix } from '../../utils/lineIndex.ts'
 import { companyOf, COMPANY_LIST, orgInfo } from '../../utils/companies.ts'
 import { buildLineCode } from '../../config.js'
+import { bindScrollMemo, elOf } from '../../utils/mobile/scrollMemo.ts'
 
 // 每页条数（移动端一次渲染太多会卡）
 const PAGE_SIZE = 40
@@ -158,10 +152,27 @@ export default {
       // 公交集团内部营运公司细分（一公司…九公司 + 未收录）
       jtOrg: 'all',
       page: 0,
+      // 每页条数（模板可见）
+      pageSize: PAGE_SIZE,
       // 更多筛选面板展开态
       more: false,
       companies: COMPANY_LIST,
     }
+  },
+  // 挂载时恢复上次浏览的页码与滚动位置
+  mounted() {
+    try {
+      const saved = uni.getStorageSync('whbis:mobile-lib-page')
+      const p = Number(saved || 0)
+      if (isFinite(p) && p > 0) this.page = p
+    } catch (e) { /* 忽略 */ }
+    this.$nextTick(() => {
+      this._offScroll = bindScrollMemo(elOf(this.$refs.listEl), 'whbis:scroll-lib')
+    })
+  },
+  // 卸载时解绑滚动监听
+  beforeUnmount() {
+    if (this._offScroll) { this._offScroll(); this._offScroll = null }
   },
   computed: {
     // 线路库总条数
@@ -237,15 +248,21 @@ export default {
     },
     // 总页数
     pageCount() {
-      return Math.max(1, Math.ceil(this.list.length / PAGE_SIZE))
+      return Math.max(1, Math.ceil(this.list.length / this.pageSize))
     },
-    // 当前页展示的切片（每页 PAGE_SIZE 条，与 PC 分页器一致）
+    // 当前页展示的切片（页码超出范围时自动回退到最后一页）
     shown() {
-      const start = this.page * PAGE_SIZE
-      return this.list.slice(start, start + PAGE_SIZE)
+      const maxPage = Math.max(0, this.pageCount - 1)
+      const cur = Math.min(this.page, maxPage)
+      const start = cur * this.pageSize
+      return this.list.slice(start, start + this.pageSize)
     },
   },
   watch: {
+    // 页码变化时写到本机（刷新后回到同一页）
+    page(v) {
+      try { uni.setStorageSync('whbis:mobile-lib-page', String(v || 0)) } catch (e) { /* 忽略 */ }
+    },
     // 关键字 / 公司 / 状态 / 号段 / 营运公司筛选变化时回到第一页
     keyword() { this.page = 0 },
     company() { this.page = 0; this.prefix = 'all'; this.jtOrg = 'all' },
@@ -562,4 +579,86 @@ export default {
 .boundless-mlib-item {
   cursor: pointer;
 }
+
+.boundless-mlib-filters {
+  margin: 10px 16px 0;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.boundless-mlib-frow {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.boundless-mlib-fl {
+  flex: 0 0 auto;
+  width: 32px;
+  padding-top: 6px;
+  font-size: 11px;
+  color: rgba(232, 236, 255, 0.42);
+}
+.boundless-mlib-fchips {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.boundless-mlib-fchips .boundless-m-chip {
+  height: 26px;
+  line-height: 26px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+.boundless-mlib-list {
+  padding-top: 10px;
+}
+
+/* 列表项去掉卡片描边，改为轻分隔行；线路号与文字跟随主题色 */
+.boundless-mlib-list .boundless-mlib-item {
+  background: transparent !important;
+  border: none !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  padding: 12px 4px !important;
+  margin: 0 !important;
+}
+.boundless-mlib-list .boundless-mlib-item:active {
+  background: rgba(255, 255, 255, 0.05) !important;
+}
+.boundless-mlib-item .boundless-m-badge {
+  background: rgba(var(--boundless-ac-rgb), 0.18) !important;
+  color: var(--boundless-ac-text, #c7d2fe) !important;
+  border: 1px solid rgba(var(--boundless-ac-rgb), 0.35) !important;
+  box-shadow: none !important;
+}
+.boundless-mlib-route {
+  color: var(--boundless-ac-text, #c7d2fe) !important;
+}
+.boundless-mlib-sub {
+  color: rgba(232, 236, 255, 0.45) !important;
+}
+
+/* 列表区域可独立滚动，筛选区固定在上方 */
+.boundless-mlib {
+  height: 100%;
+  overflow: hidden;
+}
+.boundless-mlib-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  padding: 10px 16px calc(env(safe-area-inset-bottom, 0px) + 24px);
+}
 </style>
+

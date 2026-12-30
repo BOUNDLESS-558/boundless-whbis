@@ -119,6 +119,47 @@ function decryptBusId(hash) {
   return dict[h] || null;
 }
 
+
+// 自编号是否可信：排除空值、占位符与明显乱码
+function isGoodBusNo(v) {
+  const s = String(v == null ? '' : v).trim()
+  if (!s) return false
+  if (/^(undefined|null|nan|none|0+)$/i.test(s)) return false
+  return /^[0-9A-Za-z]{2,12}$/.test(s)
+}
+
+// 带重试的解码：结果缺失或乱码时刷新字典后再试，最多 tries 次
+async function decryptBusIdRetry(hash, tries = 4) {
+  let v = decryptBusId(hash)
+  if (isGoodBusNo(v)) return v
+  for (let i = 0; i < tries; i++) {
+    try { loadStaticDict() } catch (e) { /* 忽略 */ }
+    await new Promise((resolve) => setTimeout(resolve, 250 * (i + 1)))
+    v = decryptBusId(hash)
+    if (isGoodBusNo(v)) return v
+  }
+  return isGoodBusNo(v) ? v : null
+}
+
+// 批量补齐车辆自编号（就地写回 orgId）：乱码或缺失的反复刷新重试，直到解码出真实自编号
+async function ensureOrgIds(buses, tries = 4) {
+  const list = buses || []
+  const need = () => list.filter((b) => b && b.busId && !isGoodBusNo(b.orgId))
+  for (let i = 0; i < tries; i++) {
+    const pending = need()
+    if (!pending.length) break
+    if (i > 0) { try { loadStaticDict() } catch (e) { /* 忽略 */ } }
+    await new Promise((resolve) => setTimeout(resolve, 200 * (i + 1)))
+    pending.forEach((b) => {
+      const v = decryptBusId(b.busId)
+      if (isGoodBusNo(v)) b.orgId = v
+    })
+  }
+  // 仍未解出的把乱码清空，UI 显示「解码中」而不是错误内容
+  list.forEach((b) => { if (b && b.busId && !isGoodBusNo(b.orgId)) b.orgId = '' })
+  return list
+}
+
 // 批量还原
 function decryptBusIds(hashes) {
   return (hashes || []).map((h) => decryptBusId(h));
@@ -143,7 +184,11 @@ function isBusIdReady() {
 export {
   decryptBusId,
   decryptBusIds,
+  isGoodBusNo,
+  decryptBusIdRetry,
+  ensureOrgIds,
   isBusIdReady,
   onBusIdReady,
   warmUp
 };
+

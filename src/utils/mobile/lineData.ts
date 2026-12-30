@@ -10,6 +10,8 @@ import { loadLineAsset, assetDir } from "../lineAsset";
 import { dedupLegacyStops, fromFlat, cleanStops } from "../routeClean";
 // 导入上游 api 入口（统一协议 / 官方接口 / 掌上公交兜底）
 import { boundlessFetch, decryptBusId, palmFetchRealtime, palmLineNameOf, palmFetchRealtimeFallback } from "../api";
+import { ensureOrgIds } from "../busId.ts";
+import { ensureOrgIds } from "../busId.ts";
 // 导入到站/离站事件标注（全站唯一口径）
 import { annotateArrival } from "../busArrival";
 // 导入线路库索引（查找线路台账 / 空查询）
@@ -174,7 +176,11 @@ async function fetchDirLive(lineNo, lineName, dir) {
       });
     });
     // 官方有车直接返回
-    if (out.length) return out;
+    if (out.length) {
+      // 乱码/缺失的自编号重试补齐后再返回
+      await ensureOrgIds(out);
+      return out;
+    }
   } catch (e) {
     // 官方异常：继续走掌上公交兜底
   }
@@ -202,3 +208,4 @@ export async function fetchLiveVehicles(lineNo, lineName) {
   // 汇总返回
   return { 0: up || [], 1: down || [] };
 }
+

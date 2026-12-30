@@ -52,6 +52,10 @@ import { toPick } from '../../utils/favorites.ts'
 
 // 上次查过的线路（与桌面端共用同一个本机存储键，mobile ↔ PC 切换不丢线路）
 const HOME_LINE_KEY = 'whbis:home-line'
+// 上次停留的页面栈（刷新后仍停在原页面）
+const MOBILE_STACK_KEY = 'whbis:mobile-stack'
+// 可恢复的页面名
+const SCREEN_NAMES = ['map', 'search', 'lib', 'fav', 'data', 'me']
 
 export default {
   name: 'MobileApp',
@@ -81,6 +85,7 @@ export default {
   // 挂载时恢复上次线路（与 PC 端共用记忆）
   mounted() {
     this.restoreHomeLine()
+    this.restoreStack()
   },
   methods: {
     // 从本机存储读取上次线路（脏数据静默丢弃）
@@ -124,20 +129,44 @@ export default {
         // 存储失败不影响本次使用
       }
     },
+    // 恢复上次停留的页面栈（刷新后仍停留在原页面）
+    restoreStack() {
+      try {
+        let saved = uni.getStorageSync(MOBILE_STACK_KEY)
+        if (typeof saved === 'string') saved = JSON.parse(saved)
+        if (Array.isArray(saved)) {
+          const list = saved.filter((it) => it && typeof it.name === 'string' && SCREEN_NAMES.includes(it.name))
+          if (list.length) this.stack = list.map((it) => ({ name: it.name }))
+        }
+      } catch (e) { /* 存储不可用则用默认页面 */ }
+    },
+    // 持久化当前页面栈
+    saveStack() {
+      try {
+        if (!this.stack.length) uni.removeStorageSync(MOBILE_STACK_KEY)
+        else uni.setStorageSync(MOBILE_STACK_KEY, this.stack.map((it) => ({ name: it.name })))
+      } catch (e) { /* 忽略 */ }
+    },
     // 打开二级页（同名不重复压栈）
     openScreen(name) {
       if (!name) return
       if (this.top && this.top.name === name) return
       this.stack.push({ name })
+      this.saveStack()
     },
     // 关闭栈顶二级页
     closeScreen() {
       this.stack.pop()
+      this.saveStack()
     },
     // 首页“最近线路”入口：有线路直接进地图页，否则进搜索页
     openMap() {
-      if (this.line.lineCode) this.stack = [{ name: 'map' }]
-      else this.openScreen('search')
+      if (this.line.lineCode) {
+        this.stack = [{ name: 'map' }]
+        this.saveStack()
+      } else {
+        this.openScreen('search')
+      }
     },
     // 统一选线出口：写入线路、进入地图页并落盘
     onPickLine(p) {
@@ -155,6 +184,7 @@ export default {
       }
       this.stack = [{ name: 'map' }]
       this.saveHomeLine()
+      this.saveStack()
     },
     // 首页常用线路点击
     onPickFav(f) {

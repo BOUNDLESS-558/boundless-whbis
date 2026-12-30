@@ -5,7 +5,7 @@
       <view class="boundless-orb boundless-orb-b"></view>
       <view class="boundless-orb boundless-orb-c"></view>
     </view>
-    <view class="boundless-mstart-scroll">
+    <view class="boundless-mstart-scroll" ref="scrollEl">
       <!-- 顶部品牌 + 头像 -->
       <view class="boundless-mstart-head">
         <view class="boundless-mstart-head-main">
@@ -84,6 +84,7 @@ import { getFavorites, onFavoritesChange, toPick } from '../../utils/favorites.t
 import { getDisplayName } from '../../utils/settings.ts'
 import { getAvatar } from '../../utils/avatar.ts'
 import { currentAccount } from '../../utils/auth.ts'
+import { bindScrollMemo, elOf } from '../../utils/mobile/scrollMemo.ts'
 
 export default {
   name: 'MStart',
@@ -118,17 +119,21 @@ export default {
       return (this.dispName || this.account || '·').trim().charAt(0).toUpperCase()
     },
   },
-  // 挂载：读取收藏与账号资料，并订阅收藏变化
+  // 挂载：读取收藏与账号资料、订阅收藏变化，并恢复上次滚动位置
   mounted() {
+    this.$nextTick(() => {
+      this._offScroll = bindScrollMemo(elOf(this.$refs.scrollEl), 'whbis:scroll-start')
+    })
     this.reloadFavs()
     this.account = currentAccount() || ''
     this.dispName = getDisplayName(this.account) || ''
     this.avatar = getAvatar(this.account) || ''
     this._offFav = onFavoritesChange((list) => { this.favs = list || [] })
   },
-  // 卸载：退订收藏变化
+  // 卸载：退订收藏变化，解绑滚动监听
   beforeUnmount() {
     if (this._offFav) { this._offFav(); this._offFav = null }
+    if (this._offScroll) { this._offScroll(); this._offScroll = null }
   },
   methods: {
     // 刷新收藏列表

@@ -7,7 +7,7 @@
 // 导入：统一协议请求入口（detail-data 动作）
 import { boundlessFetch } from "./api";
 // 导入：busId MD5 字典反查，用于把 busId 还原成自编号
-import { decryptBusId } from "./busId";
+import { decryptBusId, ensureOrgIds } from "./busId";
 // 导入：到站/离站事件判定（全站唯一权威口径）
 import { annotateArrival } from "./busArrival";
 // 导入：MD5 摘要，用于按自编号反查车辆
@@ -647,6 +647,8 @@ async function sweepCity(opts = {}) {
   });
   // 等待所有 worker 结束
   await Promise.all(workers);
+  // 自编号解码：乱码/缺失的反复刷新重试，直到拿到真实自编号
+  await ensureOrgIds(buses);
   // 是否被取消
   const cancelled = !!(token && token.cancelled);
   // 组装快照对象
@@ -1106,3 +1108,4 @@ export {
   // 全市扫描
   sweepCity
 };
+
