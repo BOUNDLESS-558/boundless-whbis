@@ -422,6 +422,9 @@ boundless-whbis/
 
 > 按日期倒序。更早、更细的逐条历史见 `git log`。
 
+### 2026-12-30
+- **移除开班前/收班后不显示待发车辆的限制**：清理 `LinePlan.vue` 和 `LineMap.vue` 中所有 `isOffService` 相关模板规则与 CSS，任何时段都显示待发车辆；新增 `AGENTS.md` 浏览器测试规范（CDP 探针机制）。
+
 ### 2026-12-26
 - **探针脚本重构**：新增 `scripts/probes/probe-lib.mjs` 提取无头 Edge 启动 / CDP 连接 / 页面初始化 / 登录态注入等共享样板（`launchBrowser`、`awaitCDP`、`createCDP`、`setupPage`、`shot`），`probe-line-colors.mjs`（171→110 行）与 `probe-label-overlap.mjs`（158→97 行）改为 import 复用，消除 122 行重复代码。重跑 `analyze-merge-candidates.mjs` 相似组从 1 降至 0。
 - **新增脚本合并候选分析器**：`scripts/tools/analyze-merge-candidates.mjs` 扫描项目内 95 个脚本，基于 Jaccard 相似度（阈值 0.3）检测内容高度相似的文件组，输出 `merge-candidates-report.md`，含相似组、文件名同族、共享模块引用统计。

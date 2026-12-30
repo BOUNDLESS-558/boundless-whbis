@@ -575,14 +575,7 @@
               </view>
             </view>
           </view>
-          <!-- 在线车辆空态：未开班前给出明确提示（收班后不再拦截，已收班线路的在线车辆照常显示），
-               与发车时刻面板同规格；否则保留原有「没有在线车辆」文案（环形线路不拼方向词） -->
-          <view class="off-service-tip" v-else-if="isOffService">
-            <view class="ost-badge">
-              <text class="ost-icon">🚏</text>
-            </view>
-            <text class="ost-text">当前线路未开班，暂无在线车辆信息。</text>
-          </view>
+          <!-- 在线车辆空态：保留原有「没有在线车辆」文案（环形线路不拼方向词） -->
           <view class="plan-empty all" v-else>
             <view class="empty-badge">
               <text class="empty-icon">🚌</text>
@@ -621,7 +614,6 @@
         :org-badge="orgBadge"
         :company-logo="companyLogo"
         :dir-filter="dirFilter"
-        :bus-info="lineHours"
         @show-plan-tip="onShowPlanTip"
         @hide-plan-tip="onHidePlanTip"
         @go-company="$emit('go-company', $event)"
@@ -1588,21 +1580,6 @@ export default {
       if (!early) early = String((hit && hit.early) || '').trim()
       if (!last) last = String((hit && hit.last) || '').trim()
       return { early: early || '--', last: last || '--', ready: !!(early || last) }
-    },
-    // 当前时间是否未开班（首班之前）：只保留「未开班前不显示在线车辆」的判据，
-    // 收班后不再拦截（已收班线路的在线车辆照常显示，空列表回落「没有在线车辆」文案）；
-    // 数据源用 lineHours 的早班时间，无早班信息时不判断
-    isOffService() {
-      const b = this.lineHours
-      if (!b.early || b.early === '--') return false
-      const now = new Date()
-      const currentTime = parseInt(now.getHours(), 10) * 100 + now.getMinutes()
-      // 解析首班（如 "06:00" -> 600）
-      const [sH, sM] = String(b.early).split(':').map(Number)
-      if (!isFinite(sH) || !isFinite(sM)) return false
-      const firstTime = parseInt(sH, 10) * 100 + sM
-      if (currentTime < firstTime) return { reason: 'before', label: '未开班' }
-      return false
     },
     // 是否环形线路（408内环/外环…）：无上下行，换独立配色、隐藏方向切换、时刻表用「环形」
     isLoop() {
@@ -6887,43 +6864,6 @@ flex: 1 1 auto;
   min-width: 0;
   word-break: break-all;
 }
-/* 未开班空态：居中图标徽章 + 文案，与发车时刻面板 .off-service-tip 同规格（大图标 + 居中文字）；
-   收班后不再走此空态（已收班线路的在线车辆照常显示） */
-.off-service-tip {
-  flex: 1 1 auto;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 22rpx;
-  padding: 24rpx 16rpx;
-  margin: 4rpx 0 8rpx;
-  border-radius: 24rpx;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1rpx solid rgba(255, 255, 255, 0.08);
-}
-/* 图标徽章：主题色描边 + 底，与折叠提示 .pft-badge 同源 */
-.ost-badge {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 96rpx;
-  height: 96rpx;
-  border-radius: 50%;
-  background: rgba(var(--ac-rgb), 0.14);
-  border: 2rpx solid rgba(var(--ac-rgb), 0.4);
-  box-shadow: 0 0 24rpx rgba(var(--ac-rgb), 0.2);
-}
-.ost-icon {
-  font-size: 48rpx;
-  line-height: 1;
-}
-.ost-text {
-  font-size: 26rpx;
-  color: rgba(255, 255, 255, 0.55);
-  text-align: center;
-  line-height: 1.4;
-}
 /* 走向尚未贴路（计算中/失败）的提示，避免把站间直连当成真实走向 */
 .view-alert {
   align-self: flex-start;
@@ -8575,9 +8515,6 @@ flex: 1 1 auto;
   .lh-k { font-size: 27rpx !important; }
   .lh-v { font-size: 33rpx !important; }
   .empty { font-size: 35rpx !important; }
-  .ost-badge { width: 112rpx !important; height: 112rpx !important; }
-  .ost-icon { font-size: 56rpx !important; }
-  .ost-text { font-size: 32rpx !important; }
   .pt-hint { font-size: 29rpx !important; }
   .pft-badge { width: 112rpx !important; height: 112rpx !important; }
   .pft-icon { font-size: 56rpx !important; }

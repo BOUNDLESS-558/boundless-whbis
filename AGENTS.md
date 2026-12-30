@@ -208,6 +208,15 @@ npm run test:ops      # 营运信息写库回归
 - 用户在指令中已给出明确实现步骤时，直接按用户步骤执行，无需再另行制定计划。
 - 计划阶段不得修改任何代码文件；提交时机仍按「交付约定」执行（用户明确要求提交才提交）。
 
+### 14. 浏览器自动化测试（CDP 探针）（★ 强制）
+- **所有需要浏览器验证的功能改动，都必须编写或运行 CDP 探针进行自动化测试。**
+- 探针位于 `scripts/probes/`，通过 Node.js 无头 Edge CDP 连接本地开发服务器（`http://localhost:3337/boundless-whbis/`）执行。
+- 共享基础设施由 `probe-lib.mjs` 提供，包括 `launchBrowser`、`awaitCDP`、`createCDP`、`setupPage`、`shot` 等工具。
+- 登录态可通过 `probe-auth.mjs` 注入；探针 **不产出一任何文件**，只用日志输出验证结果。
+- 典型用法示例：`node scripts/probes/probe-xxx.mjs`（端口、地址在探针中固定）。
+- **提交前必须运行对应的探针**，确保线上状态与预期一致；运行失败需修复代码或探针。
+- 浏览器安装位置固定为 `C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe`，Windows 环境默认安装。
+
 ---
 
 ## 架构要点
@@ -536,7 +545,8 @@ boundless-whbis/
 
 > 按日期倒序。更早的历史见 git log。
 
-### 2026-12-16
+### 2026-12-30
+- **移除开班前/收班后不显示待发车辆的限制**：清理 `LinePlan.vue` 和 `LineMap.vue` 中所有 `isOffService` 相关模板规则与 CSS，任何时段都显示待发车辆；新增 `AGENTS.md` 浏览器测试规范（CDP 探针机制）
 - **`scripts/` 按职责细分目录 + 项目文档归入 `docs/`**：`scripts/` 平铺 33 个脚本拆为 `scan/`（采集器）、`build/`（资产构建）、`validate/`（校验审计）、`test/`（单测）、`probes/`（页面探针）、`tools/`（运维工具）、`lib/`（共享模块）。脚本内 `ROOT` 推导改 `'..','..'`、`../src/utils/*.ts` 改 `../../src/utils/*.ts`、共享模块改 `../lib/*`；`auto-collect.mjs` 留在 `scripts/` 根（CI 直接调用），`amap-cookie.json` / `.stops-sig.json` 原位保留。同步 `package.json`、`vercel.json`、3 个 workflow（含 `hashFiles` 缓存键）、README / AGENTS / API 文档。根目录 `TODO.md`、`武汉公交实时API接口文档.md` 移入 `docs/`，根目录仅留 README 与 AGENTS。顺带修复 `npm run test:ops`（TS 迁移后 `api/vehicle-ops.js` 已不存在、空 `buses` 与按日表 `speed_count` 语义已变，11 项断言更新后全 PASS）。
 
 ### 2026-12-11

@@ -43,17 +43,8 @@
           </view>
         </view>
       </view>
-      <!-- 出营或未到营运时间：居中图标徽章 + 文案 -->
-      <view v-if="isOffService" class="off-service-tip">
-        <view class="ost-badge">
-          <text class="ost-icon">🚏</text>
-        </view>
-        <text class="ost-text">{{ isOffService.reason === 'before' ? '当前线路未开班' : '当前线路已收班' }},暂无待发车辆信息。</text>
-      </view>
-      <!-- 其余情况显示分组列表 -->
-      <template v-else>
-        <!-- 所有方向均无班次：合并为一张居中的空态卡片，避免上下行各自重复一坨空态提示 -->
-        <view class="plan-empty all" v-if="allEmpty">
+      <!-- 所有方向均无班次：合并为一张居中的空态卡片，避免上下行各自重复一坨空态提示 -->
+      <view class="plan-empty all" v-if="allEmpty">
           <view class="empty-badge">
             <text class="empty-icon">{{ loading ? '⏳' : '🚏' }}</text>
           </view>
@@ -90,7 +81,6 @@
           </view>
         </view>
         </template>
-      </template>
     </view>
   </view>
 </template>
@@ -127,8 +117,6 @@ export default {
     companyLogo: { type: String, default: '' },
     // 方向过滤：2=双向同屏（默认），0=仅上行，1=仅下行；跟随地图控制卡方向按钮
     dirFilter: { type: Number, default: 2 },
-    // 线路基础信息（含首末班，用于判断是否处于营业时间内）
-    busInfo: { type: Object, default: null },
   },
   // 初始化组件响应式数据：编号映射版本、双方向班次、加载状态、已发记录与折叠状态
   data() {
@@ -167,27 +155,6 @@ export default {
     isForeignLine() {
       // 以非集团台账为准（P 前缀由木兰 / 协力共用，不能只看号段）
       return !!foreignLineOf(this.lineNo) || !!foreignLineOf(this.lineName)
-    },
-    // 当前时间是否超出营运时间（首班之前 / 末班之后）
-    isOffService() {
-      const b = this.busInfo
-      if (!b || !b.early || !b.last) return false
-      const now = new Date()
-      const hh = now.getHours()
-      const mm = now.getMinutes()
-      const currentTime = parseInt(hh, 10) * 100 + mm
-
-      // 解析首班 / 末班（如 "06:00" -> 600）
-      const [sH, sM] = String(b.early).split(':').map(Number)
-      const [eH, eM] = String(b.last).split(':').map(Number)
-      const firstTime = parseInt(sH, 10) * 100 + sM
-      const lastTime = parseInt(eH, 10) * 100 + eM
-
-      // 在首班之前
-      if (currentTime < firstTime) return { reason: 'before', label: '未开班' }
-      // 在末班之后
-      if (currentTime > lastTime) return { reason: 'after', label: '已收班' }
-      return false
     },
     // 各方向按计划发车时间升序、并剔除已发班次（后端 startOrder 不可靠，序号由排序生成）
     sortedByDir() {
@@ -1072,10 +1039,8 @@ export default {
 
 /* ==== MOBILE-FONT-BOOST-20261211 ==== */
 @media (max-width: 720px) {
-  .pft-badge, .ost-badge { width: 112rpx !important; height: 112rpx !important; }
+  .pft-badge { width: 112rpx !important; height: 112rpx !important; }
   .pft-icon { font-size: 56rpx !important; }
-  .ost-icon { font-size: 56rpx !important; }
-  .ost-text { font-size: 32rpx !important; }
   .pft-text { font-size: 33rpx !important; }
   .empty-badge { width: 96rpx !important; height: 96rpx !important; }
   .plan-empty.all .empty-badge { width: 116rpx !important; height: 116rpx !important; }
@@ -1092,49 +1057,8 @@ export default {
   .plan-time { font-size: 38rpx !important; }
 }
 /* ==== /MOBILE-FONT-BOOST-20261211 ==== */
-/* 出营或未到营运时间：居中图标徽章 + 文案，与折叠提示同一视觉语言 */
-.off-service-tip {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 22rpx;
-  flex: 1 1 auto;
-  padding: 24rpx 16rpx;
-  margin: 4rpx 0 8rpx;
-  border-radius: 24rpx;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1rpx solid rgba(255, 255, 255, 0.08);
-}
-/* 图标徽章：主题色描边 + 底，与折叠提示 .pft-badge 同源 */
-.ost-badge {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 96rpx;
-  height: 96rpx;
-  border-radius: 50%;
-  background: rgba(var(--ac-rgb), 0.14);
-  border: 2rpx solid rgba(var(--ac-rgb), 0.4);
-  box-shadow: 0 0 24rpx rgba(var(--ac-rgb), 0.2);
-}
-.ost-icon {
-  font-size: 48rpx;
-  line-height: 1;
-}
-.ost-text {
-  font-size: 26rpx;
-  color: rgba(255, 255, 255, 0.55);
-  text-align: center;
-  line-height: 1.4;
-}
-
 /* ==== MOBILE-FONT-BOOST-20261211 ==== */
 @media (max-width: 720px) {
-
-  .ost-badge { width: 112rpx !important; height: 112rpx !important; }
-  .ost-icon { font-size: 56rpx !important; }
-  .ost-text { font-size: 32rpx !important; }
 
   .pft-badge { width: 112rpx !important; height: 112rpx !important; }
   .pft-icon { font-size: 56rpx !important; }
