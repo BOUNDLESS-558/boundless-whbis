@@ -1,6 +1,6 @@
 # AGENTS.md — 武汉公交信息实时查询（WuhanBus）
 
-**uni-app + Vue 3 + Vite 5** 跨端应用：H5（Web） + Android App
+**uni-app + Vue 3 + Vite 5** 跨端应用：H5（Web）
 - 覆盖全线营运主体：公交集团(JT)、蔡城(CC·C线)、木兰(ML·P线)、汉奇(HQ)、新洲(XZ·Z线)、协力(XL·P线)、尧康(YK·4308)、江夏(JC·J2xx/J3xx)、盛世通(SS)
 - 功能：线路检索、站点查询、实时车辆追踪、走向图、时刻表、全市线网与营运数据
 - H5 部署在 Vercel（`https://boundless-whbis.vercel.app/`），`main` push 自动构建
@@ -93,16 +93,14 @@
 ```bash
 npm install
 npm run dev:h5        # http://localhost:3337/boundless-whbis/，H5 开发模式
-npm run build:h5         # → dist/build/h5（本地构建验证；生产部署由 Vercel 自动完成）
-npm run build:app        # 同步 Android 资产 + 原生 Gradle 构建
-npm run build:app:assets # 仅同步 Android 数据资产（src/static → android-app/app/src/main/assets）
-npm run build:app:gradle # 仅原生 Gradle 构建（assembleDebug）
-npm run build:app:hbx    # uni-app HBuilderX 云打包（→ dist/build/app）
+npm run build:h5      # → dist/build/h5（本地构建验证；生产部署由 Vercel 自动完成）
 npm run test:md5      # MD5 单测
 npm run test:busid    # 车辆编号还原
 npm run test:routeclean # 站点序列清洗回归
 npm run test:ops      # 营运信息写库回归
 ```
+
+> **注意**：日常验证**不要主动构建**，除非用户明确要求出包或使用探针时。用 `dev:h5` + 单测即可。
 
 > **注意**：日常验证**不要主动构建**，除非用户明确要求出包或使用探针时。用 `dev:h5` + 单测即可。
 
@@ -221,14 +219,6 @@ npm run test:ops      # 营运信息写库回归
 
 ## 架构要点
 
-### Android 原生客户端（`android-app/`）
-- 原生 Android 客户端使用 Kotlin + Jetpack Compose + Gradle，与 `src/` 的 uni-app H5 工程相互独立。
-- **数据资产以 `src/static/` 为唯一数据源**：运行 `npm run build:app:assets`（`scripts/build/sync-android-assets.mjs`）同步到 `android-app/app/src/main/assets/`；该目录为生成物（已在 `.gitignore` 中排除），不要手工编辑。
-- **三条构建路径**：
-  - `npm run build:app:hbx` — uni-app HBuilderX 云打包（原 `build:app` 的云打包命令）
-  - `npm run build:app:gradle` — 原生 Gradle 构建（`assembleDebug`）
-  - `npm run build:app` — 先同步资产，再执行原生 Gradle 构建
-
 ### 页面与视图
 - **页面只有 `login` 和 `map` 两个**（`/pages/login/login`、`/pages/map/map`）
 - `map` 页靠 URL query `view` 切档：
@@ -236,9 +226,7 @@ npm run test:ops      # 营运信息写库回归
   - `VIEW_KEYS` 另含 `city/stops/board/simboard` 仅作旧 URL 兼容（落到地图底座并展开对应面板/模式）
 
 ### 地图双模式（判据 `useNativeMap()`）
-- **App 端**：Key 随安装包内置（`manifest.json` 的 `sdkConfigs.maps.amap.key`），`APP_CONFIG.mapKey` 非空 → 原生地图
-- **H5 端**：`APP_CONFIG.mapKey` 留空 → 一律自绘走向图
-- **用户自填高德 Key 的用途边界**：**不会**把 H5 切成原生地图；只让自绘走向图通过 JS API 2.0 的 `AMap.LineSearch` 拉官方公交轨迹替换 OSRM 贴路
+- 统一自绘走向图（Canvas 2D / SVG），无需地图 Key。
 - 官方轨迹由 `routeMatchesStops()` 校验（平均偏离 <900m 且 >1.5km 站点占比 <25%）
 
 ### 走向图底座
