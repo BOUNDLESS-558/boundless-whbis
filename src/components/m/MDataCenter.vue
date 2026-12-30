@@ -58,7 +58,7 @@
 import MIcon from './MIcon.vue'
 import SpeedRank from '../SpeedRank.vue'
 import { loadServerSnapshot, loadLastSnapshot, saveSnapshot, refreshOrgIds, searchBusesByOrgSuffix } from '../../utils/cityBus.ts'
-import { bindScrollMemo, elOf } from '../../utils/mobile/scrollMemo.ts'
+import { bindScrollMemo, elOf } from '../../utils/mobile/index.ts'
 
 export default {
   name: 'MDataCenter',
@@ -241,3 +241,4 @@ export default {
   text-overflow: ellipsis;
 }
 </style>
+

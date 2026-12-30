@@ -247,7 +247,7 @@ import {
 } from '../../utils/settings.ts'
 import { currentAccount, getSessionInfo, hasCustomPass, changePassword, resetPassword } from '../../utils/auth.ts'
 import { getAvatar, removeAvatar, pickAvatar } from '../../utils/avatar.ts'
-import { bindScrollMemo, elOf } from '../../utils/mobile/scrollMemo.ts'
+import { bindScrollMemo, elOf } from '../../utils/mobile/index.ts'
 
 // 登录有效期可选档位
 const SESSION_OPTS = [
@@ -700,4 +700,5 @@ export default {
   color: rgba(232, 236, 255, 0.45);
 }
 </style>
+
 

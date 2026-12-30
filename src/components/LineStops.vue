@@ -297,7 +297,7 @@ import {
   getRefreshSec, onRefreshSecChange,
 } from "../utils/settings.ts"
 import { cleanStops } from "../utils/routeClean.ts"
-import { loadLineAsset, assetDir } from "../utils/lineAsset.ts"
+import { loadLineAsset, assetDir } from "../utils/lineIndex.ts"
 import { copyTable, renderRoutePng } from "../utils/clipboard.ts"
 import { companyKeyOfNo, orgInfo } from "../utils/companies.ts"
 import { isLoopLine, foreignLineOf } from "../utils/lineIndex.ts"

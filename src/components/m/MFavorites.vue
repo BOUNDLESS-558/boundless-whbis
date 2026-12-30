@@ -37,7 +37,7 @@
 import MIcon from './MIcon.vue'
 import { getFavorites, removeFavorite, toPick, FAV_MAX } from '../../utils/favorites.ts'
 import { companyOf } from '../../utils/companies.ts'
-import { bindScrollMemo, elOf } from '../../utils/mobile/scrollMemo.ts'
+import { bindScrollMemo, elOf } from '../../utils/mobile/index.ts'
 
 export default {
   name: 'MFavorites',
@@ -216,3 +216,4 @@ export default {
   background: rgba(255, 255, 255, 0.05);
 }
 </style>
+

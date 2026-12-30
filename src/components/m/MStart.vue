@@ -84,7 +84,7 @@ import { getFavorites, onFavoritesChange, toPick } from '../../utils/favorites.t
 import { getDisplayName } from '../../utils/settings.ts'
 import { getAvatar } from '../../utils/avatar.ts'
 import { currentAccount } from '../../utils/auth.ts'
-import { bindScrollMemo, elOf } from '../../utils/mobile/scrollMemo.ts'
+import { bindScrollMemo, elOf } from '../../utils/mobile/index.ts'
 
 export default {
   name: 'MStart',
@@ -483,3 +483,4 @@ export default {
   color: rgba(232, 236, 255, 0.45);
 }
 </style>
+

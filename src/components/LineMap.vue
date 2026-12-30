@@ -847,7 +847,7 @@
 import { markRaw as _markRaw } from 'vue'
 import { boundlessFetch, decryptBusId, onBusIdReady, palmFetchRealtime, palmLineNameOf, palmFetchRealtimeFallback } from "../utils/api.ts"
 import { isGoodBusNo, ensureOrgIds } from "../utils/busId.ts"
-import { fetchRoadRoute } from "../utils/osrm.ts"
+import { fetchRoadRoute } from "../utils/geo.ts"
 import { APP_CONFIG, buildLineCode, useNativeMap } from '../config.js'
 import { getAmapKey, bumpAmapUsage } from "../utils/settings.ts"
 import { assetUrl } from "../utils/asset.ts"
@@ -868,7 +868,7 @@ import {
   COPY_MODE_OPTS, getCopyMode,
 } from "../utils/settings.ts"
 import { cleanStops, dedupLegacyStops, pointsOf, fromFlat } from "../utils/routeClean.ts"
-import { loadLineAsset, assetDir } from "../utils/lineAsset.ts"
+import { loadLineAsset, assetDir } from "../utils/lineIndex.ts"
 // 渲染层数组每次整体替换、从不就地修改：跳过 Vue 深度代理，减少大数组的响应式开销（卡顿主因之一）。
 // 冻结/不可扩展对象无法打标记，原样返回。
 const markRaw = (v) => (v && typeof v === 'object' && Object.isExtensible(v) ? _markRaw(v) : v)

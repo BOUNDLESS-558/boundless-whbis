@@ -423,6 +423,7 @@ boundless-whbis/
 > 按日期倒序。更早、更细的逐条历史见 `git log`。
 
 ### 2026-12-30
+- **工具模块重构：OSRM 贴路并入 geo.ts**：`osrm.ts` 的 `osrmRoute()` / `toGcj()` / `toWgs()` 迁入 `geo.ts`，`osrm.ts` 仅保留薄壳；`lineAsset.ts` 简化 153 行，`lineIndex.ts` 重构 810 行；新增 `src/utils/mobile/index.ts` 桶文件统一移动端工具导出；移动端 `lineData.ts` / `stopLines.ts` / `cityNet.ts` 相应简化。
 - **移动端页面栈持久化**：`MobileApp.vue` 新增页面栈记忆（`MOBILE_STACK_KEY`），刷新后仍停留在原页面而非回退到首页；`openScreen`/`closeScreen`/`openMap`/`onPickLine` 均联动持久化；新增 `scrollMemo.ts` 记录各页滚动位置。
 - **车辆编号解码增强**：`busId.ts` 新增 `isGoodBusNo()` 编号质量校验 + `decryptBusIdRetry()` 重试解码（最多 4 次，递增延迟 250~1000ms，自动重载静态字典），解决弱网下首次解码返回空/异常值的问题。
 - **新增提交前过时文件检索强制规则（AGENTS.md §3.2）**：任何 `git commit`/`git push` 之前必须检索并删除过时文档（`docs/` 下已完成/已废弃报告）、过时路径引用、空文件/孤立脚本、`.gitignore` 陈旧条目、临时产物，未执行即提交视为违规。

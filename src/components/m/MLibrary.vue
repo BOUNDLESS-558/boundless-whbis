@@ -129,7 +129,7 @@ import MIcon from './MIcon.vue'
 import { allLines, suggestLines, lineStatus, linePrefix } from '../../utils/lineIndex.ts'
 import { companyOf, COMPANY_LIST, orgInfo } from '../../utils/companies.ts'
 import { buildLineCode } from '../../config.js'
-import { bindScrollMemo, elOf } from '../../utils/mobile/scrollMemo.ts'
+import { bindScrollMemo, elOf } from '../../utils/mobile/index.ts'
 
 // 每页条数（移动端一次渲染太多会卡）
 const PAGE_SIZE = 40
@@ -661,4 +661,5 @@ export default {
   padding: 10px 16px calc(env(safe-area-inset-bottom, 0px) + 24px);
 }
 </style>
+
 
