@@ -3,81 +3,81 @@
        上行与下行同时列出（各一组），不再随控制卡视角二选一；
        版式与车辆面板同出一辙（标题行含公司徽标胶囊 + 列表），字号完全对齐：
        标题 30rpx / 方向徽标 20rpx / 主数据 34rpx / 次要 24rpx / 提示 20rpx / 空态 26rpx -->
-  <view class="plans" :class="{ folded: collapsed }">
+  <view class="boundless-plans" :class="{ 'boundless-folded': collapsed }">
     <!-- 标题栏：单行锁定不换行。[标题] 左区；[折叠] 胶囊按钮右区固定宽度。刷新/导出已挪到面板内部工具行（见下方 plan-tools-row）；营运公司胶囊同样在面板内部（见下方 plan-org-row） -->
-    <view class="plan-head">
-      <view class="plan-title">发车时刻</view>
-      <view class="plan-actions">
-        <view class="ph-fold" :class="{ folded: collapsed }" @click="collapsed = !collapsed" :title="collapsed ? '展开' : '折叠'">▾</view>
+    <view class="boundless-plan-head">
+      <view class="boundless-plan-title">发车时刻</view>
+      <view class="boundless-plan-actions">
+        <view class="boundless-ph-fold" :class="{ 'boundless-folded': collapsed }" @click="collapsed = !collapsed" :title="collapsed ? '展开' : '折叠'">▾</view>
       </view>
     </view>
 
     <!-- 折叠态提示：居中的图标徽章 + 文案卡片，与实时车辆面板（LineMap.vue）同一规格 -->
-    <view class="plan-folded-tip" v-if="collapsed">
-      <view class="pft-badge">
-        <text class="pft-icon">🚏</text>
+    <view class="boundless-plan-folded-tip" v-if="collapsed">
+      <view class="boundless-pft-badge">
+        <text class="boundless-pft-icon">🚏</text>
       </view>
-      <text class="pft-text">点击右侧「展开」查看发车时刻</text>
+      <text class="boundless-pft-text">点击右侧「展开」查看发车时刻</text>
     </view>
-    <view class="plan-body" v-show="!collapsed">
+    <view class="boundless-plan-body" v-show="!collapsed">
       <!-- 顶部一行：营运公司徽标（左，单行横向滚动，占据剩余宽度）+ 刷新/导出胶囊（右，不被压缩） -->
-      <view class="plan-top-row">
-        <view class="plan-org-row" v-if="operatorCompanies.length || orgBadge">
-          <view class="org-tag" v-for="c in operatorCompanies" :key="c.no" :title="`${c.label}（双击定位到线路库）`" @dblclick="goCompany(c)">
-            <text class="org-no">{{ c.no }}</text>
-            <text class="org-name">{{ c.short }}</text>
+      <view class="boundless-plan-top-row">
+        <view class="boundless-plan-org-row" v-if="operatorCompanies.length || orgBadge">
+          <view class="boundless-org-tag" v-for="c in operatorCompanies" :key="c.no" :title="`${c.label}（双击定位到线路库）`" @dblclick="goCompany(c)">
+            <text class="boundless-org-no">{{ c.no }}</text>
+            <text class="boundless-org-name">{{ c.short }}</text>
           </view>
-          <view class="org-tag foreign" v-if="orgBadge" :title="`${orgBadge.full}（双击定位到线路库）`" @dblclick="goCompany(orgBadge)">
-            <image class="org-logo" :src="companyLogo" mode="aspectFit" />
-            <text class="org-name">{{ orgBadge.label }}</text>
+          <view class="boundless-org-tag boundless-foreign" v-if="orgBadge" :title="`${orgBadge.full}（双击定位到线路库）`" @dblclick="goCompany(orgBadge)">
+            <image class="boundless-org-logo" :src="companyLogo" mode="aspectFit" />
+            <text class="boundless-org-name">{{ orgBadge.label }}</text>
           </view>
         </view>
-        <view class="plan-tools-row">
-          <view class="tool-badge" :class="{ busy: loading }" @click="loadPlan()" title="刷新发车时刻">
-            <text class="tb-ico" :class="{ spin: loading }">↻</text>
-            <text class="tb-txt">刷新</text>
+        <view class="boundless-plan-tools-row">
+          <view class="boundless-tool-badge" :class="{ 'boundless-busy': loading }" @click="loadPlan()" title="刷新发车时刻">
+            <text class="boundless-tb-ico" :class="{ 'boundless-spin': loading }">↻</text>
+            <text class="boundless-tb-txt">刷新</text>
           </view>
-          <view class="tool-badge" :class="{ disabled: !totalCount }" @click="copyPlans" :title="copyTitle">
-            <text class="tb-ico">📤</text>
-            <text class="tb-txt">导出</text>
+          <view class="boundless-tool-badge" :class="{ 'boundless-disabled': !totalCount }" @click="copyPlans" :title="copyTitle">
+            <text class="boundless-tb-ico">📤</text>
+            <text class="boundless-tb-txt">导出</text>
           </view>
         </view>
       </view>
       <!-- 所有方向均无班次：合并为一张居中的空态卡片，避免上下行各自重复一坨空态提示 -->
-      <view class="plan-empty all" v-if="allEmpty">
-          <view class="empty-badge">
-            <text class="empty-icon">{{ loading ? '⏳' : '🚏' }}</text>
+      <view class="boundless-plan-empty boundless-all" v-if="allEmpty">
+          <view class="boundless-empty-badge">
+            <text class="boundless-empty-icon">{{ loading ? '⏳' : '🚏' }}</text>
           </view>
-          <text class="empty-text">{{ loading ? '时刻表加载中…' : (sourceUnsupported ? '当前数据源不提供计划发车时刻' : (isLoop ? '暂无环形计划发车数据' : '暂无计划发车数据')) }}</text>
+          <text class="boundless-empty-text">{{ loading ? '时刻表加载中…' : (sourceUnsupported ? '当前数据源不提供计划发车时刻' : (isLoop ? '暂无环形计划发车数据' : '暂无计划发车数据')) }}</text>
         </view>
         <template v-else>
-        <view class="plan-group" v-for="g in groups" :key="g.key" :class="g.loop ? 'loop' : 'd' + g.dir">
+        <view class="boundless-plan-group" v-for="g in groups" :key="g.key" :class="g.loop ? 'boundless-loop' : 'boundless-d' + g.dir">
           <!-- 分组头：方向徽标（与车辆列表的 .bus-dir 同一尺寸与着色） + 该方向班次数 -->
-          <view class="pg-head">
-            <text class="pg-dir" :class="g.loop ? 'loop' : 'd' + g.dir">{{ g.label }}</text>
-            <text class="pg-count">{{ g.plans.length }} 班</text>
-            <view class="pg-rule"></view>
+          <view class="boundless-pg-head">
+            <text class="boundless-pg-dir" :class="g.loop ? 'boundless-loop' : 'boundless-d' + g.dir">{{ g.label }}</text>
+            <text class="boundless-pg-count">{{ g.plans.length }} 班</text>
+            <view class="boundless-pg-rule"></view>
           </view>
 
-          <view class="plan-row" v-for="(p, i) in g.plans" :key="planKey(p)" @mouseenter="showPlanTip($event, p, g)" @mouseleave="hidePlanTip">
+          <view class="boundless-plan-row" v-for="(p, i) in g.plans" :key="planKey(p)" @mouseenter="showPlanTip($event, p, g)" @mouseleave="hidePlanTip">
             <!-- 左列：自编号 + 车型（沿用车辆面板字体与 🚌 图标）；右列：发车时间 + 状态徽标 -->
-            <view class="plan-left">
-              <text class="plan-org" v-if="p.bus">{{ fmtNo(p.bus) }}</text>
-              <text class="plan-org unknown" v-else>未知编号</text>
-              <text class="plan-model" v-if="p.bus && busModel(p.bus)">{{ busModel(p.bus) }}</text>
+            <view class="boundless-plan-left">
+              <text class="boundless-plan-org" v-if="p.bus">{{ fmtNo(p.bus) }}</text>
+              <text class="boundless-plan-org boundless-unknown" v-else>未知编号</text>
+              <text class="boundless-plan-model" v-if="p.bus && busModel(p.bus)">{{ busModel(p.bus) }}</text>
             </view>
-            <view class="plan-right">
-              <text class="plan-time">{{ p.planStartTime || '--' }}</text>
-              <text class="plan-badge departed" v-if="planStatus(p) === 'departed'">已发</text>
-              <text class="plan-badge pending" v-else-if="planStatus(p) === 'pending'">待发</text>
+            <view class="boundless-plan-right">
+              <text class="boundless-plan-time">{{ p.planStartTime || '--' }}</text>
+              <text class="boundless-plan-badge boundless-departed" v-if="planStatus(p) === 'departed'">已发</text>
+              <text class="boundless-plan-badge boundless-pending" v-else-if="planStatus(p) === 'pending'">待发</text>
             </view>
           </view>
 
-          <view class="plan-empty" v-if="!g.plans.length">
-            <view class="empty-badge">
-              <text class="empty-icon">{{ loading ? '⏳' : '🚏' }}</text>
+          <view class="boundless-plan-empty" v-if="!g.plans.length">
+            <view class="boundless-empty-badge">
+              <text class="boundless-empty-icon">{{ loading ? '⏳' : '🚏' }}</text>
             </view>
-            <text class="empty-text">{{ loading ? '时刻表加载中…' : (g.loop ? '暂无环形计划发车数据' : '暂无' + g.name + '计划发车数据') }}</text>
+            <text class="boundless-empty-text">{{ loading ? '时刻表加载中…' : (g.loop ? '暂无环形计划发车数据' : '暂无' + g.name + '计划发车数据') }}</text>
           </view>
         </view>
         </template>
@@ -449,7 +449,7 @@ export default {
 </script>
 
 <style scoped>
-.plans {
+.boundless-plans {
   display: flex;
   flex-direction: column;
   /* 宿主（.plan-side）给高度：标题行固定，班次列表吃掉余下空间并自己滚 */
@@ -459,7 +459,7 @@ export default {
 /* ---- 标题栏：与车辆面板 .panel-header 同构（标题左置 + 右操作键） ----
      强制单行不换行：标题 flex:1 吃掉剩余空间，胶囊按钮组固定宽度 flex-shrink:0。
      线路号徽章与数量徽章已移除（手机端分档栏已带名称与数量，PC 端线路名在控制卡） */
-.plan-head {
+.boundless-plan-head {
   flex-shrink: 0;
   display: flex;
   flex-flow: row nowrap;
@@ -468,7 +468,7 @@ export default {
   overflow: hidden;
   margin-bottom: 8rpx;
 }
-.plan-title {
+.boundless-plan-title {
   flex: 1 1 auto;
   min-width: 0;
   font-size: 30rpx;
@@ -480,7 +480,7 @@ export default {
 }
 /* 营运公司胶囊：与实时车辆面板（LineMap.vue）逐字同款，全站统一。
    中性玻璃底 + 金色文字圆角胶囊（集团文字胶囊 / 非集团 Logo+文字胶囊），与标题、按钮同行呈现 */
-.org-tag {
+.boundless-org-tag {
   display: inline-flex;
   align-items: center;
   max-width: 100%;
@@ -495,11 +495,11 @@ export default {
   box-sizing: border-box;
   transition: background 0.18s, border-color 0.18s;
 }
-.org-tag:hover {
+.boundless-org-tag:hover {
   background: rgba(251, 191, 36, 0.14);
   border-color: rgba(251, 191, 36, 0.55);
 }
-.org-name {
+.boundless-org-name {
   font-size: 20rpx;
   line-height: 1;
   font-weight: 700;
@@ -509,23 +509,23 @@ export default {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.org-logo {
+.boundless-org-logo {
   width: 28rpx;
   height: 28rpx;
   border-radius: 50%;
   margin-right: 10rpx;
   flex-shrink: 0;
 }
-.org-tag.foreign {
+.boundless-org-tag.boundless-foreign {
   background: rgba(255, 255, 255, 0.07);
   border-color: rgba(255, 255, 255, 0.18);
 }
-.org-tag.foreign .org-name {
+.boundless-org-tag.boundless-foreign .boundless-org-name {
   color: rgba(255, 255, 255, 0.9);
   font-weight: 700;
 }
 /* 集团公司序号徽章：金色圆形数字，与实时车辆面板（LineMap.vue .org-no）同款 */
-.org-no {
+.boundless-org-no {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -542,7 +542,7 @@ export default {
   flex-shrink: 0;
 }
 /* 面板内部工具行：刷新/导出合并为同一个金色玻璃胶囊，单独一行靠右，与营运公司徽标 .org-tag 同款造型 */
-.plan-tools-row {
+.boundless-plan-tools-row {
   flex-shrink: 0;
   display: flex;
   flex-flow: row nowrap;
@@ -559,7 +559,7 @@ export default {
   box-sizing: border-box;
 }
 /* 胶囊内的单个按钮：透明底，悬停时整段高亮，按钮之间用金色细线分隔 */
-.tool-badge {
+.boundless-tool-badge {
   flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
@@ -572,32 +572,32 @@ export default {
   box-sizing: border-box;
   transition: background 0.18s, transform 0.12s;
 }
-.tool-badge + .tool-badge {
+.boundless-tool-badge + .boundless-tool-badge {
   border-left: 1rpx solid rgba(251, 191, 36, 0.4);
 }
-.tool-badge:hover {
+.boundless-tool-badge:hover {
   background: rgba(251, 191, 36, 0.16);
 }
-.tool-badge:active {
+.boundless-tool-badge:active {
   transform: scale(0.95);
 }
-.tool-badge.disabled {
+.boundless-tool-badge.boundless-disabled {
   opacity: 0.4;
   cursor: not-allowed;
 }
-.tool-badge.busy {
+.boundless-tool-badge.boundless-busy {
   opacity: 0.6;
 }
 /* 徽章内图标/文字：与公司徽标文字同色金色 */
-.tb-ico {
+.boundless-tb-ico {
   font-size: 20rpx;
   line-height: 1;
   color: #fde68a;
 }
-.tb-ico.spin {
+.boundless-tb-ico.boundless-spin {
   animation: plan-spin 0.9s linear infinite;
 }
-.tb-txt {
+.boundless-tb-txt {
   font-size: 20rpx;
   font-weight: 700;
   color: #fde68a;
@@ -605,7 +605,7 @@ export default {
 }
 /* 营运公司徽章行：面板内单行横向排列不换行；超出时横向滚动（隐藏滚动条），徽章不被压缩；内容未超宽时居中展示 */
 /* 徽标行：套同一张玻璃卡片（圆角+浅色底），不再是裸露浮动的胶囊，和实时车辆面板的 .info-row 质感一致 */
-.plan-org-row {
+.boundless-plan-org-row {
   flex-shrink: 0;
   display: flex;
   flex-flow: row nowrap;
@@ -621,16 +621,16 @@ export default {
   scrollbar-width: none;
 }
 /* 隐藏 WebKit 内核下的横向滚动条 */
-.plan-org-row::-webkit-scrollbar {
+.boundless-plan-org-row::-webkit-scrollbar {
   display: none;
 }
 /* 徽章行内每枚胶囊保持自然宽度 */
-.plan-org-row .org-tag {
+.boundless-plan-org-row .boundless-org-tag {
   flex: 0 0 auto;
 }
 /* 顶部一行：营运公司徽标 + 刷新/导出收进同一张玻璃胶囊（统一背景/边框/圆角），
    内部用金色细线分隔两段，不再是各自悬浮的两枚独立胶囊，与实时车辆面板 .panel-top-row 同款造型 */
-.plan-top-row {
+.boundless-plan-top-row {
   flex-shrink: 0;
   display: flex;
   flex-flow: row nowrap;
@@ -645,7 +645,7 @@ export default {
   box-shadow: inset 0 1rpx 0 rgba(255, 255, 255, 0.09), 0 6rpx 18rpx rgba(0, 0, 0, 0.22),
     0 0 0 1rpx rgba(251, 191, 36, 0.05);
 }
-.plan-top-row .plan-org-row {
+.boundless-plan-top-row .boundless-plan-org-row {
   flex: 1 1 auto;
   min-width: 0;
   height: 100%;
@@ -658,7 +658,7 @@ export default {
   justify-content: safe center;
   align-items: center;
 }
-.plan-top-row .plan-org-row .org-tag {
+.boundless-plan-top-row .boundless-plan-org-row .boundless-org-tag {
   height: auto;
   padding: 0;
   background: transparent;
@@ -666,25 +666,25 @@ export default {
   border-radius: 0;
   transition: opacity 0.18s;
 }
-.plan-top-row .plan-org-row .org-tag:hover {
+.boundless-plan-top-row .boundless-plan-org-row .boundless-org-tag:hover {
   background: transparent;
   border-color: transparent;
   opacity: 0.8;
 }
 /* 胶囊内的集团分公司序号圆牌：缩小到与 40rpx 胶囊相称的尺寸，保住金色圆形徽标的识别度 */
-.plan-top-row .plan-org-row .org-no {
+.boundless-plan-top-row .boundless-plan-org-row .boundless-org-no {
   width: 28rpx;
   height: 28rpx;
   margin-right: 8rpx;
   font-size: 19rpx;
   box-shadow: 0 2rpx 6rpx rgba(251, 191, 36, 0.45), inset 0 1rpx 0 rgba(255, 255, 255, 0.6);
 }
-.plan-top-row .plan-org-row .org-tag + .org-tag {
+.boundless-plan-top-row .boundless-plan-org-row .boundless-org-tag + .boundless-org-tag {
   margin-left: 10rpx;
   padding-left: 10rpx;
   border-left: 1rpx solid rgba(251, 191, 36, 0.4);
 }
-.plan-top-row .plan-tools-row {
+.boundless-plan-top-row .boundless-plan-tools-row {
   flex: 0 0 auto;
   height: 100%;
   margin-left: 0;
@@ -694,11 +694,11 @@ export default {
   border-radius: 0;
 }
 /* 仅当左侧确有公司徽标行时才加分隔线，避免徽标缺失时胶囊左边出现多余竖线 */
-.plan-org-row + .plan-tools-row {
+.boundless-plan-org-row + .boundless-plan-tools-row {
   border-left: 1rpx solid rgba(251, 191, 36, 0.4);
 }
 /* 标题栏右侧操作区：导出 + 折叠并排，胶囊按钮组固定宽度右对齐，任何情况下不换行 */
-.plan-actions {
+.boundless-plan-actions {
   flex: 0 0 auto;
   display: flex;
   align-items: center;
@@ -709,7 +709,7 @@ export default {
 @keyframes plan-spin {
   to { transform: rotate(360deg); }
 }
-.panel-meta {
+.boundless-panel-meta {
   order: 2;
   flex: 0 0 100%;
   width: 100%;
@@ -719,7 +719,7 @@ export default {
   min-width: 0;
   padding: 2rpx 0 0;
 }
-.meta-label {
+.boundless-meta-label {
   flex: 0 0 auto;
   font-size: 18rpx;
   font-weight: 600;
@@ -727,7 +727,7 @@ export default {
   letter-spacing: 0.5rpx;
 }
 /* 折叠态提示：居中的图标徽章 + 文案卡片，与实时车辆面板（LineMap.vue .panel-folded-tip）同一规格 */
-.plan-folded-tip {
+.boundless-plan-folded-tip {
   /* 与实时车辆面板 .panel-folded-tip 同规格：吃掉标题行以下的全部高度，
      空态卡片铺满整卡，不留大片空白（旧版缺 flex 导致只按内容高度，下方空一截） */
   flex: 1 1 auto;
@@ -743,29 +743,29 @@ export default {
   border: 1rpx solid rgba(255, 255, 255, 0.08);
 }
 /* 图标徽章：主题色描边 + 底，与全站主题色语言一致 */
-.pft-badge {
+.boundless-pft-badge {
   display: flex;
   align-items: center;
   justify-content: center;
   width: 96rpx;
   height: 96rpx;
   border-radius: 50%;
-  background: rgba(var(--ac-rgb), 0.14);
-  border: 2rpx solid rgba(var(--ac-rgb), 0.4);
-  box-shadow: 0 0 24rpx rgba(var(--ac-rgb), 0.2);
+  background: rgba(var(--boundless-ac-rgb), 0.14);
+  border: 2rpx solid rgba(var(--boundless-ac-rgb), 0.4);
+  box-shadow: 0 0 24rpx rgba(var(--boundless-ac-rgb), 0.2);
 }
-.pft-icon {
+.boundless-pft-icon {
   font-size: 48rpx;
   line-height: 1;
 }
-.pft-text {
+.boundless-pft-text {
   font-size: 24rpx;
   color: rgba(255, 255, 255, 0.55);
   text-align: center;
   line-height: 1.4;
 }
 /* 折叠键：与导出按钮同款胶囊（▾ 字形居中），与按钮组视觉统一 */
-.ph-fold {
+.boundless-ph-fold {
   flex: 0 0 auto;
   min-width: 42rpx;
   height: 42rpx;
@@ -780,14 +780,14 @@ export default {
   cursor: pointer;
   transition: transform 0.25s, background 0.2s;
 }
-.ph-fold:hover {
-  background: rgba(var(--ac-rgb), 0.3);
+.boundless-ph-fold:hover {
+  background: rgba(var(--boundless-ac-rgb), 0.3);
 }
-.ph-fold.folded {
+.boundless-ph-fold.boundless-folded {
   transform: rotate(-90deg);
 }
 /* ---- 班次列表：上下行两组同屏，卡高不够时整块自己滚 ---- */
-.plan-body {
+.boundless-plan-body {
   display: flex;
   flex-direction: column;
   flex: 1 1 auto;
@@ -799,18 +799,18 @@ export default {
   overscroll-behavior: contain;
 }
 /* 分组方向色变量：驱动班次卡片左侧方向色竖条 */
-.plan-group.d0 { --dir-rgb: 34, 211, 238; }
-.plan-group.d1 { --dir-rgb: 251, 113, 133; }
-.plan-group.loop { --dir-rgb: 167, 139, 250; }
+.boundless-plan-group.boundless-d0 { --boundless-dir-rgb: 34, 211, 238; }
+.boundless-plan-group.boundless-d1 { --boundless-dir-rgb: 251, 113, 133; }
+.boundless-plan-group.boundless-loop { --boundless-dir-rgb: 167, 139, 250; }
 /* 分组头：整行压在方向色上，与车辆列表里的分组感一致 */
-.pg-head {
+.boundless-pg-head {
   display: flex;
   align-items: center;
   gap: 10rpx;
   padding: 12rpx 0 4rpx;
 }
 /* 方向徽标：与车辆列表里的 .bus-dir 同一尺寸与着色规则 */
-.pg-dir {
+.boundless-pg-dir {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -821,36 +821,36 @@ export default {
   font-weight: 800;
   letter-spacing: 0.3rpx;
 }
-.pg-dir.d0 {
+.boundless-pg-dir.boundless-d0 {
   color: #67e8f9;
   background: rgba(6, 182, 212, 0.18);
   border: 2rpx solid rgba(34, 211, 238, 0.45);
 }
-.pg-dir.d1 {
+.boundless-pg-dir.boundless-d1 {
   color: #fda4af;
   background: rgba(225, 29, 72, 0.18);
   border: 2rpx solid rgba(251, 113, 133, 0.45);
 }
 /* 环形线路：合并组徽标用独立紫罗兰色 */
-.pg-dir.loop {
+.boundless-pg-dir.boundless-loop {
   color: #ddd6fe;
   background: rgba(139, 92, 246, 0.18);
   border: 2rpx solid rgba(167, 139, 250, 0.45);
 }
-.pg-count {
+.boundless-pg-count {
   flex: 0 0 auto;
   font-size: 20rpx;
   font-weight: 600;
   color: rgba(255, 255, 255, 0.46);
   white-space: nowrap;
 }
-.pg-rule {
+.boundless-pg-rule {
   flex: 1;
   min-width: 16rpx;
   height: 1rpx;
-  background: linear-gradient(90deg, rgba(var(--dir-rgb, 34, 211, 238), 0.45), rgba(255, 255, 255, 0));
+  background: linear-gradient(90deg, rgba(var(--boundless-dir-rgb, 34, 211, 238), 0.45), rgba(255, 255, 255, 0));
 }
-.plan-row {
+.boundless-plan-row {
   position: relative;
   display: flex;
   align-items: center;
@@ -861,17 +861,17 @@ export default {
   border-radius: 20rpx;
   background: rgba(255, 255, 255, 0.04);
   border: 1rpx solid rgba(255, 255, 255, 0.06);
-  border-left: 6rpx solid rgba(var(--dir-rgb, 34, 211, 238), 0.72);
+  border-left: 6rpx solid rgba(var(--boundless-dir-rgb, 34, 211, 238), 0.72);
   box-sizing: border-box;
   transition: background 0.18s, border-color 0.18s, transform 0.12s;
 }
-.plan-row:hover {
+.boundless-plan-row:hover {
   background: rgba(255, 255, 255, 0.07);
   border-color: rgba(255, 255, 255, 0.12);
-  border-left-color: rgba(var(--dir-rgb, 34, 211, 238), 0.95);
+  border-left-color: rgba(var(--boundless-dir-rgb, 34, 211, 238), 0.95);
   transform: translateX(2rpx);
 }
-.plan-time {
+.boundless-plan-time {
   min-width: 0;
   font-size: 34rpx;
   font-weight: 800;
@@ -883,7 +883,7 @@ export default {
   text-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.3);
 }
 /* 右列：发车时间在上、状态徽标在下；与车辆卡片右列（车速 + 时间）左右镜像 */
-.plan-right {
+.boundless-plan-right {
   flex: 0 0 auto;
   display: flex;
   flex-direction: column;
@@ -893,7 +893,7 @@ export default {
   padding-left: 4rpx;
 }
 /* 状态徽标：小胶囊放在时间下方，不抢主数据；pending=待发（琥珀）/ departed=已发（绿） */
-.plan-badge {
+.boundless-plan-badge {
   flex: 0 0 auto;
   padding: 2rpx 10rpx;
   border-radius: 999rpx;
@@ -902,18 +902,18 @@ export default {
   line-height: 1.4;
   border: 1rpx solid transparent;
 }
-.plan-badge.pending {
+.boundless-plan-badge.boundless-pending {
   color: #fcd34d;
   background: rgba(252, 211, 77, 0.14);
   border-color: rgba(252, 211, 77, 0.3);
 }
-.plan-badge.departed {
+.boundless-plan-badge.boundless-departed {
   color: #6ee7b7;
   background: rgba(16, 185, 129, 0.14);
   border-color: rgba(16, 185, 129, 0.32);
 }
 /* 左列：自编号 + 车型（车辆面板同排样式） */
-.plan-left {
+.boundless-plan-left {
   flex: 1;
   min-width: 0;
   display: flex;
@@ -922,7 +922,7 @@ export default {
   gap: 5rpx;
 }
 /* 车辆自编号：沿用车辆面板 .bus-org 字体（36rpx / 800 / 主色），未知编号时压暗 */
-.plan-org {
+.boundless-plan-org {
   font-size: 34rpx;
   line-height: 1.15;
   font-weight: 800;
@@ -933,11 +933,11 @@ export default {
   white-space: nowrap;
   letter-spacing: 0.5rpx;
 }
-.plan-org.unknown {
+.boundless-plan-org.boundless-unknown {
   color: rgba(255, 255, 255, 0.42);
 }
 /* 车辆型号：与实时车辆面板同款独立胶囊标签（🚌 + 型号），不再与自编号同行 */
-.plan-model {
+.boundless-plan-model {
   align-self: flex-start;
   max-width: 100%;
   padding: 2rpx 12rpx;
@@ -954,7 +954,7 @@ export default {
   box-sizing: border-box;
 }
 /* 空态（该方向无班次 / 加载中）：卡片式图标徽章 + 文字居中 */
-.plan-empty {
+.boundless-plan-empty {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -963,22 +963,22 @@ export default {
   padding: 24rpx 0 16rpx;
 }
 /* 图标徽章：主题色描边 + 底，与折叠提示 .pft-badge 同源 */
-.empty-badge {
+.boundless-empty-badge {
   display: flex;
   align-items: center;
   justify-content: center;
   width: 96rpx;
   height: 96rpx;
   border-radius: 50%;
-  background: linear-gradient(135deg, rgba(var(--ac-rgb), 0.2), rgba(var(--ac-rgb), 0.06));
-  border: 3rpx solid rgba(var(--ac-rgb), 0.4);
-  box-shadow: 0 0 28rpx rgba(var(--ac-rgb), 0.18);
+  background: linear-gradient(135deg, rgba(var(--boundless-ac-rgb), 0.2), rgba(var(--boundless-ac-rgb), 0.06));
+  border: 3rpx solid rgba(var(--boundless-ac-rgb), 0.4);
+  box-shadow: 0 0 28rpx rgba(var(--boundless-ac-rgb), 0.18);
 }
-.empty-icon {
+.boundless-empty-icon {
   font-size: 44rpx;
   line-height: 1;
 }
-.empty-text {
+.boundless-empty-text {
   color: rgba(255, 255, 255, 0.6);
   font-size: 28rpx;
   font-weight: 500;
@@ -986,7 +986,7 @@ export default {
   line-height: 1.5;
 }
 /* 全方向均空的合并空态卡片：铺满整张卡并居中，视觉更整体，避免两方向各挂一坨重复空态 */
-.plan-empty.all {
+.boundless-plan-empty.boundless-all {
   flex: 1 1 auto;
   min-height: 220rpx;
   margin: 4rpx 0 8rpx;
@@ -995,11 +995,11 @@ export default {
   border: 2rpx solid rgba(255, 255, 255, 0.06);
   padding: 40rpx 24rpx;
 }
-.plan-empty.all .empty-badge {
+.boundless-plan-empty.boundless-all .boundless-empty-badge {
   width: 120rpx;
   height: 120rpx;
 }
-.plan-empty.all .empty-icon {
+.boundless-plan-empty.boundless-all .boundless-empty-icon {
   font-size: 56rpx;
 }
 
@@ -1008,7 +1008,7 @@ export default {
    宿主 map.vue 的 .plan-side .plan-title { display:none } 作用不到组件内部。
    标题栏保持单行不换行；公司徽标胶囊与标题、按钮同行 ---- */
 @media (max-width: 720px) {
-  .plan-head {
+  .boundless-plan-head {
     justify-content: space-between;
     align-items: center;
     flex-flow: row nowrap;
@@ -1017,68 +1017,68 @@ export default {
     gap: 8rpx;
     overflow: hidden;
   }
-  .plan-title { display: none; }
-  .plan-actions { gap: 6rpx; flex-shrink: 0; }
-  .tool-badge { padding: 0 14rpx; height: 38rpx; min-width: 62rpx; white-space: nowrap; }
-  .tb-txt { font-size: 24rpx; }
+  .boundless-plan-title { display: none; }
+  .boundless-plan-actions { gap: 6rpx; flex-shrink: 0; }
+  .boundless-tool-badge { padding: 0 14rpx; height: 38rpx; min-width: 62rpx; white-space: nowrap; }
+  .boundless-tb-txt { font-size: 24rpx; }
   /* 手机端公司徽标胶囊：字号缩小，紧凑排列 */
-  .org-tag { height: 36rpx; padding: 0 12rpx; }
-  .org-logo { width: 24rpx; height: 24rpx; margin-right: 6rpx; }
-  .org-name { font-size: 22rpx; }
+  .boundless-org-tag { height: 36rpx; padding: 0 12rpx; }
+  .boundless-org-logo { width: 24rpx; height: 24rpx; margin-right: 6rpx; }
+  .boundless-org-name { font-size: 22rpx; }
   /* 手机端集团序号圆徽同步缩小 */
-  .org-no { width: 30rpx; height: 30rpx; font-size: 20rpx; margin-right: 6rpx; }
-  .pg-dir { font-size: 24rpx; }
-  .pg-count { font-size: 24rpx; }
-  .plan-org { font-size: 38rpx; }
-  .plan-model { font-size: 24rpx; }
-  .plan-time { font-size: 36rpx; }
-  .plan-badge { font-size: 21rpx; }
-  .empty-text { font-size: 28rpx; }
+  .boundless-org-no { width: 30rpx; height: 30rpx; font-size: 20rpx; margin-right: 6rpx; }
+  .boundless-pg-dir { font-size: 24rpx; }
+  .boundless-pg-count { font-size: 24rpx; }
+  .boundless-plan-org { font-size: 38rpx; }
+  .boundless-plan-model { font-size: 24rpx; }
+  .boundless-plan-time { font-size: 36rpx; }
+  .boundless-plan-badge { font-size: 21rpx; }
+  .boundless-empty-text { font-size: 28rpx; }
 }
 
 
 /* ==== MOBILE-FONT-BOOST-20261211 ==== */
 @media (max-width: 720px) {
-  .pft-badge { width: 112rpx !important; height: 112rpx !important; }
-  .pft-icon { font-size: 56rpx !important; }
-  .pft-text { font-size: 33rpx !important; }
-  .empty-badge { width: 96rpx !important; height: 96rpx !important; }
-  .plan-empty.all .empty-badge { width: 116rpx !important; height: 116rpx !important; }
-  .empty-icon { font-size: 44rpx !important; }
-  .plan-empty.all .empty-icon { font-size: 56rpx !important; }
-  .org-name { font-size: 27rpx !important; }
-  .pg-dir { font-size: 29rpx !important; }
-  .pg-count { font-size: 29rpx !important; }
-  .plan-badge { font-size: 26rpx !important; }
-  .plan-model { font-size: 27rpx !important; }
-  .empty-text { font-size: 35rpx !important; }
-  .tool-badge { font-size: 29rpx !important; }
-  .plan-org { font-size: 38rpx !important; }
-  .plan-time { font-size: 38rpx !important; }
+  .boundless-pft-badge { width: 112rpx !important; height: 112rpx !important; }
+  .boundless-pft-icon { font-size: 56rpx !important; }
+  .boundless-pft-text { font-size: 33rpx !important; }
+  .boundless-empty-badge { width: 96rpx !important; height: 96rpx !important; }
+  .boundless-plan-empty.boundless-all .boundless-empty-badge { width: 116rpx !important; height: 116rpx !important; }
+  .boundless-empty-icon { font-size: 44rpx !important; }
+  .boundless-plan-empty.boundless-all .boundless-empty-icon { font-size: 56rpx !important; }
+  .boundless-org-name { font-size: 27rpx !important; }
+  .boundless-pg-dir { font-size: 29rpx !important; }
+  .boundless-pg-count { font-size: 29rpx !important; }
+  .boundless-plan-badge { font-size: 26rpx !important; }
+  .boundless-plan-model { font-size: 27rpx !important; }
+  .boundless-empty-text { font-size: 35rpx !important; }
+  .boundless-tool-badge { font-size: 29rpx !important; }
+  .boundless-plan-org { font-size: 38rpx !important; }
+  .boundless-plan-time { font-size: 38rpx !important; }
 }
 /* ==== /MOBILE-FONT-BOOST-20261211 ==== */
 /* ==== MOBILE-FONT-BOOST-20261211 ==== */
 @media (max-width: 720px) {
 
-  .pft-badge { width: 112rpx !important; height: 112rpx !important; }
-  .pft-icon { font-size: 56rpx !important; }
-  .pft-text { font-size: 33rpx !important; }
+  .boundless-pft-badge { width: 112rpx !important; height: 112rpx !important; }
+  .boundless-pft-icon { font-size: 56rpx !important; }
+  .boundless-pft-text { font-size: 33rpx !important; }
 
-  .empty-badge { width: 96rpx !important; height: 96rpx !important; }
-  .plan-empty.all .empty-badge { width: 116rpx !important; height: 116rpx !important; }
-  .empty-icon { font-size: 44rpx !important; }
-  .plan-empty.all .empty-icon { font-size: 56rpx !important; }
+  .boundless-empty-badge { width: 96rpx !important; height: 96rpx !important; }
+  .boundless-plan-empty.boundless-all .boundless-empty-badge { width: 116rpx !important; height: 116rpx !important; }
+  .boundless-empty-icon { font-size: 44rpx !important; }
+  .boundless-plan-empty.boundless-all .boundless-empty-icon { font-size: 56rpx !important; }
 
-  .org-name { font-size: 27rpx !important; }
-  .pg-dir { font-size: 29rpx !important; }
-  .pg-count { font-size: 29rpx !important; }
-  .plan-badge { font-size: 26rpx !important; }
-  .plan-model { font-size: 27rpx !important; }
-  .empty-text { font-size: 35rpx !important; }
-  .tool-badge { font-size: 26rpx !important; min-width: 62rpx !important; }
+  .boundless-org-name { font-size: 27rpx !important; }
+  .boundless-pg-dir { font-size: 29rpx !important; }
+  .boundless-pg-count { font-size: 29rpx !important; }
+  .boundless-plan-badge { font-size: 26rpx !important; }
+  .boundless-plan-model { font-size: 27rpx !important; }
+  .boundless-empty-text { font-size: 35rpx !important; }
+  .boundless-tool-badge { font-size: 26rpx !important; min-width: 62rpx !important; }
   /* 顶部胶囊内的分公司圆牌：胶囊本体只有 40rpx 高，覆盖上面的全局字号强升，否则文字会溢出圆牌 */
-  .plan-top-row .plan-org-row .org-no { width: 32rpx !important; height: 32rpx !important; font-size: 19rpx !important; }
-  .plan-top-row .plan-org-row .org-name { font-size: 24rpx !important; }
+  .boundless-plan-top-row .boundless-plan-org-row .boundless-org-no { width: 32rpx !important; height: 32rpx !important; font-size: 19rpx !important; }
+  .boundless-plan-top-row .boundless-plan-org-row .boundless-org-name { font-size: 24rpx !important; }
 }
 /* ==== /MOBILE-FONT-BOOST-20261211 ==== */
 </style>

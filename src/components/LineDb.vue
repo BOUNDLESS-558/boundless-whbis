@@ -1,181 +1,181 @@
 <template>
-  <view class="db-mod" :class="{ plain: plain }">
+  <view class="boundless-db-mod" :class="{ 'boundless-plain': plain }">
     <!-- 头部卡：标题 + 三态统计 + 搜索 + 前缀/状态筛选 -->
-    <view class="db-row db-head">
-      <view class="db-head-text">
-        <view class="db-title">线路数据库</view>
-        <view class="db-sub">全市线路 · 集团 / 蔡城 / 木兰 / 汉奇 / 新洲 / 协力 / 尧康 / 江夏 / 盛世通 · 本地摘要 · 含已停运历史线</view>
+    <view class="boundless-db-row boundless-db-head">
+      <view class="boundless-db-head-text">
+        <view class="boundless-db-title">线路数据库</view>
+        <view class="boundless-db-sub">全市线路 · 集团 / 蔡城 / 木兰 / 汉奇 / 新洲 / 协力 / 尧康 / 江夏 / 盛世通 · 本地摘要 · 含已停运历史线</view>
       </view>
-      <text class="db-count">共 {{ total }} 条</text>
+      <text class="boundless-db-count">共 {{ total }} 条</text>
     </view>
 
-    <view class="db-div"></view>
+    <view class="boundless-db-div"></view>
 
-    <view class="db-row db-stat">
-      <view class="db-st"><text class="db-st-n live">{{ stats.live }}</text><text class="db-st-l">营运中</text></view>
-      <view class="db-st"><text class="db-st-n ended">{{ stats.ended }}</text><text class="db-st-l">已收班</text></view>
-      <view class="db-st"><text class="db-st-n off">{{ stats.off }}</text><text class="db-st-l">已停运</text></view>
+    <view class="boundless-db-row boundless-db-stat">
+      <view class="boundless-db-st"><text class="boundless-db-st-n boundless-live">{{ stats.live }}</text><text class="boundless-db-st-l">营运中</text></view>
+      <view class="boundless-db-st"><text class="boundless-db-st-n boundless-ended">{{ stats.ended }}</text><text class="boundless-db-st-l">已收班</text></view>
+      <view class="boundless-db-st"><text class="boundless-db-st-n boundless-off">{{ stats.off }}</text><text class="boundless-db-st-l">已停运</text></view>
     </view>
 
-    <view class="db-div"></view>
+    <view class="boundless-db-div"></view>
 
-    <view class="db-row db-search">
-      <text class="db-search-icon">🔍</text>
+    <view class="boundless-db-row boundless-db-search">
+      <text class="boundless-db-search-icon">🔍</text>
       <input
-        class="db-search-input"
+        class="boundless-db-search-input"
         v-model="kw"
         type="text"
         placeholder="搜索线路号 / 起讫站，如 337 / 武昌火车站"
-        placeholder-class="db-search-ph"
+        placeholder-class="boundless-db-search-ph"
       />
-      <text class="db-search-clear" v-if="kw" @click="kw = ''">✕</text>
+      <text class="boundless-db-search-clear" v-if="kw" @click="kw = ''">✕</text>
     </view>
 
     <!-- 公司筛选：按营运主体归并。集团下属各分公司、org 未收录的历史线，
          以及 数字 / 电 / BRT / K / D 等号段统一归「公交集团」，不再裸露成看似独立的分类 -->
-    <view class="db-filter">
-      <text class="db-fl">公司</text>
-      <view class="db-chips">
+    <view class="boundless-db-filter">
+      <text class="boundless-db-fl">公司</text>
+      <view class="boundless-db-chips">
         <view
           v-for="o in orgOpts"
           :key="o.key"
-          class="db-chip"
-          :class="{ on: org === o.key }"
+          class="boundless-db-chip"
+          :class="{ 'boundless-on': org === o.key }"
           @click="org = o.key"
         >{{ o.label }}</view>
       </view>
     </view>
 
     <!-- 选中「公交集团」后才展开集团内部的线路号段细分 -->
-    <view class="db-filter" v-if="org === 'JT'">
-      <text class="db-fl">号段</text>
-      <view class="db-chips">
+    <view class="boundless-db-filter" v-if="org === 'JT'">
+      <text class="boundless-db-fl">号段</text>
+      <view class="boundless-db-chips">
         <view
           v-for="p in groupPrefixes"
           :key="p.key"
-          class="db-chip"
-          :class="{ on: prefix === p.key }"
+          class="boundless-db-chip"
+          :class="{ 'boundless-on': prefix === p.key }"
           @click="prefix = p.key"
         >{{ p.label }}</view>
       </view>
     </view>
 
     <!-- 集团内部营运公司细分：仅在公司选「公交集团」时出现，按一…九公司 + 未收录分档 -->
-    <view class="db-filter" v-if="org === 'JT'">
-      <text class="db-fl">营运公司</text>
-      <view class="db-chips">
+    <view class="boundless-db-filter" v-if="org === 'JT'">
+      <text class="boundless-db-fl">营运公司</text>
+      <view class="boundless-db-chips">
         <view
           v-for="o in jtOrgOpts"
           :key="o.key"
-          class="db-chip"
-          :class="{ on: jtOrg === o.key }"
+          class="boundless-db-chip"
+          :class="{ 'boundless-on': jtOrg === o.key }"
           @click="jtOrg = o.key"
-        >{{ o.label }}<text v-if="o.count != null" class="db-chip-n"> {{ o.count }}</text></view>
+        >{{ o.label }}<text v-if="o.count != null" class="boundless-db-chip-n"> {{ o.count }}</text></view>
       </view>
     </view>
 
-    <view class="db-filter">
-      <text class="db-fl">状态</text>
-      <view class="db-chips">
+    <view class="boundless-db-filter">
+      <text class="boundless-db-fl">状态</text>
+      <view class="boundless-db-chips">
         <view
           v-for="s in statusOpts"
           :key="s.key"
-          class="db-chip"
-          :class="{ on: status === s.key }"
+          class="boundless-db-chip"
+          :class="{ 'boundless-on': status === s.key }"
           @click="status = s.key"
         >{{ s.label }}</view>
       </view>
     </view>
 
     <!-- 结果列表 -->
-    <view class="db-mod db-list" :class="{ plain: plain }" ref="listRoot">
-      <view class="db-row db-lhead">
-        <text class="db-lh-t">匹配 {{ filtered.length }} 条</text>
+    <view class="boundless-db-mod boundless-db-list" :class="{ 'boundless-plain': plain }" ref="listRoot">
+      <view class="boundless-db-row boundless-db-lhead">
+        <text class="boundless-db-lh-t">匹配 {{ filtered.length }} 条</text>
         <CopyPill v-if="filtered.length" label="导出" @copy="copyFiltered" />
-        <text class="db-lh-s" v-if="filtered.length">按线路号排序</text>
+        <text class="boundless-db-lh-s" v-if="filtered.length">按线路号排序</text>
       </view>
-      <view class="db-div"></view>
+      <view class="boundless-db-div"></view>
 
-      <view class="db-item" v-for="l in visibleLines" :key="l.no" :class="{ located: l.no === locatedLineNo }" @click="openDetail(l)">
-        <image class="db-org-logo" :src="orgLogo(l)" mode="aspectFit" />
-        <text class="db-no">{{ l.no }}</text>
-        <view class="db-item-body">
-          <view class="db-route">
-            <text class="rt-tag rt-start">起</text>
-            <text class="rt-name">{{ l.start || '起点未知' }}</text>
-            <text class="rt-arrow">→</text>
-            <text class="rt-tag rt-end">终</text>
-            <text class="rt-name">{{ l.end || '终点未知' }}</text>
+      <view class="boundless-db-item" v-for="l in visibleLines" :key="l.no" :class="{ 'boundless-located': l.no === locatedLineNo }" @click="openDetail(l)">
+        <image class="boundless-db-org-logo" :src="orgLogo(l)" mode="aspectFit" />
+        <text class="boundless-db-no">{{ l.no }}</text>
+        <view class="boundless-db-item-body">
+          <view class="boundless-db-route">
+            <text class="boundless-rt-tag boundless-rt-start">起</text>
+            <text class="boundless-rt-name">{{ l.start || '起点未知' }}</text>
+            <text class="boundless-rt-arrow">→</text>
+            <text class="boundless-rt-tag boundless-rt-end">终</text>
+            <text class="boundless-rt-name">{{ l.end || '终点未知' }}</text>
           </view>
-          <text class="db-meta">{{ orgLabel(l) ? orgLabel(l) + ' · ' : '' }}{{ l.stops ? l.stops + ' 站' : '站数未知' }} · {{ l.dirs.length > 1 ? '双向' : '单向' }} · {{ l.price ? '¥' + l.price : '票价未知' }}{{ l.realtime === false ? ' · 静态数据' : '' }}</text>
+          <text class="boundless-db-meta">{{ orgLabel(l) ? orgLabel(l) + ' · ' : '' }}{{ l.stops ? l.stops + ' 站' : '站数未知' }} · {{ l.dirs.length > 1 ? '双向' : '单向' }} · {{ l.price ? '¥' + l.price : '票价未知' }}{{ l.realtime === false ? ' · 静态数据' : '' }}</text>
         </view>
-        <text class="db-badge" :class="'db-badge-' + statusOf(l).key">{{ statusOf(l).label }}</text>
+        <text class="boundless-db-badge" :class="'boundless-db-badge-' + statusOf(l).key">{{ statusOf(l).label }}</text>
         <FavStar :line="l" small />
-        <text class="db-go">›</text>
+        <text class="boundless-db-go">›</text>
       </view>
 
-      <view class="db-none" v-if="!filtered.length">
-        <text class="db-none-t">没有符合条件的线路</text>
+      <view class="boundless-db-none" v-if="!filtered.length">
+        <text class="boundless-db-none-t">没有符合条件的线路</text>
       </view>
       <!-- 分页：替代「加载更多」；页码记忆到本机，下次打开回到同一页 -->
-      <view class="db-pager" v-if="pageCount > 1">
-        <view class="db-pg-size">
-          <text class="db-pg-size-label">📄 每页</text>
+      <view class="boundless-db-pager" v-if="pageCount > 1">
+        <view class="boundless-db-pg-size">
+          <text class="boundless-db-pg-size-label">📄 每页</text>
           <view
             v-for="n in pageSizeOpts"
             :key="n"
-            class="db-pg-size-opt"
-            :class="{ on: pageSize === n }"
+            class="boundless-db-pg-size-opt"
+            :class="{ 'boundless-on': pageSize === n }"
             @click="setSize(n)"
           >{{ n }}</view>
         </view>
-        <view class="db-pg-arrow" :class="{ dis: page <= 1 }" @click="gotoPage(page - 1)">‹ 上一页</view>
-        <view class="db-pg-nums">
+        <view class="boundless-db-pg-arrow" :class="{ 'boundless-dis': page <= 1 }" @click="gotoPage(page - 1)">‹ 上一页</view>
+        <view class="boundless-db-pg-nums">
           <view
             v-for="(p, i) in pageList"
             :key="i"
-            class="db-pg-num"
-            :class="{ on: p === page, gap: p === '…' }"
+            class="boundless-db-pg-num"
+            :class="{ 'boundless-on': p === page, 'boundless-gap': p === '…' }"
             @click="gotoPage(p)"
           >{{ p }}</view>
         </view>
-        <view class="db-pg-arrow" :class="{ dis: page >= pageCount }" @click="gotoPage(page + 1)">下一页 ›</view>
+        <view class="boundless-db-pg-arrow" :class="{ 'boundless-dis': page >= pageCount }" @click="gotoPage(page + 1)">下一页 ›</view>
       </view>
     </view>
 
     <!-- 详情弹层（只展示本地已有摘要） -->
-    <view class="db-mask" v-if="detail" @click="closeDetail"></view>
-    <view class="db-pop" v-if="detail" :class="'st-' + statusOf(detail).key">
-      <view class="db-pop-head">
-        <text class="db-pop-no">{{ detail.no }}</text>
-        <text class="db-badge" :class="'db-badge-' + statusOf(detail).key">{{ statusOf(detail).label }}</text>
-        <text class="db-pop-close" @click="closeDetail">✕</text>
+    <view class="boundless-db-mask" v-if="detail" @click="closeDetail"></view>
+    <view class="boundless-db-pop" v-if="detail" :class="'boundless-st-' + statusOf(detail).key">
+      <view class="boundless-db-pop-head">
+        <text class="boundless-db-pop-no">{{ detail.no }}</text>
+        <text class="boundless-db-badge" :class="'boundless-db-badge-' + statusOf(detail).key">{{ statusOf(detail).label }}</text>
+        <text class="boundless-db-pop-close" @click="closeDetail">✕</text>
       </view>
-      <view class="db-pop-route">
-        <text class="pr-dot pr-start" title="起点站"></text>
-        <text class="pr-name" :title="detail.start || '起点未知'">{{ detail.start || '起点未知' }}</text>
-        <text class="pr-arrow">{{ detail.dirs && detail.dirs.length > 1 ? '⇄' : '→' }}</text>
-        <text class="pr-name" :title="detail.end || '终点未知'">{{ detail.end || '终点未知' }}</text>
-        <text class="pr-dot pr-end" title="终点站"></text>
+      <view class="boundless-db-pop-route">
+        <text class="boundless-pr-dot boundless-pr-start" title="起点站"></text>
+        <text class="boundless-pr-name" :title="detail.start || '起点未知'">{{ detail.start || '起点未知' }}</text>
+        <text class="boundless-pr-arrow">{{ detail.dirs && detail.dirs.length > 1 ? '⇄' : '→' }}</text>
+        <text class="boundless-pr-name" :title="detail.end || '终点未知'">{{ detail.end || '终点未知' }}</text>
+        <text class="boundless-pr-dot boundless-pr-end" title="终点站"></text>
       </view>
-      <view class="db-pop-grid">
-        <view class="db-cell"><text class="db-k">首班</text><text class="db-v">{{ detail.early || '未知' }}</text></view>
-        <view class="db-cell"><text class="db-k">末班</text><text class="db-v">{{ detail.last || '未知' }}</text></view>
-        <view class="db-cell"><text class="db-k">票价</text><text class="db-v">{{ detail.price ? '¥' + detail.price : '未知' }}</text></view>
-        <view class="db-cell"><text class="db-k">站数</text><text class="db-v">{{ detail.stops ? detail.stops + ' 站' : '未知' }}</text></view>
-        <view class="db-cell"><text class="db-k">方向</text><text class="db-v">{{ detail.dirs.length > 1 ? '双向' : '单向' }}</text></view>
-        <view class="db-cell"><text class="db-k">名称</text><text class="db-v">{{ detail.name || detail.no }}</text></view>
-        <view class="db-cell db-cell-wide"><text class="db-k">营运公司</text><text class="db-v">{{ companyFull(detail) }}</text></view>
+      <view class="boundless-db-pop-grid">
+        <view class="boundless-db-cell"><text class="boundless-db-k">首班</text><text class="boundless-db-v">{{ detail.early || '未知' }}</text></view>
+        <view class="boundless-db-cell"><text class="boundless-db-k">末班</text><text class="boundless-db-v">{{ detail.last || '未知' }}</text></view>
+        <view class="boundless-db-cell"><text class="boundless-db-k">票价</text><text class="boundless-db-v">{{ detail.price ? '¥' + detail.price : '未知' }}</text></view>
+        <view class="boundless-db-cell"><text class="boundless-db-k">站数</text><text class="boundless-db-v">{{ detail.stops ? detail.stops + ' 站' : '未知' }}</text></view>
+        <view class="boundless-db-cell"><text class="boundless-db-k">方向</text><text class="boundless-db-v">{{ detail.dirs.length > 1 ? '双向' : '单向' }}</text></view>
+        <view class="boundless-db-cell"><text class="boundless-db-k">名称</text><text class="boundless-db-v">{{ detail.name || detail.no }}</text></view>
+        <view class="boundless-db-cell boundless-db-cell-wide"><text class="boundless-db-k">营运公司</text><text class="boundless-db-v">{{ companyFull(detail) }}</text></view>
       </view>
-      <view class="db-pop-note" v-if="statusOf(detail).key === 'off'">
+      <view class="boundless-db-pop-note" v-if="statusOf(detail).key === 'off'">
         {{ offNote(detail) }}
       </view>
-      <view class="db-pop-note" v-if="detail.realtime === false">
+      <view class="boundless-db-pop-note" v-if="detail.realtime === false">
         该线路来自高德公交数据，提供站点与走向，但不含实时车辆与发车计划。
       </view>
-      <view class="db-pop-btns">
+      <view class="boundless-db-pop-btns">
         <FavStar v-if="detail" :line="detail" />
-        <view class="db-pbtn primary" v-if="detail.status !== '停运'" @click="openLive">📡 在实时查询中打开</view>
+        <view class="boundless-db-pbtn boundless-primary" v-if="detail.status !== '停运'" @click="openLive">📡 在实时查询中打开</view>
       </view>
     </view>
   </view>
@@ -374,7 +374,7 @@ export default {
         // 下一帧 DOM 更新后把目标线路滚入视野，避免停在列表顶部看不见
         this.$nextTick(() => {
           setTimeout(() => {
-            const el = this.$refs.listRoot && this.$refs.listRoot.querySelector('.db-item.located')
+            const el = this.$refs.listRoot && this.$refs.listRoot.querySelector('.boundless-db-item.boundless-located')
             if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center', behavior: 'smooth' })
           }, 80)
         })
@@ -533,7 +533,7 @@ export default {
 
 <style scoped>
 /* 玻璃卡：与首页同一套语言 */
-.db-mod {
+.boundless-db-mod {
   position: relative;
   box-sizing: border-box;
   border-radius: 32rpx;
@@ -543,18 +543,18 @@ export default {
   border: 2rpx solid rgba(255, 255, 255, 0.09);
   box-shadow: 0 26rpx 64rpx rgba(0, 0, 0, 0.5), inset 0 1rpx 0 rgba(255, 255, 255, 0.08);
 }
-.db-list {
+.boundless-db-list {
   overflow: hidden;
 }
 /* 公司 Logo：紧贴线路号左侧，用小尺寸色块区分不同营运主体 */
-.db-org-logo {
+.boundless-db-org-logo {
   flex: 0 0 auto;
   width: 40rpx;
   height: 40rpx;
   border-radius: 16rpx;
 }
 /* 裸形态：只去掉卡壳，内边距与细线分区照旧（窗体自己留边） */
-.db-mod.plain {
+.boundless-db-mod.boundless-plain {
   background: none;
   border: none;
   border-radius: 0;
@@ -565,7 +565,7 @@ export default {
 
 /* 底部暗花纹理（2026-12-04）：只在非 plain 模式画——plain 时外壳视觉整体清空，
    纹理由外层 .float-win 统一提供，这里重复画会显得突兀 */
-.db-mod:not(.plain)::after {
+.boundless-db-mod:not(.boundless-plain)::after {
   content: '';
   position: absolute;
   left: 0; right: 0; bottom: 0;
@@ -573,77 +573,77 @@ export default {
   z-index: -1;
   pointer-events: none;
   background: repeating-linear-gradient(45deg,
-    rgba(var(--ac-rgb), 0.05) 0px, rgba(var(--ac-rgb), 0.05) 1px,
+    rgba(var(--boundless-ac-rgb), 0.05) 0px, rgba(var(--boundless-ac-rgb), 0.05) 1px,
     transparent 1px, transparent 9px);
   mask-image: linear-gradient(to top, rgba(0,0,0,1), rgba(0,0,0,0));
   -webkit-mask-image: linear-gradient(to top, rgba(0,0,0,1), rgba(0,0,0,0));
   border-radius: 0 0 32rpx 32rpx;
 }
-.db-mod.plain + .db-mod.plain {
+.boundless-db-mod.boundless-plain + .boundless-db-mod.boundless-plain {
   margin-top: 22rpx;
 }
-.db-row {
+.boundless-db-row {
   display: flex;
   align-items: center;
   gap: 16rpx;
 }
-.db-div {
+.boundless-db-div {
   height: 2rpx;
   margin: 0 24rpx;
   background: rgba(255, 255, 255, 0.07);
 }
 /* 头部 */
-.db-head {
+.boundless-db-head {
   padding: 26rpx 26rpx 22rpx;
 }
-.db-head-text {
+.boundless-db-head-text {
   flex: 1;
   min-width: 0;
 }
-.db-title {
+.boundless-db-title {
   font-size: 36rpx;
   font-weight: 800;
   color: #fff;
   letter-spacing: 1rpx;
 }
-.db-sub {
+.boundless-db-sub {
   margin-top: 8rpx;
   font-size: 22rpx;
   color: rgba(255, 255, 255, 0.46);
 }
-.db-count {
+.boundless-db-count {
   flex: 0 0 auto;
   font-size: 24rpx;
   font-weight: 700;
-  color: var(--ac-hi);
+  color: var(--boundless-ac-hi);
 }
 /* 三态统计 */
-.db-stat {
+.boundless-db-stat {
   padding: 20rpx 26rpx;
   gap: 0;
 }
-.db-st {
+.boundless-db-st {
   flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 6rpx;
 }
-.db-st-n {
+.boundless-db-st-n {
   font-size: 40rpx;
   font-weight: 800;
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
-.db-st-n.live { color: #34d399; }
-.db-st-n.ended { color: #fbbf24; }
-.db-st-n.off { color: #94a3b8; }
-.db-st-l {
+.boundless-db-st-n.boundless-live { color: #34d399; }
+.boundless-db-st-n.boundless-ended { color: #fbbf24; }
+.boundless-db-st-n.boundless-off { color: #94a3b8; }
+.boundless-db-st-l {
   font-size: 22rpx;
   color: rgba(255, 255, 255, 0.5);
 }
 /* 搜索凹槽 */
-.db-search {
+.boundless-db-search {
   margin: 22rpx 26rpx 6rpx;
   padding: 0 20rpx;
   height: 76rpx;
@@ -652,46 +652,46 @@ export default {
   border: 2rpx solid rgba(255, 255, 255, 0.10);
   border-radius: 24rpx;
 }
-.db-search-icon {
+.boundless-db-search-icon {
   font-size: 26rpx;
   opacity: 0.6;
 }
-.db-search-input {
+.boundless-db-search-input {
   flex: 1;
   min-width: 0;
   height: 100%;
   font-size: 27rpx;
   color: #fff;
 }
-.db-search-ph {
+.boundless-db-search-ph {
   color: rgba(255, 255, 255, 0.32);
 }
-.db-search-clear {
+.boundless-db-search-clear {
   flex: 0 0 auto;
   padding: 0 8rpx;
   font-size: 26rpx;
   color: rgba(255, 255, 255, 0.4);
 }
 /* 筛选行 */
-.db-filter {
+.boundless-db-filter {
   display: flex;
   align-items: center;
   gap: 14rpx;
   padding: 14rpx 26rpx;
 }
-.db-fl {
+.boundless-db-fl {
   flex: 0 0 auto;
   font-size: 22rpx;
   color: rgba(255, 255, 255, 0.38);
 }
-.db-chips {
+.boundless-db-chips {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-wrap: wrap;
   gap: 12rpx;
 }
-.db-chip {
+.boundless-db-chip {
   height: 52rpx;
   line-height: 52rpx;
   padding: 0 22rpx;
@@ -705,33 +705,33 @@ export default {
   cursor: pointer;
   transition: background 0.18s, border-color 0.18s, color 0.18s;
 }
-.db-chip.on {
+.boundless-db-chip.boundless-on {
   color: #fff;
   font-weight: 700;
-  background: linear-gradient(135deg, var(--ac), var(--ac-2));
-  border-color: rgba(var(--ac-rgb), 0.7);
+  background: linear-gradient(135deg, var(--boundless-ac), var(--boundless-ac-2));
+  border-color: rgba(var(--boundless-ac-rgb), 0.7);
 }
-.db-chip-n {
+.boundless-db-chip-n {
   font-size: 18rpx;
   font-weight: 600;
   opacity: 0.65;
   margin-left: 4rpx;
 }
 /* 列表 */
-.db-lhead {
+.boundless-db-lhead {
   padding: 18rpx 26rpx;
 }
-.db-lh-t {
+.boundless-db-lh-t {
   font-size: 24rpx;
   font-weight: 700;
   color: rgba(255, 255, 255, 0.82);
 }
-.db-lh-s {
+.boundless-db-lh-s {
   margin-left: auto;
   font-size: 20rpx;
   color: rgba(255, 255, 255, 0.36);
 }
-.db-item {
+.boundless-db-item {
   display: flex;
   align-items: center;
   gap: 20rpx;
@@ -740,18 +740,18 @@ export default {
   cursor: pointer;
   transition: background 0.16s;
 }
-.db-item:hover {
+.boundless-db-item:hover {
   background: rgba(255, 255, 255, 0.045);
 }
-.db-item:active {
+.boundless-db-item:active {
   background: rgba(255, 255, 255, 0.075);
 }
 /* 双击公司徽标跳入时高亮定位到的目标线路：主题色边框 + 微光背景，与其它行明显区分 */
-.db-item.located {
-  border: 2rpx solid var(--ac);
-  background: rgba(var(--ac-rgb), 0.1);
+.boundless-db-item.boundless-located {
+  border: 2rpx solid var(--boundless-ac);
+  background: rgba(var(--boundless-ac-rgb), 0.1);
 }
-.db-no {
+.boundless-db-no {
   flex: 0 0 auto;
   min-width: 96rpx;
   text-align: center;
@@ -763,14 +763,14 @@ export default {
   background: linear-gradient(135deg, #67e8f9, #06b6d4);
   font-variant-numeric: tabular-nums;
 }
-.db-item-body {
+.boundless-db-item-body {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 6rpx;
 }
-.db-route {
+.boundless-db-route {
   display: flex;
   align-items: center;
   gap: 6rpx;
@@ -780,7 +780,7 @@ export default {
   white-space: nowrap;
 }
 /* 起讫站共用：起点绿 / 终点琥珀，站名各自省略，箭头不压缩 */
-.rt-tag {
+.boundless-rt-tag {
   flex: 0 0 auto;
   padding: 1rpx 8rpx;
   border-radius: 12rpx;
@@ -788,39 +788,39 @@ export default {
   font-weight: 800;
   color: #0b1020;
 }
-.rt-start { background: #22c55e; }
-.rt-end { background: #f59e0b; }
-.rt-name {
+.boundless-rt-start { background: #22c55e; }
+.boundless-rt-end { background: #f59e0b; }
+.boundless-rt-name {
   flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.rt-arrow {
+.boundless-rt-arrow {
   flex: 0 0 auto;
   color: rgba(255, 255, 255, 0.42);
 }
-.db-meta {
+.boundless-db-meta {
   font-size: 20rpx;
   color: rgba(255, 255, 255, 0.4);
 }
-.db-go {
+.boundless-db-go {
   flex: 0 0 auto;
   font-size: 32rpx;
   line-height: 1;
   color: rgba(255, 255, 255, 0.28);
 }
-.db-none {
+.boundless-db-none {
   padding: 56rpx 26rpx;
   text-align: center;
 }
-.db-none-t {
+.boundless-db-none-t {
   font-size: 26rpx;
   color: rgba(255, 255, 255, 0.5);
 }
 /* 分页条：左右翻页 + 页码（当前页高亮），替代原来的「加载更多」 */
-.db-pager {
+.boundless-db-pager {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -828,7 +828,7 @@ export default {
   gap: 12rpx;
   margin: 8rpx 26rpx 26rpx;
 }
-.db-pg-size {
+.boundless-db-pg-size {
   flex: 1 1 100%;
   display: flex;
   align-items: center;
@@ -837,8 +837,8 @@ export default {
   font-size: 20rpx;
   color: #9aa6bd;
 }
-.db-pg-size-label { margin-right: 2rpx; }
-.db-pg-size-opt {
+.boundless-db-pg-size-label { margin-right: 2rpx; }
+.boundless-db-pg-size-opt {
   min-width: 40rpx;
   padding: 6rpx 8rpx;
   text-align: center;
@@ -846,8 +846,8 @@ export default {
   background: rgba(120, 160, 220, 0.1);
   cursor: pointer;
 }
-.db-pg-size-opt.on { background: var(--ac, #6366f1); color: #fff; }
-.db-pg-arrow {
+.boundless-db-pg-size-opt.boundless-on { background: var(--boundless-ac, #6366f1); color: #fff; }
+.boundless-db-pg-arrow {
   flex: 0 0 auto;
   height: 60rpx;
   padding: 0 16rpx;
@@ -855,14 +855,14 @@ export default {
   font-size: 24rpx;
   white-space: nowrap;
   text-align: center;
-  color: var(--ac-hi);
+  color: var(--boundless-ac-hi);
   border-radius: 20rpx;
-  background: rgba(var(--ac-rgb), 0.12);
-  border: 2rpx solid rgba(var(--ac-rgb), 0.3);
+  background: rgba(var(--boundless-ac-rgb), 0.12);
+  border: 2rpx solid rgba(var(--boundless-ac-rgb), 0.3);
   cursor: pointer;
 }
-.db-pg-arrow.dis { opacity: 0.3; pointer-events: none; }
-.db-pg-nums {
+.boundless-db-pg-arrow.boundless-dis { opacity: 0.3; pointer-events: none; }
+.boundless-db-pg-nums {
   flex: 1 1 200rpx;
   min-width: 0;
   display: flex;
@@ -871,7 +871,7 @@ export default {
   gap: 6rpx;
   overflow-x: auto;
 }
-.db-pg-num {
+.boundless-db-pg-num {
   min-width: 56rpx;
   height: 56rpx;
   line-height: 52rpx;
@@ -882,22 +882,22 @@ export default {
   border-radius: 18rpx;
   cursor: pointer;
 }
-.db-pg-num:hover { background: rgba(255, 255, 255, 0.07); color: #fff; }
-.db-pg-num.on {
+.boundless-db-pg-num:hover { background: rgba(255, 255, 255, 0.07); color: #fff; }
+.boundless-db-pg-num.boundless-on {
   color: #fff;
   font-weight: 700;
-  background: rgba(var(--ac-rgb), 0.9);
-  box-shadow: 0 4rpx 12rpx rgba(var(--ac-rgb), 0.35);
+  background: rgba(var(--boundless-ac-rgb), 0.9);
+  box-shadow: 0 4rpx 12rpx rgba(var(--boundless-ac-rgb), 0.35);
 }
-.db-pg-num.gap { color: rgba(255, 255, 255, 0.3); cursor: default; background: none; }
+.boundless-db-pg-num.boundless-gap { color: rgba(255, 255, 255, 0.3); cursor: default; background: none; }
 /* 窄屏收紧页码，保证左右翻页按钮始终完整可见 */
 @media (max-width: 720px) {
-  .db-pg-arrow { padding: 0 12rpx; font-size: 22rpx; }
-  .db-pg-nums { gap: 4rpx; }
-  .db-pg-num { min-width: 44rpx; height: 48rpx; line-height: 44rpx; padding: 0 4rpx; font-size: 20rpx; }
+  .boundless-db-pg-arrow { padding: 0 12rpx; font-size: 22rpx; }
+  .boundless-db-pg-nums { gap: 4rpx; }
+  .boundless-db-pg-num { min-width: 44rpx; height: 48rpx; line-height: 44rpx; padding: 0 4rpx; font-size: 20rpx; }
 }
 /* 状态徽标：营运中翠绿 / 已收班琥珀 / 已停运石板灰（避开上下行方向色） */
-.db-badge {
+.boundless-db-badge {
   flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
@@ -911,23 +911,23 @@ export default {
   font-weight: 700;
   border: 2rpx solid transparent;
 }
-.db-badge-live {
+.boundless-db-badge-live {
   color: #34d399;
   background: rgba(16, 185, 129, 0.16);
   border-color: rgba(52, 211, 153, 0.42);
 }
-.db-badge-ended {
+.boundless-db-badge-ended {
   color: #fbbf24;
   background: rgba(245, 158, 11, 0.14);
   border-color: rgba(251, 191, 36, 0.38);
 }
-.db-badge-off {
+.boundless-db-badge-off {
   color: #94a3b8;
   background: rgba(100, 116, 139, 0.16);
   border-color: rgba(148, 163, 184, 0.34);
 }
 /* 详情弹层 */
-.db-mask {
+.boundless-db-mask {
   position: fixed;
   left: 0;
   top: 0;
@@ -937,7 +937,7 @@ export default {
   background: rgba(4, 8, 18, 0.6);
   backdrop-filter: blur(2px);
 }
-.db-pop {
+.boundless-db-pop {
   position: fixed;
   left: 50%;
   top: 50%;
@@ -954,7 +954,7 @@ export default {
 }
 
 /* 底部暗花纹理（2026-12-04）：与全站其他面板同一套参数 */
-.db-pop::after {
+.boundless-db-pop::after {
   content: '';
   position: absolute;
   left: 0; right: 0; bottom: 0;
@@ -962,18 +962,18 @@ export default {
   z-index: -1;
   pointer-events: none;
   background: repeating-linear-gradient(45deg,
-    rgba(var(--ac-rgb), 0.05) 0px, rgba(var(--ac-rgb), 0.05) 1px,
+    rgba(var(--boundless-ac-rgb), 0.05) 0px, rgba(var(--boundless-ac-rgb), 0.05) 1px,
     transparent 1px, transparent 9px);
   mask-image: linear-gradient(to top, rgba(0,0,0,1), rgba(0,0,0,0));
   -webkit-mask-image: linear-gradient(to top, rgba(0,0,0,1), rgba(0,0,0,0));
   border-radius: 0 0 34rpx 34rpx;
 }
-.db-pop-head {
+.boundless-db-pop-head {
   display: flex;
   align-items: center;
   gap: 16rpx;
 }
-.db-pop-no {
+.boundless-db-pop-no {
   min-width: 104rpx;
   text-align: center;
   padding: 8rpx 16rpx;
@@ -984,14 +984,14 @@ export default {
   background: linear-gradient(135deg, #67e8f9, #06b6d4);
   font-variant-numeric: tabular-nums;
 }
-.db-pop-close {
+.boundless-db-pop-close {
   margin-left: auto;
   padding: 6rpx 12rpx;
   font-size: 30rpx;
   color: rgba(255, 255, 255, 0.45);
   cursor: pointer;
 }
-.db-pop-route {
+.boundless-db-pop-route {
   margin-top: 22rpx;
   display: flex;
   align-items: center;
@@ -1002,17 +1002,17 @@ export default {
   line-height: 1.4;
   color: #fff;
 }
-.db-pop-route .rt-name {
+.boundless-db-pop-route .boundless-rt-name {
   white-space: normal;
   overflow: visible;
 }
-.db-pop-grid {
+.boundless-db-pop-grid {
   margin-top: 24rpx;
   display: flex;
   flex-wrap: wrap;
   gap: 14rpx;
 }
-.db-cell {
+.boundless-db-cell {
   flex: 1 1 calc(50% - 7rpx);
   min-width: 0;
   box-sizing: border-box;
@@ -1024,17 +1024,17 @@ export default {
   background: rgba(255, 255, 255, 0.05);
   border: 2rpx solid rgba(255, 255, 255, 0.08);
 }
-.db-k {
+.boundless-db-k {
   font-size: 20rpx;
   color: rgba(255, 255, 255, 0.42);
 }
-.db-v {
+.boundless-db-v {
   font-size: 28rpx;
   font-weight: 700;
   color: #fff;
   word-break: break-all;
 }
-.db-pop-note {
+.boundless-db-pop-note {
   margin-top: 22rpx;
   padding: 16rpx 18rpx;
   border-radius: 22rpx;
@@ -1044,12 +1044,12 @@ export default {
   background: rgba(100, 116, 139, 0.16);
   border: 2rpx solid rgba(148, 163, 184, 0.28);
 }
-.db-pop-btns {
+.boundless-db-pop-btns {
   margin-top: 28rpx;
   display: flex;
   gap: 16rpx;
 }
-.db-pbtn {
+.boundless-db-pbtn {
   flex: 1;
   height: 76rpx;
   line-height: 76rpx;
@@ -1062,91 +1062,91 @@ export default {
   border: 2rpx solid rgba(255, 255, 255, 0.12);
   cursor: pointer;
 }
-.db-pbtn.primary {
+.boundless-db-pbtn.boundless-primary {
   color: #fff;
   border-color: transparent;
-  background: linear-gradient(135deg, var(--ac), var(--ac-2));
+  background: linear-gradient(135deg, var(--boundless-ac), var(--boundless-ac-2));
 }
 
 /* 统一面板风格：玻璃底 + 顶部强调色发光条 + 搜索凹槽聚焦描边 */
-.db-mod:not(.plain) { background: linear-gradient(180deg, rgba(255,255,255,0.065) 0, rgba(255,255,255,0.016) 68rpx, transparent 156rpx), rgba(11, 16, 32, 0.88); border: 2rpx solid rgba(255, 255, 255, 0.16); box-shadow: 0 24rpx 64rpx rgba(0, 0, 0, 0.5), inset 0 1rpx 0 rgba(255, 255, 255, 0.18); border-radius: 36rpx; }
-.db-mod:not(.plain)::before { content: ''; position: absolute; top: 0; left: 24rpx; right: 24rpx; height: 4rpx; border-radius: 0 0 12rpx 12rpx; pointer-events: none; z-index: 1; background: linear-gradient(90deg, rgba(var(--ac-rgb), 0.1), rgba(var(--ac-rgb), 0.9) 30%, rgba(var(--ac-rgb), 0.9) 70%, rgba(var(--ac-rgb), 0.1)); box-shadow: 0 0 12rpx rgba(var(--ac-rgb), 0.4); }
-.db-search { border-radius: 999rpx; transition: border-color 0.18s, background 0.18s, box-shadow 0.18s; }
-.db-search:focus-within { background: rgba(255, 255, 255, 0.09); border-color: rgba(var(--ac-rgb), 0.6); box-shadow: 0 0 0 4rpx rgba(var(--ac-rgb), 0.16); }
+.boundless-db-mod:not(.boundless-plain) { background: linear-gradient(180deg, rgba(255,255,255,0.065) 0, rgba(255,255,255,0.016) 68rpx, transparent 156rpx), rgba(11, 16, 32, 0.88); border: 2rpx solid rgba(255, 255, 255, 0.16); box-shadow: 0 24rpx 64rpx rgba(0, 0, 0, 0.5), inset 0 1rpx 0 rgba(255, 255, 255, 0.18); border-radius: 36rpx; }
+.boundless-db-mod:not(.boundless-plain)::before { content: ''; position: absolute; top: 0; left: 24rpx; right: 24rpx; height: 4rpx; border-radius: 0 0 12rpx 12rpx; pointer-events: none; z-index: 1; background: linear-gradient(90deg, rgba(var(--boundless-ac-rgb), 0.1), rgba(var(--boundless-ac-rgb), 0.9) 30%, rgba(var(--boundless-ac-rgb), 0.9) 70%, rgba(var(--boundless-ac-rgb), 0.1)); box-shadow: 0 0 12rpx rgba(var(--boundless-ac-rgb), 0.4); }
+.boundless-db-search { border-radius: 999rpx; transition: border-color 0.18s, background 0.18s, box-shadow 0.18s; }
+.boundless-db-search:focus-within { background: rgba(255, 255, 255, 0.09); border-color: rgba(var(--boundless-ac-rgb), 0.6); box-shadow: 0 0 0 4rpx rgba(var(--boundless-ac-rgb), 0.16); }
 
 /* —— 线路详情弹层：统一车辆详情窗风格（AGENTS.md 悬浮面板 UI 规范） —— */
-.db-pop { padding: 0 28rpx 26rpx; border-radius: 36rpx; overflow: hidden;
+.boundless-db-pop { padding: 0 28rpx 26rpx; border-radius: 36rpx; overflow: hidden;
   background: linear-gradient(180deg, rgba(255,255,255,0.065) 0, rgba(255,255,255,0.016) 68rpx, transparent 156rpx), rgba(11, 16, 32, 0.94);
   border: 2rpx solid rgba(255, 255, 255, 0.16); box-shadow: 0 26rpx 70rpx rgba(0, 0, 0, 0.55), inset 0 1rpx 0 rgba(255, 255, 255, 0.18); }
-.db-pop::before { content: ''; position: absolute; top: 0; left: 24rpx; right: 24rpx; height: 4rpx; border-radius: 0 0 6rpx 6rpx; pointer-events: none;
-  background: linear-gradient(90deg, rgba(var(--ac-rgb), 0.1), rgba(var(--ac-rgb), 0.9) 30%, rgba(var(--ac-rgb), 0.9) 70%, rgba(var(--ac-rgb), 0.1)); box-shadow: 0 0 12rpx rgba(var(--ac-rgb), 0.4); }
-.db-pop.st-live::before { background: linear-gradient(90deg, rgba(52, 211, 153, 0.1), rgba(52, 211, 153, 0.9) 30%, rgba(52, 211, 153, 0.9) 70%, rgba(52, 211, 153, 0.1)); box-shadow: 0 0 12rpx rgba(52, 211, 153, 0.4); }
-.db-pop.st-ended::before { background: linear-gradient(90deg, rgba(251, 191, 36, 0.1), rgba(251, 191, 36, 0.9) 30%, rgba(251, 191, 36, 0.9) 70%, rgba(251, 191, 36, 0.1)); box-shadow: 0 0 12rpx rgba(251, 191, 36, 0.4); }
-.db-pop.st-off::before { background: linear-gradient(90deg, rgba(148, 163, 184, 0.1), rgba(148, 163, 184, 0.8) 30%, rgba(148, 163, 184, 0.8) 70%, rgba(148, 163, 184, 0.1)); box-shadow: none; }
-.db-pop-head { padding: 24rpx 0 18rpx; border-bottom: 1rpx solid rgba(255, 255, 255, 0.06); }
-.db-pop-close { width: 72rpx; height: 72rpx; line-height: 72rpx; padding: 0; text-align: center; border-radius: 50%; font-size: 28rpx; color: rgba(255, 255, 255, 0.66); background: rgba(255, 255, 255, 0.08); }
-.db-pop-close:hover { color: #fff; background: rgba(255, 255, 255, 0.16); }
-.db-pop-close:active { transform: scale(0.92); }
-.db-pop-route { margin-top: 0; padding: 16rpx 0 14rpx; flex-wrap: nowrap; gap: 10rpx; min-width: 0; font-size: 26rpx; border-bottom: 1rpx solid rgba(255, 255, 255, 0.06); }
-.pr-dot { flex: 0 0 auto; width: 18rpx; height: 18rpx; border-radius: 50%; }
-.pr-start { background: #22c55e; box-shadow: 0 0 0 3rpx rgba(34, 197, 94, 0.22); }
-.pr-end { background: #f59e0b; box-shadow: 0 0 0 3rpx rgba(245, 158, 11, 0.22); }
-.pr-name { flex: 0 1 auto; max-width: 42%; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 700; color: #eef1ff; }
-.pr-arrow { flex: 0 0 auto; font-weight: 700; color: var(--ac-text, #a5f3fc); }
-.db-pop-grid { margin-top: 0; gap: 0; }
-.db-pop-grid .db-cell { box-sizing: border-box; width: 50%; flex: 0 0 50%; min-width: 0; display: flex; flex-direction: column; gap: 8rpx; padding: 18rpx 20rpx; margin: 0; border: none; border-radius: 0; background: transparent; box-shadow: none; border-top: 1rpx solid rgba(255, 255, 255, 0.06); }
-.db-pop-grid .db-cell:nth-child(-n+2) { border-top: none; }
-.db-pop-grid .db-cell:nth-child(odd) { padding-left: 0; }
-.db-pop-grid .db-cell:nth-child(even) { border-left: 1rpx solid rgba(255, 255, 255, 0.06); padding-left: 24rpx; }
-.db-pop-grid .db-cell-wide { width: 100%; flex-basis: 100%; padding-left: 0 !important; border-left: none !important; }
-.db-pop-grid .db-k { font-size: 19rpx; font-weight: 500; color: rgba(255, 255, 255, 0.4); letter-spacing: 0.5rpx; }
-.db-pop-grid .db-v { font-size: 30rpx; font-weight: 800; color: #fff; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.db-pop-note { margin-top: 14rpx; border-radius: 26rpx; border-width: 1rpx; background: rgba(255, 255, 255, 0.035); border-color: rgba(255, 255, 255, 0.08); color: rgba(255, 255, 255, 0.62); }
-.db-pop-btns { margin-top: 24rpx; align-items: center; }
-.db-pop-btns .db-pbtn { flex: 1; border-radius: 999rpx; padding: 18rpx 0; text-align: center; font-size: 26rpx; font-weight: 700; }
-.db-pop-btns .db-pbtn.primary { color: #fff; background: linear-gradient(135deg, var(--ac), var(--ac-2)); border: none; box-shadow: 0 6rpx 18rpx rgba(var(--ac-rgb), 0.35); }
-.db-pop-btns .db-pbtn:active { transform: scale(0.97); }
+.boundless-db-pop::before { content: ''; position: absolute; top: 0; left: 24rpx; right: 24rpx; height: 4rpx; border-radius: 0 0 6rpx 6rpx; pointer-events: none;
+  background: linear-gradient(90deg, rgba(var(--boundless-ac-rgb), 0.1), rgba(var(--boundless-ac-rgb), 0.9) 30%, rgba(var(--boundless-ac-rgb), 0.9) 70%, rgba(var(--boundless-ac-rgb), 0.1)); box-shadow: 0 0 12rpx rgba(var(--boundless-ac-rgb), 0.4); }
+.boundless-db-pop.boundless-st-live::before { background: linear-gradient(90deg, rgba(52, 211, 153, 0.1), rgba(52, 211, 153, 0.9) 30%, rgba(52, 211, 153, 0.9) 70%, rgba(52, 211, 153, 0.1)); box-shadow: 0 0 12rpx rgba(52, 211, 153, 0.4); }
+.boundless-db-pop.boundless-st-ended::before { background: linear-gradient(90deg, rgba(251, 191, 36, 0.1), rgba(251, 191, 36, 0.9) 30%, rgba(251, 191, 36, 0.9) 70%, rgba(251, 191, 36, 0.1)); box-shadow: 0 0 12rpx rgba(251, 191, 36, 0.4); }
+.boundless-db-pop.boundless-st-off::before { background: linear-gradient(90deg, rgba(148, 163, 184, 0.1), rgba(148, 163, 184, 0.8) 30%, rgba(148, 163, 184, 0.8) 70%, rgba(148, 163, 184, 0.1)); box-shadow: none; }
+.boundless-db-pop-head { padding: 24rpx 0 18rpx; border-bottom: 1rpx solid rgba(255, 255, 255, 0.06); }
+.boundless-db-pop-close { width: 72rpx; height: 72rpx; line-height: 72rpx; padding: 0; text-align: center; border-radius: 50%; font-size: 28rpx; color: rgba(255, 255, 255, 0.66); background: rgba(255, 255, 255, 0.08); }
+.boundless-db-pop-close:hover { color: #fff; background: rgba(255, 255, 255, 0.16); }
+.boundless-db-pop-close:active { transform: scale(0.92); }
+.boundless-db-pop-route { margin-top: 0; padding: 16rpx 0 14rpx; flex-wrap: nowrap; gap: 10rpx; min-width: 0; font-size: 26rpx; border-bottom: 1rpx solid rgba(255, 255, 255, 0.06); }
+.boundless-pr-dot { flex: 0 0 auto; width: 18rpx; height: 18rpx; border-radius: 50%; }
+.boundless-pr-start { background: #22c55e; box-shadow: 0 0 0 3rpx rgba(34, 197, 94, 0.22); }
+.boundless-pr-end { background: #f59e0b; box-shadow: 0 0 0 3rpx rgba(245, 158, 11, 0.22); }
+.boundless-pr-name { flex: 0 1 auto; max-width: 42%; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 700; color: #eef1ff; }
+.boundless-pr-arrow { flex: 0 0 auto; font-weight: 700; color: var(--boundless-ac-text, #a5f3fc); }
+.boundless-db-pop-grid { margin-top: 0; gap: 0; }
+.boundless-db-pop-grid .boundless-db-cell { box-sizing: border-box; width: 50%; flex: 0 0 50%; min-width: 0; display: flex; flex-direction: column; gap: 8rpx; padding: 18rpx 20rpx; margin: 0; border: none; border-radius: 0; background: transparent; box-shadow: none; border-top: 1rpx solid rgba(255, 255, 255, 0.06); }
+.boundless-db-pop-grid .boundless-db-cell:nth-child(-n+2) { border-top: none; }
+.boundless-db-pop-grid .boundless-db-cell:nth-child(odd) { padding-left: 0; }
+.boundless-db-pop-grid .boundless-db-cell:nth-child(even) { border-left: 1rpx solid rgba(255, 255, 255, 0.06); padding-left: 24rpx; }
+.boundless-db-pop-grid .boundless-db-cell-wide { width: 100%; flex-basis: 100%; padding-left: 0 !important; border-left: none !important; }
+.boundless-db-pop-grid .boundless-db-k { font-size: 19rpx; font-weight: 500; color: rgba(255, 255, 255, 0.4); letter-spacing: 0.5rpx; }
+.boundless-db-pop-grid .boundless-db-v { font-size: 30rpx; font-weight: 800; color: #fff; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.boundless-db-pop-note { margin-top: 14rpx; border-radius: 26rpx; border-width: 1rpx; background: rgba(255, 255, 255, 0.035); border-color: rgba(255, 255, 255, 0.08); color: rgba(255, 255, 255, 0.62); }
+.boundless-db-pop-btns { margin-top: 24rpx; align-items: center; }
+.boundless-db-pop-btns .boundless-db-pbtn { flex: 1; border-radius: 999rpx; padding: 18rpx 0; text-align: center; font-size: 26rpx; font-weight: 700; }
+.boundless-db-pop-btns .boundless-db-pbtn.boundless-primary { color: #fff; background: linear-gradient(135deg, var(--boundless-ac), var(--boundless-ac-2)); border: none; box-shadow: 0 6rpx 18rpx rgba(var(--boundless-ac-rgb), 0.35); }
+.boundless-db-pop-btns .boundless-db-pbtn:active { transform: scale(0.97); }
 
 /* 线路编号徽标跟随主题色（取代固定青色渐变）；营运中/已收班/已停运的状态色不变 */
-.db-no,
-.db-pop-no {
+.boundless-db-no,
+.boundless-db-pop-no {
   color: #fff !important;
-  background: linear-gradient(135deg, var(--ac), var(--ac-2)) !important;
-  box-shadow: 0 4rpx 14rpx rgba(var(--ac-rgb), 0.35), inset 0 1rpx 0 rgba(255, 255, 255, 0.28);
+  background: linear-gradient(135deg, var(--boundless-ac), var(--boundless-ac-2)) !important;
+  box-shadow: 0 4rpx 14rpx rgba(var(--boundless-ac-rgb), 0.35), inset 0 1rpx 0 rgba(255, 255, 255, 0.28);
   text-shadow: 0 1rpx 3rpx rgba(0, 0, 0, 0.25);
 }
 
 
 /* ==== MOBILE-FONT-BOOST-20261211 ==== */
 @media (max-width: 720px) {
-  .db-sub { font-size: 31rpx !important; }
-  .db-count { font-size: 33rpx !important; }
-  .db-st-l { font-size: 31rpx !important; }
-  .db-search-icon { font-size: 35rpx !important; }
-  .db-search-input { font-size: 36rpx !important; }
-  .db-search-clear { font-size: 35rpx !important; }
-  .db-fl { font-size: 31rpx !important; }
-  .db-chip { font-size: 32rpx !important; }
-  .db-chip-n { font-size: 27rpx !important; }
-  .db-lh-t { font-size: 33rpx !important; }
-  .db-lh-s { font-size: 29rpx !important; }
-  .db-no { font-size: 35rpx !important; }
-  .db-route { font-size: 34rpx !important; }
-  .rt-tag { font-size: 27rpx !important; }
-  .db-meta { font-size: 29rpx !important; }
-  .db-none-t { font-size: 35rpx !important; }
-  .db-pg-size { font-size: 29rpx !important; }
-  .db-pg-arrow { font-size: 31rpx !important; }
-  .db-pg-num { font-size: 29rpx !important; }
-  .db-badge { font-size: 29rpx !important; }
-  .db-k { font-size: 29rpx !important; }
-  .db-v { font-size: 38rpx !important; }
-  .db-pop-note { font-size: 31rpx !important; }
-  .db-pbtn { font-size: 35rpx !important; }
-  .db-pop-close { font-size: 38rpx !important; }
-  .db-pop-route { font-size: 35rpx !important; }
-  .db-pop-grid .db-k { font-size: 28rpx !important; }
-  .db-pop-btns .db-pbtn { font-size: 35rpx !important; }
+  .boundless-db-sub { font-size: 31rpx !important; }
+  .boundless-db-count { font-size: 33rpx !important; }
+  .boundless-db-st-l { font-size: 31rpx !important; }
+  .boundless-db-search-icon { font-size: 35rpx !important; }
+  .boundless-db-search-input { font-size: 36rpx !important; }
+  .boundless-db-search-clear { font-size: 35rpx !important; }
+  .boundless-db-fl { font-size: 31rpx !important; }
+  .boundless-db-chip { font-size: 32rpx !important; }
+  .boundless-db-chip-n { font-size: 27rpx !important; }
+  .boundless-db-lh-t { font-size: 33rpx !important; }
+  .boundless-db-lh-s { font-size: 29rpx !important; }
+  .boundless-db-no { font-size: 35rpx !important; }
+  .boundless-db-route { font-size: 34rpx !important; }
+  .boundless-rt-tag { font-size: 27rpx !important; }
+  .boundless-db-meta { font-size: 29rpx !important; }
+  .boundless-db-none-t { font-size: 35rpx !important; }
+  .boundless-db-pg-size { font-size: 29rpx !important; }
+  .boundless-db-pg-arrow { font-size: 31rpx !important; }
+  .boundless-db-pg-num { font-size: 29rpx !important; }
+  .boundless-db-badge { font-size: 29rpx !important; }
+  .boundless-db-k { font-size: 29rpx !important; }
+  .boundless-db-v { font-size: 38rpx !important; }
+  .boundless-db-pop-note { font-size: 31rpx !important; }
+  .boundless-db-pbtn { font-size: 35rpx !important; }
+  .boundless-db-pop-close { font-size: 38rpx !important; }
+  .boundless-db-pop-route { font-size: 35rpx !important; }
+  .boundless-db-pop-grid .boundless-db-k { font-size: 28rpx !important; }
+  .boundless-db-pop-btns .boundless-db-pbtn { font-size: 35rpx !important; }
 }
 /* ==== /MOBILE-FONT-BOOST-20261211 ==== */
 </style>

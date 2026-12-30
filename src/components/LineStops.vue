@@ -1,31 +1,31 @@
 <template>
-  <view class="stops" :class="{ plain: plain, 'min-mode': minMode }">
+  <view class="boundless-stops" :class="{ 'boundless-plain': plain, 'boundless-min-mode': minMode }">
     <!-- ════════════════════════════════════════════════════════ -->
     <!-- 非极简模式：原有完整布局                                -->
     <!-- ════════════════════════════════════════════════════════ -->
     <template v-if="!minMode">
     <!-- 卡1：线路头 —— 徽标 / 走向 / 公司 + 营运指标行 -->
-    <view class="mod">
-      <view class="mod-row head-row">
-        <view class="line-badge" :class="isLoop ? 'loop' : (dir === 0 ? 'up' : 'down')">{{ lineName }}</view>
-        <view class="hd-body">
-          <view class="hd-route">
-            <text class="hd-tag hd-tag-first">起</text>
-            <text class="hd-start">{{ activeBase.startStop || startStop || '起点' }}</text>
-            <text class="hd-arrow">⇌</text>
-            <text class="hd-tag hd-tag-last">终</text>
-            <text class="hd-end">{{ activeBase.endStop || endStop || '终点' }}</text>
+    <view class="boundless-mod">
+      <view class="boundless-mod-row boundless-head-row">
+        <view class="boundless-line-badge" :class="isLoop ? 'boundless-loop' : (dir === 0 ? 'boundless-up' : 'boundless-down')">{{ lineName }}</view>
+        <view class="boundless-hd-body">
+          <view class="boundless-hd-route">
+            <text class="boundless-hd-tag boundless-hd-tag-first">起</text>
+            <text class="boundless-hd-start">{{ activeBase.startStop || startStop || '起点' }}</text>
+            <text class="boundless-hd-arrow">⇌</text>
+            <text class="boundless-hd-tag boundless-hd-tag-last">终</text>
+            <text class="boundless-hd-end">{{ activeBase.endStop || endStop || '终点' }}</text>
           </view>
           <!-- 营运公司徽标 —— 圆形徽标 + 公司名，横向滚动，永不换行 -->
-          <view class="hd-orgs" v-if="operatorCompanies.length || (isForeignLine && foreignCompany)">
-            <view class="hd-orgs-inner">
-              <view class="org-tag" v-for="c in operatorCompanies" :key="c.no" :title="`${c.label}（双击定位到线路库）`" @dblclick="goCompany(c)">
-                <text class="org-no">{{ c.no }}</text>
-                <text class="org-name">{{ c.short }}</text>
+          <view class="boundless-hd-orgs" v-if="operatorCompanies.length || (isForeignLine && foreignCompany)">
+            <view class="boundless-hd-orgs-inner">
+              <view class="boundless-org-tag" v-for="c in operatorCompanies" :key="c.no" :title="`${c.label}（双击定位到线路库）`" @dblclick="goCompany(c)">
+                <text class="boundless-org-no">{{ c.no }}</text>
+                <text class="boundless-org-name">{{ c.short }}</text>
               </view>
-              <view class="org-tag foreign" v-if="isForeignLine && foreignCompany" :title="`${foreignCompany.full}（双击定位到线路库）`" @dblclick="goCompany(foreignCompany)">
-                <image class="org-logo" :src="companyLogo" mode="aspectFit" />
-                <text class="org-name">{{ foreignCompany.label }}</text>
+              <view class="boundless-org-tag boundless-foreign" v-if="isForeignLine && foreignCompany" :title="`${foreignCompany.full}（双击定位到线路库）`" @dblclick="goCompany(foreignCompany)">
+                <image class="boundless-org-logo" :src="companyLogo" mode="aspectFit" />
+                <text class="boundless-org-name">{{ foreignCompany.label }}</text>
               </view>
             </view>
           </view>
@@ -34,111 +34,111 @@
         <FavStar v-if="lineNo" :line="favLine" />
       </view>
 
-      <view class="mod-div"></view>
+      <view class="boundless-mod-div"></view>
 
       <!-- 指标行：首末班 / 票价 / 站数 / 在线（点"在线"一键复制车辆明细） -->
-      <view class="mod-row ops-row">
-        <view class="ops-item">
-          <text class="ops-value">{{ activeBase.earlyHour || '--' }}</text>
-          <text class="ops-label">首班</text>
+      <view class="boundless-mod-row boundless-ops-row">
+        <view class="boundless-ops-item">
+          <text class="boundless-ops-value">{{ activeBase.earlyHour || '--' }}</text>
+          <text class="boundless-ops-label">首班</text>
         </view>
-        <view class="ops-item">
-          <text class="ops-value">{{ activeBase.lastHour || '--' }}</text>
-          <text class="ops-label">末班</text>
+        <view class="boundless-ops-item">
+          <text class="boundless-ops-value">{{ activeBase.lastHour || '--' }}</text>
+          <text class="boundless-ops-label">末班</text>
         </view>
-        <view class="ops-item">
-          <text class="ops-value">¥{{ activeBase.price || '--' }}</text>
-          <text class="ops-label">票价</text>
+        <view class="boundless-ops-item">
+          <text class="boundless-ops-value">¥{{ activeBase.price || '--' }}</text>
+          <text class="boundless-ops-label">票价</text>
         </view>
-        <view class="ops-item ops-click" @dblclick="copyStopsInfo" title="双击复制当前线路走向的全部站点信息">
-          <text class="ops-value">{{ activeCols.length }}</text>
-          <text class="ops-label">站点</text>
+        <view class="boundless-ops-item boundless-ops-click" @dblclick="copyStopsInfo" title="双击复制当前线路走向的全部站点信息">
+          <text class="boundless-ops-value">{{ activeCols.length }}</text>
+          <text class="boundless-ops-label">站点</text>
         </view>
-        <view class="ops-item ops-click" @click="copyOnlineBuses" :title="`在线 ${onlineCount} 辆 · 点击复制当前方向在线车辆明细`">
-          <text class="ops-value online">{{ onlineCount }}</text>
-          <text class="ops-label online-label">在线</text>
+        <view class="boundless-ops-item boundless-ops-click" @click="copyOnlineBuses" :title="`在线 ${onlineCount} 辆 · 点击复制当前方向在线车辆明细`">
+          <text class="boundless-ops-value boundless-online">{{ onlineCount }}</text>
+          <text class="boundless-ops-label boundless-online-label">在线</text>
         </view>
       </view>
     </view>
 
     <!-- 卡2：控制卡 —— 方向分段 + 刷新胶囊 -->
-    <view class="mod mod-ctrl">
-      <view class="mod-row dir-row">
-        <view class="seg-groove grow">
+    <view class="boundless-mod boundless-mod-ctrl">
+      <view class="boundless-mod-row boundless-dir-row">
+        <view class="boundless-seg-groove boundless-grow">
           <!-- 环形线没有上下行：不给上/下切换，只留一个不可点的「环形」 -->
-          <view class="seg-tab loop on" v-if="isLoop">⭕ 环形</view>
+          <view class="boundless-seg-tab boundless-loop boundless-on" v-if="isLoop">⭕ 环形</view>
           <template v-else>
-            <view class="seg-tab up" :class="{ on: dir === 0 }" @click="setDir(0)">⬆️ 上行</view>
-            <view class="seg-tab down" :class="{ on: dir === 1 }" @click="setDir(1)">⬇️ 下行</view>
+            <view class="boundless-seg-tab boundless-up" :class="{ 'boundless-on': dir === 0 }" @click="setDir(0)">⬆️ 上行</view>
+            <view class="boundless-seg-tab boundless-down" :class="{ 'boundless-on': dir === 1 }" @click="setDir(1)">⬇️ 下行</view>
           </template>
         </view>
         <!-- 刷新控件：单段「↻ 立即刷新」，间隔由「账号与设置 → 刷新间隔」全局配置，当前档位用 title 提示 -->
-        <view class="refresh-pill" :class="{ busy: loading, auto: refreshSec > 0 }">
-          <view class="rp-refresh" @click="onRefresh" :title="refreshTitle">
-            <text class="rp-ico" :class="{ spin: loading }">↻</text>
+        <view class="boundless-refresh-pill" :class="{ 'boundless-busy': loading, 'boundless-auto': refreshSec > 0 }">
+          <view class="boundless-rp-refresh" @click="onRefresh" :title="refreshTitle">
+            <text class="boundless-rp-ico" :class="{ 'boundless-spin': loading }">↻</text>
           </view>
         </view>
-        <text class="lt-count">共 {{ activeCols.length }} 站 · {{ onlineCount }} 辆在线</text>
+        <text class="boundless-lt-count">共 {{ activeCols.length }} 站 · {{ onlineCount }} 辆在线</text>
       </view>
     </view>
 
     <!-- 卡3：线路带（横向滚动，PC 支持拖拽/滚轮）：整条带颜色随方向切换，上行青蓝 / 下行玫红 -->
     <view
-      class="mod mod-strip"
+      class="boundless-mod boundless-mod-strip"
       v-if="activeCols.length"
-      :class="dir === 1 ? 'dir-down' : 'dir-up'"
+      :class="dir === 1 ? 'boundless-dir-down' : 'boundless-dir-up'"
     >
-      <view class="route-strip" ref="strip">
-        <view class="strip-inner">
-          <view class="node" v-for="(stop, i) in activeCols" :key="stop.stopId">
+      <view class="boundless-route-strip" ref="strip">
+        <view class="boundless-strip-inner">
+          <view class="boundless-node" v-for="(stop, i) in activeCols" :key="stop.stopId">
             <!-- 车辆浮层（高度自适应单站最多车辆数，保证线路对齐且信息完整） -->
-            <view class="node-bus" :style="busZoneStyle">
+            <view class="boundless-node-bus" :style="busZoneStyle">
               <view
-                class="bchip"
-                :class="busState(b) === '到站' ? 'arrived' : busState(b) === '离站' ? 'departed' : 'running'"
+                class="boundless-bchip"
+                :class="busState(b) === '到站' ? 'boundless-arrived' : busState(b) === '离站' ? 'boundless-departed' : 'boundless-running'"
                 v-for="b in stop.buses"
                 :key="b.busId"
                 @mouseenter="showBusTip($event, b, stop)"
                 @mouseleave="hideBusTip"
               >
-                <view class="bchip-top">
-                  <text class="b-org">{{ b.orgId ? fmtNo(b.orgId) : '?' }}</text>
-                  <view class="b-state-dot"></view>
+                <view class="boundless-bchip-top">
+                  <text class="boundless-b-org">{{ b.orgId ? fmtNo(b.orgId) : '?' }}</text>
+                  <view class="boundless-b-state-dot"></view>
                 </view>
                 <!-- 车型：与发车时刻 / 实时车辆面板同一套显示（busModel 自带 🚌 前缀），无数据不占位 -->
-                <text class="b-model" v-if="busModel(b.orgId)">{{ busModel(b.orgId) }}</text>
-                <view class="b-meta">
+                <text class="boundless-b-model" v-if="busModel(b.orgId)">{{ busModel(b.orgId) }}</text>
+                <view class="boundless-b-meta">
                   <text>{{ b.time }}</text>
-                  <text class="b-meta-sep">·</text>
+                  <text class="boundless-b-meta-sep">·</text>
                   <text>{{ b.gpsSpeed }}km/h</text>
-                  <text class="b-state-text">{{ busState(b) }}</text>
+                  <text class="boundless-b-state-text">{{ busState(b) }}</text>
                 </view>
               </view>
             </view>
             <!-- 连续线段 + 站点：首站=起点(绿) / 末站=终点(琥珀)，中间站空心环，明确"起""终" -->
-            <view class="node-mid">
-              <view class="seg" :class="{ first: i === 0, last: i === activeCols.length - 1 }"></view>
+            <view class="boundless-node-mid">
+              <view class="boundless-seg" :class="{ 'boundless-first': i === 0, 'boundless-last': i === activeCols.length - 1 }"></view>
               <view
-                class="dot"
+                class="boundless-dot"
                 :class="{
-                  terminal: isTerminal(i, activeCols.length),
-                  't-first': i === 0,
-                  't-last': i === activeCols.length - 1,
-                  busy: stop.buses && stop.buses.length,
+                  'boundless-terminal': isTerminal(i, activeCols.length),
+                  'boundless-t-first': i === 0,
+                  'boundless-t-last': i === activeCols.length - 1,
+                  'boundless-busy': stop.buses && stop.buses.length,
                 }"
               >
-                <text class="dot-no" v-if="i !== 0 && i !== activeCols.length - 1">{{ stop.stopNo }}</text>
-                <text class="dot-end" v-else>{{ i === 0 ? '起' : '终' }}</text>
+                <text class="boundless-dot-no" v-if="i !== 0 && i !== activeCols.length - 1">{{ stop.stopNo }}</text>
+                <text class="boundless-dot-end" v-else>{{ i === 0 ? '起' : '终' }}</text>
               </view>
             </view>
             <!-- 站名 + 换乘 -->
-            <view class="node-label">
-              <text class="node-name" :style="nameZoneStyle">{{ stop.stopName }}</text>
-              <view class="node-badge" v-if="i === 0 || i === activeCols.length - 1">
-                <text class="nb" :class="i === 0 ? 'nb-first' : 'nb-last'">{{ i === 0 ? '始发站' : '终点站' }}</text>
+            <view class="boundless-node-label">
+              <text class="boundless-node-name" :style="nameZoneStyle">{{ stop.stopName }}</text>
+              <view class="boundless-node-badge" v-if="i === 0 || i === activeCols.length - 1">
+                <text class="boundless-nb" :class="i === 0 ? 'boundless-nb-first' : 'boundless-nb-last'">{{ i === 0 ? '始发站' : '终点站' }}</text>
               </view>
-              <view class="node-tags" v-if="stop.transferInfos && stop.transferInfos.length">
-                <text class="ttag" v-for="t in stop.transferInfos" :key="t.subwayLineNo"><text class="ttag-m">M</text> {{ t.subwayLineNo }}号线</text>
+              <view class="boundless-node-tags" v-if="stop.transferInfos && stop.transferInfos.length">
+                <text class="boundless-ttag" v-for="t in stop.transferInfos" :key="t.subwayLineNo"><text class="boundless-ttag-m">M</text> {{ t.subwayLineNo }}号线</text>
               </view>
             </view>
           </view>
@@ -147,12 +147,12 @@
     </view>
 
     <!-- 方向无站点时的空状态 -->
-    <view class="mod mod-empty" v-if="!activeCols.length && !loading">
-      <view class="empty-card">
-        <view class="empty-icon-badge">
-          <view class="empty-icon">🚏</view>
+    <view class="boundless-mod boundless-mod-empty" v-if="!activeCols.length && !loading">
+      <view class="boundless-empty-card">
+        <view class="boundless-empty-icon-badge">
+          <view class="boundless-empty-icon">🚏</view>
         </view>
-        <view class="empty-text">暂无{{ dir === 0 ? '上行' : '下行' }}站点数据</view>
+        <view class="boundless-empty-text">暂无{{ dir === 0 ? '上行' : '下行' }}站点数据</view>
       </view>
     </view>
 
@@ -164,103 +164,103 @@
     <!-- ════════════════════════════════════════════════════════ -->
     <template v-else>
       <!-- 极简线路头：线路号 + 上下行标识 + 营运信息 + 起讫站 -->
-      <view class="mod mod-min-head">
-        <view class="min-head-top">
-          <view class="line-badge" :class="isLoop ? 'loop' : (dir === 0 ? 'up' : 'down')">{{ lineName }}</view>
-          <view class="min-dir-label" :class="isLoop ? 'loop' : (dir === 0 ? 'up' : 'down')">{{ isLoop ? '环形' : (dir === 0 ? '上行' : '下行') }}</view>
-          <view class="min-head-info" v-if="activeBase.earlyHour || activeBase.lastHour || activeBase.price">
-            <text v-if="activeBase.earlyHour" class="min-time-tag">首 {{ activeBase.earlyHour }}</text>
-            <text v-if="activeBase.lastHour" class="min-time-tag">末 {{ activeBase.lastHour }}</text>
-            <text v-if="activeBase.price" class="min-price-tag">¥{{ activeBase.price }}</text>
+      <view class="boundless-mod boundless-mod-min-head">
+        <view class="boundless-min-head-top">
+          <view class="boundless-line-badge" :class="isLoop ? 'boundless-loop' : (dir === 0 ? 'boundless-up' : 'boundless-down')">{{ lineName }}</view>
+          <view class="boundless-min-dir-label" :class="isLoop ? 'boundless-loop' : (dir === 0 ? 'boundless-up' : 'boundless-down')">{{ isLoop ? '环形' : (dir === 0 ? '上行' : '下行') }}</view>
+          <view class="boundless-min-head-info" v-if="activeBase.earlyHour || activeBase.lastHour || activeBase.price">
+            <text v-if="activeBase.earlyHour" class="boundless-min-time-tag">首 {{ activeBase.earlyHour }}</text>
+            <text v-if="activeBase.lastHour" class="boundless-min-time-tag">末 {{ activeBase.lastHour }}</text>
+            <text v-if="activeBase.price" class="boundless-min-price-tag">¥{{ activeBase.price }}</text>
           </view>
         </view>
         <!-- 起讫站条：起/终小标记 + 两侧等宽站名（左对齐 / 右对齐）+ 居中箭头。
              旧版两个 flex:1 文本都左对齐，导致「箭头居中、终点站名紧贴箭头、右侧大片留白」 -->
-        <view class="min-head-route">
-          <text class="min-terminal-tag first">起</text>
-          <text class="min-stop start">{{ activeBase.startStop || startStop || '起点' }}</text>
-          <text class="min-arrow">→</text>
-          <text class="min-stop end">{{ activeBase.endStop || endStop || '终点' }}</text>
-          <text class="min-terminal-tag last">终</text>
+        <view class="boundless-min-head-route">
+          <text class="boundless-min-terminal-tag boundless-first">起</text>
+          <text class="boundless-min-stop boundless-start">{{ activeBase.startStop || startStop || '起点' }}</text>
+          <text class="boundless-min-arrow">→</text>
+          <text class="boundless-min-stop boundless-end">{{ activeBase.endStop || endStop || '终点' }}</text>
+          <text class="boundless-min-terminal-tag boundless-last">终</text>
         </view>
 
         <!-- 极简模式隐藏了方向分段 / 统计块 / 原刷新胶囊，这里补回上下行切换、
              三个明确的导出按钮（线路信息 / 站点信息 / 在线车辆）以及同款刷新胶囊 -->
-        <view class="min-tools">
-          <view class="min-dir-seg">
+        <view class="boundless-min-tools">
+          <view class="boundless-min-dir-seg">
             <!-- 环形线没有上下行：只留一个不可点的「环形」 -->
-            <view class="min-dir-btn loop on" v-if="isLoop">⭕ 环形</view>
+            <view class="boundless-min-dir-btn boundless-loop boundless-on" v-if="isLoop">⭕ 环形</view>
             <template v-else>
-              <view class="min-dir-btn" :class="{ on: dir === 0, up: dir === 0 }" @click="setDir(0)">⬆️ 上行</view>
-              <view class="min-dir-btn" :class="{ on: dir === 1, down: dir === 1 }" @click="setDir(1)">⬇️ 下行</view>
+              <view class="boundless-min-dir-btn" :class="{ 'boundless-on': dir === 0, 'boundless-up': dir === 0 }" @click="setDir(0)">⬆️ 上行</view>
+              <view class="boundless-min-dir-btn" :class="{ 'boundless-on': dir === 1, 'boundless-down': dir === 1 }" @click="setDir(1)">⬇️ 下行</view>
             </template>
           </view>
           <!-- 营运公司徽标：紧跟上下行按钮后，双击定位到线路库 -->
-          <view class="min-orgs" v-if="operatorCompanies.length || (isForeignLine && foreignCompany)">
-            <view class="org-tag" v-for="c in operatorCompanies" :key="c.no" :title="`${c.label}（双击定位到线路库）`" @dblclick="goCompany(c)">
-              <text class="org-no">{{ c.no }}</text>
-              <text class="org-name">{{ c.short }}</text>
+          <view class="boundless-min-orgs" v-if="operatorCompanies.length || (isForeignLine && foreignCompany)">
+            <view class="boundless-org-tag" v-for="c in operatorCompanies" :key="c.no" :title="`${c.label}（双击定位到线路库）`" @dblclick="goCompany(c)">
+              <text class="boundless-org-no">{{ c.no }}</text>
+              <text class="boundless-org-name">{{ c.short }}</text>
             </view>
-            <view class="org-tag foreign" v-if="isForeignLine && foreignCompany" :title="`${foreignCompany.full}（双击定位到线路库）`" @dblclick="goCompany(foreignCompany)">
-              <image class="org-logo" :src="companyLogo" mode="aspectFit" />
-              <text class="org-name">{{ foreignCompany.label }}</text>
+            <view class="boundless-org-tag boundless-foreign" v-if="isForeignLine && foreignCompany" :title="`${foreignCompany.full}（双击定位到线路库）`" @dblclick="goCompany(foreignCompany)">
+              <image class="boundless-org-logo" :src="companyLogo" mode="aspectFit" />
+              <text class="boundless-org-name">{{ foreignCompany.label }}</text>
             </view>
           </view>
           <!-- 复制出口统一走 utils/clipboard.js 的 copyTable；档位由 CopyPill 右半的三档下拉决定，
                与车辆面板 / 发车时刻 / 线路库的复制按钮共享同一份设置 -->
-          <view class="min-copy-group">
+          <view class="boundless-min-copy-group">
             <CopyPill label="导出线路信息" @copy="copyLineInfo" />
             <CopyPill label="导出站点信息" :disabled="!activeCols.length" @copy="copyStopsInfo" />
             <CopyPill label="导出在线车辆" :disabled="!onlineCount" @copy="copyOnlineBuses" />
           </view>
-          <view class="refresh-pill min-refresh" :class="{ busy: loading, auto: refreshSec > 0 }">
-            <view class="rp-refresh" @click="onRefresh" :title="refreshTitle">
-              <text class="rp-ico" :class="{ spin: loading }">↻</text>
+          <view class="boundless-refresh-pill boundless-min-refresh" :class="{ 'boundless-busy': loading, 'boundless-auto': refreshSec > 0 }">
+            <view class="boundless-rp-refresh" @click="onRefresh" :title="refreshTitle">
+              <text class="boundless-rp-ico" :class="{ 'boundless-spin': loading }">↻</text>
             </view>
           </view>
         </view>
       </view>
 
       <!-- 极简站点序列：每站一行 -->
-      <view class="mod mod-min-stops" v-if="activeCols.length">
+      <view class="boundless-mod boundless-mod-min-stops" v-if="activeCols.length">
         <view
-          class="min-stop-row"
+          class="boundless-min-stop-row"
           v-for="(stop, i) in activeCols"
           :key="stop.stopId"
-          :class="{ 'min-stop-first': i === 0, 'min-stop-last': i === activeCols.length - 1 }"
+          :class="{ 'boundless-min-stop-first': i === 0, 'boundless-min-stop-last': i === activeCols.length - 1 }"
         >
-          <view class="min-stop-dot" :class="{ 'min-dot-first': i === 0, 'min-dot-last': i === activeCols.length - 1 }"></view>
-          <view class="min-stop-content">
-            <text class="min-stop-name">{{ stop.stopName }}</text>
+          <view class="boundless-min-stop-dot" :class="{ 'boundless-min-dot-first': i === 0, 'boundless-min-dot-last': i === activeCols.length - 1 }"></view>
+          <view class="boundless-min-stop-content">
+            <text class="boundless-min-stop-name">{{ stop.stopName }}</text>
             <text
-              class="min-metro-tag"
+              class="boundless-min-metro-tag"
               v-for="t in (stop.transferInfos || [])"
               :key="t.subwayLineNo"
               :title="'可换乘地铁 ' + t.subwayLineNo + ' 号线'"
-            ><text class="min-metro-m">M</text> {{ t.subwayLineNo }}号线</text>
-            <text class="min-stop-no" v-if="i !== 0 && i !== activeCols.length - 1">#{{ stop.stopNo }}</text>
+            ><text class="boundless-min-metro-m">M</text> {{ t.subwayLineNo }}号线</text>
+            <text class="boundless-min-stop-no" v-if="i !== 0 && i !== activeCols.length - 1">#{{ stop.stopNo }}</text>
           </view>
           <!-- 车辆自编号（若有） -->
-          <view class="min-buses" v-if="stop.buses && stop.buses.length">
+          <view class="boundless-min-buses" v-if="stop.buses && stop.buses.length">
             <text
-              class="min-bus-chip"
+              class="boundless-min-bus-chip"
               v-for="b in stop.buses.slice(0, 3)"
               :key="b.busId"
               @mouseenter="showBusTip($event, b, stop)"
               @mouseleave="hideBusTip"
             >{{ b.orgId ? fmtNo(b.orgId) : (b.busNo || '?') }}</text>
-            <text class="min-bus-more" v-if="stop.buses.length > 3">+{{ stop.buses.length - 3 }}</text>
+            <text class="boundless-min-bus-more" v-if="stop.buses.length > 3">+{{ stop.buses.length - 3 }}</text>
           </view>
         </view>
       </view>
 
 <!-- 极简模式空状态 -->
-    <view class="mod mod-empty" v-if="!activeCols.length && !loading">
-      <view class="empty-card">
-        <view class="empty-icon-badge">
-          <view class="empty-icon">🚏</view>
+    <view class="boundless-mod boundless-mod-empty" v-if="!activeCols.length && !loading">
+      <view class="boundless-empty-card">
+        <view class="boundless-empty-icon-badge">
+          <view class="boundless-empty-icon">🚏</view>
         </view>
-        <view class="empty-text">暂无{{ dir === 0 ? '上行' : '下行' }}站点数据</view>
+        <view class="boundless-empty-text">暂无{{ dir === 0 ? '上行' : '下行' }}站点数据</view>
       </view>
     </view>
     </template>
@@ -270,20 +270,20 @@
          状态/坐标逐行对齐。渲染在组件根节点，避免被 .mod 的毛玻璃
          包含块锁住；定位用鼠标的视口坐标 clientX/clientY + position:fixed，不跟手指针微动。 -->
     <view
-      class="bus-tip"
+      class="boundless-bus-tip"
       v-if="busTipData"
       :style="busTipStyle"
-      :class="busTipData.loop ? 'loop' : 'd' + busTipData.dir"
+      :class="busTipData.loop ? 'boundless-loop' : 'boundless-d' + busTipData.dir"
     >
-      <view class="bt-head">
-        <text class="bt-dir">{{ busTipData.dirName }}</text>
-        <text class="bt-no">{{ busTipData.no }}</text>
-        <text class="bt-org">{{ busTipData.orgCompany }}</text>
+      <view class="boundless-bt-head">
+        <text class="boundless-bt-dir">{{ busTipData.dirName }}</text>
+        <text class="boundless-bt-no">{{ busTipData.no }}</text>
+        <text class="boundless-bt-org">{{ busTipData.orgCompany }}</text>
       </view>
-      <view class="bt-row"><text class="bt-k">车型</text><text class="bt-v">{{ busTipData.model }}</text></view>
-      <view class="bt-row"><text class="bt-k">所在站点</text><text class="bt-v">{{ busTipData.stop }}</text></view>
-      <view class="bt-row"><text class="bt-k">状态</text><text class="bt-v">{{ busTipData.time }} · {{ busTipData.speed }}km/h · {{ busTipData.state }}</text></view>
-      <view class="bt-row"><text class="bt-k">坐标</text><text class="bt-v bt-coord">{{ busTipData.coord }}</text></view>
+      <view class="boundless-bt-row"><text class="boundless-bt-k">车型</text><text class="boundless-bt-v">{{ busTipData.model }}</text></view>
+      <view class="boundless-bt-row"><text class="boundless-bt-k">所在站点</text><text class="boundless-bt-v">{{ busTipData.stop }}</text></view>
+      <view class="boundless-bt-row"><text class="boundless-bt-k">状态</text><text class="boundless-bt-v">{{ busTipData.time }} · {{ busTipData.speed }}km/h · {{ busTipData.state }}</text></view>
+      <view class="boundless-bt-row"><text class="boundless-bt-k">坐标</text><text class="boundless-bt-v boundless-bt-coord">{{ busTipData.coord }}</text></view>
     </view>
   </view>
 </template>
@@ -944,7 +944,7 @@ export default {
 
 <style scoped>
 /* 模块卡：整卡包裹（背景/圆角/描边/阴影），内部只靠 .mod-row + .mod-div 分块 */
-.mod {
+.boundless-mod {
   position: relative;
   box-sizing: border-box;
   border-radius: 32rpx;
@@ -958,35 +958,35 @@ export default {
   box-shadow: 0 26rpx 64rpx rgba(0, 0, 0, 0.5), inset 0 1rpx 0 rgba(255, 255, 255, 0.1);
 }
 /* 控制卡得压在线路带卡之上，否则刷新间隔下拉会被下一张卡遮住 */
-.mod-ctrl {
+.boundless-mod-ctrl {
   z-index: 20;
 }
 /* 线路带要裁掉横向滚动内容的圆角溢出 */
-.mod-strip {
+.boundless-mod-strip {
   overflow: hidden;
 }
-.mod-row {
+.boundless-mod-row {
   display: flex;
   align-items: center;
   gap: 20rpx;
   padding: 22rpx 26rpx;
   box-sizing: border-box;
 }
-.mod-div {
+.boundless-mod-div {
   height: 2rpx;
   margin: 0 26rpx;
   background: rgba(255, 255, 255, 0.07);
 }
-.stops {
+.boundless-stops {
   display: flex;
   flex-direction: column;
   gap: 24rpx;
 }
 /* 裸形态：卡壳（背景/描边/阴影/毛玻璃）交给宿主窗，只靠一条细线分区 */
-.stops.plain {
+.boundless-stops.boundless-plain {
   gap: 0;
 }
-.stops.plain .mod {
+.boundless-stops.boundless-plain .boundless-mod {
   background: none;
   border: none;
   border-radius: 0;
@@ -994,16 +994,16 @@ export default {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
-.stops.plain .mod + .mod {
+.boundless-stops.boundless-plain .boundless-mod + .boundless-mod {
   border-top: 2rpx solid rgba(255, 255, 255, 0.09);
 }
 /* ---- 卡1：线路头 ---- */
-.head-row {
+.boundless-head-row {
   padding: 26rpx 26rpx 22rpx;
   gap: 18rpx;
   align-items: flex-start;
 }
-.line-badge {
+.boundless-line-badge {
   flex: 0 0 auto;
   min-width: 110rpx;
   padding: 16rpx 18rpx;
@@ -1016,28 +1016,28 @@ export default {
   font-variant-numeric: tabular-nums;
   color: #fff;
   border-radius: 28rpx;
-  background: linear-gradient(135deg, var(--ac), var(--ac-2));
-  box-shadow: 0 12rpx 28rpx rgba(var(--ac-rgb), 0.38), inset 0 1rpx 0 rgba(255, 255, 255, 0.34);
+  background: linear-gradient(135deg, var(--boundless-ac), var(--boundless-ac-2));
+  box-shadow: 0 12rpx 28rpx rgba(var(--boundless-ac-rgb), 0.38), inset 0 1rpx 0 rgba(255, 255, 255, 0.34);
 }
-.line-badge.down {
+.boundless-line-badge.boundless-down {
   color: #fff;
-  background: linear-gradient(135deg, var(--ac), var(--ac-2));
-  box-shadow: 0 12rpx 28rpx rgba(var(--ac-rgb), 0.38), inset 0 1rpx 0 rgba(255, 255, 255, 0.34);
+  background: linear-gradient(135deg, var(--boundless-ac), var(--boundless-ac-2));
+  box-shadow: 0 12rpx 28rpx rgba(var(--boundless-ac-rgb), 0.38), inset 0 1rpx 0 rgba(255, 255, 255, 0.34);
 }
 /* 环形线路徽标：独立紫罗兰色，与上行青 / 下行玫红都拉开距离 */
-.line-badge.loop {
+.boundless-line-badge.boundless-loop {
   color: #fff;
-  background: linear-gradient(135deg, var(--ac), var(--ac-2));
-  box-shadow: 0 12rpx 28rpx rgba(var(--ac-rgb), 0.38), inset 0 1rpx 0 rgba(255, 255, 255, 0.34);
+  background: linear-gradient(135deg, var(--boundless-ac), var(--boundless-ac-2));
+  box-shadow: 0 12rpx 28rpx rgba(var(--boundless-ac-rgb), 0.38), inset 0 1rpx 0 rgba(255, 255, 255, 0.34);
 }
-.hd-body {
+.boundless-hd-body {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 14rpx;
 }
-.hd-route {
+.boundless-hd-route {
   display: flex;
   align-items: baseline;
   flex-wrap: nowrap;
@@ -1049,19 +1049,19 @@ export default {
   overflow-y: hidden;
   -webkit-overflow-scrolling: touch;
 }
-.hd-route::-webkit-scrollbar {
+.boundless-hd-route::-webkit-scrollbar {
   display: none;
 }
-.hd-start, .hd-end {
+.boundless-hd-start, .boundless-hd-end {
   white-space: normal;
   word-break: break-all;
 }
-.hd-arrow {
+.boundless-hd-arrow {
   margin: 0 14rpx;
   color: rgba(255, 255, 255, 0.42);
 }
 /* 起讫站前的起/终小标记：与站点条同配色（起点绿 / 终点琥珀） */
-.hd-tag {
+.boundless-hd-tag {
   flex: 0 0 auto;
   align-self: center;
   margin-right: 10rpx;
@@ -1071,14 +1071,14 @@ export default {
   font-weight: 800;
   color: #0b1020;
 }
-.hd-tag-first {
+.boundless-hd-tag-first {
   background: #22c55e;
 }
-.hd-tag-last {
+.boundless-hd-tag-last {
   background: #f59e0b;
 }
 /* 营运公司徽标 —— 直接放在行内，横向滚动，永不换行 */
-.hd-orgs {
+.boundless-hd-orgs {
   display: flex;
   align-items: center;
   gap: 10rpx;
@@ -1087,10 +1087,10 @@ export default {
   flex-shrink: 0;
   -webkit-overflow-scrolling: touch;
 }
-.hd-orgs::-webkit-scrollbar {
+.boundless-hd-orgs::-webkit-scrollbar {
   display: none;
 }
-.hd-orgs-inner {
+.boundless-hd-orgs-inner {
   display: flex;
   flex-direction: row;
   flex-wrap: nowrap;
@@ -1098,7 +1098,7 @@ export default {
   align-items: center;
   padding-bottom: 4rpx;
 }
-.org-tag {
+.boundless-org-tag {
   display: inline-flex;
   align-items: center;
   flex-shrink: 0;
@@ -1113,12 +1113,12 @@ export default {
   box-shadow: inset 0 1rpx 0 rgba(255, 255, 255, 0.2), 0 3rpx 10rpx rgba(251, 191, 36, 0.18), 0 0 12rpx rgba(251, 191, 36, 0.08);
   transition: transform 0.12s, box-shadow 0.2s;
 }
-.org-tag:hover {
+.boundless-org-tag:hover {
   transform: scale(1.06);
   box-shadow: inset 0 1rpx 0 rgba(255, 255, 255, 0.2), 0 3rpx 14rpx rgba(251, 191, 36, 0.26), 0 0 18rpx rgba(251, 191, 36, 0.18);
 }
 /* 集团分公司序号圆牌：金色圆形数字（与实时车辆面板同款），直径对齐非集团 Logo 的 44rpx */
-.org-no {
+.boundless-org-no {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1134,7 +1134,7 @@ export default {
   margin-right: 8rpx;
   flex-shrink: 0;
 }
-.org-name {
+.boundless-org-name {
   font-size: 22rpx;
   line-height: 1;
   font-weight: 700;
@@ -1142,15 +1142,15 @@ export default {
   white-space: nowrap;
   text-shadow: 0 1rpx 2rpx rgba(0, 0, 0, 0.3);
 }
-.org-tag.foreign {
+.boundless-org-tag.boundless-foreign {
   background: rgba(255, 255, 255, 0.07);
   border-color: rgba(255, 255, 255, 0.18);
 }
-.org-tag.foreign .org-name {
+.boundless-org-tag.boundless-foreign .boundless-org-name {
   color: rgba(255, 255, 255, 0.9);
   font-weight: 700;
 }
-.org-logo {
+.boundless-org-logo {
   width: 44rpx;
   height: 44rpx;
   border-radius: 50%;
@@ -1159,7 +1159,7 @@ export default {
 }
 
 /* 指标行：5 项排成数据看板 */
-.ops-row {
+.boundless-ops-row {
   display: flex;
   align-items: center;
   gap: 0;
@@ -1170,7 +1170,7 @@ export default {
   margin: 0 20rpx;
   flex-shrink: 0;
 }
-.ops-item {
+.boundless-ops-item {
   position: relative;
   display: flex;
   flex-direction: column;
@@ -1180,7 +1180,7 @@ export default {
   padding: 0 4rpx;
   flex: 1;
 }
-.ops-item + .ops-item::before {
+.boundless-ops-item + .boundless-ops-item::before {
   content: '';
   position: absolute;
   left: 0;
@@ -1190,7 +1190,7 @@ export default {
   background: linear-gradient(180deg, transparent, rgba(255, 255, 255, 0.12), transparent);
   pointer-events: none;
 }
-.ops-value {
+.boundless-ops-value {
   font-size: 34rpx;
   font-weight: 800;
   letter-spacing: -0.5rpx;
@@ -1198,36 +1198,36 @@ export default {
   font-variant-numeric: tabular-nums;
   line-height: 1.1;
 }
-.ops-value.online {
+.boundless-ops-value.boundless-online {
   color: #67e8f9;
   text-shadow: 0 0 16rpx rgba(103, 232, 249, 0.4);
 }
-.ops-label {
+.boundless-ops-label {
   font-size: 19rpx;
   letter-spacing: 0.5rpx;
   color: rgba(255, 255, 255, 0.42);
   font-weight: 500;
   white-space: nowrap;
 }
-.ops-click {
+.boundless-ops-click {
   cursor: pointer;
   padding: 8rpx 0;
   border-radius: 22rpx;
   transition: background 0.2s, transform 0.1s;
 }
-.ops-click:hover {
+.boundless-ops-click:hover {
   background: rgba(103, 232, 249, 0.14);
 }
-.ops-click:active {
+.boundless-ops-click:active {
   transform: scale(0.94);
 }
-.ops-label.online-label {
+.boundless-ops-label.boundless-online-label {
   color: #67e8f9;
   font-weight: 600;
 }
 
 /* ---- 卡2：控制卡（凹槽分段，与地图页 .ctrl-dir 同源） ---- */
-.seg-groove {
+.boundless-seg-groove {
   flex: 1;
   min-width: 0;
   display: flex;
@@ -1239,10 +1239,10 @@ export default {
   border: 2rpx solid rgba(255, 255, 255, 0.10);
   border-radius: 22rpx;
 }
-.seg-groove.grow {
+.boundless-seg-groove.boundless-grow {
   flex: 0 0 auto;
 }
-.seg-tab {
+.boundless-seg-tab {
   flex: 1;
   min-width: 0;
   display: inline-flex;
@@ -1259,48 +1259,48 @@ export default {
   cursor: pointer;
   transition: background 0.18s, color 0.18s;
 }
-.seg-tab:hover {
+.boundless-seg-tab:hover {
   color: #fff;
   background: rgba(255, 255, 255, 0.10);
 }
 /* 上/下行选中态直接用方向色，与线路带同色 */
-.seg-tab.up.on {
+.boundless-seg-tab.boundless-up.boundless-on {
   color: #062a33;
   background: linear-gradient(135deg, #67e8f9, #06b6d4);
   box-shadow: 0 6rpx 18rpx rgba(6, 182, 212, 0.32);
 }
-.seg-tab.down.on {
+.boundless-seg-tab.boundless-down.boundless-on {
   color: #fff;
   background: linear-gradient(135deg, #fb7185, #e11d48);
   box-shadow: 0 6rpx 18rpx rgba(225, 29, 72, 0.32);
 }
 /* 环形线没有上下行：只留一个不可点的「环形」标识（v-if 替代上/下切换） */
-.seg-tab.loop {
+.boundless-seg-tab.boundless-loop {
   color: #ede9fe;
   background: rgba(124, 58, 237, 0.2);
   border: 2rpx solid rgba(167, 139, 250, 0.45);
   font-weight: 700;
   cursor: default;
 }
-.seg-tab.loop:hover {
+.boundless-seg-tab.boundless-loop:hover {
   color: #ede9fe;
   background: rgba(124, 58, 237, 0.2);
 }
-.lt-count {
+.boundless-lt-count {
   flex: 0 0 auto;
   font-size: 21rpx;
   white-space: nowrap;
   color: rgba(255, 255, 255, 0.62);
 }
 /* 方向行：分段 + 刷新胶囊 + 统计（公司徽标已移至线路头） */
-.dir-row {
+.boundless-dir-row {
   padding: 18rpx 22rpx;
   gap: 14rpx;
   align-items: center;
 }
 
 /* 极简模式操作条：方向分段被隐藏，这里补回上下行切换 + 同款刷新胶囊 */
-.min-tools {
+.boundless-min-tools {
   display: flex;
   align-items: center;
   flex-wrap: nowrap;
@@ -1310,10 +1310,10 @@ export default {
   overflow-x: auto;
   overflow-y: hidden;
 }
-.min-tools::-webkit-scrollbar {
+.boundless-min-tools::-webkit-scrollbar {
   display: none;
 }
-.min-dir-seg {
+.boundless-min-dir-seg {
   display: flex;
   gap: 8rpx;
   flex-shrink: 0;

@@ -1,183 +1,183 @@
 <template>
   <!-- 数据面板：按日营运档案。优先读 Vercel 按日表 API，失败回退静态 profile.json -->
-  <view class="dp-body">
+  <view class="boundless-dp-body">
     <!-- 顶部工具栏：左 模式分段切换 + 在线统计；右 导出 / 同步（窄屏自动换行） -->
-    <view class="dp-toolbar">
-      <view class="dp-tb-left">
-        <view class="dp-mode">
-          <view class="dp-mode-tab" :class="{ on: mode === 'day' }" @click="switchMode('day')">📅 按日</view>
-          <view class="dp-mode-tab" :class="{ on: mode === 'vehicle' }" @click="switchMode('vehicle')">🚌 按车辆</view>
+    <view class="boundless-dp-toolbar">
+      <view class="boundless-dp-tb-left">
+        <view class="boundless-dp-mode">
+          <view class="boundless-dp-mode-tab" :class="{ 'boundless-on': mode === 'day' }" @click="switchMode('day')">📅 按日</view>
+          <view class="boundless-dp-mode-tab" :class="{ 'boundless-on': mode === 'vehicle' }" @click="switchMode('vehicle')">🚌 按车辆</view>
         </view>
-        <view class="dp-stat" :title="'当前筛选条件下的已记录车辆次数 · 数据时次 ' + stampTime">
-          <view class="dp-stat-badge">
-            <text class="dp-stat-dot"></text>
-            <text class="dp-stat-lbl">已记录</text>
-            <text class="dp-stat-num">{{ filteredCount }}</text>
-            <text class="dp-stat-unit">次</text>
+        <view class="boundless-dp-stat" :title="'当前筛选条件下的已记录车辆次数 · 数据时次 ' + stampTime">
+          <view class="boundless-dp-stat-badge">
+            <text class="boundless-dp-stat-dot"></text>
+            <text class="boundless-dp-stat-lbl">已记录</text>
+            <text class="boundless-dp-stat-num">{{ filteredCount }}</text>
+            <text class="boundless-dp-stat-unit">次</text>
           </view>
-          <text class="dp-stamp">更新于 {{ stampTime }}</text>
+          <text class="boundless-dp-stamp">更新于 {{ stampTime }}</text>
         </view>
       </view>
-      <view class="dp-ops">
+      <view class="boundless-dp-ops">
         <CopyPill label="导出" :disabled="!filteredCount" @copy="onCopy" />
-        <view class="dp-sync" :class="{ busy: loading }" :title="loading ? '同步中' : '同步最新数据'" @click="onSync">
-          <text class="dp-sync-ico">↻</text>
+        <view class="boundless-dp-sync" :class="{ 'boundless-busy': loading }" :title="loading ? '同步中' : '同步最新数据'" @click="onSync">
+          <text class="boundless-dp-sync-ico">↻</text>
           <text>{{ loading ? '同步中' : '同步' }}</text>
         </view>
       </view>
     </view>
 
     <!-- 车辆档案模式：输完整自编号（如 122F3123）查该车的跨日超速/调配轨迹 -->
-    <view class="dp-vehicle" v-if="mode === 'vehicle'">
-      <view class="dv-search" v-if="!vehicleProfile">
+    <view class="boundless-dp-vehicle" v-if="mode === 'vehicle'">
+      <view class="boundless-dv-search" v-if="!vehicleProfile">
         <input
-          class="dp-search"
+          class="boundless-dp-search"
           v-model="vehicleQuery"
           type="text"
           placeholder="筛选自编号 / 公司 / 线路号"
-          placeholder-class="dp-search-ph"
+          placeholder-class="boundless-dp-search-ph"
           confirm-type="search"
           />
-          <view class="dv-btn" @click="loadVehicle">📍 定位</view>
+          <view class="boundless-dv-btn" @click="loadVehicle">📍 定位</view>
       </view>
       <!-- 车辆选择列表：不知道自编号时可从列表挑选，输入关键词按编号/公司/线路过滤 -->
-      <view class="dv-list-wrap" v-if="!vehicleProfile && !vehicleLoading">
-        <view class="dv-list-head">
+      <view class="boundless-dv-list-wrap" v-if="!vehicleProfile && !vehicleLoading">
+        <view class="boundless-dv-list-head">
           <text>车辆分组：公司 › 线路 › 车辆（{{ filteredVehicles.length }} / {{ vehicleList.length }}）</text>
-          <view class="dv-list-ops">
-            <view class="dv-op-btn" @click="toggleAllGroups" title="展开或收起全部分组">
-              <text class="dv-op-ico">{{ allGroupsOpen ? '⊟' : '⊞' }}</text>
-              <text class="dv-op-txt">{{ allGroupsOpen ? '收起' : '展开' }}</text>
+          <view class="boundless-dv-list-ops">
+            <view class="boundless-dv-op-btn" @click="toggleAllGroups" title="展开或收起全部分组">
+              <text class="boundless-dv-op-ico">{{ allGroupsOpen ? '⊟' : '⊞' }}</text>
+              <text class="boundless-dv-op-txt">{{ allGroupsOpen ? '收起' : '展开' }}</text>
             </view>
-            <view class="dv-op-btn" v-if="vehicleList.length" @click="refreshVehicleList" title="重新加载车辆列表">
-              <text class="dv-op-ico" :class="{ spin: vehicleListLoading }">↻</text>
-              <text class="dv-op-txt">刷新</text>
+            <view class="boundless-dv-op-btn" v-if="vehicleList.length" @click="refreshVehicleList" title="重新加载车辆列表">
+              <text class="boundless-dv-op-ico" :class="{ 'boundless-spin': vehicleListLoading }">↻</text>
+              <text class="boundless-dv-op-txt">刷新</text>
             </view>
           </view>
         </view>
-        <scroll-view class="dv-pick-list" scroll-y v-if="vehicleList.length">
+        <scroll-view class="boundless-dv-pick-list" scroll-y v-if="vehicleList.length">
           <!-- 第一级：营运公司 -->
-          <view class="dv-grp" v-for="c in vehicleGroups" :key="c.company">
-            <view class="dv-grp-head" @click="toggleCompany(c.company)">
-              <text class="dv-grp-arrow">{{ expandedCompanies[c.company] ? '▾' : '▸' }}</text>
-              <image class="dv-grp-logo" :src="groupLogo" mode="aspectFit" />
-              <text class="dv-grp-name">{{ c.short }}</text>
-              <text class="dv-grp-count">{{ c.fleets.length }} 条线路 · {{ c.count }} 辆</text>
+          <view class="boundless-dv-grp" v-for="c in vehicleGroups" :key="c.company">
+            <view class="boundless-dv-grp-head" @click="toggleCompany(c.company)">
+              <text class="boundless-dv-grp-arrow">{{ expandedCompanies[c.company] ? '▾' : '▸' }}</text>
+              <image class="boundless-dv-grp-logo" :src="groupLogo" mode="aspectFit" />
+              <text class="boundless-dv-grp-name">{{ c.short }}</text>
+              <text class="boundless-dv-grp-count">{{ c.fleets.length }} 条线路 · {{ c.count }} 辆</text>
             </view>
             <block v-if="expandedCompanies[c.company]">
               <!-- 第二级：车队（线路号） -->
-              <view class="dv-grp dv-grp-l2" v-for="f in c.fleets" :key="f.key">
-                <view class="dv-grp-head" @click="toggleFleet(f.key)">
-                  <text class="dv-grp-arrow">{{ expandedFleets[f.key] ? '▾' : '▸' }}</text>
-                  <text class="dv-grp-name">🚏 {{ f.line }}</text>
-                  <text class="dv-grp-count">{{ f.count }} 辆</text>
+              <view class="boundless-dv-grp boundless-dv-grp-l2" v-for="f in c.fleets" :key="f.key">
+                <view class="boundless-dv-grp-head" @click="toggleFleet(f.key)">
+                  <text class="boundless-dv-grp-arrow">{{ expandedFleets[f.key] ? '▾' : '▸' }}</text>
+                  <text class="boundless-dv-grp-name">🚏 {{ f.line }}</text>
+                  <text class="boundless-dv-grp-count">{{ f.count }} 辆</text>
                 </view>
                 <!-- 第三级：车辆 -->
                 <block v-if="expandedFleets[f.key]">
-                  <view class="dv-pick" v-for="v in f.buses" :key="v.orgId"
+                  <view class="boundless-dv-pick" v-for="v in f.buses" :key="v.orgId"
                     :title="`${v.full || fmtNo(v.orgId)} · ${v.model || busModel(v.orgId) || '车型未知'} · ${f.line}路 · ${c.short}（点击查看该车档案）`"
                     @click="pickVehicle(v)"
                   >
-                    <view class="dv-pick-left">
-                      <text class="dv-pick-no">{{ v.full || fmtNo(v.orgId) }}</text>
-                      <text class="dv-pick-model">{{ v.model || busModel(v.orgId) || '车型未知' }}<text v-if="v.planTime" class="dv-pick-plan"> · 发车 {{ planClock(v.planTime) }}</text></text>
+                    <view class="boundless-dv-pick-left">
+                      <text class="boundless-dv-pick-no">{{ v.full || fmtNo(v.orgId) }}</text>
+                      <text class="boundless-dv-pick-model">{{ v.model || busModel(v.orgId) || '车型未知' }}<text v-if="v.planTime" class="boundless-dv-pick-plan"> · 发车 {{ planClock(v.planTime) }}</text></text>
                     </view>
-                    <text v-if="v.newCount" class="dv-new-badge" :title="`已回填 ${v.newCount} 项（线路/最高车速/超速/发车）`">{{ v.newCount }}</text>
-                    <text v-if="v.transferCount" class="dv-transfer-badge" :title="`检测到 ${v.transferCount} 次线路调配`">⇄ {{ v.transferCount }}</text>
-                    <text class="dv-pick-arrow">›</text>
+                    <text v-if="v.newCount" class="boundless-dv-new-badge" :title="`已回填 ${v.newCount} 项（线路/最高车速/超速/发车）`">{{ v.newCount }}</text>
+                    <text v-if="v.transferCount" class="boundless-dv-transfer-badge" :title="`检测到 ${v.transferCount} 次线路调配`">⇄ {{ v.transferCount }}</text>
+                    <text class="boundless-dv-pick-arrow">›</text>
                   </view>
                 </block>
               </view>
             </block>
           </view>
         </scroll-view>
-        <view class="dv-empty" v-else>
-          <text class="dp-empty-big">🚌</text>
-          <text class="dp-empty-txt">{{ vehicleListLoading ? '正在加载车辆列表…' : '暂无车辆数据，请点「同步」后重试' }}</text>
+        <view class="boundless-dv-empty" v-else>
+          <text class="boundless-dp-empty-big">🚌</text>
+          <text class="boundless-dp-empty-txt">{{ vehicleListLoading ? '正在加载车辆列表…' : '暂无车辆数据，请点「同步」后重试' }}</text>
         </view>
       </view>
-      <view class="dv-loading" v-if="vehicleLoading">正在查询车辆档案…</view>
+      <view class="boundless-dv-loading" v-if="vehicleLoading">正在查询车辆档案…</view>
       <block v-if="vehicleProfile">
-        <view class="dv-head">
-          <view class="dv-back" @click="closeProfile" title="返回上一视图">
-            <text class="dv-back-ico">←</text>
+        <view class="boundless-dv-head">
+          <view class="boundless-dv-back" @click="closeProfile" title="返回上一视图">
+            <text class="boundless-dv-back-ico">←</text>
             <text>{{ profileFrom === 'day' ? '返回按日' : '车辆列表' }}</text>
-            <text v-if="profileNewCount" class="dv-new-badge" :title="`有 ${profileNewCount} 项新采集信息`">{{ profileNewCount }}</text>
+            <text v-if="profileNewCount" class="boundless-dv-new-badge" :title="`有 ${profileNewCount} 项新采集信息`">{{ profileNewCount }}</text>
           </view>
-          <view class="dv-title">{{ fmtNo(vehicleProfile.orgId) }}</view>
-          <text class="dv-meta">{{ vehicleProfile.company || '营运公司未知' }} · {{ busModel(vehicleProfile.orgId) || '车型未知' }}</text>
-          <view class="dv-tags">
-            <text v-if="vehicleProfile.lineNo" class="dv-line-tag">当前配属 {{ vehicleProfile.lineNo }} 路</text>
-            <text v-if="vehicleProfile.planTime" class="dv-plan-tag" :title="`官方计划发车时间 ${vehicleProfile.planTime}`">🕐 计划发车 {{ planClock(vehicleProfile.planTime) }}</text>
+          <view class="boundless-dv-title">{{ fmtNo(vehicleProfile.orgId) }}</view>
+          <text class="boundless-dv-meta">{{ vehicleProfile.company || '营运公司未知' }} · {{ busModel(vehicleProfile.orgId) || '车型未知' }}</text>
+          <view class="boundless-dv-tags">
+            <text v-if="vehicleProfile.lineNo" class="boundless-dv-line-tag">当前配属 {{ vehicleProfile.lineNo }} 路</text>
+            <text v-if="vehicleProfile.planTime" class="boundless-dv-plan-tag" :title="`官方计划发车时间 ${vehicleProfile.planTime}`">🕐 计划发车 {{ planClock(vehicleProfile.planTime) }}</text>
           </view>
-          <view class="dv-stats">
+          <view class="boundless-dv-stats">
             <text>历史最高 {{ vehicleProfile.maxSpeed }} km/h</text>
             <text>累计超速 {{ vehicleProfile.totalSpeedCount }} 次</text>
             <text>累计发车 {{ vehicleProfile.totalDepartures }} 次</text>
-            <text v-if="vehicleProfile.transferCount" class="dv-stat-transfer">⇄ 调配 {{ vehicleProfile.transferCount }} 次</text>
+            <text v-if="vehicleProfile.transferCount" class="boundless-dv-stat-transfer">⇄ 调配 {{ vehicleProfile.transferCount }} 次</text>
           </view>
-          <view class="dv-transfer-log" v-if="profileTransfers.length">
-            <view class="dv-tl-title">⇄ 调配记录</view>
-            <view class="dv-tl-row" v-for="(t, i) in profileTransfers" :key="i">
-              <text class="dv-tl-date">{{ t.at || '时间未知' }}</text>
-              <text class="dv-tl-desc">从 <text class="dv-tl-from">{{ t.from || '—' }}</text> 车队 调至 <text class="dv-tl-to">{{ t.to || '—' }}</text> 车队</text>
+          <view class="boundless-dv-transfer-log" v-if="profileTransfers.length">
+            <view class="boundless-dv-tl-title">⇄ 调配记录</view>
+            <view class="boundless-dv-tl-row" v-for="(t, i) in profileTransfers" :key="i">
+              <text class="boundless-dv-tl-date">{{ t.at || '时间未知' }}</text>
+              <text class="boundless-dv-tl-desc">从 <text class="boundless-dv-tl-from">{{ t.from || '—' }}</text> 车队 调至 <text class="boundless-dv-tl-to">{{ t.to || '—' }}</text> 车队</text>
             </view>
           </view>
         </view>
-        <view class="dv-empty" v-if="!vehicleProfile.days.length">
-          <text class="dp-empty-big">📡</text>
-          <text class="dp-empty-txt">该车已登记配属，暂无营运明细</text>
-          <text class="dv-empty-sub">车辆上线并产生有效车速采样后，这里会自动记录每日档案</text>
+        <view class="boundless-dv-empty" v-if="!vehicleProfile.days.length">
+          <text class="boundless-dp-empty-big">📡</text>
+          <text class="boundless-dp-empty-txt">该车已登记配属，暂无营运明细</text>
+          <text class="boundless-dv-empty-sub">车辆上线并产生有效车速采样后，这里会自动记录每日档案</text>
         </view>
-        <scroll-view class="dv-timeline" scroll-y v-else>
-          <view class="dv-day" v-for="(d, i) in vehicleProfile.days" :key="d.date + '-' + i"
+        <scroll-view class="boundless-dv-timeline" scroll-y v-else>
+          <view class="boundless-dv-day" v-for="(d, i) in vehicleProfile.days" :key="d.date + '-' + i"
             @click="d.speedEvents && d.speedEvents.length ? toggleSpeedEvents(d.date) : null"
-            :class="{ 'dv-day-expandable': d.speedEvents && d.speedEvents.length }">
+            :class="{ 'boundless-dv-day-expandable': d.speedEvents && d.speedEvents.length }">
             <!-- 行1：日期 + 线路徽标 + 在线时段 -->
-            <view class="dv-dh-row1">
-              <text class="dv-date2">{{ d.date ? d.date.slice(5) : '—' }}</text>
-              <text class="dv-line-badge">{{ d.lineNo || (d.lines && d.lines[0]) || '—' }} 路</text>
-              <text v-if="d.dir === 0" class="dv-dir-badge dv-dir-up">上行</text>
-              <text v-else-if="d.dir === 1" class="dv-dir-badge dv-dir-dn">下行</text>
-              <text class="dv-online-range">{{ d.onlineAt ? d.onlineAt.slice(11) : '' }}{{ d.onlineAt && d.offlineAt && d.onlineAt !== d.offlineAt ? ' – ' + d.offlineAt.slice(11) : '' }}</text>
+            <view class="boundless-dv-dh-row1">
+              <text class="boundless-dv-date2">{{ d.date ? d.date.slice(5) : '—' }}</text>
+              <text class="boundless-dv-line-badge">{{ d.lineNo || (d.lines && d.lines[0]) || '—' }} 路</text>
+              <text v-if="d.dir === 0" class="boundless-dv-dir-badge boundless-dv-dir-up">上行</text>
+              <text v-else-if="d.dir === 1" class="boundless-dv-dir-badge boundless-dv-dir-dn">下行</text>
+              <text class="boundless-dv-online-range">{{ d.onlineAt ? d.onlineAt.slice(11) : '' }}{{ d.onlineAt && d.offlineAt && d.onlineAt !== d.offlineAt ? ' – ' + d.offlineAt.slice(11) : '' }}</text>
             </view>
             <!-- 行2：三个数据徽标 -->
-            <view class="dv-dh-row2">
-              <view class="dv-stat-badge dv-sb-speed" :style="{ borderColor: speedColor(d.maxSpeed) + '55', color: speedColor(d.maxSpeed) }">
-                <text class="dv-sb-val">{{ d.maxSpeed }}</text>
-                <text class="dv-sb-unit">km/h</text>
+            <view class="boundless-dv-dh-row2">
+              <view class="boundless-dv-stat-badge boundless-dv-sb-speed" :style="{ borderColor: speedColor(d.maxSpeed) + '55', color: speedColor(d.maxSpeed) }">
+                <text class="boundless-dv-sb-val">{{ d.maxSpeed }}</text>
+                <text class="boundless-dv-sb-unit">km/h</text>
               </view>
-              <view class="dv-stat-badge" :class="d.speedCount > 0 ? 'dv-sb-hot' : 'dv-sb-zero'">
-                <text class="dv-sb-ico">⚡</text>
-                <text class="dv-sb-val">{{ d.speedCount }}</text>
-                <text class="dv-sb-unit">超速</text>
-                <text v-if="d.speedEvents && d.speedEvents.length" class="dv-sb-caret">{{ expandedSpeedDates[d.date] ? '▴' : '▾' }}</text>
+              <view class="boundless-dv-stat-badge" :class="d.speedCount > 0 ? 'boundless-dv-sb-hot' : 'boundless-dv-sb-zero'">
+                <text class="boundless-dv-sb-ico">⚡</text>
+                <text class="boundless-dv-sb-val">{{ d.speedCount }}</text>
+                <text class="boundless-dv-sb-unit">超速</text>
+                <text v-if="d.speedEvents && d.speedEvents.length" class="boundless-dv-sb-caret">{{ expandedSpeedDates[d.date] ? '▴' : '▾' }}</text>
               </view>
-              <view class="dv-stat-badge dv-sb-samples">
-                <text class="dv-sb-val">{{ d.samples }}</text>
-                <text class="dv-sb-unit">样本</text>
+              <view class="boundless-dv-stat-badge boundless-dv-sb-samples">
+                <text class="boundless-dv-sb-val">{{ d.samples }}</text>
+                <text class="boundless-dv-sb-unit">样本</text>
               </view>
-              <view v-if="d.transfers && d.transfers.length" class="dv-stat-badge dv-sb-transfer">
-                <text class="dv-sb-ico">⇄</text>
-                <text class="dv-sb-val">{{ d.transfers.length }}</text>
-                <text class="dv-sb-unit">调配</text>
+              <view v-if="d.transfers && d.transfers.length" class="boundless-dv-stat-badge boundless-dv-sb-transfer">
+                <text class="boundless-dv-sb-ico">⇄</text>
+                <text class="boundless-dv-sb-val">{{ d.transfers.length }}</text>
+                <text class="boundless-dv-sb-unit">调配</text>
               </view>
             </view>
             <!-- 调配详情（文字行） -->
-            <view class="dv-transfer" v-if="d.transfers && d.transfers.length">
-              <text class="dv-tk">调配</text>
-              <text class="dv-tv">{{ (d.transfers || []).map(t => '从 ' + (t.from || '—') + ' 车队调至 ' + (t.to || '—') + ' 车队').join('；') }}</text>
+            <view class="boundless-dv-transfer" v-if="d.transfers && d.transfers.length">
+              <text class="boundless-dv-tk">调配</text>
+              <text class="boundless-dv-tv">{{ (d.transfers || []).map(t => '从 ' + (t.from || '—') + ' 车队调至 ' + (t.to || '—') + ' 车队').join('；') }}</text>
             </view>
-            <view class="dv-transfer" v-else-if="i < vehicleProfile.days.length - 1 && d.lineNo && vehicleProfile.days[i+1].lineNo && d.lineNo !== vehicleProfile.days[i+1].lineNo">
-              <text class="dv-tk">调配</text>
-              <text class="dv-tv">从 {{ vehicleProfile.days[i+1].lineNo }} 车队调至 {{ d.lineNo }} 车队</text>
+            <view class="boundless-dv-transfer" v-else-if="i < vehicleProfile.days.length - 1 && d.lineNo && vehicleProfile.days[i+1].lineNo && d.lineNo !== vehicleProfile.days[i+1].lineNo">
+              <text class="boundless-dv-tk">调配</text>
+              <text class="boundless-dv-tv">从 {{ vehicleProfile.days[i+1].lineNo }} 车队调至 {{ d.lineNo }} 车队</text>
             </view>
             <!-- 超速明细展开列表（点整卡片展开，有超速才渲染） -->
-            <view class="dv-se-list" v-if="d.speedEvents && d.speedEvents.length && expandedSpeedDates[d.date]">
-              <view class="dv-se-row" v-for="(ev, ei) in d.speedEvents" :key="ei">
-                <text class="dv-se-time">{{ ev.at ? ev.at.slice(5) : '—' }}</text>
-                <text class="dv-se-speed" :style="{ color: speedColor(ev.speed) }">{{ ev.speed }} <text class="dv-se-unit">km/h</text></text>
-                <text v-if="ev.lineNo" class="dv-se-line-badge">{{ ev.lineNo }} 路</text>
+            <view class="boundless-dv-se-list" v-if="d.speedEvents && d.speedEvents.length && expandedSpeedDates[d.date]">
+              <view class="boundless-dv-se-row" v-for="(ev, ei) in d.speedEvents" :key="ei">
+                <text class="boundless-dv-se-time">{{ ev.at ? ev.at.slice(5) : '—' }}</text>
+                <text class="boundless-dv-se-speed" :style="{ color: speedColor(ev.speed) }">{{ ev.speed }} <text class="boundless-dv-se-unit">km/h</text></text>
+                <text v-if="ev.lineNo" class="boundless-dv-se-line-badge">{{ ev.lineNo }} 路</text>
               </view>
             </view>
           </view>
@@ -188,192 +188,192 @@
     <!-- 按日模式：原有筛选 + 列表 -->
     <block v-if="mode === 'day'">
     <!-- 筛选条：常驻一行，点击整条展开/折叠；窄屏默认折叠，让数据先露出来 -->
-    <view class="dp-filter-bar">
-      <view class="dp-filter-toggle" @click="filtersOpen = !filtersOpen">
-        <text class="dp-ft-ico">🔍</text>
-        <text class="dp-ft-label">筛选</text>
-        <text class="dp-ft-sum">{{ filterSummary }}</text>
-        <text class="dp-ft-arrow">{{ filtersOpen ? '▴' : '▾' }}</text>
+    <view class="boundless-dp-filter-bar">
+      <view class="boundless-dp-filter-toggle" @click="filtersOpen = !filtersOpen">
+        <text class="boundless-dp-ft-ico">🔍</text>
+        <text class="boundless-dp-ft-label">筛选</text>
+        <text class="boundless-dp-ft-sum">{{ filterSummary }}</text>
+        <text class="boundless-dp-ft-arrow">{{ filtersOpen ? '▴' : '▾' }}</text>
       </view>
-      <view class="dp-filter-reset" :class="{ off: !hasFilter }" @click="resetFilters">↺ 重置</view>
+      <view class="boundless-dp-filter-reset" :class="{ 'boundless-off': !hasFilter }" @click="resetFilters">↺ 重置</view>
     </view>
 
     <!-- 快捷筛选：大线路配车多，默认就能先收敛到异常车（超速 / 调配），
          服务端与静态兜底两条链路都支持，避免把上千辆车一次性铺在面板里 -->
-    <view class="dp-quick">
-      <view class="dp-q" :class="{ on: quick === 'all' }" @click="setQuick('all')">全部</view>
-      <view class="dp-q" :class="{ on: quick === 'speed' }" @click="setQuick('speed')">⚡ 仅超速</view>
-      <view class="dp-q" :class="{ on: quick === 'transfer' }" @click="setQuick('transfer')">⇄ 仅调配</view>
-      <text class="dp-q-hint">配车多的线路建议先按线路筛选，再用快捷档收敛</text>
+    <view class="boundless-dp-quick">
+      <view class="boundless-dp-q" :class="{ 'boundless-on': quick === 'all' }" @click="setQuick('all')">全部</view>
+      <view class="boundless-dp-q" :class="{ 'boundless-on': quick === 'speed' }" @click="setQuick('speed')">⚡ 仅超速</view>
+      <view class="boundless-dp-q" :class="{ 'boundless-on': quick === 'transfer' }" @click="setQuick('transfer')">⇄ 仅调配</view>
+      <text class="boundless-dp-q-hint">配车多的线路建议先按线路筛选，再用快捷档收敛</text>
     </view>
 
     <!-- 筛选面板：四组可独立折叠，收起时表头显示当前值 -->
-    <view class="dp-filter-panel" v-if="filtersOpen">
-      <view class="dp-fgroup">
-        <view class="dp-fg-head" @click="toggleGroup('date')">
+    <view class="boundless-dp-filter-panel" v-if="filtersOpen">
+      <view class="boundless-dp-fgroup">
+        <view class="boundless-dp-fg-head" @click="toggleGroup('date')">
           <text>📅 年 / 月</text>
-          <text class="dp-fg-val">{{ dateSummary }}</text>
-          <text class="dp-fg-arrow">{{ openGroups.date ? '▴' : '▾' }}</text>
+          <text class="boundless-dp-fg-val">{{ dateSummary }}</text>
+          <text class="boundless-dp-fg-arrow">{{ openGroups.date ? '▴' : '▾' }}</text>
         </view>
-        <view class="dp-fg-body" v-if="openGroups.date">
-          <view class="dp-date-row">
-            <text class="dp-date-lbl">年份</text>
-            <view class="dp-chips">
-              <view v-for="y in yearOpts" :key="'y' + y" class="dp-chip" :class="{ on: fy === y }" @click="pickYear(y)">{{ y === '全部' ? '全部年' : y }}</view>
+        <view class="boundless-dp-fg-body" v-if="openGroups.date">
+          <view class="boundless-dp-date-row">
+            <text class="boundless-dp-date-lbl">年份</text>
+            <view class="boundless-dp-chips">
+              <view v-for="y in yearOpts" :key="'y' + y" class="boundless-dp-chip" :class="{ 'boundless-on': fy === y }" @click="pickYear(y)">{{ y === '全部' ? '全部年' : y }}</view>
             </view>
           </view>
-          <view class="dp-date-row">
-            <text class="dp-date-lbl">月份</text>
-            <view class="dp-chips">
-              <view v-for="m in monthOpts" :key="'m' + m" class="dp-chip" :class="{ on: fm === m }" @click="pickMonth(m)">{{ m === '全部' ? '全部月' : m + '月' }}</view>
+          <view class="boundless-dp-date-row">
+            <text class="boundless-dp-date-lbl">月份</text>
+            <view class="boundless-dp-chips">
+              <view v-for="m in monthOpts" :key="'m' + m" class="boundless-dp-chip" :class="{ 'boundless-on': fm === m }" @click="pickMonth(m)">{{ m === '全部' ? '全部月' : m + '月' }}</view>
             </view>
           </view>
         </view>
       </view>
 
-      <view class="dp-fgroup">
-        <view class="dp-fg-head" @click="toggleGroup('day')">
+      <view class="boundless-dp-fgroup">
+        <view class="boundless-dp-fg-head" @click="toggleGroup('day')">
           <text>🗓 具体日</text>
-          <text class="dp-fg-val">{{ fd === ALL ? '全部日' : fd }}</text>
-          <text class="dp-fg-arrow">{{ openGroups.day ? '▴' : '▾' }}</text>
+          <text class="boundless-dp-fg-val">{{ fd === ALL ? '全部日' : fd }}</text>
+          <text class="boundless-dp-fg-arrow">{{ openGroups.day ? '▴' : '▾' }}</text>
         </view>
-        <view class="dp-fg-body" v-if="openGroups.day">
-          <view class="dp-chips">
-            <view v-for="d in dayOpts" :key="'d' + d" class="dp-chip" :class="{ on: fd === d }" @click="pickDay(d)">{{ d === '全部' ? '全部日' : d }}</view>
+        <view class="boundless-dp-fg-body" v-if="openGroups.day">
+          <view class="boundless-dp-chips">
+            <view v-for="d in dayOpts" :key="'d' + d" class="boundless-dp-chip" :class="{ 'boundless-on': fd === d }" @click="pickDay(d)">{{ d === '全部' ? '全部日' : d }}</view>
           </view>
         </view>
       </view>
 
-      <view class="dp-fgroup">
-        <view class="dp-fg-head" @click="toggleGroup('company')">
+      <view class="boundless-dp-fgroup">
+        <view class="boundless-dp-fg-head" @click="toggleGroup('company')">
           <text>🏢 营运公司</text>
-          <text class="dp-fg-val">{{ fc === ALL ? '全部公司' : shortCompany(fc) }}</text>
-          <text class="dp-fg-arrow">{{ openGroups.company ? '▴' : '▾' }}</text>
+          <text class="boundless-dp-fg-val">{{ fc === ALL ? '全部公司' : shortCompany(fc) }}</text>
+          <text class="boundless-dp-fg-arrow">{{ openGroups.company ? '▴' : '▾' }}</text>
         </view>
-        <view class="dp-fg-body" v-if="openGroups.company">
-          <view class="dp-chips">
-            <view v-for="c in companyOpts" :key="'c' + c" class="dp-chip" :class="{ on: fc === c }" :title="c" @click="pickCompany(c)">{{ c === '全部' ? '全部公司' : shortCompany(c) }}</view>
+        <view class="boundless-dp-fg-body" v-if="openGroups.company">
+          <view class="boundless-dp-chips">
+            <view v-for="c in companyOpts" :key="'c' + c" class="boundless-dp-chip" :class="{ 'boundless-on': fc === c }" :title="c" @click="pickCompany(c)">{{ c === '全部' ? '全部公司' : shortCompany(c) }}</view>
           </view>
         </view>
       </view>
 
-      <view class="dp-fgroup">
-        <view class="dp-fg-head" @click="toggleGroup('line')">
+      <view class="boundless-dp-fgroup">
+        <view class="boundless-dp-fg-head" @click="toggleGroup('line')">
           <text>🛣 线路</text>
-          <text class="dp-fg-val">{{ fl === ALL ? '全部线路' : fl + ' 路' }}</text>
-          <text class="dp-fg-arrow">{{ openGroups.line ? '▴' : '▾' }}</text>
+          <text class="boundless-dp-fg-val">{{ fl === ALL ? '全部线路' : fl + ' 路' }}</text>
+          <text class="boundless-dp-fg-arrow">{{ openGroups.line ? '▴' : '▾' }}</text>
         </view>
-        <view class="dp-fg-body" v-if="openGroups.line">
-          <view class="dp-chips">
-            <view v-for="l in lineOpts" :key="'l' + l" class="dp-chip" :class="{ on: fl === l }" @click="pickLine(l)">{{ l === '全部' ? '全部线路' : l }}</view>
+        <view class="boundless-dp-fg-body" v-if="openGroups.line">
+          <view class="boundless-dp-chips">
+            <view v-for="l in lineOpts" :key="'l' + l" class="boundless-dp-chip" :class="{ 'boundless-on': fl === l }" @click="pickLine(l)">{{ l === '全部' ? '全部线路' : l }}</view>
           </view>
         </view>
       </view>
     </view>
 
     <!-- 搜索 -->
-    <view class="dp-toolbar dp-toolbar-search">
+    <view class="boundless-dp-toolbar boundless-dp-toolbar-search">
       <input
-        class="dp-search"
+        class="boundless-dp-search"
         v-model="keyword"
         type="text"
         placeholder="筛选自编号 / 线路号 / 公司"
-        placeholder-class="dp-search-ph"
+        placeholder-class="boundless-dp-search-ph"
         confirm-type="search"
       />
     </view>
 
     <!-- 移动端排序胶囊：窄屏下 .dp-head 真表头隐藏（卡片流里不再是对齐的列），
          排序功能挪到这一条胶囊条，复用同一份 COLUMNS 定义与 onSort 方法，PC 端隐藏 -->
-    <scroll-view class="dp-sort-bar" scroll-x v-if="rows.length">
+    <scroll-view class="boundless-dp-sort-bar" scroll-x v-if="rows.length">
       <view
         v-for="c in columns"
         :key="'sort-' + c.key"
-        class="dp-sort-chip"
-        :class="{ on: sortKey === c.key }"
+        class="boundless-dp-sort-chip"
+        :class="{ 'boundless-on': sortKey === c.key }"
         @click="onSort(c.key)"
-      >{{ c.label }}<text v-if="sortKey === c.key" class="dp-sort-arrow">{{ desc ? '↓' : '↑' }}</text></view>
+      >{{ c.label }}<text v-if="sortKey === c.key" class="boundless-dp-sort-arrow">{{ desc ? '↓' : '↑' }}</text></view>
     </scroll-view>
 
     <!-- 真表头：列与 .dp-item-head 的格子一一对应（含首列营运公司徽标），点列头排序。
          原先的排序胶囊栏容易被人看成表头、却比数据行少一列，导致「线路号位置显示营运公司」的错位观感。 -->
-    <view class="dp-head" v-if="rows.length">
+    <view class="boundless-dp-head" v-if="rows.length">
       <view
         v-for="c in columns"
         :key="c.key"
-        class="dp-cell"
+        class="boundless-dp-cell"
         :class="c.cls"
         :title="c.title || c.label"
         @click="onSort(c.key)"
-      >{{ c.label }}<text v-if="sortKey === c.key" class="dp-sort-arrow">{{ desc ? '↓' : '↑' }}</text></view>
-      <view class="dp-cell arrow"></view>
+      >{{ c.label }}<text v-if="sortKey === c.key" class="boundless-dp-sort-arrow">{{ desc ? '↓' : '↑' }}</text></view>
+      <view class="boundless-dp-cell boundless-arrow"></view>
     </view>
 
-    <view class="dp-empty" v-if="!rows.length">
-      <text class="dp-empty-big">📂</text>
-      <text class="dp-empty-txt">暂无符合条件的营运数据。可点「🔄 同步」读取最新数据。</text>
+    <view class="boundless-dp-empty" v-if="!rows.length">
+      <text class="boundless-dp-empty-big">📂</text>
+      <text class="boundless-dp-empty-txt">暂无符合条件的营运数据。可点「🔄 同步」读取最新数据。</text>
     </view>
 
     <!-- 数据行：一行概览 + 点按展开详情，PC / 移动端同一套结构，靠 flex-wrap 自适应 -->
-    <scroll-view class="dp-list" scroll-y v-else>
-      <view class="dp-item" v-for="r in rows" :key="rowKey(r)">
-        <view class="dp-item-head" @click="toggleRow(r)">
-          <view class="dp-cell company dp-org">
-            <view class="org-tag" :class="{ foreign: rowBadges[rowKey(r)].foreign }" :title="rowBadges[rowKey(r)].label">
-              <image v-if="rowBadges[rowKey(r)].foreign" class="org-logo" :src="rowBadges[rowKey(r)].logo" mode="aspectFit" />
-              <text v-else class="org-no">{{ rowBadges[rowKey(r)].no }}</text>
-              <text class="org-name">{{ rowBadges[rowKey(r)].short }}</text>
+    <scroll-view class="boundless-dp-list" scroll-y v-else>
+      <view class="boundless-dp-item" v-for="r in rows" :key="rowKey(r)">
+        <view class="boundless-dp-item-head" @click="toggleRow(r)">
+          <view class="boundless-dp-cell boundless-company boundless-dp-org">
+            <view class="boundless-org-tag" :class="{ 'boundless-foreign': rowBadges[rowKey(r)].foreign }" :title="rowBadges[rowKey(r)].label">
+              <image v-if="rowBadges[rowKey(r)].foreign" class="boundless-org-logo" :src="rowBadges[rowKey(r)].logo" mode="aspectFit" />
+              <text v-else class="boundless-org-no">{{ rowBadges[rowKey(r)].no }}</text>
+              <text class="boundless-org-name">{{ rowBadges[rowKey(r)].short }}</text>
             </view>
           </view>
-          <text class="dp-cell line" :title="'历史线路：' + (r.lines || []).join(' / ')">{{ r.lineNo || (r.lines || [])[0] || '—' }}</text>
-          <text class="dp-cell org" :title="`${fmtNo(r.orgId)} · ${busModel(r.orgId) || '车型未知'}`">{{ fmtNo(r.orgId) }}</text>
-          <text class="dp-cell record">{{ recordText(r) }}</text>
-          <text class="dp-cell speed" :style="{ color: speedColor(r.maxSpeed) }">{{ r.maxSpeed }}<text class="dp-unit">km/h</text></text>
-          <view class="dp-cell over">
-            <view class="dp-cell-over-row">
-              <text class="dp-badge" :style="speedStyle(r.maxSpeed)">⚡ {{ r.speedCount }}</text>
-              <text class="dp-driver-tag" :style="tierStyle(r)">{{ tierOf(r).emoji }} {{ tierOf(r).label }}</text>
+          <text class="boundless-dp-cell boundless-line" :title="'历史线路：' + (r.lines || []).join(' / ')">{{ r.lineNo || (r.lines || [])[0] || '—' }}</text>
+          <text class="boundless-dp-cell boundless-org" :title="`${fmtNo(r.orgId)} · ${busModel(r.orgId) || '车型未知'}`">{{ fmtNo(r.orgId) }}</text>
+          <text class="boundless-dp-cell boundless-record">{{ recordText(r) }}</text>
+          <text class="boundless-dp-cell boundless-speed" :style="{ color: speedColor(r.maxSpeed) }">{{ r.maxSpeed }}<text class="boundless-dp-unit">km/h</text></text>
+          <view class="boundless-dp-cell boundless-over">
+            <view class="boundless-dp-cell-over-row">
+              <text class="boundless-dp-badge" :style="speedStyle(r.maxSpeed)">⚡ {{ r.speedCount }}</text>
+              <text class="boundless-dp-driver-tag" :style="tierStyle(r)">{{ tierOf(r).emoji }} {{ tierOf(r).label }}</text>
             </view>
           </view>
-          <text class="dp-cell arrow">{{ expanded[rowKey(r)] ? '▴' : '▾' }}</text>
+          <text class="boundless-dp-cell boundless-arrow">{{ expanded[rowKey(r)] ? '▴' : '▾' }}</text>
         </view>
-        <view class="dp-item-detail" v-if="expanded[rowKey(r)]">
+        <view class="boundless-dp-item-detail" v-if="expanded[rowKey(r)]">
           <view
-            class="dp-dcell"
+            class="boundless-dp-dcell"
             v-for="(c, i) in detailCells(r)"
             :key="i"
-            :class="{ full: c.full }"
+            :class="{ 'boundless-full': c.full }"
           >
-            <text class="dp-dk">{{ c.k }}</text>
-            <text class="dp-dv" :class="c.cls" :style="c.color ? { color: c.color } : null">{{ c.v }}</text>
+            <text class="boundless-dp-dk">{{ c.k }}</text>
+            <text class="boundless-dp-dv" :class="c.cls" :style="c.color ? { color: c.color } : null">{{ c.v }}</text>
           </view>
           <!-- 单车档案入口：按日行 → 该车跨日轨迹，无需切到「按车辆」再输编号 -->
-          <view class="dp-open-profile" @click="openProfileFromRow(r)" title="查看该车跨日档案 / 调配记录 / 计划发车">
+          <view class="boundless-dp-open-profile" @click="openProfileFromRow(r)" title="查看该车跨日档案 / 调配记录 / 计划发车">
             <text>🚌 查看 {{ fmtNo(r.orgId) }} 完整档案</text>
-            <text class="dp-open-arrow">›</text>
+            <text class="boundless-dp-open-arrow">›</text>
           </view>
         </view>
       </view>
     </scroll-view>
 
     <!-- 分页：上行统计/每页/跳页，下行翻页按钮+可横滑页码 -->
-    <view class="dp-pager" v-if="pageCount > 1">
-      <view class="dp-pg-top">
-        <text class="dp-pg-info">共 {{ filteredCount }} 条 · 第 {{ page }} / {{ pageCount }} 页</text>
-        <view class="dp-pg-size">
+    <view class="boundless-dp-pager" v-if="pageCount > 1">
+      <view class="boundless-dp-pg-top">
+        <text class="boundless-dp-pg-info">共 {{ filteredCount }} 条 · 第 {{ page }} / {{ pageCount }} 页</text>
+        <view class="boundless-dp-pg-size">
           <text>每页</text>
-          <view v-for="n in pageSizeOpts" :key="n" class="dp-pg-size-opt" :class="{ on: pageSize === n }" @click="setSize(n)">{{ n }}</view>
+          <view v-for="n in pageSizeOpts" :key="n" class="boundless-dp-pg-size-opt" :class="{ 'boundless-on': pageSize === n }" @click="setSize(n)">{{ n }}</view>
         </view>
-        <view class="dp-pg-jump">跳至<input class="dp-pg-jump-input" type="number" v-model="jumpPage" @confirm="doJump" />页</view>
+        <view class="boundless-dp-pg-jump">跳至<input class="boundless-dp-pg-jump-input" type="number" v-model="jumpPage" @confirm="doJump" />页</view>
       </view>
-      <view class="dp-pg-nav">
-        <view class="dp-pg-arrow" :class="{ dis: page <= 1 }" @click="gotoPage(page - 1)">‹ 上一页</view>
-        <scroll-view class="dp-pg-nums" scroll-x>
-          <view class="dp-pg-nums-inner">
-            <view v-for="(p, i) in pageList" :key="i" class="dp-pg-num" :class="{ on: p === page, gap: p === '…' }" @click="gotoPage(p)">{{ p }}</view>
+      <view class="boundless-dp-pg-nav">
+        <view class="boundless-dp-pg-arrow" :class="{ 'boundless-dis': page <= 1 }" @click="gotoPage(page - 1)">‹ 上一页</view>
+        <scroll-view class="boundless-dp-pg-nums" scroll-x>
+          <view class="boundless-dp-pg-nums-inner">
+            <view v-for="(p, i) in pageList" :key="i" class="boundless-dp-pg-num" :class="{ 'boundless-on': p === page, 'boundless-gap': p === '…' }" @click="gotoPage(p)">{{ p }}</view>
           </view>
         </scroll-view>
-        <view class="dp-pg-arrow" :class="{ dis: page >= pageCount }" @click="gotoPage(page + 1)">下一页 ›</view>
+        <view class="boundless-dp-pg-arrow" :class="{ 'boundless-dis': page >= pageCount }" @click="gotoPage(page + 1)">下一页 ›</view>
       </view>
     </view>
 
@@ -417,12 +417,12 @@ function driverTierOf(n) {
 // 表头列 = 数据行概览格，顺序 / 样式类必须与 .dp-item-head 内的 .dp-cell 完全一致，
 // 否则窄屏 flex-wrap 换行后会出现「列名对不上内容」的错位（原先排序胶囊被误认成表头）。
 const COLUMNS = [
-  { key: 'company', label: '营运公司', cls: 'company', title: '按徽标上的公司序号排序（一=1，二=2…）' },
-  { key: 'lineNo', label: '线路号', cls: 'line', title: '按线路数字排序；纯字母线路按 A-Z 排序' },
-  { key: 'orgId', label: '自编号', cls: 'org', title: '先按首位公司数字，再忽略 N/D/F 后的数字排序' },
-  { key: 'recordedAt', label: '记录时间', cls: 'record' },
-  { key: 'maxSpeed', label: '最高车速', cls: 'speed' },
-  { key: 'speedCount', label: '今日超速', cls: 'over', title: '当天被抓到超速的累计次数' },
+  { key: 'company', label: '营运公司', cls: 'boundless-company', title: '按徽标上的公司序号排序（一=1，二=2…）' },
+  { key: 'lineNo', label: '线路号', cls: 'boundless-line', title: '按线路数字排序；纯字母线路按 A-Z 排序' },
+  { key: 'orgId', label: '自编号', cls: 'boundless-org', title: '先按首位公司数字，再忽略 N/D/F 后的数字排序' },
+  { key: 'recordedAt', label: '记录时间', cls: 'boundless-record' },
+  { key: 'maxSpeed', label: '最高车速', cls: 'boundless-speed' },
+  { key: 'speedCount', label: '今日超速', cls: 'boundless-over', title: '当天被抓到超速的累计次数' },
 ]
 
 // 将接口或静态原始行规范化为统一字段，按需保留日期与记录时间
@@ -929,9 +929,9 @@ export default {
     // 根据营运方向返回对应的样式类名
     dirCls(r) {
       const d = r && r.dir
-      if (d === 0 || d === '0') return 'd0'
-      if (d === 1 || d === '1') return 'd1'
-      return 'unknown'
+      if (d === 0 || d === '0') return 'boundless-d0'
+      if (d === 1 || d === '1') return 'boundless-d1'
+      return 'boundless-unknown'
     },
     // 线路走向：按方向排列起终点；方向未知时显示「起点 ⇄ 终点」
     routeText(r) {
@@ -955,10 +955,10 @@ export default {
       const out = []
       const record = this.recordText(r)
       if (record && record !== '—') out.push({ k: '记录时间', v: record })
-      if (r.planTime) out.push({ k: '计划发车', v: this.planClock(r.planTime), cls: 'dp-plan' })
+      if (r.planTime) out.push({ k: '计划发车', v: this.planClock(r.planTime), cls: 'boundless-dp-plan' })
       const model = this.busModel(r.orgId)
       if (model) out.push({ k: '车辆型号', v: model })
-      out.push({ k: '营运方向', v: this.dirText(r) || '待采集', cls: 'dp-dir ' + this.dirCls(r) })
+      out.push({ k: '营运方向', v: this.dirText(r) || '待采集', cls: 'boundless-dp-dir ' + this.dirCls(r) })
       const t = this.tierOf(r)
       out.push({ k: '超速情况', v: `${r.speedCount} 次 · ${t.emoji} ${t.label}`, color: t.color })
       const route = this.routeText(r)
@@ -1218,93 +1218,93 @@ export default {
 </script>
 
 <style scoped>
-.dp-body { width: 100%; color: #e8edf6; }
+.boundless-dp-body { width: 100%; color: #e8edf6; }
 /* 顶部 */
-.dp-stat { display: flex; align-items: center; gap: 14rpx; min-width: 0; flex-wrap: wrap; }
-.dp-stat-badge { display: inline-flex; align-items: center; gap: 8rpx; padding: 6rpx 16rpx; border-radius: 999rpx; background: rgba(34, 197, 94, 0.12); border: 1px solid rgba(34, 197, 94, 0.45); flex-shrink: 0; }
-.dp-stat-dot { width: 12rpx; height: 12rpx; border-radius: 50%; background: #22c55e; box-shadow: 0 0 8rpx #22c55e; animation: dp-pulse 1.6s ease-in-out infinite; }
+.boundless-dp-stat { display: flex; align-items: center; gap: 14rpx; min-width: 0; flex-wrap: wrap; }
+.boundless-dp-stat-badge { display: inline-flex; align-items: center; gap: 8rpx; padding: 6rpx 16rpx; border-radius: 999rpx; background: rgba(34, 197, 94, 0.12); border: 1px solid rgba(34, 197, 94, 0.45); flex-shrink: 0; }
+.boundless-dp-stat-dot { width: 12rpx; height: 12rpx; border-radius: 50%; background: #22c55e; box-shadow: 0 0 8rpx #22c55e; animation: dp-pulse 1.6s ease-in-out infinite; }
 @keyframes dp-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
-.dp-stat-lbl { font-size: 20rpx; color: #86efac; }
-.dp-stat-num { font-size: 30rpx; font-weight: 700; color: #4ade80; line-height: 1; }
-.dp-stat-unit { font-size: 20rpx; color: #86efac; }
-.dp-stamp { font-size: 19rpx; color: #9aa6bd; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dp-ops { display: flex; align-items: center; gap: 12rpx; flex: 0 0 auto; }
+.boundless-dp-stat-lbl { font-size: 20rpx; color: #86efac; }
+.boundless-dp-stat-num { font-size: 30rpx; font-weight: 700; color: #4ade80; line-height: 1; }
+.boundless-dp-stat-unit { font-size: 20rpx; color: #86efac; }
+.boundless-dp-stamp { font-size: 19rpx; color: #9aa6bd; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.boundless-dp-ops { display: flex; align-items: center; gap: 12rpx; flex: 0 0 auto; }
 /* 模式切换：统一工具栏——左 模式+统计，右 导出+同步；底边细线保留但调浅，避免压数据 */
-.dp-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10rpx 16rpx; padding: 6rpx 0 12rpx; }
-.dp-tb-left { display: flex; align-items: center; flex-wrap: wrap; gap: 12rpx 18rpx; min-width: 0; }
-.dp-mode { display: inline-flex; padding: 3rpx; border-radius: 999rpx; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); }
-.dp-mode-tab { padding: 8rpx 22rpx; border-radius: 999rpx; color: #9aa6bd; font-size: 21rpx; cursor: pointer; white-space: nowrap; transition: background .15s, color .15s; }
-.dp-mode-tab:hover { color: #e8edf6; }
-.dp-mode-tab.on { background: var(--ac); color: #fff; box-shadow: 0 2rpx 8rpx rgba(0,0,0,0.3); }
-.dp-sync { display: inline-flex; align-items: center; gap: 6rpx; height: 48rpx; padding: 0 18rpx; border-radius: 999rpx; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); color: #e8edf6; font-size: 20rpx; cursor: pointer; white-space: nowrap; box-sizing: border-box; transition: background .15s, border-color .15s; }
-.dp-sync:hover { background: rgba(120,160,220,0.2); border-color: rgba(120,160,220,0.4); }
-.dp-sync-ico { font-size: 24rpx; line-height: 1; }
-.dp-sync.busy { opacity: .7; pointer-events: none; }
-.dp-sync.busy .dp-sync-ico { animation: dv-spin 0.9s linear infinite; }
+.boundless-dp-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10rpx 16rpx; padding: 6rpx 0 12rpx; }
+.boundless-dp-tb-left { display: flex; align-items: center; flex-wrap: wrap; gap: 12rpx 18rpx; min-width: 0; }
+.boundless-dp-mode { display: inline-flex; padding: 3rpx; border-radius: 999rpx; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); }
+.boundless-dp-mode-tab { padding: 8rpx 22rpx; border-radius: 999rpx; color: #9aa6bd; font-size: 21rpx; cursor: pointer; white-space: nowrap; transition: background .15s, color .15s; }
+.boundless-dp-mode-tab:hover { color: #e8edf6; }
+.boundless-dp-mode-tab.boundless-on { background: var(--ac); color: #fff; box-shadow: 0 2rpx 8rpx rgba(0,0,0,0.3); }
+.boundless-dp-sync { display: inline-flex; align-items: center; gap: 6rpx; height: 48rpx; padding: 0 18rpx; border-radius: 999rpx; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); color: #e8edf6; font-size: 20rpx; cursor: pointer; white-space: nowrap; box-sizing: border-box; transition: background .15s, border-color .15s; }
+.boundless-dp-sync:hover { background: rgba(120,160,220,0.2); border-color: rgba(120,160,220,0.4); }
+.boundless-dp-sync-ico { font-size: 24rpx; line-height: 1; }
+.boundless-dp-sync.boundless-busy { opacity: .7; pointer-events: none; }
+.boundless-dp-sync.boundless-busy .boundless-dp-sync-ico { animation: dv-spin 0.9s linear infinite; }
 /* 车辆档案模式 */
-.dp-vehicle { padding-bottom: 8rpx; }
-.dv-search { display: flex; align-items: center; gap: 12rpx; }
-.dv-search .dp-search { flex: 1 1 auto; }
-.dv-btn { flex: 0 0 auto; padding: 0 30rpx; height: 68rpx; line-height: 68rpx; border-radius: 18rpx; background: var(--ac); color: #fff; font-size: 22rpx; cursor: pointer; }
-.dv-empty, .dv-loading { display: flex; flex-direction: column; align-items: center; padding: 50rpx 24rpx; color: #9aa6bd; font-size: 22rpx; }
-.dv-empty-sub { margin-top: 10rpx; font-size: 19rpx; color: #6b7891; }
+.boundless-dp-vehicle { padding-bottom: 8rpx; }
+.boundless-dv-search { display: flex; align-items: center; gap: 12rpx; }
+.boundless-dv-search .boundless-dp-search { flex: 1 1 auto; }
+.boundless-dv-btn { flex: 0 0 auto; padding: 0 30rpx; height: 68rpx; line-height: 68rpx; border-radius: 18rpx; background: var(--ac); color: #fff; font-size: 22rpx; cursor: pointer; }
+.boundless-dv-empty, .boundless-dv-loading { display: flex; flex-direction: column; align-items: center; padding: 50rpx 24rpx; color: #9aa6bd; font-size: 22rpx; }
+.boundless-dv-empty-sub { margin-top: 10rpx; font-size: 19rpx; color: #6b7891; }
 /* 车辆选择列表 */
-.dv-list-wrap { padding-top: 4rpx; }
-.dv-list-head { display: flex; justify-content: space-between; align-items: center; font-size: 20rpx; color: #9aa6bd; padding: 8rpx 0 14rpx; font-weight: 500; }
-.dv-pick-list { max-height: 46vh; overflow-y: auto; }
+.boundless-dv-list-wrap { padding-top: 4rpx; }
+.boundless-dv-list-head { display: flex; justify-content: space-between; align-items: center; font-size: 20rpx; color: #9aa6bd; padding: 8rpx 0 14rpx; font-weight: 500; }
+.boundless-dv-pick-list { max-height: 46vh; overflow-y: auto; }
 /* 三级分组头 */
-.dv-grp { border-bottom: 1rpx solid rgba(255,255,255,0.05); }
-.dv-grp-l2 { padding-left: 24rpx; }
-.dv-grp-head { display: flex; align-items: center; gap: 10rpx; padding: 14rpx 12rpx; background: rgba(255,255,255,0.03); cursor: pointer; transition: background .15s; }
-.dv-grp-l2 .dv-grp-head { background: rgba(255,255,255,0.015); }
-.dv-grp-arrow { flex: 0 0 auto; color: var(--ac-hi); font-size: 20rpx; width: 24rpx; }
-.dv-grp-logo { width: 34rpx; height: 34rpx; margin-right: 10rpx; flex-shrink: 0; border-radius: 50%; box-shadow: 0 2rpx 8rpx rgba(0,0,0,0.3); }
-.dv-grp-name { flex: 0 1 auto; min-width: 0; font-size: 23rpx; font-weight: 700; color: #e8edf6; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dv-grp-count { flex: 0 0 auto; margin-left: auto; font-size: 19rpx; color: #9aa6bd; font-weight: 500; }
-.dv-list-ops { display: flex; gap: 10rpx; }
-.dv-list-ops .dv-op-btn { padding: 8rpx 16rpx; }
+.boundless-dv-grp { border-bottom: 1rpx solid rgba(255,255,255,0.05); }
+.boundless-dv-grp-l2 { padding-left: 24rpx; }
+.boundless-dv-grp-head { display: flex; align-items: center; gap: 10rpx; padding: 14rpx 12rpx; background: rgba(255,255,255,0.03); cursor: pointer; transition: background .15s; }
+.boundless-dv-grp-l2 .boundless-dv-grp-head { background: rgba(255,255,255,0.015); }
+.boundless-dv-grp-arrow { flex: 0 0 auto; color: var(--ac-hi); font-size: 20rpx; width: 24rpx; }
+.boundless-dv-grp-logo { width: 34rpx; height: 34rpx; margin-right: 10rpx; flex-shrink: 0; border-radius: 50%; box-shadow: 0 2rpx 8rpx rgba(0,0,0,0.3); }
+.boundless-dv-grp-name { flex: 0 1 auto; min-width: 0; font-size: 23rpx; font-weight: 700; color: #e8edf6; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.boundless-dv-grp-count { flex: 0 0 auto; margin-left: auto; font-size: 19rpx; color: #9aa6bd; font-weight: 500; }
+.boundless-dv-list-ops { display: flex; gap: 10rpx; }
+.boundless-dv-list-ops .boundless-dv-op-btn { padding: 8rpx 16rpx; }
 /* 展开/收起、刷新：胶囊按钮（图标 + 文案），与全站玻璃风一致 */
-.dv-op-btn { display: inline-flex; align-items: center; gap: 6rpx; padding: 8rpx 18rpx; border-radius: 999rpx; background: rgba(255,255,255,0.05); border: 1rpx solid rgba(255,255,255,0.08); cursor: pointer; transition: background 0.16s, border-color 0.16s; }
-.dv-op-btn:hover { background: rgba(var(--ac-rgb), 0.16); border-color: rgba(var(--ac-rgb), 0.45); }
-.dv-op-ico { font-size: 22rpx; color: var(--ac-hi); line-height: 1; }
-.dv-op-txt { font-size: 20rpx; color: rgba(255,255,255,0.82); white-space: nowrap; font-weight: 500; }
-.dv-op-ico.spin { display: inline-block; animation: dv-spin 1s linear infinite; }
+.boundless-dv-op-btn { display: inline-flex; align-items: center; gap: 6rpx; padding: 8rpx 18rpx; border-radius: 999rpx; background: rgba(255,255,255,0.05); border: 1rpx solid rgba(255,255,255,0.08); cursor: pointer; transition: background 0.16s, border-color 0.16s; }
+.boundless-dv-op-btn:hover { background: rgba(var(--ac-rgb), 0.16); border-color: rgba(var(--ac-rgb), 0.45); }
+.boundless-dv-op-ico { font-size: 22rpx; color: var(--ac-hi); line-height: 1; }
+.boundless-dv-op-txt { font-size: 20rpx; color: rgba(255,255,255,0.82); white-space: nowrap; font-weight: 500; }
+.boundless-dv-op-ico.boundless-spin { display: inline-block; animation: dv-spin 1s linear infinite; }
 @keyframes dv-spin { to { transform: rotate(360deg); } }
-.dv-pick { display: flex; align-items: center; gap: 12rpx; padding: 14rpx 12rpx 14rpx 48rpx; border-bottom: 1rpx solid rgba(255,255,255,0.04); cursor: pointer; transition: background .15s; }
-.dv-pick:hover { background: rgba(255,255,255,0.03); }
-.dv-pick-left { flex: 0 0 auto; display: flex; flex-direction: column; gap: 4rpx; }
-.dv-pick-no { font-size: 25rpx; font-weight: 700; color: var(--ac-hi); letter-spacing: 0.5rpx; }
-.dv-pick-model { font-size: 21rpx; color: #9aa6bd; font-weight: 500; }
-.dv-pick-right { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: flex-end; }
-.dv-pick-line { font-size: 21rpx; color: rgba(255,255,255,0.8); font-weight: 500; }
-.dv-pick-company { font-size: 20rpx; color: #9aa6bd; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
-.dv-pick-arrow { flex: 0 0 auto; font-size: 27rpx; color: #9aa6bd; font-weight: 600; }
-.dv-head { padding: 18rpx 0 14rpx; border-bottom: 1rpx solid rgba(255,255,255,0.08); }
-.dv-back { display: inline-flex; align-items: center; gap: 8rpx; padding: 8rpx 16rpx; margin-bottom: 14rpx; border-radius: 999rpx; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); color: #c4cddd; font-size: 20rpx; cursor: pointer; transition: background .15s, border-color .15s; }
-.dv-back:hover { background: rgba(var(--ac-rgb), 0.12); border-color: rgba(var(--ac-rgb), 0.35); }
-.dv-back-ico { font-size: 25rpx; line-height: 1; color: var(--ac-hi); }
-.dv-new-badge { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; min-width: 28rpx; height: 28rpx; padding: 0 7rpx; border-radius: 999rpx; background: #22c55e; color: #04140a; font-size: 18rpx; font-weight: 800; line-height: 1; box-shadow: 0 2rpx 6rpx rgba(34,197,94,0.35); }
-.dv-transfer-badge { flex: 0 0 auto; display: inline-flex; align-items: center; padding: 0 10rpx; height: 28rpx; border-radius: 999rpx; background: rgba(168,85,247,0.14); border: 1rpx solid rgba(168,85,247,0.3); color: #d8b4fe; font-size: 18rpx; font-weight: 700; line-height: 1; white-space: nowrap; }
-.dv-stat-transfer { color: #d8b4fe; font-weight: 700; }
-.dv-transfer-log { margin-top: 16rpx; padding: 14rpx 18rpx; border-radius: 14rpx; background: rgba(168,85,247,0.06); border: 1px solid rgba(168,85,247,0.15); }
-.dv-tl-title { font-size: 20rpx; font-weight: 700; color: #d8b4fe; margin-bottom: 10rpx; }
+.boundless-dv-pick { display: flex; align-items: center; gap: 12rpx; padding: 14rpx 12rpx 14rpx 48rpx; border-bottom: 1rpx solid rgba(255,255,255,0.04); cursor: pointer; transition: background .15s; }
+.boundless-dv-pick:hover { background: rgba(255,255,255,0.03); }
+.boundless-dv-pick-left { flex: 0 0 auto; display: flex; flex-direction: column; gap: 4rpx; }
+.boundless-dv-pick-no { font-size: 25rpx; font-weight: 700; color: var(--ac-hi); letter-spacing: 0.5rpx; }
+.boundless-dv-pick-model { font-size: 21rpx; color: #9aa6bd; font-weight: 500; }
+.boundless-dv-pick-right { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: flex-end; }
+.boundless-dv-pick-line { font-size: 21rpx; color: rgba(255,255,255,0.8); font-weight: 500; }
+.boundless-dv-pick-company { font-size: 20rpx; color: #9aa6bd; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.boundless-dv-pick-arrow { flex: 0 0 auto; font-size: 27rpx; color: #9aa6bd; font-weight: 600; }
+.boundless-dv-head { padding: 18rpx 0 14rpx; border-bottom: 1rpx solid rgba(255,255,255,0.08); }
+.boundless-dv-back { display: inline-flex; align-items: center; gap: 8rpx; padding: 8rpx 16rpx; margin-bottom: 14rpx; border-radius: 999rpx; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); color: #c4cddd; font-size: 20rpx; cursor: pointer; transition: background .15s, border-color .15s; }
+.boundless-dv-back:hover { background: rgba(var(--ac-rgb), 0.12); border-color: rgba(var(--ac-rgb), 0.35); }
+.boundless-dv-back-ico { font-size: 25rpx; line-height: 1; color: var(--ac-hi); }
+.boundless-dv-new-badge { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; min-width: 28rpx; height: 28rpx; padding: 0 7rpx; border-radius: 999rpx; background: #22c55e; color: #04140a; font-size: 18rpx; font-weight: 800; line-height: 1; box-shadow: 0 2rpx 6rpx rgba(34,197,94,0.35); }
+.boundless-dv-transfer-badge { flex: 0 0 auto; display: inline-flex; align-items: center; padding: 0 10rpx; height: 28rpx; border-radius: 999rpx; background: rgba(168,85,247,0.14); border: 1rpx solid rgba(168,85,247,0.3); color: #d8b4fe; font-size: 18rpx; font-weight: 700; line-height: 1; white-space: nowrap; }
+.boundless-dv-stat-transfer { color: #d8b4fe; font-weight: 700; }
+.boundless-dv-transfer-log { margin-top: 16rpx; padding: 14rpx 18rpx; border-radius: 14rpx; background: rgba(168,85,247,0.06); border: 1px solid rgba(168,85,247,0.15); }
+.boundless-dv-tl-title { font-size: 20rpx; font-weight: 700; color: #d8b4fe; margin-bottom: 10rpx; }
 /* 调配写成完整句子，避免只给两个孤立徽标看不出「从哪调去哪」 */
-.dv-tl-row { display: flex; align-items: baseline; gap: 14rpx; flex-wrap: wrap; padding: 10rpx 0;
+.boundless-dv-tl-row { display: flex; align-items: baseline; gap: 14rpx; flex-wrap: wrap; padding: 10rpx 0;
   border-top: 1rpx solid rgba(168,85,247,0.1); }
-.dv-tl-date { flex: 0 0 auto; color: #9aa6bd; font-size: 18rpx; font-variant-numeric: tabular-nums; }
-.dv-tl-desc { flex: 1 1 320rpx; min-width: 0; font-size: 21rpx; font-weight: 600; color: rgba(255,255,255,0.82); line-height: 1.55; }
-.dv-tl-from { color: #c4b5fd; font-weight: 800; }
-.dv-tl-to { color: #67e8f9; font-weight: 800; }
-.dv-title { font-size: 34rpx; font-weight: 800; color: var(--ac-hi); letter-spacing: 1rpx; }
-.dv-meta { display: block; font-size: 21rpx; color: #9aa6bd; margin-top: 8rpx; font-weight: 500; }
-.dv-tags { display: flex; flex-wrap: wrap; gap: 8rpx; margin-top: 10rpx; }
-.dv-line-tag { display: inline-block; padding: 5rpx 16rpx; border-radius: 999rpx; background: rgba(var(--ac-rgb), 0.14); color: var(--ac-hi); font-size: 19rpx; font-weight: 600; }
-.dv-plan-tag { display: inline-block; padding: 5rpx 16rpx; border-radius: 999rpx; background: rgba(251,191,36,0.12); border: 1rpx solid rgba(251,191,36,0.28); color: #fcd34d; font-size: 19rpx; font-weight: 600; }
-.dv-pick-plan { color: #fcd34d; font-size: 19rpx; font-weight: 600; }
-.dv-stats { display: flex; flex-wrap: wrap; gap: 10rpx 22rpx; margin-top: 14rpx; font-size: 20rpx; color: rgba(255,255,255,0.78); font-weight: 500; }
-.dv-timeline { max-height: 46vh; overflow-y: auto; margin-top: 12rpx; padding: 0 2rpx; }
+.boundless-dv-tl-date { flex: 0 0 auto; color: #9aa6bd; font-size: 18rpx; font-variant-numeric: tabular-nums; }
+.boundless-dv-tl-desc { flex: 1 1 320rpx; min-width: 0; font-size: 21rpx; font-weight: 600; color: rgba(255,255,255,0.82); line-height: 1.55; }
+.boundless-dv-tl-from { color: #c4b5fd; font-weight: 800; }
+.boundless-dv-tl-to { color: #67e8f9; font-weight: 800; }
+.boundless-dv-title { font-size: 34rpx; font-weight: 800; color: var(--ac-hi); letter-spacing: 1rpx; }
+.boundless-dv-meta { display: block; font-size: 21rpx; color: #9aa6bd; margin-top: 8rpx; font-weight: 500; }
+.boundless-dv-tags { display: flex; flex-wrap: wrap; gap: 8rpx; margin-top: 10rpx; }
+.boundless-dv-line-tag { display: inline-block; padding: 5rpx 16rpx; border-radius: 999rpx; background: rgba(var(--ac-rgb), 0.14); color: var(--ac-hi); font-size: 19rpx; font-weight: 600; }
+.boundless-dv-plan-tag { display: inline-block; padding: 5rpx 16rpx; border-radius: 999rpx; background: rgba(251,191,36,0.12); border: 1rpx solid rgba(251,191,36,0.28); color: #fcd34d; font-size: 19rpx; font-weight: 600; }
+.boundless-dv-pick-plan { color: #fcd34d; font-size: 19rpx; font-weight: 600; }
+.boundless-dv-stats { display: flex; flex-wrap: wrap; gap: 10rpx 22rpx; margin-top: 14rpx; font-size: 20rpx; color: rgba(255,255,255,0.78); font-weight: 500; }
+.boundless-dv-timeline { max-height: 46vh; overflow-y: auto; margin-top: 12rpx; padding: 0 2rpx; }
 /* ── 每日卡片（重设计 2026-11-30）────────────────────────── */
-.dv-day {
+.boundless-dv-day {
   margin-bottom: 12rpx;
   padding: 16rpx 18rpx 14rpx;
   border-radius: 20rpx;
@@ -1312,199 +1312,199 @@ export default {
   border: 1rpx solid rgba(255,255,255,0.06);
   transition: background 0.15s;
 }
-.dv-day-expandable { cursor: pointer; }
-.dv-day-expandable:active { background: rgba(120, 160, 220, 0.14); }
+.boundless-dv-day-expandable { cursor: pointer; }
+.boundless-dv-day-expandable:active { background: rgba(120, 160, 220, 0.14); }
 /* 行1：日期 + 线路徽标 + 在线时段 */
-.dv-dh-row1 { display: flex; align-items: center; gap: 10rpx; margin-bottom: 14rpx; }
-.dv-date2 { font-size: 27rpx; font-weight: 800; color: #e8edf6; letter-spacing: 0.5rpx;
+.boundless-dv-dh-row1 { display: flex; align-items: center; gap: 10rpx; margin-bottom: 14rpx; }
+.boundless-dv-date2 { font-size: 27rpx; font-weight: 800; color: #e8edf6; letter-spacing: 0.5rpx;
   font-variant-numeric: tabular-nums; flex-shrink: 0; }
-.dv-line-badge { flex-shrink: 0; height: 36rpx; line-height: 36rpx; padding: 0 16rpx;
+.boundless-dv-line-badge { flex-shrink: 0; height: 36rpx; line-height: 36rpx; padding: 0 16rpx;
   border-radius: 999rpx; font-size: 22rpx; font-weight: 700;
   background: linear-gradient(135deg, var(--ac), var(--ac-2, var(--ac)));
   color: #0b1020; box-shadow: 0 2rpx 8rpx rgba(var(--ac-rgb), 0.3); }
-.dv-dir-badge { flex-shrink: 0; height: 32rpx; line-height: 32rpx; padding: 0 12rpx;
+.boundless-dv-dir-badge { flex-shrink: 0; height: 32rpx; line-height: 32rpx; padding: 0 12rpx;
   border-radius: 20rpx; font-size: 19rpx; font-weight: 700; letter-spacing: 0.5rpx; }
-.dv-dir-up  { background: rgba(34,211,238,0.18); color: #22d3ee; }
-.dv-dir-dn  { background: rgba(244,63,94,0.18);  color: #f43f5e; }
-.dv-online-range { margin-left: auto; font-size: 21rpx; color: rgba(255,255,255,0.38);
+.boundless-dv-dir-up  { background: rgba(34,211,238,0.18); color: #22d3ee; }
+.boundless-dv-dir-dn  { background: rgba(244,63,94,0.18);  color: #f43f5e; }
+.boundless-dv-online-range { margin-left: auto; font-size: 21rpx; color: rgba(255,255,255,0.38);
   font-variant-numeric: tabular-nums; white-space: nowrap; flex-shrink: 0; font-weight: 500; }
 /* 行2：数据徽标组 */
-.dv-dh-row2 { display: flex; align-items: center; gap: 10rpx; flex-wrap: wrap; }
-.dv-stat-badge { display: inline-flex; align-items: center; gap: 5rpx;
+.boundless-dv-dh-row2 { display: flex; align-items: center; gap: 10rpx; flex-wrap: wrap; }
+.boundless-dv-stat-badge { display: inline-flex; align-items: center; gap: 5rpx;
   height: 44rpx; padding: 0 16rpx; border-radius: 999rpx;
   font-size: 22rpx; border: 1rpx solid transparent; background: rgba(255,255,255,0.04); transition: background .15s; }
-.dv-sb-val  { font-weight: 800; font-variant-numeric: tabular-nums; font-size: 22rpx; }
-.dv-sb-unit { font-size: 18rpx; font-weight: 400; opacity: 0.7; }
-.dv-sb-ico  { font-size: 21rpx; }
-.dv-sb-caret { font-size: 17rpx; opacity: 0.6; margin-left: 2rpx; }
+.boundless-dv-sb-val  { font-weight: 800; font-variant-numeric: tabular-nums; font-size: 22rpx; }
+.boundless-dv-sb-unit { font-size: 18rpx; font-weight: 400; opacity: 0.7; }
+.boundless-dv-sb-ico  { font-size: 21rpx; }
+.boundless-dv-sb-caret { font-size: 17rpx; opacity: 0.6; margin-left: 2rpx; }
 /* 最高速徽标：边框颜色由 speedColor 动态注入，背景跟随 */
-.dv-sb-speed { background: rgba(255,255,255,0.04); border-color: rgba(255,255,255,0.08); }
+.boundless-dv-sb-speed { background: rgba(255,255,255,0.04); border-color: rgba(255,255,255,0.08); }
 /* 超速徽标：有超速=红，无超速=暗 */
-.dv-sb-hot  { background: rgba(239,68,68,0.12); border-color: rgba(239,68,68,0.25);
+.boundless-dv-sb-hot  { background: rgba(239,68,68,0.12); border-color: rgba(239,68,68,0.25);
   color: #ef4444; }
-.dv-sb-zero { background: rgba(255,255,255,0.03); color: rgba(255,255,255,0.3); }
+.boundless-dv-sb-zero { background: rgba(255,255,255,0.03); color: rgba(255,255,255,0.3); }
 /* 样本数徽标 */
-.dv-sb-samples { background: rgba(255,255,255,0.03); color: rgba(255,255,255,0.4); border-color: rgba(255,255,255,0.06); }
+.boundless-dv-sb-samples { background: rgba(255,255,255,0.03); color: rgba(255,255,255,0.4); border-color: rgba(255,255,255,0.06); }
 /* 调配徽标 */
-.dv-sb-transfer { background: rgba(167,139,250,0.12); border-color: rgba(167,139,250,0.22);
+.boundless-dv-sb-transfer { background: rgba(167,139,250,0.12); border-color: rgba(167,139,250,0.22);
   color: #a78bfa; }
 /* 旧 dv-day-head / dv-date / dv-line / dv-speed / dv-count 保留兼容（其他地方若引用不报错） */
-.dv-day-head { display: flex; align-items: center; gap: 12rpx; flex-wrap: wrap; font-size: 21rpx; }
-.dv-date { font-weight: 700; color: #e8edf6; }
-.dv-line { color: rgba(var(--ac-rgb), 0.9); }
-.dv-speed { margin-left: auto; }
-.dv-count { color: #9aa6bd; font-weight: 500; }
-.dv-count.hot { color: #ef4444; font-weight: 700; }
-.dv-transfer { display: flex; gap: 10rpx; margin-top: 12rpx; font-size: 20rpx; color: #c4b5fd; line-height: 1.5; padding: 8rpx 12rpx; border-radius: 14rpx; background: rgba(168,85,247,0.06); }
+.boundless-dv-day-head { display: flex; align-items: center; gap: 12rpx; flex-wrap: wrap; font-size: 21rpx; }
+.boundless-dv-date { font-weight: 700; color: #e8edf6; }
+.boundless-dv-line { color: rgba(var(--ac-rgb), 0.9); }
+.boundless-dv-speed { margin-left: auto; }
+.boundless-dv-count { color: #9aa6bd; font-weight: 500; }
+.boundless-dv-count.boundless-hot { color: #ef4444; font-weight: 700; }
+.boundless-dv-transfer { display: flex; gap: 10rpx; margin-top: 12rpx; font-size: 20rpx; color: #c4b5fd; line-height: 1.5; padding: 8rpx 12rpx; border-radius: 14rpx; background: rgba(168,85,247,0.06); }
 /* ── 超速事件明细（重设计 2026-11-30）──────────────────── */
-.dv-se-list { margin-top: 14rpx; border-top: 1rpx solid rgba(239,68,68,0.12);
+.boundless-dv-se-list { margin-top: 14rpx; border-top: 1rpx solid rgba(239,68,68,0.12);
   padding-top: 12rpx; }
-.dv-se-row { display: flex; align-items: center; gap: 14rpx; padding: 8rpx 0; }
-.dv-se-row:not(:last-child) { border-bottom: 1rpx solid rgba(255,255,255,0.04); }
+.boundless-dv-se-row { display: flex; align-items: center; gap: 14rpx; padding: 8rpx 0; }
+.boundless-dv-se-row:not(:last-child) { border-bottom: 1rpx solid rgba(255,255,255,0.04); }
 /* 时间：MM-DD HH:MM，等宽 */
-.dv-se-time { flex-shrink: 0; min-width: 120rpx; font-size: 23rpx;
+.boundless-dv-se-time { flex-shrink: 0; min-width: 120rpx; font-size: 23rpx;
   font-variant-numeric: tabular-nums; color: rgba(255,255,255,0.65); font-weight: 500; }
 /* 速度：大号，颜色动态 */
-.dv-se-speed { flex-shrink: 0; font-size: 27rpx; font-weight: 800;
+.boundless-dv-se-speed { flex-shrink: 0; font-size: 27rpx; font-weight: 800;
   font-variant-numeric: tabular-nums; }
-.dv-se-unit { font-size: 18rpx; font-weight: 400; opacity: 0.7; }
+.boundless-dv-se-unit { font-size: 18rpx; font-weight: 400; opacity: 0.7; }
 /* 线路徽标（小型） */
-.dv-se-line-badge { flex-shrink: 0; height: 30rpx; line-height: 30rpx; padding: 0 12rpx;
+.boundless-dv-se-line-badge { flex-shrink: 0; height: 30rpx; line-height: 30rpx; padding: 0 12rpx;
   border-radius: 999rpx; font-size: 19rpx; font-weight: 700;
   background: linear-gradient(135deg, var(--ac), var(--ac-2, var(--ac)));
   color: #0b1020; box-shadow: 0 2rpx 6rpx rgba(var(--ac-rgb), 0.3); }
-.dv-tk { flex: 0 0 auto; padding: 3rpx 12rpx; border-radius: 14rpx; background: rgba(120,160,220,0.1); color: rgba(255,255,255,0.7); font-size: 19rpx; font-weight: 600; }
-.dv-tv { min-width: 0; font-size: 20rpx; }
-.dp-mini { padding: 8rpx 18rpx; border-radius: 999rpx; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); color: #e8edf6; font-size: 20rpx; cursor: pointer; white-space: nowrap; transition: background .15s, border-color .15s; }
+.boundless-dv-tk { flex: 0 0 auto; padding: 3rpx 12rpx; border-radius: 14rpx; background: rgba(120,160,220,0.1); color: rgba(255,255,255,0.7); font-size: 19rpx; font-weight: 600; }
+.boundless-dv-tv { min-width: 0; font-size: 20rpx; }
+.boundless-dp-mini { padding: 8rpx 18rpx; border-radius: 999rpx; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); color: #e8edf6; font-size: 20rpx; cursor: pointer; white-space: nowrap; transition: background .15s, border-color .15s; }
 
 /* 筛选条 */
 /* 快捷筛选：胶囊分段控制——把「全部/仅超速/仅调配」三档收进同一胶囊容器，
    视觉上是一组互斥切换，而不是三枚散落的 chip，避免在筛选面板与搜索框之间悬空漂着 */
-.dp-quick { display: inline-flex; padding: 4rpx; border-radius: 999rpx; gap: 4rpx;
+.boundless-dp-quick { display: inline-flex; padding: 4rpx; border-radius: 999rpx; gap: 4rpx;
   margin-bottom: 14rpx; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); }
-.dp-q { padding: 9rpx 22rpx; border-radius: 999rpx; font-size: 21rpx; font-weight: 600;
+.boundless-dp-q { padding: 9rpx 22rpx; border-radius: 999rpx; font-size: 21rpx; font-weight: 600;
   color: rgba(255,255,255,.6); background: transparent; border: none; cursor: pointer;
   transition: background .15s, color .15s, box-shadow .15s; white-space: nowrap; }
-.dp-q.on { color: #fff; background: linear-gradient(135deg, var(--ac), var(--ac-2));
+.boundless-dp-q.boundless-on { color: #fff; background: linear-gradient(135deg, var(--ac), var(--ac-2));
   box-shadow: 0 4rpx 12rpx rgba(var(--ac-rgb), .35); }
-.dp-q-hint { font-size: 18rpx; color: rgba(255,255,255,.34); margin-left: 14rpx; align-self: center; }
+.boundless-dp-q-hint { font-size: 18rpx; color: rgba(255,255,255,.34); margin-left: 14rpx; align-self: center; }
 /* 筛选条：折叠面板的入口条——与快捷筛选胶囊同视觉语言（胶囊+细边），避免悬在中间像另一个控件 */
-.dp-filter-bar { display: flex; align-items: center; gap: 10rpx; margin-bottom: 12rpx; }
-.dp-filter-toggle { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 10rpx; padding: 11rpx 16rpx; border-radius: 999rpx; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); cursor: pointer; transition: background .15s, border-color .15s; }
-.dp-filter-toggle:hover { background: rgba(255,255,255,0.07); border-color: rgba(255,255,255,0.14); }
-.dp-ft-ico { font-size: 21rpx; }
-.dp-ft-label { font-size: 21rpx; font-weight: 700; flex: 0 0 auto; color: rgba(255,255,255,0.8); }
-.dp-ft-sum { flex: 1 1 auto; min-width: 0; font-size: 19rpx; color: #9aa6bd; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dp-ft-arrow { font-size: 18rpx; color: #9aa6bd; flex: 0 0 auto; }
-.dp-filter-reset { flex: 0 0 auto; padding: 11rpx 16rpx; border-radius: 999rpx; background: rgba(var(--ac-rgb), 0.14); color: var(--ac-hi); font-size: 20rpx; cursor: pointer; white-space: nowrap; border: 1px solid rgba(var(--ac-rgb), 0.25); transition: background .15s; }
-.dp-filter-reset.off { opacity: 0.4; }
+.boundless-dp-filter-bar { display: flex; align-items: center; gap: 10rpx; margin-bottom: 12rpx; }
+.boundless-dp-filter-toggle { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 10rpx; padding: 11rpx 16rpx; border-radius: 999rpx; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); cursor: pointer; transition: background .15s, border-color .15s; }
+.boundless-dp-filter-toggle:hover { background: rgba(255,255,255,0.07); border-color: rgba(255,255,255,0.14); }
+.boundless-dp-ft-ico { font-size: 21rpx; }
+.boundless-dp-ft-label { font-size: 21rpx; font-weight: 700; flex: 0 0 auto; color: rgba(255,255,255,0.8); }
+.boundless-dp-ft-sum { flex: 1 1 auto; min-width: 0; font-size: 19rpx; color: #9aa6bd; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.boundless-dp-ft-arrow { font-size: 18rpx; color: #9aa6bd; flex: 0 0 auto; }
+.boundless-dp-filter-reset { flex: 0 0 auto; padding: 11rpx 16rpx; border-radius: 999rpx; background: rgba(var(--ac-rgb), 0.14); color: var(--ac-hi); font-size: 20rpx; cursor: pointer; white-space: nowrap; border: 1px solid rgba(var(--ac-rgb), 0.25); transition: background .15s; }
+.boundless-dp-filter-reset.boundless-off { opacity: 0.4; }
 
 /* 筛选面板：四组折叠——收起时只露摘要行，展开时逐组平铺，不与上方快捷档/搜索框抢视觉焦点 */
-.dp-filter-panel { display: flex; flex-direction: column; gap: 6rpx; margin-bottom: 14rpx; }
-.dp-fgroup { border-radius: 20rpx; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); overflow: hidden; }
-.dp-fg-head { display: flex; align-items: center; gap: 10rpx; padding: 11rpx 16rpx; font-size: 20rpx; cursor: pointer; transition: background .15s; }
-.dp-fg-head:hover { background: rgba(255,255,255,0.05); }
-.dp-fg-val { flex: 1 1 auto; min-width: 0; text-align: right; font-size: 18rpx; color: #9aa6bd; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dp-fg-arrow { flex: 0 0 auto; font-size: 18rpx; color: #9aa6bd; }
-.dp-fg-body { padding: 10rpx 16rpx 14rpx; }
-.dp-chips { display: flex; flex-wrap: wrap; gap: 8rpx; max-height: 220rpx; overflow-y: auto; }
-.dp-chip { padding: 7rpx 16rpx; border-radius: 999rpx; background: rgba(255,255,255,0.05); font-size: 20rpx; color: #9aa6bd; cursor: pointer; white-space: nowrap; border: 1px solid transparent; transition: background .15s, color .15s, border-color .15s; }
-.dp-chip.on { background: var(--ac, #6366f1); color: #fff; border-color: transparent; }
+.boundless-dp-filter-panel { display: flex; flex-direction: column; gap: 6rpx; margin-bottom: 14rpx; }
+.boundless-dp-fgroup { border-radius: 20rpx; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); overflow: hidden; }
+.boundless-dp-fg-head { display: flex; align-items: center; gap: 10rpx; padding: 11rpx 16rpx; font-size: 20rpx; cursor: pointer; transition: background .15s; }
+.boundless-dp-fg-head:hover { background: rgba(255,255,255,0.05); }
+.boundless-dp-fg-val { flex: 1 1 auto; min-width: 0; text-align: right; font-size: 18rpx; color: #9aa6bd; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.boundless-dp-fg-arrow { flex: 0 0 auto; font-size: 18rpx; color: #9aa6bd; }
+.boundless-dp-fg-body { padding: 10rpx 16rpx 14rpx; }
+.boundless-dp-chips { display: flex; flex-wrap: wrap; gap: 8rpx; max-height: 220rpx; overflow-y: auto; }
+.boundless-dp-chip { padding: 7rpx 16rpx; border-radius: 999rpx; background: rgba(255,255,255,0.05); font-size: 20rpx; color: #9aa6bd; cursor: pointer; white-space: nowrap; border: 1px solid transparent; transition: background .15s, color .15s, border-color .15s; }
+.boundless-dp-chip.boundless-on { background: var(--ac, #6366f1); color: #fff; border-color: transparent; }
 /* 年 / 月拆成两行独立带标签的子行：避免「全部年·2026·全部月·01月…」混排成一坨看不清 */
-.dp-date-row { display: flex; align-items: flex-start; gap: 12rpx; margin-bottom: 10rpx; }
-.dp-date-row:last-child { margin-bottom: 0; }
-.dp-date-lbl { flex: 0 0 52rpx; font-size: 19rpx; line-height: 38rpx; color: rgba(255,255,255,0.45); font-weight: 600; }
-.dp-date-row .dp-chips { flex: 1 1 auto; min-width: 0; max-height: none; }
+.boundless-dp-date-row { display: flex; align-items: flex-start; gap: 12rpx; margin-bottom: 10rpx; }
+.boundless-dp-date-row:last-child { margin-bottom: 0; }
+.boundless-dp-date-lbl { flex: 0 0 52rpx; font-size: 19rpx; line-height: 38rpx; color: rgba(255,255,255,0.45); font-weight: 600; }
+.boundless-dp-date-row .boundless-dp-chips { flex: 1 1 auto; min-width: 0; max-height: none; }
 
 /* 搜索：独立竖排布局，不污染上方主工具栏的横排 space-between */
-.dp-toolbar-search { display: flex; flex-direction: column; gap: 10rpx; margin-bottom: 12rpx; }
-.dp-search { width: 100%; box-sizing: border-box; height: 64rpx; line-height: 64rpx; padding: 0 22rpx; border-radius: 999rpx; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); color: #e8edf6; font-size: 23rpx; transition: border-color .18s, box-shadow .18s, background .18s; }
-.dp-search-ph { color: rgba(232, 237, 246, 0.45); font-size: 24rpx; line-height: 68rpx; }
-.dp-sort-arrow { margin-left: 6rpx; }
+.boundless-dp-toolbar-search { display: flex; flex-direction: column; gap: 10rpx; margin-bottom: 12rpx; }
+.boundless-dp-search { width: 100%; box-sizing: border-box; height: 64rpx; line-height: 64rpx; padding: 0 22rpx; border-radius: 999rpx; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); color: #e8edf6; font-size: 23rpx; transition: border-color .18s, box-shadow .18s, background .18s; }
+.boundless-dp-search-ph { color: rgba(232, 237, 246, 0.45); font-size: 24rpx; line-height: 68rpx; }
+.boundless-dp-sort-arrow { margin-left: 6rpx; }
 
 /* 数据行：一行概览 + 点按展开详情。
    重设计 2026-12-14：行内距从 12rpx 提到 18rpx、列间距 12→14rpx，让每行有足够呼吸感；
    公司徽标与自编号之间加 4rpx 间隔，避免「一公司D1305」粘在一起像乱码 */
-.dp-list { max-height: 42vh; overflow-y: auto; }
-.dp-item { border-bottom: 1rpx solid rgba(255,255,255,0.05); }
-.dp-item-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8rpx 14rpx; padding: 16rpx 14rpx; cursor: pointer; }
-.dp-cell { font-size: 22rpx; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-flex; align-items: center; }
-.dp-cell.company { flex: 0 0 140rpx; }
-.dp-cell.line { flex: 0 0 108rpx; font-weight: 700; }
-.dp-cell.org { flex: 0 0 184rpx; }
-.dp-cell.record { flex: 1 1 220rpx; font-size: 19rpx; color: #9aa6bd; }
-.dp-cell.speed { flex: 0 0 140rpx; font-weight: 700; }
-.dp-cell.over { flex: 0 0 260rpx; display: flex; align-items: center; gap: 8rpx; }
-.dp-cell-over-row { display: flex; align-items: center; gap: 8rpx; flex-wrap: wrap; }
-.dp-cell.arrow { flex: 0 0 32rpx; text-align: center; color: #9aa6bd; font-size: 22rpx; }
+.boundless-dp-list { max-height: 42vh; overflow-y: auto; }
+.boundless-dp-item { border-bottom: 1rpx solid rgba(255,255,255,0.05); }
+.boundless-dp-item-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8rpx 14rpx; padding: 16rpx 14rpx; cursor: pointer; }
+.boundless-dp-cell { font-size: 22rpx; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-flex; align-items: center; }
+.boundless-dp-cell.boundless-company { flex: 0 0 140rpx; }
+.boundless-dp-cell.boundless-line { flex: 0 0 108rpx; font-weight: 700; }
+.boundless-dp-cell.boundless-org { flex: 0 0 184rpx; }
+.boundless-dp-cell.boundless-record { flex: 1 1 220rpx; font-size: 19rpx; color: #9aa6bd; }
+.boundless-dp-cell.boundless-speed { flex: 0 0 140rpx; font-weight: 700; }
+.boundless-dp-cell.boundless-over { flex: 0 0 260rpx; display: flex; align-items: center; gap: 8rpx; }
+.boundless-dp-cell-over-row { display: flex; align-items: center; gap: 8rpx; flex-wrap: wrap; }
+.boundless-dp-cell.boundless-arrow { flex: 0 0 32rpx; text-align: center; color: #9aa6bd; font-size: 22rpx; }
 /* 真表头：与 .dp-item-head 完全相同的 flex 布局 + 同一套 .dp-cell 宽度与窄屏 order，
    保证换行后表头列仍与数据格逐列对齐。内距与数据行同步放大，避免头重脚轻 */
-.dp-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8rpx 14rpx; padding: 14rpx 14rpx; border-bottom: 1rpx solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.025); }
-.dp-head .dp-cell { font-size: 20rpx; color: #9aa6bd; cursor: pointer; letter-spacing: 0.5rpx; }
-.dp-org { display: flex; align-items: center; gap: 8rpx; }
+.boundless-dp-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8rpx 14rpx; padding: 14rpx 14rpx; border-bottom: 1rpx solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.025); }
+.boundless-dp-head .boundless-dp-cell { font-size: 20rpx; color: #9aa6bd; cursor: pointer; letter-spacing: 0.5rpx; }
+.boundless-dp-org { display: flex; align-items: center; gap: 8rpx; }
 /* 营运公司徽标：与实时车辆面板同款（金色圆形序号 + 短名 / 非集团用公司自己的标） */
-.org-tag { display: inline-flex; align-items: center; max-width: 100%; min-width: 0; background: linear-gradient(135deg, rgba(251,191,36,0.3), rgba(251,191,36,0.08)); border: 2.5rpx solid rgba(251,191,36,0.6); border-radius: 999rpx; padding: 4rpx 6rpx 4rpx 4rpx; white-space: nowrap; box-shadow: inset 0 1rpx 0 rgba(255,255,255,0.2), 0 3rpx 10rpx rgba(251,191,36,0.18), 0 0 12rpx rgba(251,191,36,0.08); transition: transform 0.12s, box-shadow 0.2s; }
-.org-tag:hover { transform: scale(1.06); box-shadow: inset 0 1rpx 0 rgba(255,255,255,0.2), 0 3rpx 14rpx rgba(251,191,36,0.26), 0 0 18rpx rgba(251,191,36,0.18); }
-.org-no { display: inline-flex; align-items: center; justify-content: center; width: 36rpx; height: 36rpx; border-radius: 50%; font-size: 24rpx; font-weight: 800; color: #1a1205; background: linear-gradient(135deg, #fde68a, #fbbf24 45%, #f59e0b); box-shadow: 0 4rpx 12rpx rgba(251,191,36,0.5), inset 0 1rpx 0 rgba(255,255,255,0.6); margin-right: 10rpx; flex-shrink: 0; }
-.org-name { font-size: 18rpx; line-height: 1; font-weight: 700; color: #fde68a; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 1rpx 2rpx rgba(0,0,0,0.3); }
-.org-tag.foreign { background: rgba(255,255,255,0.07); border-color: rgba(255,255,255,0.18); }
-.org-logo { width: 36rpx; height: 36rpx; border-radius: 50%; margin-right: 10rpx; flex-shrink: 0; }
-.org-tag.foreign .org-name { color: rgba(255,255,255,0.9); }
-.dp-unit { font-size: 18rpx; color: #7f8aa3; margin-left: 4rpx; font-weight: 400; }
-.dp-badge { display: inline-block; min-width: 36rpx; padding: 2rpx 10rpx; border-radius: 999rpx; text-align: center; font-size: 20rpx; font-weight: 700; }
-.dp-driver-tag { display: inline-block; padding: 3rpx 10rpx; border-radius: 14rpx; border: 1rpx solid; font-size: 18rpx; white-space: nowrap; font-weight: 600; }
-.dp-item-detail { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10rpx; padding: 16rpx 16rpx 20rpx; margin: 0 10rpx 10rpx; border-radius: 0 0 20rpx 20rpx; background: rgba(255,255,255,0.025); border-top: 1rpx dashed rgba(255,255,255,0.08); }
-.dp-open-profile { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 10rpx; margin-top: 6rpx; padding: 14rpx 20rpx; border-radius: 18rpx; background: rgba(var(--ac-rgb), 0.12); border: 1rpx solid rgba(var(--ac-rgb), 0.25); color: var(--ac-hi); font-size: 21rpx; font-weight: 700; cursor: pointer; }
-.dp-open-profile:hover { background: rgba(var(--ac-rgb), 0.22); }
-.dp-open-arrow { font-size: 28rpx; line-height: 1; font-weight: 700; }
-.dp-plan { color: #fcd34d; font-weight: 600; }
-.dp-dcell { display: flex; flex-direction: column; gap: 6rpx; padding: 14rpx 16rpx; border-radius: 18rpx; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); min-width: 0; }
-.dp-dcell.full { grid-column: 1 / -1; }
-.dp-dk { color: #8592ab; font-size: 19rpx; letter-spacing: 1rpx; font-weight: 500; }
-.dp-dv { color: #e8edf6; font-size: 23rpx; font-weight: 600; line-height: 1.45; word-break: break-all; }
-.dp-dcell:not(.full) .dp-dv { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dp-dir { display: inline-flex; align-items: center; justify-content: center; align-self: flex-start; height: 34rpx; padding: 0 14rpx; border-radius: 14rpx; font-size: 20rpx; line-height: 1; font-weight: 600; }
-.dp-dir.d0 { color: #67e8f9; background: rgba(6,182,212,0.18); border: 2rpx solid rgba(34,211,238,0.45); }
-.dp-dir.d1 { color: #fda4af; background: rgba(225,29,72,0.18); border: 2rpx solid rgba(251,113,133,0.45); }
-.dp-dir.unknown { color: #9aa6bd; background: rgba(120,160,220,0.08); border: 2rpx solid rgba(120,160,220,0.2); }
-.dp-empty { display: flex; flex-direction: column; align-items: center; padding: 70rpx 32rpx; text-align: center; }
-.dp-empty-big { font-size: 72rpx; opacity: 0.45; }
-.dp-empty-txt { font-size: 25rpx; color: #9aa6bd; margin-top: 18rpx; font-weight: 500; }
+.boundless-org-tag { display: inline-flex; align-items: center; max-width: 100%; min-width: 0; background: linear-gradient(135deg, rgba(251,191,36,0.3), rgba(251,191,36,0.08)); border: 2.5rpx solid rgba(251,191,36,0.6); border-radius: 999rpx; padding: 4rpx 6rpx 4rpx 4rpx; white-space: nowrap; box-shadow: inset 0 1rpx 0 rgba(255,255,255,0.2), 0 3rpx 10rpx rgba(251,191,36,0.18), 0 0 12rpx rgba(251,191,36,0.08); transition: transform 0.12s, box-shadow 0.2s; }
+.boundless-org-tag:hover { transform: scale(1.06); box-shadow: inset 0 1rpx 0 rgba(255,255,255,0.2), 0 3rpx 14rpx rgba(251,191,36,0.26), 0 0 18rpx rgba(251,191,36,0.18); }
+.boundless-org-no { display: inline-flex; align-items: center; justify-content: center; width: 36rpx; height: 36rpx; border-radius: 50%; font-size: 24rpx; font-weight: 800; color: #1a1205; background: linear-gradient(135deg, #fde68a, #fbbf24 45%, #f59e0b); box-shadow: 0 4rpx 12rpx rgba(251,191,36,0.5), inset 0 1rpx 0 rgba(255,255,255,0.6); margin-right: 10rpx; flex-shrink: 0; }
+.boundless-org-name { font-size: 18rpx; line-height: 1; font-weight: 700; color: #fde68a; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 1rpx 2rpx rgba(0,0,0,0.3); }
+.boundless-org-tag.boundless-foreign { background: rgba(255,255,255,0.07); border-color: rgba(255,255,255,0.18); }
+.boundless-org-logo { width: 36rpx; height: 36rpx; border-radius: 50%; margin-right: 10rpx; flex-shrink: 0; }
+.boundless-org-tag.boundless-foreign .boundless-org-name { color: rgba(255,255,255,0.9); }
+.boundless-dp-unit { font-size: 18rpx; color: #7f8aa3; margin-left: 4rpx; font-weight: 400; }
+.boundless-dp-badge { display: inline-block; min-width: 36rpx; padding: 2rpx 10rpx; border-radius: 999rpx; text-align: center; font-size: 20rpx; font-weight: 700; }
+.boundless-dp-driver-tag { display: inline-block; padding: 3rpx 10rpx; border-radius: 14rpx; border: 1rpx solid; font-size: 18rpx; white-space: nowrap; font-weight: 600; }
+.boundless-dp-item-detail { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10rpx; padding: 16rpx 16rpx 20rpx; margin: 0 10rpx 10rpx; border-radius: 0 0 20rpx 20rpx; background: rgba(255,255,255,0.025); border-top: 1rpx dashed rgba(255,255,255,0.08); }
+.boundless-dp-open-profile { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 10rpx; margin-top: 6rpx; padding: 14rpx 20rpx; border-radius: 18rpx; background: rgba(var(--ac-rgb), 0.12); border: 1rpx solid rgba(var(--ac-rgb), 0.25); color: var(--ac-hi); font-size: 21rpx; font-weight: 700; cursor: pointer; }
+.boundless-dp-open-profile:hover { background: rgba(var(--ac-rgb), 0.22); }
+.boundless-dp-open-arrow { font-size: 28rpx; line-height: 1; font-weight: 700; }
+.boundless-dp-plan { color: #fcd34d; font-weight: 600; }
+.boundless-dp-dcell { display: flex; flex-direction: column; gap: 6rpx; padding: 14rpx 16rpx; border-radius: 18rpx; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); min-width: 0; }
+.boundless-dp-dcell.boundless-full { grid-column: 1 / -1; }
+.boundless-dp-dk { color: #8592ab; font-size: 19rpx; letter-spacing: 1rpx; font-weight: 500; }
+.boundless-dp-dv { color: #e8edf6; font-size: 23rpx; font-weight: 600; line-height: 1.45; word-break: break-all; }
+.boundless-dp-dcell:not(.boundless-full) .boundless-dp-dv { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.boundless-dp-dir { display: inline-flex; align-items: center; justify-content: center; align-self: flex-start; height: 34rpx; padding: 0 14rpx; border-radius: 14rpx; font-size: 20rpx; line-height: 1; font-weight: 600; }
+.boundless-dp-dir.boundless-d0 { color: #67e8f9; background: rgba(6,182,212,0.18); border: 2rpx solid rgba(34,211,238,0.45); }
+.boundless-dp-dir.boundless-d1 { color: #fda4af; background: rgba(225,29,72,0.18); border: 2rpx solid rgba(251,113,133,0.45); }
+.boundless-dp-dir.boundless-unknown { color: #9aa6bd; background: rgba(120,160,220,0.08); border: 2rpx solid rgba(120,160,220,0.2); }
+.boundless-dp-empty { display: flex; flex-direction: column; align-items: center; padding: 70rpx 32rpx; text-align: center; }
+.boundless-dp-empty-big { font-size: 72rpx; opacity: 0.45; }
+.boundless-dp-empty-txt { font-size: 25rpx; color: #9aa6bd; margin-top: 18rpx; font-weight: 500; }
 
 /* 分页：两行 */
-.dp-pager { display: flex; flex-direction: column; gap: 10rpx; margin-top: 16rpx; padding: 14rpx 16rpx; border-radius: 20rpx; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); }
-.dp-pg-top { display: flex; align-items: center; flex-wrap: wrap; gap: 12rpx; padding-top: 4rpx; }
-.dp-pg-info { flex: 1 1 200rpx; font-size: 21rpx; color: #c4cddd; white-space: nowrap; font-weight: 500; }
-.dp-pg-size { display: flex; align-items: center; gap: 6rpx; font-size: 19rpx; color: #9aa6bd; }
-.dp-pg-size-opt { padding: 6rpx 14rpx; border-radius: 999rpx; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); cursor: pointer; font-size: 19rpx; transition: background .15s, border-color .15s; }
-.dp-pg-size-opt.on { background: var(--ac, #6366f1); color: #fff; }
-.dp-pg-jump { display: flex; align-items: center; gap: 6rpx; font-size: 19rpx; color: #9aa6bd; }
-.dp-pg-jump-input { width: 68rpx; height: 44rpx; line-height: 44rpx; text-align: center; border-radius: 14rpx; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); color: #e8edf6; font-size: 19rpx; }
-.dp-pg-nav { display: flex; align-items: center; gap: 10rpx; padding-top: 4rpx; }
-.dp-pg-arrow { flex: 0 0 auto; padding: 10rpx 16rpx; border-radius: 999rpx; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); font-size: 20rpx; color: #e8edf6; cursor: pointer; white-space: nowrap; transition: background .15s, border-color .15s; }
-.dp-pg-arrow.dis { opacity: 0.35; pointer-events: none; }
-.dp-pg-nums { flex: 1 1 auto; min-width: 0; white-space: nowrap; }
-.dp-pg-nums-inner { display: inline-flex; gap: 6rpx; }
-.dp-pg-num { display: inline-block; min-width: 44rpx; padding: 8rpx 10rpx; text-align: center; border-radius: 16rpx; background: rgba(255,255,255,0.04); border: 1px solid transparent; font-size: 20rpx; cursor: pointer; transition: background .15s, border-color .15s; }
-.dp-pg-num.on { background: var(--ac, #6366f1); color: #fff; }
-.dp-pg-num.gap { background: transparent; color: #7f8aa3; }
+.boundless-dp-pager { display: flex; flex-direction: column; gap: 10rpx; margin-top: 16rpx; padding: 14rpx 16rpx; border-radius: 20rpx; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); }
+.boundless-dp-pg-top { display: flex; align-items: center; flex-wrap: wrap; gap: 12rpx; padding-top: 4rpx; }
+.boundless-dp-pg-info { flex: 1 1 200rpx; font-size: 21rpx; color: #c4cddd; white-space: nowrap; font-weight: 500; }
+.boundless-dp-pg-size { display: flex; align-items: center; gap: 6rpx; font-size: 19rpx; color: #9aa6bd; }
+.boundless-dp-pg-size-opt { padding: 6rpx 14rpx; border-radius: 999rpx; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); cursor: pointer; font-size: 19rpx; transition: background .15s, border-color .15s; }
+.boundless-dp-pg-size-opt.boundless-on { background: var(--ac, #6366f1); color: #fff; }
+.boundless-dp-pg-jump { display: flex; align-items: center; gap: 6rpx; font-size: 19rpx; color: #9aa6bd; }
+.boundless-dp-pg-jump-input { width: 68rpx; height: 44rpx; line-height: 44rpx; text-align: center; border-radius: 14rpx; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); color: #e8edf6; font-size: 19rpx; }
+.boundless-dp-pg-nav { display: flex; align-items: center; gap: 10rpx; padding-top: 4rpx; }
+.boundless-dp-pg-arrow { flex: 0 0 auto; padding: 10rpx 16rpx; border-radius: 999rpx; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); font-size: 20rpx; color: #e8edf6; cursor: pointer; white-space: nowrap; transition: background .15s, border-color .15s; }
+.boundless-dp-pg-arrow.boundless-dis { opacity: 0.35; pointer-events: none; }
+.boundless-dp-pg-nums { flex: 1 1 auto; min-width: 0; white-space: nowrap; }
+.boundless-dp-pg-nums-inner { display: inline-flex; gap: 6rpx; }
+.boundless-dp-pg-num { display: inline-block; min-width: 44rpx; padding: 8rpx 10rpx; text-align: center; border-radius: 16rpx; background: rgba(255,255,255,0.04); border: 1px solid transparent; font-size: 20rpx; cursor: pointer; transition: background .15s, border-color .15s; }
+.boundless-dp-pg-num.boundless-on { background: var(--ac, #6366f1); color: #fff; }
+.boundless-dp-pg-num.boundless-gap { background: transparent; color: #7f8aa3; }
 
 /* 窄屏（移动端）：数据行从「横向表格换行堆叠」改为卡片流（2026-11-30）。
    不改 HTML 结构，只在这个断点内重排 .dp-item/.dp-item-head/.dp-cell，复用现有点击展开逻辑；
    每个 .dp-cell 变成「标签上 / 值下」的小方格，与车辆详情面板（LineMap.vue .sheet-grid）同一视觉语言 */
 @media (max-width: 720px) {
-  .dp-item-detail { grid-template-columns: 1fr; }
-  .dp-pg-jump { display: none; }
-  .dp-pg-arrow { padding: 10rpx 10rpx; font-size: 19rpx; }
-  .dp-pg-num { min-width: 40rpx; padding: 8rpx; }
+  .boundless-dp-item-detail { grid-template-columns: 1fr; }
+  .boundless-dp-pg-jump { display: none; }
+  .boundless-dp-pg-arrow { padding: 10rpx 10rpx; font-size: 19rpx; }
+  .boundless-dp-pg-num { min-width: 40rpx; padding: 8rpx; }
 
   /* 真表头在卡片流里没有对齐意义（卡片不再是等宽列），隐藏；排序改到上方新增的 .dp-sort-bar 胶囊条 */
-  .dp-head { display: none; }
-  .dp-sort-bar { display: flex; }
+  .boundless-dp-head { display: none; }
+  .boundless-dp-sort-bar { display: flex; }
 
   /* 每一行变成一张独立卡片：圆角玻璃底，卡片之间留出间距，不再是贴边的表格行 */
-  .dp-list { padding: 4rpx 2rpx 16rpx; }
-  .dp-item {
+  .boundless-dp-list { padding: 4rpx 2rpx 16rpx; }
+  .boundless-dp-item {
     margin-bottom: 14rpx;
     border: 1rpx solid rgba(255, 255, 255, 0.08);
     border-radius: 26rpx;
@@ -1512,28 +1512,28 @@ export default {
     box-shadow: inset 0 1rpx 0 rgba(255, 255, 255, 0.06);
     overflow: hidden;
   }
-  .dp-item:last-child { margin-bottom: 0; }
+  .boundless-dp-item:last-child { margin-bottom: 0; }
 
   /* 卡片头：公司徽标 + 线路号 + 箭头常驻顶部一行；自编号/记录时间/车速/超速改成下方 2 列网格 */
-  .dp-item-head {
+  .boundless-dp-item-head {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 10rpx 14rpx;
     padding: 16rpx 16rpx 14rpx;
   }
-  .dp-cell { font-size: 24rpx; white-space: normal; }
+  .boundless-dp-cell { font-size: 24rpx; white-space: normal; }
   /* 顶部整行：公司徽标（左）+ 线路号（右）在第一行，各占一半；箭头在卡片流里不需要单独提示
      （点击整张卡片即可展开/收起），直接隐藏，不参与 grid 排布，避免与 order 规则产生歧义 */
-  .dp-cell.company { grid-column: 1 / 2; grid-row: 1; flex: none; display: flex; align-items: center; gap: 10rpx; }
-  .dp-cell.line { grid-column: 2 / 3; grid-row: 1; flex: none; text-align: right; font-size: 26rpx; }
-  .dp-cell.arrow { display: none; }
+  .boundless-dp-cell.boundless-company { grid-column: 1 / 2; grid-row: 1; flex: none; display: flex; align-items: center; gap: 10rpx; }
+  .boundless-dp-cell.boundless-line { grid-column: 2 / 3; grid-row: 1; flex: none; text-align: right; font-size: 26rpx; }
+  .boundless-dp-cell.boundless-arrow { display: none; }
   /* 每个数据格补上标签，不再是裸数字——卡片流里失去了表头对照，必须自带标签才看得懂。
      org/record/speed 三个是「标签在上、值在下」的竖排小格；over（超速次数+等级）内容本身
      是一行横排的两个徽标，标签单独占一行放在上面，分开写避免 flex-direction 互相覆盖打架 */
-  .dp-cell.org,
-  .dp-cell.record,
-  .dp-cell.speed,
-  .dp-cell.over {
+  .boundless-dp-cell.boundless-org,
+  .boundless-dp-cell.boundless-record,
+  .boundless-dp-cell.boundless-speed,
+  .boundless-dp-cell.boundless-over {
     flex: none;
     display: flex;
     flex-direction: column;
@@ -1544,22 +1544,22 @@ export default {
     overflow: visible;
     text-overflow: unset;
   }
-  .dp-cell.org { grid-column: 1 / 2; grid-row: 2; }
-  .dp-cell.record { grid-column: 2 / 3; grid-row: 2; font-size: 21rpx; white-space: normal; word-break: break-all; line-height: 1.3; }
-  .dp-cell.speed { grid-column: 1 / 2; grid-row: 3; }
-  .dp-cell.over { grid-column: 2 / 3; grid-row: 3; gap: 6rpx; }
-  .dp-cell.org::before { content: '自编号'; font-size: 18rpx; font-weight: 500; color: rgba(255, 255, 255, 0.4); }
-  .dp-cell.record::before { content: '记录时间'; font-size: 18rpx; font-weight: 500; color: rgba(255, 255, 255, 0.4); }
-  .dp-cell.speed::before { content: '最高车速'; font-size: 18rpx; font-weight: 500; color: rgba(255, 255, 255, 0.4); }
-  .dp-cell.over::before { content: '超速 / 等级'; font-size: 18rpx; font-weight: 500; color: rgba(255, 255, 255, 0.4); }
-  .dp-cell-over-row { display: flex; align-items: center; gap: 8rpx; flex-wrap: wrap; }
+  .boundless-dp-cell.boundless-org { grid-column: 1 / 2; grid-row: 2; }
+  .boundless-dp-cell.boundless-record { grid-column: 2 / 3; grid-row: 2; font-size: 21rpx; white-space: normal; word-break: break-all; line-height: 1.3; }
+  .boundless-dp-cell.boundless-speed { grid-column: 1 / 2; grid-row: 3; }
+  .boundless-dp-cell.boundless-over { grid-column: 2 / 3; grid-row: 3; gap: 6rpx; }
+  .boundless-dp-cell.boundless-org::before { content: '自编号'; font-size: 18rpx; font-weight: 500; color: rgba(255, 255, 255, 0.4); }
+  .boundless-dp-cell.boundless-record::before { content: '记录时间'; font-size: 18rpx; font-weight: 500; color: rgba(255, 255, 255, 0.4); }
+  .boundless-dp-cell.boundless-speed::before { content: '最高车速'; font-size: 18rpx; font-weight: 500; color: rgba(255, 255, 255, 0.4); }
+  .boundless-dp-cell.boundless-over::before { content: '超速 / 等级'; font-size: 18rpx; font-weight: 500; color: rgba(255, 255, 255, 0.4); }
+  .boundless-dp-cell-over-row { display: flex; align-items: center; gap: 8rpx; flex-wrap: wrap; }
   /* 展开详情的小卡片也紧贴手机宽度，字号与上面的格子对齐 */
-  .dp-item-detail { margin: 0 16rpx 14rpx; }
+  .boundless-dp-item-detail { margin: 0 16rpx 14rpx; }
 }
 
 /* 移动端排序胶囊条：PC 端隐藏（表头本身可点排序），窄屏断点内显示（见上方 @media 规则） */
-.dp-sort-bar { display: none; white-space: nowrap; margin-bottom: 12rpx; }
-.dp-sort-chip {
+.boundless-dp-sort-bar { display: none; white-space: nowrap; margin-bottom: 12rpx; }
+.boundless-dp-sort-chip {
   display: inline-flex;
   align-items: center;
   flex-shrink: 0;
@@ -1572,137 +1572,137 @@ export default {
   border: 1rpx solid rgba(255, 255, 255, 0.08);
   transition: background .15s, color .15s, border-color .15s;
 }
-.dp-sort-chip.on { color: #fff; font-weight: 700; background: linear-gradient(135deg, var(--ac), var(--ac-2)); border-color: transparent; }
-.dp-sort-chip .dp-sort-arrow { margin-left: 4rpx; }
+.boundless-dp-sort-chip.boundless-on { color: #fff; font-weight: 700; background: linear-gradient(135deg, var(--ac), var(--ac-2)); border-color: transparent; }
+.boundless-dp-sort-chip .boundless-dp-sort-arrow { margin-left: 4rpx; }
 
 /* —— 数据面板：统一悬浮面板 UI 风格（AGENTS.md）· 胶囊分段 / 胶囊输入 / 渐变主按钮 / 细线分区 / 玻璃小卡 —— */
-.dp-toolbar { border-bottom: 1rpx solid rgba(255, 255, 255, 0.05); padding-bottom: 12rpx; margin-bottom: 14rpx; }
-.dp-mode { display: inline-flex; gap: 4rpx; padding: 5rpx; border-radius: 999rpx; background: rgba(255, 255, 255, 0.045); border: 1rpx solid rgba(255, 255, 255, 0.08); }
-.dp-mode-tab { border-radius: 999rpx; padding: 10rpx 24rpx; font-size: 22rpx; font-weight: 600; color: rgba(255, 255, 255, 0.58); background: transparent; cursor: pointer; transition: color 0.18s, background 0.18s, box-shadow 0.18s; }
-.dp-mode-tab:hover { color: #fff; background: rgba(255, 255, 255, 0.07); }
-.dp-mode-tab.on { color: #fff; font-weight: 800; background: linear-gradient(135deg, var(--ac), var(--ac-2)); box-shadow: 0 6rpx 18rpx rgba(var(--ac-rgb), 0.4), inset 0 1rpx 0 rgba(255, 255, 255, 0.3); }
-.dp-sync { border-radius: 999rpx; background: rgba(255, 255, 255, 0.06); border: 1rpx solid rgba(255, 255, 255, 0.12); }
-.dp-sync:hover { background: rgba(var(--ac-rgb), 0.16); border-color: rgba(var(--ac-rgb), 0.45); }
-.dp-search { border-radius: 999rpx; padding: 0 28rpx; background: rgba(255, 255, 255, 0.045); border: 1rpx solid rgba(255, 255, 255, 0.08); transition: border-color 0.18s, box-shadow 0.18s, background 0.18s; }
-.dp-search:focus { background: rgba(255,255,255,0.07); border-color: rgba(var(--ac-rgb), 0.5); box-shadow: 0 0 0 4rpx rgba(var(--ac-rgb), 0.14); }
-.dv-btn { border-radius: 999rpx; font-weight: 700; background: linear-gradient(135deg, var(--ac), var(--ac-2)); box-shadow: 0 4rpx 14rpx rgba(var(--ac-rgb), 0.3), inset 0 1rpx 0 rgba(255, 255, 255, 0.25); }
-.dv-btn:active, .dp-sync:active, .dp-mode-tab:active, .dp-chip:active { transform: scale(0.97); }
-.dp-chip { border: 1rpx solid rgba(255, 255, 255, 0.08); background: rgba(255, 255, 255, 0.045); color: rgba(255, 255, 255, 0.62); transition: background 0.18s, color 0.18s; }
-.dp-chip:hover { color: #fff; background: rgba(255, 255, 255, 0.09); }
-.dp-chip.on { font-weight: 700; background: linear-gradient(135deg, var(--ac), var(--ac-2)); border-color: transparent; box-shadow: 0 4rpx 12rpx rgba(var(--ac-rgb), 0.35); }
-.dv-grp { border-bottom-color: rgba(255, 255, 255, 0.06); }
-.dv-grp-head { border-radius: 22rpx; margin: 6rpx 0; background: rgba(255, 255, 255, 0.035); }
-.dv-grp-l2 .dv-grp-head { background: rgba(255, 255, 255, 0.02); }
-.dv-grp-head:hover { background: rgba(var(--ac-rgb), 0.1); }
-.dv-pick { border-radius: 20rpx; border-bottom-color: rgba(255, 255, 255, 0.05); transition: background 0.15s; }
-.dv-pick:hover { background: rgba(var(--ac-rgb), 0.12); }
-.dv-pick-no { font-weight: 800; color: #fff; font-variant-numeric: tabular-nums; }
-.dv-head { border-bottom: 1rpx solid rgba(255, 255, 255, 0.06); }
-.dv-back { background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.12); }
-.dv-back:hover { background: rgba(var(--ac-rgb), 0.16); border-color: rgba(var(--ac-rgb), 0.45); }
-.dp-head { border-radius: 20rpx; border-bottom: none; background: rgba(255, 255, 255, 0.03); }
-.dp-head .dp-cell { font-weight: 500; color: rgba(255,255,255,0.45); letter-spacing: 0.5rpx; }
-.dp-item { border-bottom: 1rpx solid rgba(255,255,255,0.05); }
-.dp-item-head { border-radius: 20rpx; }
-.dp-item-head:hover { background: rgba(255,255,255,0.04); }
-.dp-item-head:hover { background: rgba(var(--ac-rgb), 0.1); }
-.dp-item-detail { border-radius: 20rpx; margin: 4rpx 8rpx 12rpx; background: rgba(255, 255, 255, 0.035); border: 1rpx solid rgba(255, 255, 255, 0.08); box-shadow: inset 0 1rpx 0 rgba(255, 255, 255, 0.06); }
-.dp-pg-size-opt, .dp-pg-num, .dp-pg-arrow, .dp-pg-jump-input { border-radius: 999rpx; background: rgba(255, 255, 255, 0.05); border: 1rpx solid rgba(255, 255, 255, 0.08); }
-.dp-pg-num.gap { border-color: transparent; background: transparent; }
-.dp-pg-size-opt.on, .dp-pg-num.on { font-weight: 700; color: #fff; background: linear-gradient(135deg, var(--ac), var(--ac-2)); border-color: transparent; box-shadow: 0 4rpx 12rpx rgba(var(--ac-rgb), 0.35); }
-.dp-pg-arrow:hover, .dp-pg-num:hover { background: rgba(var(--ac-rgb), 0.16); }
+.boundless-dp-toolbar { border-bottom: 1rpx solid rgba(255, 255, 255, 0.05); padding-bottom: 12rpx; margin-bottom: 14rpx; }
+.boundless-dp-mode { display: inline-flex; gap: 4rpx; padding: 5rpx; border-radius: 999rpx; background: rgba(255, 255, 255, 0.045); border: 1rpx solid rgba(255, 255, 255, 0.08); }
+.boundless-dp-mode-tab { border-radius: 999rpx; padding: 10rpx 24rpx; font-size: 22rpx; font-weight: 600; color: rgba(255, 255, 255, 0.58); background: transparent; cursor: pointer; transition: color 0.18s, background 0.18s, box-shadow 0.18s; }
+.boundless-dp-mode-tab:hover { color: #fff; background: rgba(255, 255, 255, 0.07); }
+.boundless-dp-mode-tab.boundless-on { color: #fff; font-weight: 800; background: linear-gradient(135deg, var(--ac), var(--ac-2)); box-shadow: 0 6rpx 18rpx rgba(var(--ac-rgb), 0.4), inset 0 1rpx 0 rgba(255, 255, 255, 0.3); }
+.boundless-dp-sync { border-radius: 999rpx; background: rgba(255, 255, 255, 0.06); border: 1rpx solid rgba(255, 255, 255, 0.12); }
+.boundless-dp-sync:hover { background: rgba(var(--ac-rgb), 0.16); border-color: rgba(var(--ac-rgb), 0.45); }
+.boundless-dp-search { border-radius: 999rpx; padding: 0 28rpx; background: rgba(255, 255, 255, 0.045); border: 1rpx solid rgba(255, 255, 255, 0.08); transition: border-color 0.18s, box-shadow 0.18s, background 0.18s; }
+.boundless-dp-search:focus { background: rgba(255,255,255,0.07); border-color: rgba(var(--ac-rgb), 0.5); box-shadow: 0 0 0 4rpx rgba(var(--ac-rgb), 0.14); }
+.boundless-dv-btn { border-radius: 999rpx; font-weight: 700; background: linear-gradient(135deg, var(--ac), var(--ac-2)); box-shadow: 0 4rpx 14rpx rgba(var(--ac-rgb), 0.3), inset 0 1rpx 0 rgba(255, 255, 255, 0.25); }
+.boundless-dv-btn:active, .boundless-dp-sync:active, .boundless-dp-mode-tab:active, .boundless-dp-chip:active { transform: scale(0.97); }
+.boundless-dp-chip { border: 1rpx solid rgba(255, 255, 255, 0.08); background: rgba(255, 255, 255, 0.045); color: rgba(255, 255, 255, 0.62); transition: background 0.18s, color 0.18s; }
+.boundless-dp-chip:hover { color: #fff; background: rgba(255, 255, 255, 0.09); }
+.boundless-dp-chip.boundless-on { font-weight: 700; background: linear-gradient(135deg, var(--ac), var(--ac-2)); border-color: transparent; box-shadow: 0 4rpx 12rpx rgba(var(--ac-rgb), 0.35); }
+.boundless-dv-grp { border-bottom-color: rgba(255, 255, 255, 0.06); }
+.boundless-dv-grp-head { border-radius: 22rpx; margin: 6rpx 0; background: rgba(255, 255, 255, 0.035); }
+.boundless-dv-grp-l2 .boundless-dv-grp-head { background: rgba(255, 255, 255, 0.02); }
+.boundless-dv-grp-head:hover { background: rgba(var(--ac-rgb), 0.1); }
+.boundless-dv-pick { border-radius: 20rpx; border-bottom-color: rgba(255, 255, 255, 0.05); transition: background 0.15s; }
+.boundless-dv-pick:hover { background: rgba(var(--ac-rgb), 0.12); }
+.boundless-dv-pick-no { font-weight: 800; color: #fff; font-variant-numeric: tabular-nums; }
+.boundless-dv-head { border-bottom: 1rpx solid rgba(255, 255, 255, 0.06); }
+.boundless-dv-back { background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.12); }
+.boundless-dv-back:hover { background: rgba(var(--ac-rgb), 0.16); border-color: rgba(var(--ac-rgb), 0.45); }
+.boundless-dp-head { border-radius: 20rpx; border-bottom: none; background: rgba(255, 255, 255, 0.03); }
+.boundless-dp-head .boundless-dp-cell { font-weight: 500; color: rgba(255,255,255,0.45); letter-spacing: 0.5rpx; }
+.boundless-dp-item { border-bottom: 1rpx solid rgba(255,255,255,0.05); }
+.boundless-dp-item-head { border-radius: 20rpx; }
+.boundless-dp-item-head:hover { background: rgba(255,255,255,0.04); }
+.boundless-dp-item-head:hover { background: rgba(var(--ac-rgb), 0.1); }
+.boundless-dp-item-detail { border-radius: 20rpx; margin: 4rpx 8rpx 12rpx; background: rgba(255, 255, 255, 0.035); border: 1rpx solid rgba(255, 255, 255, 0.08); box-shadow: inset 0 1rpx 0 rgba(255, 255, 255, 0.06); }
+.boundless-dp-pg-size-opt, .boundless-dp-pg-num, .boundless-dp-pg-arrow, .boundless-dp-pg-jump-input { border-radius: 999rpx; background: rgba(255, 255, 255, 0.05); border: 1rpx solid rgba(255, 255, 255, 0.08); }
+.boundless-dp-pg-num.boundless-gap { border-color: transparent; background: transparent; }
+.boundless-dp-pg-size-opt.boundless-on, .boundless-dp-pg-num.boundless-on { font-weight: 700; color: #fff; background: linear-gradient(135deg, var(--ac), var(--ac-2)); border-color: transparent; box-shadow: 0 4rpx 12rpx rgba(var(--ac-rgb), 0.35); }
+.boundless-dp-pg-arrow:hover, .boundless-dp-pg-num:hover { background: rgba(var(--ac-rgb), 0.16); }
 
 
 /* ==== MOBILE-FONT-BOOST-20261211 ==== */
 @media (max-width: 720px) {
-  .dp-stat-lbl { font-size: 29rpx !important; }
-  .dp-stat-unit { font-size: 29rpx !important; }
-  .dp-stamp { font-size: 28rpx !important; }
-  .dp-mode-tab { font-size: 31rpx !important; }
-  .dp-sync { font-size: 30rpx !important; }
-  .dp-sync-ico { font-size: 33rpx !important; }
-  .dv-btn { font-size: 32rpx !important; }
-  .dv-empty, .dv-loading { font-size: 32rpx !important; }
-  .dv-empty-sub { font-size: 28rpx !important; }
-  .dv-list-head { font-size: 28rpx !important; }
-  .dv-grp-arrow { font-size: 29rpx !important; }
-  .dv-grp-name { font-size: 31rpx !important; }
-  .dv-grp-count { font-size: 27rpx !important; }
-  .dv-op-ico { font-size: 31rpx !important; }
-  .dv-op-txt { font-size: 28rpx !important; }
-  .dv-pick-no { font-size: 33rpx !important; }
-  .dv-pick-model { font-size: 29rpx !important; }
-  .dv-pick-line { font-size: 29rpx !important; }
-  .dv-pick-company { font-size: 29rpx !important; }
-  .dv-pick-arrow { font-size: 35rpx !important; }
-  .dv-back { font-size: 28rpx !important; }
-  .dv-back-ico { font-size: 33rpx !important; }
-  .dv-new-badge { font-size: 27rpx !important; }
-  .dv-transfer-badge { font-size: 27rpx !important; }
-  .dv-tl-title { font-size: 28rpx !important; }
-  .dv-tl-date { font-size: 27rpx !important; }
-  .dv-tl-desc { font-size: 30rpx !important; }
-  .dv-meta { font-size: 29rpx !important; }
-  .dv-line-tag { font-size: 27rpx !important; }
-  .dv-plan-tag { font-size: 27rpx !important; }
-  .dv-pick-plan { font-size: 27rpx !important; }
-  .dv-stats { font-size: 28rpx !important; }
-  .dv-date2 { font-size: 35rpx !important; }
-  .dv-line-badge { font-size: 31rpx !important; }
-  .dv-dir-badge { font-size: 28rpx !important; }
-  .dv-online-range { font-size: 29rpx !important; }
-  .dv-stat-badge { font-size: 31rpx !important; }
-  .dv-sb-unit { font-size: 27rpx !important; }
-  .dv-sb-ico { font-size: 29rpx !important; }
-  .dv-sb-caret { font-size: 25rpx !important; }
-  .dv-day-head { font-size: 29rpx !important; }
-  .dv-transfer { font-size: 29rpx !important; }
-  .dv-se-time { font-size: 31rpx !important; }
-  .dv-se-speed { font-size: 35rpx !important; }
-  .dv-se-unit { font-size: 27rpx !important; }
-  .dv-se-line-badge { font-size: 28rpx !important; }
-  .dp-mini { font-size: 30rpx !important; }
-  .dp-q { font-size: 30rpx !important; }
-  .dp-q-hint { font-size: 27rpx !important; }
-  .dp-ft-ico { font-size: 31rpx !important; }
-  .dp-ft-label { font-size: 31rpx !important; }
-  .dp-ft-sum { font-size: 28rpx !important; }
-  .dp-ft-arrow { font-size: 29rpx !important; }
-  .dp-filter-reset { font-size: 29rpx !important; }
-  .dp-fg-head { font-size: 30rpx !important; }
-  .dp-fg-val { font-size: 28rpx !important; }
-  .dp-fg-arrow { font-size: 27rpx !important; }
-  .dp-chip { font-size: 29rpx !important; }
-  .dp-date-lbl { font-size: 27rpx !important; line-height: 52rpx; flex-basis: 62rpx; }
-  .dp-search { font-size: 33rpx !important; }
-  .dp-search-ph { font-size: 33rpx !important; }
-  .dp-cell { font-size: 31rpx !important; }
-  .dp-cell.record { font-size: 28rpx !important; }
-  .dp-cell.arrow { font-size: 30rpx !important; }
-  .dp-head .dp-cell { font-size: 29rpx !important; }
-  .org-no { font-size: 33rpx !important; }
-  .org-name { font-size: 27rpx !important; }
-  .dp-unit { font-size: 27rpx !important; }
-  .dp-badge { font-size: 29rpx !important; }
-  .dp-driver-tag { font-size: 27rpx !important; }
-  .dp-open-profile { font-size: 30rpx !important; }
-  .dp-open-arrow { font-size: 36rpx !important; }
-  .dp-dk { font-size: 28rpx !important; }
-  .dp-dv { font-size: 32rpx !important; }
-  .dp-dir { font-size: 30rpx !important; }
-  .dp-empty-txt { font-size: 34rpx !important; }
-  .dp-pg-info { font-size: 30rpx !important; }
-  .dp-pg-size { font-size: 29rpx !important; }
-  .dp-pg-jump { font-size: 29rpx !important; }
-  .dp-pg-jump-input { font-size: 28rpx !important; }
-  .dp-pg-arrow { font-size: 29rpx !important; }
-  .dp-pg-num { font-size: 30rpx !important; }
-  .dp-cell.line { font-size: 36rpx !important; }
-  .dp-cell.org::before { font-size: 27rpx !important; }
-  .dp-cell.record::before { font-size: 27rpx !important; }
-  .dp-cell.speed::before { font-size: 27rpx !important; }
-  .dp-cell.over::before { font-size: 27rpx !important; }
-  .dp-sort-chip { font-size: 30rpx !important; }
+  .boundless-dp-stat-lbl { font-size: 29rpx !important; }
+  .boundless-dp-stat-unit { font-size: 29rpx !important; }
+  .boundless-dp-stamp { font-size: 28rpx !important; }
+  .boundless-dp-mode-tab { font-size: 31rpx !important; }
+  .boundless-dp-sync { font-size: 30rpx !important; }
+  .boundless-dp-sync-ico { font-size: 33rpx !important; }
+  .boundless-dv-btn { font-size: 32rpx !important; }
+  .boundless-dv-empty, .boundless-dv-loading { font-size: 32rpx !important; }
+  .boundless-dv-empty-sub { font-size: 28rpx !important; }
+  .boundless-dv-list-head { font-size: 28rpx !important; }
+  .boundless-dv-grp-arrow { font-size: 29rpx !important; }
+  .boundless-dv-grp-name { font-size: 31rpx !important; }
+  .boundless-dv-grp-count { font-size: 27rpx !important; }
+  .boundless-dv-op-ico { font-size: 31rpx !important; }
+  .boundless-dv-op-txt { font-size: 28rpx !important; }
+  .boundless-dv-pick-no { font-size: 33rpx !important; }
+  .boundless-dv-pick-model { font-size: 29rpx !important; }
+  .boundless-dv-pick-line { font-size: 29rpx !important; }
+  .boundless-dv-pick-company { font-size: 29rpx !important; }
+  .boundless-dv-pick-arrow { font-size: 35rpx !important; }
+  .boundless-dv-back { font-size: 28rpx !important; }
+  .boundless-dv-back-ico { font-size: 33rpx !important; }
+  .boundless-dv-new-badge { font-size: 27rpx !important; }
+  .boundless-dv-transfer-badge { font-size: 27rpx !important; }
+  .boundless-dv-tl-title { font-size: 28rpx !important; }
+  .boundless-dv-tl-date { font-size: 27rpx !important; }
+  .boundless-dv-tl-desc { font-size: 30rpx !important; }
+  .boundless-dv-meta { font-size: 29rpx !important; }
+  .boundless-dv-line-tag { font-size: 27rpx !important; }
+  .boundless-dv-plan-tag { font-size: 27rpx !important; }
+  .boundless-dv-pick-plan { font-size: 27rpx !important; }
+  .boundless-dv-stats { font-size: 28rpx !important; }
+  .boundless-dv-date2 { font-size: 35rpx !important; }
+  .boundless-dv-line-badge { font-size: 31rpx !important; }
+  .boundless-dv-dir-badge { font-size: 28rpx !important; }
+  .boundless-dv-online-range { font-size: 29rpx !important; }
+  .boundless-dv-stat-badge { font-size: 31rpx !important; }
+  .boundless-dv-sb-unit { font-size: 27rpx !important; }
+  .boundless-dv-sb-ico { font-size: 29rpx !important; }
+  .boundless-dv-sb-caret { font-size: 25rpx !important; }
+  .boundless-dv-day-head { font-size: 29rpx !important; }
+  .boundless-dv-transfer { font-size: 29rpx !important; }
+  .boundless-dv-se-time { font-size: 31rpx !important; }
+  .boundless-dv-se-speed { font-size: 35rpx !important; }
+  .boundless-dv-se-unit { font-size: 27rpx !important; }
+  .boundless-dv-se-line-badge { font-size: 28rpx !important; }
+  .boundless-dp-mini { font-size: 30rpx !important; }
+  .boundless-dp-q { font-size: 30rpx !important; }
+  .boundless-dp-q-hint { font-size: 27rpx !important; }
+  .boundless-dp-ft-ico { font-size: 31rpx !important; }
+  .boundless-dp-ft-label { font-size: 31rpx !important; }
+  .boundless-dp-ft-sum { font-size: 28rpx !important; }
+  .boundless-dp-ft-arrow { font-size: 29rpx !important; }
+  .boundless-dp-filter-reset { font-size: 29rpx !important; }
+  .boundless-dp-fg-head { font-size: 30rpx !important; }
+  .boundless-dp-fg-val { font-size: 28rpx !important; }
+  .boundless-dp-fg-arrow { font-size: 27rpx !important; }
+  .boundless-dp-chip { font-size: 29rpx !important; }
+  .boundless-dp-date-lbl { font-size: 27rpx !important; line-height: 52rpx; flex-basis: 62rpx; }
+  .boundless-dp-search { font-size: 33rpx !important; }
+  .boundless-dp-search-ph { font-size: 33rpx !important; }
+  .boundless-dp-cell { font-size: 31rpx !important; }
+  .boundless-dp-cell.boundless-record { font-size: 28rpx !important; }
+  .boundless-dp-cell.boundless-arrow { font-size: 30rpx !important; }
+  .boundless-dp-head .boundless-dp-cell { font-size: 29rpx !important; }
+  .boundless-org-no { font-size: 33rpx !important; }
+  .boundless-org-name { font-size: 27rpx !important; }
+  .boundless-dp-unit { font-size: 27rpx !important; }
+  .boundless-dp-badge { font-size: 29rpx !important; }
+  .boundless-dp-driver-tag { font-size: 27rpx !important; }
+  .boundless-dp-open-profile { font-size: 30rpx !important; }
+  .boundless-dp-open-arrow { font-size: 36rpx !important; }
+  .boundless-dp-dk { font-size: 28rpx !important; }
+  .boundless-dp-dv { font-size: 32rpx !important; }
+  .boundless-dp-dir { font-size: 30rpx !important; }
+  .boundless-dp-empty-txt { font-size: 34rpx !important; }
+  .boundless-dp-pg-info { font-size: 30rpx !important; }
+  .boundless-dp-pg-size { font-size: 29rpx !important; }
+  .boundless-dp-pg-jump { font-size: 29rpx !important; }
+  .boundless-dp-pg-jump-input { font-size: 28rpx !important; }
+  .boundless-dp-pg-arrow { font-size: 29rpx !important; }
+  .boundless-dp-pg-num { font-size: 30rpx !important; }
+  .boundless-dp-cell.boundless-line { font-size: 36rpx !important; }
+  .boundless-dp-cell.boundless-org::before { font-size: 27rpx !important; }
+  .boundless-dp-cell.boundless-record::before { font-size: 27rpx !important; }
+  .boundless-dp-cell.boundless-speed::before { font-size: 27rpx !important; }
+  .boundless-dp-cell.boundless-over::before { font-size: 27rpx !important; }
+  .boundless-dp-sort-chip { font-size: 30rpx !important; }
 }
 /* ==== /MOBILE-FONT-BOOST-20261211 ==== */
 </style>

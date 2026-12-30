@@ -39,7 +39,7 @@ src/static/vehicle-ops/*
 !src/static/vehicle-ops/archive/**
 
 # 任务计划文件夹（功能实现前写计划、完成后删除，永远不入库）
-plan/
+docs/plan/
 
 # 环境变量 / 部署凭据（含 CLOUDFLARE_API_TOKEN 等）：仅本地，不入库
 .env

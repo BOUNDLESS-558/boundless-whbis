@@ -2,8 +2,8 @@
   <!-- 通用线路收藏按钮：高亮=已收藏，再点一次取消收藏并还原非高亮。
        挂载点覆盖搜索联想、实时线路、实时地图、全市公交、线路数据库等所有线路条目。 -->
   <view
-    class="fav-star"
-    :class="{ on: on, small: small }"
+    class="boundless-fav-star"
+    :class="{ 'boundless-on': on, 'boundless-small': small }"
     :title="on ? '取消收藏该线路' : '收藏该线路（最多 10 条）'"
     @click.stop="toggle"
   >{{ on ? '★' : '☆' }}</view>
@@ -66,7 +66,7 @@ export default {
 </script>
 
 <style scoped>
-.fav-star {
+.boundless-fav-star {
   flex: 0 0 auto;
   width: 44rpx;
   height: 44rpx;
@@ -77,19 +77,19 @@ export default {
   border-radius: 18rpx;
   transition: color .15s, background .15s, transform .15s;
 }
-.fav-star:hover { color: #fbbf24; background: rgba(251, 191, 36, 0.1); }
-.fav-star.on {
+.boundless-fav-star:hover { color: #fbbf24; background: rgba(251, 191, 36, 0.1); }
+.boundless-fav-star.boundless-on {
   color: #fbbf24;
   background: rgba(251, 191, 36, 0.16);
   text-shadow: 0 0 12rpx rgba(251, 191, 36, 0.55);
 }
-.fav-star.on:active { transform: scale(0.88); }
-.fav-star.small { width: 36rpx; height: 36rpx; line-height: 36rpx; font-size: 26rpx; }
+.boundless-fav-star.boundless-on:active { transform: scale(0.88); }
+.boundless-fav-star.boundless-small { width: 36rpx; height: 36rpx; line-height: 36rpx; font-size: 26rpx; }
 
 
 /* ==== MOBILE-FONT-BOOST-20261211 ==== */
 @media (max-width: 720px) {
-  .fav-star.small { font-size: 35rpx !important; }
+  .boundless-fav-star.boundless-small { font-size: 35rpx !important; }
 }
 /* ==== /MOBILE-FONT-BOOST-20261211 ==== */
 </style>

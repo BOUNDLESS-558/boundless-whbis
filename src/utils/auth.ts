@@ -626,7 +626,7 @@ function requireLogin() {
     // 无需跳转
     return true;
   // 默认登录页路径
-  let url = "/pages/login/login";
+  let url = "/pages/login";
   // 取当前 hash 路由
   const hash = String(window.location.hash || "");
   // 形如 #/xxx 的 hash 才可作为回跳目标
@@ -686,3 +686,4 @@ export {
   // 校验密码
   verifyPass
 };
+

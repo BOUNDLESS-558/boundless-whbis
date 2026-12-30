@@ -5,12 +5,16 @@
     <link rel="icon" type="image/png" href="/static/img/brand/logo.png" />
     <script>
       /* 基址感知静态资源（hash 路由下 location.pathname 即 router.base）：
-         在任何 CSS 应用前写入 --app-bg-image 并修正 favicon 前缀，
+         在任何 CSS 应用前写入 --boundless-app-bg-image 并修正 favicon 前缀，
          避免 App.vue 的兜底 url('/static/img/brand/background.jpg') 在子路径部署下先发一次根路径 404 */
       (function () {
-        var base = location.pathname.replace(/[^/]*$/, '')
+        /* 基址感知静态资源：history 路由下 location.pathname 会带页面段（/repo/pages/map），
+           以 /pages/ 为界截取部署基址；还没有页面段时退回当前目录 */
+        var p = location.pathname
+        var seg = p.indexOf('/pages/')
+        var base = seg >= 0 ? p.slice(0, seg + 1) : p.replace(/[^/]*$/, '')
         if (base.charAt(base.length - 1) !== '/') base += '/'
-        document.documentElement.style.setProperty('--app-bg-image', 'url("' + base + 'static/img/brand/background.jpg")')
+        document.documentElement.style.setProperty('--boundless-app-bg-image', 'url("' + base + 'static/img/brand/background.jpg")')
         var fav = document.querySelector('link[rel="icon"]')
         if (fav) fav.setAttribute('href', base + 'static/img/brand/logo.png')
       })()

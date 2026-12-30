@@ -1,0 +1,599 @@
+/* ═══════════════════════════════════════════════════════════════
+   mobile.css — 移动端 App 壳设计令牌与公共组件（仅 ≤720px 使用）
+   所有类以 m- 前缀隔离，不影响桌面端（PC）任何既有样式。
+   单位一律用 px（不再使用 rpx 与移动端字号提升 !important 规则）。
+   ═══════════════════════════════════════════════════════════════ */
+
+.boundless-m-app {
+  /* 基础色 */
+  --boundless-m-bg: #070b18;
+  --boundless-m-bg-2: #0c1226;
+  --boundless-m-surface: rgba(18, 24, 44, 0.92);
+  --boundless-m-surface-solid: #121a30;
+  --boundless-m-surface-2: rgba(255, 255, 255, 0.06);
+  --boundless-m-surface-3: rgba(255, 255, 255, 0.1);
+  --boundless-m-line: rgba(255, 255, 255, 0.1);
+  --boundless-m-text: #eef1ff;
+  --boundless-m-text-2: rgba(232, 236, 255, 0.64);
+  --boundless-m-text-3: rgba(232, 236, 255, 0.42);
+  --boundless-m-accent: var(--boundless-ac, #6366f1);
+  --boundless-m-accent-2: var(--boundless-ac-2, #06b6d4);
+  --boundless-m-accent-rgb: var(--boundless-ac-rgb, 99, 102, 241);
+  --boundless-m-danger: #fb7185;
+  --boundless-m-ok: #34d399;
+  /* 圆角与间距 */
+  --boundless-m-radius: 16px;
+  --boundless-m-radius-s: 12px;
+  --boundless-m-radius-xs: 8px;
+  --boundless-m-gap: 12px;
+  /* 固定栏高度 */
+  --boundless-m-appbar-h: 48px;
+  --boundless-m-tabbar-h: 56px;
+  --boundless-m-safe-t: env(safe-area-inset-top, 0px);
+  --boundless-m-safe-b: env(safe-area-inset-bottom, 0px);
+  /* 方向色（与桌面端 DIR_STYLE 同源） */
+  --boundless-m-up: #22d3ee;
+  --boundless-m-down: #fb7185;
+  --boundless-m-loop: #a78bfa;
+
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--boundless-m-bg);
+  color: var(--boundless-m-text);
+  font-family: var(--boundless-app-font, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei', sans-serif);
+  font-size: 14px;
+  line-height: 1.45;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-font-smoothing: antialiased;
+}
+
+.boundless-m-app * {
+  box-sizing: border-box;
+}
+
+.boundless-m-tabpage {
+  flex: 1 1 auto;
+  min-height: 0;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  /* 新版全屏页面栈不再使用底部 TabBar，整页铺满 */
+}
+
+.boundless-m-page {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  padding: 0 16px 24px;
+}
+
+.boundless-m-page--tab {
+  padding-bottom: calc(var(--boundless-m-tabbar-h) + var(--boundless-m-safe-b) + 20px);
+}
+
+/* ── 顶部 AppBar ── */
+.boundless-m-appbar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: calc(var(--boundless-m-appbar-h) + var(--boundless-m-safe-t));
+  padding: var(--boundless-m-safe-t) 6px 0;
+  background: rgba(9, 13, 26, 0.94);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  border-bottom: 1px solid var(--boundless-m-line);
+  z-index: 20;
+}
+
+.boundless-m-appbar-btn {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  color: var(--boundless-m-text);
+  font-size: 18px;
+}
+
+.boundless-m-appbar-btn:active {
+  background: var(--boundless-m-surface-2);
+}
+
+.boundless-m-appbar-title {
+  flex: 1;
+  min-width: 0;
+  padding-left: 4px;
+  font-size: 17px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.boundless-m-appbar-sub {
+  flex: 0 0 auto;
+  padding-right: 10px;
+  font-size: 12px;
+  color: var(--boundless-m-text-3);
+}
+
+/* ── 通用按钮 ── */
+.boundless-m-btn {
+  height: 44px;
+  padding: 0 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: var(--boundless-m-radius-s);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--boundless-m-text);
+  background: var(--boundless-m-surface-2);
+  border: 1px solid var(--boundless-m-line);
+  white-space: nowrap;
+}
+
+.boundless-m-btn:active {
+  transform: scale(0.97);
+}
+
+.boundless-m-btn--primary {
+  color: #fff;
+  background: linear-gradient(135deg, var(--boundless-m-accent), var(--boundless-m-accent-2));
+  border-color: transparent;
+  box-shadow: 0 6px 18px rgba(var(--boundless-m-accent-rgb), 0.35);
+}
+
+.boundless-m-btn--ghost {
+  background: transparent;
+}
+
+.boundless-m-btn--danger {
+  color: var(--boundless-m-danger);
+  background: rgba(244, 63, 94, 0.12);
+  border-color: rgba(244, 63, 94, 0.36);
+}
+
+.boundless-m-btn--block {
+  display: flex;
+  width: 100%;
+}
+
+.boundless-m-btn--sm {
+  height: 34px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+
+.boundless-m-btn[disabled],
+.boundless-m-btn.boundless-is-disabled {
+  opacity: 0.45;
+}
+
+/* ── 分段控件 ── */
+.boundless-m-seg {
+  display: flex;
+  padding: 3px;
+  gap: 2px;
+  border-radius: 12px;
+  background: var(--boundless-m-surface-2);
+  border: 1px solid var(--boundless-m-line);
+}
+
+.boundless-m-seg-item {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--boundless-m-text-2);
+  white-space: nowrap;
+}
+
+.boundless-m-seg-item.boundless-is-on {
+  color: #fff;
+  background: linear-gradient(135deg, var(--boundless-m-accent), var(--boundless-m-accent-2));
+  box-shadow: 0 4px 12px rgba(var(--boundless-m-accent-rgb), 0.35);
+}
+
+/* ── 卡片 / 列表行 ── */
+.boundless-m-card {
+  border-radius: var(--boundless-m-radius);
+  background: var(--boundless-m-surface);
+  border: 1px solid var(--boundless-m-line);
+}
+
+.boundless-m-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--boundless-m-line);
+}
+
+.boundless-m-row:last-child {
+  border-bottom: none;
+}
+
+.boundless-m-row:active {
+  background: var(--boundless-m-surface-2);
+}
+
+.boundless-m-row-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.boundless-m-row-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--boundless-m-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.boundless-m-row-sub {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--boundless-m-text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.boundless-m-row-ico {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  color: var(--boundless-m-accent);
+  background: rgba(var(--boundless-m-accent-rgb), 0.14);
+}
+
+.boundless-m-row-arrow {
+  flex: 0 0 auto;
+  color: var(--boundless-m-text-3);
+}
+
+/* ── 小胶囊 ── */
+.boundless-m-chip {
+  flex: 0 0 auto;
+  height: 34px;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--boundless-m-text-2);
+  background: var(--boundless-m-surface-2);
+  border: 1px solid var(--boundless-m-line);
+  white-space: nowrap;
+}
+
+.boundless-m-chip.boundless-is-on {
+  color: #fff;
+  background: rgba(var(--boundless-m-accent-rgb), 0.26);
+  border-color: rgba(var(--boundless-m-accent-rgb), 0.6);
+}
+
+.boundless-m-chip-scroll {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 2px 0;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.boundless-m-chip-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+/* ── 输入框 ── */
+.boundless-m-input {
+  height: 46px;
+  padding: 0 14px;
+  border-radius: 12px;
+  font-size: 16px;
+  color: var(--boundless-m-text);
+  background: var(--boundless-m-surface-2);
+  border: 1px solid var(--boundless-m-line);
+  width: 100%;
+}
+
+.boundless-m-input:focus {
+  border-color: rgba(var(--boundless-m-accent-rgb), 0.55);
+}
+
+/* ── 空态 ── */
+.boundless-m-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 40px 20px;
+  color: var(--boundless-m-text-3);
+  font-size: 13px;
+  text-align: center;
+}
+
+/* ── 徽标 / 线路号 ── */
+.boundless-m-badge {
+  flex: 0 0 auto;
+  min-width: 46px;
+  height: 32px;
+  padding: 0 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  font-size: 15px;
+  font-weight: 800;
+  color: #06121f;
+  background: linear-gradient(135deg, #67e8f9, #22d3ee);
+}
+
+.boundless-m-badge--down {
+  color: #2a0613;
+  background: linear-gradient(135deg, #fda4af, #fb7185);
+}
+
+.boundless-m-badge--loop {
+  color: #1a0b35;
+  background: linear-gradient(135deg, #c4b5fd, #a78bfa);
+}
+
+.boundless-m-badge--plain {
+  color: var(--boundless-m-text);
+  background: rgba(var(--boundless-m-accent-rgb), 0.2);
+}
+
+.boundless-m-dir-up {
+  color: var(--boundless-m-up);
+}
+
+.boundless-m-dir-down {
+  color: var(--boundless-m-down);
+}
+
+.boundless-m-dir-loop {
+  color: var(--boundless-m-loop);
+}
+
+/* ── 安全区 / TabBar 占位 ── */
+.boundless-m-safe-bottom {
+  height: var(--boundless-m-safe-b);
+}
+
+/* 勿依赖桌面端全局 rpx 变量 */
+.boundless-m-icon {
+  flex: 0 0 auto;
+}
+
+/* 全屏二级页容器 */
+.boundless-m-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  background: var(--boundless-m-bg);
+  animation: m-screen-in 0.22s ease-out;
+}
+
+@keyframes m-screen-in {
+  from {
+    transform: translateX(18px);
+    opacity: 0.4;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+/* 通用滚动条隐藏（移动端不需要滚动条视觉） */
+.boundless-m-app ::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   毛玻璃 + 主题色光圈（追加覆盖）
+   规范见 AGENTS.md「移动端 UI 规范」：
+   · 所有区块里的可点选项卡必须有主题色光圈（随 --boundless-ac-rgb 变色）
+   · 卡片主文字用 --boundless-ac-text（跟随主题色一起变）
+   与 PC 端强调色 / 光晕设计口径一致。
+   ═══════════════════════════════════════════════════════════════ */
+.boundless-m-app {
+  --boundless-m-glass: rgba(255, 255, 255, 0.06);
+  --boundless-m-glass-line: rgba(var(--boundless-ac-rgb), 0.42);
+  --boundless-m-glass-hi: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  --boundless-m-glow: 0 0 0 1px rgba(var(--boundless-ac-rgb), 0.26), 0 0 20px rgba(var(--boundless-ac-rgb), 0.3);
+  background:
+    radial-gradient(120% 60% at 12% -8%, rgba(var(--boundless-ac-rgb), 0.28), transparent 62%),
+    radial-gradient(90% 50% at 96% 4%, rgba(6, 182, 212, 0.2), transparent 60%),
+    radial-gradient(80% 44% at 50% 106%, rgba(139, 92, 246, 0.16), transparent 66%),
+    var(--boundless-m-bg);
+}
+
+.boundless-m-card,
+.boundless-m-glass {
+  border-radius: var(--boundless-m-radius);
+  background: var(--boundless-m-glass);
+  border: 1px solid var(--boundless-m-glass-line);
+  box-shadow: var(--boundless-m-glass-hi), var(--boundless-m-glow), 0 10px 30px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+}
+
+/* 二级页列表项 / 搜索条 / 登录卡：与首页同一套玻璃 + 光圈 */
+.boundless-mlib-item,
+.boundless-mfav-item,
+.boundless-mdc-org-item,
+.boundless-ms-item {
+  background: rgba(255, 255, 255, 0.055) !important;
+  border: 1px solid rgba(var(--boundless-ac-rgb), 0.42) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    0 0 0 1px rgba(var(--boundless-ac-rgb), 0.26),
+    0 0 20px rgba(var(--boundless-ac-rgb), 0.28),
+    0 8px 22px rgba(0, 0, 0, 0.26) !important;
+  backdrop-filter: blur(16px) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(160%) !important;
+  border-radius: 16px !important;
+}
+.boundless-mlib-search,
+.boundless-ms-bar,
+.boundless-mdc-org-row,
+.boundless-mlg-field {
+  background: rgba(255, 255, 255, 0.06) !important;
+  border: 1px solid rgba(var(--boundless-ac-rgb), 0.4) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 0 0 1px rgba(var(--boundless-ac-rgb), 0.22),
+    0 0 18px rgba(var(--boundless-ac-rgb), 0.24),
+    0 8px 22px rgba(0, 0, 0, 0.26) !important;
+  backdrop-filter: blur(18px) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(160%) !important;
+}
+.boundless-mlg-card {
+  background: rgba(255, 255, 255, 0.06) !important;
+  border: 1px solid rgba(var(--boundless-ac-rgb), 0.45) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 0 0 1px rgba(var(--boundless-ac-rgb), 0.26),
+    0 0 26px rgba(var(--boundless-ac-rgb), 0.32),
+    0 20px 48px rgba(0, 0, 0, 0.4) !important;
+  backdrop-filter: blur(22px) saturate(170%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(170%) !important;
+}
+/* 卡片主文字跟随主题色（与 PC 端强调色口径一致） */
+.boundless-mlib-item .boundless-mlib-route,
+.boundless-mfav-item .boundless-mfav-route,
+
+/* ═══════════════════════════════════════════════════════════════
+   运营公司徽标：与 PC 端 LineStops / LineMap 的 .org-tag 完全同款
+   （金色胶囊 + 金色圆形序号牌 / 非集团 logo，类名与结构保持一致，不要另造样式）
+   规范见 AGENTS.md「5.15 组件样式复用（强制）」
+   ═══════════════════════════════════════════════════════════════ */
+.boundless-org-tag {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  min-width: 0;
+  max-width: 100%;
+  height: 24px;
+  padding: 0 10px 0 4px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(251, 191, 36, 0.22), rgba(251, 191, 36, 0.06));
+  border: 1px solid rgba(251, 191, 36, 0.6);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 2px 8px rgba(251, 191, 36, 0.18);
+  box-sizing: border-box;
+  white-space: nowrap;
+}
+.boundless-org-no {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  margin-right: 5px;
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 800;
+  color: #1a1205;
+  background: linear-gradient(135deg, #fde68a, #fbbf24 45%, #f59e0b);
+  box-shadow: 0 2px 5px rgba(251, 191, 36, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    inset 0 -1px 2px rgba(180, 83, 9, 0.3);
+}
+.boundless-org-name {
+  min-width: 0;
+  font-size: 11px;
+  line-height: 1;
+  font-weight: 700;
+  color: #fde68a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+.boundless-org-logo {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  margin-right: 5px;
+  border-radius: 50%;
+}
+.boundless-org-tag.boundless-foreign {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.18);
+  padding-left: 6px;
+}
+.boundless-org-tag.boundless-foreign .boundless-org-name {
+  color: rgba(255, 255, 255, 0.9);
+  font-weight: 700;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   悬浮提示（全局规范）：所有图标按钮 / 纯符号按钮加 data-tip 文案，
+   桌面端鼠标悬浮时显示功能说明；移动端悬浮不生效不影响触控。
+   ═══════════════════════════════════════════════════════════════ */
+[data-tip] {
+  position: relative;
+}
+[data-tip]:hover::after,
+[data-tip]:focus-visible::after {
+  content: attr(data-tip);
+  position: absolute;
+  z-index: 60;
+  left: 50%;
+  top: calc(100% + 6px);
+  transform: translateX(-50%);
+  padding: 4px 8px;
+  border-radius: 8px;
+  max-width: 240px;
+  font-size: 11px;
+  line-height: 1.4;
+  white-space: nowrap;
+  color: #fff;
+  background: rgba(12, 18, 34, 0.95);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+  pointer-events: none;
+}
+/* 右侧悬浮工具列：提示往左弹，避免出屏 */
+.boundless-mh-tools [data-tip]:hover::after {
+  left: auto;
+  right: calc(100% + 8px);
+  top: 50%;
+  transform: translateY(-50%);
+}

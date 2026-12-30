@@ -2,10 +2,10 @@
   <!-- 全站统一的导出胶囊：单段按钮（📤 + 文案），点击按当前档位立即导出。
        导出方式由「账号与设置 → 导出方式」全局配置，按钮本身不显示方式角标，
        悬浮 title 会说明当前方式；任一处切换后所有按钮行为同步（全局真源订阅）。 -->
-  <view class="copy-pill" :class="{ disabled: disabled }" @click="run" :title="runTitle">
-    <view class="cp-main">
-      <text class="cp-ico">📤</text>
-      <text class="cp-label">{{ label }}</text>
+  <view class="boundless-copy-pill" :class="{ 'boundless-disabled': disabled }" @click="run" :title="runTitle">
+    <view class="boundless-cp-main">
+      <text class="boundless-cp-ico">📤</text>
+      <text class="boundless-cp-label">{{ label }}</text>
     </view>
   </view>
 </template>
@@ -69,7 +69,7 @@ export default {
 <style>
 /* 单段导出胶囊：全站统一套用发车时刻面板 .plan-export 的视觉规格。
    去掉原两段式（左执行 + 右档位下拉），档位切换改由「账号与设置 → 导出方式」承担。 */
-.copy-pill {
+.boundless-copy-pill {
   flex: 0 0 auto;
   height: 42rpx;
   line-height: 42rpx;
@@ -87,37 +87,37 @@ export default {
   white-space: nowrap;
   transition: background 0.18s, color 0.18s, border-color 0.18s, transform 0.12s;
 }
-.copy-pill:hover {
+.boundless-copy-pill:hover {
   background: rgba(255, 255, 255, 0.12);
   color: #fff;
   border-color: rgba(255, 255, 255, 0.16);
 }
-.copy-pill:active {
+.boundless-copy-pill:active {
   transform: scale(0.95);
 }
-.copy-pill.disabled {
+.boundless-copy-pill.boundless-disabled {
   opacity: 0.4;
   cursor: not-allowed;
 }
-.cp-main {
+.boundless-cp-main {
   display: flex;
   align-items: center;
   gap: 6rpx;
   width: 100%;
 }
-.cp-ico {
+.boundless-cp-ico {
   font-size: 20rpx;
   line-height: 1;
 }
-.cp-label {
+.boundless-cp-label {
   font-size: 20rpx;
 }
 
 /* ==== MOBILE-FONT-BOOST-20261211 ==== */
 @media (max-width: 720px) {
-  .copy-pill { font-size: 29rpx !important; }
-  .cp-ico { font-size: 29rpx !important; }
-  .cp-label { font-size: 29rpx !important; }
+  .boundless-copy-pill { font-size: 29rpx !important; }
+  .boundless-cp-ico { font-size: 29rpx !important; }
+  .boundless-cp-label { font-size: 29rpx !important; }
 }
 /* ==== /MOBILE-FONT-BOOST-20261211 ==== */
 </style>

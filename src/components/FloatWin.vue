@@ -2,31 +2,31 @@
   <!-- 地图上的通用悬浮窗：与车辆详情窗（.bus-sheet）同一套视觉与交互 ——
        标题栏是拖动手柄（触摸走模板事件、鼠标走原生监听），📌 固定/解锁位置、✕ 关闭由宿主决定；按钮统一 Emoji + 文字；
        不带遮罩 —— 窗口开着时地图照样能拖拽缩放 -->
-  <view class="float-win" :class="{ dragging, pinned, ready: !!pos, 'fw-page': pageMode }" :style="winStyle" :id="domId">
+  <view class="boundless-float-win" :class="{ 'boundless-dragging': dragging, 'boundless-pinned': pinned, 'boundless-ready': !!pos, 'boundless-fw-page': pageMode }" :style="winStyle" :id="domId">
     <view
-      class="fw-head"
+      class="boundless-fw-head"
       :title="pinned ? '已固定，点 📌 解锁后可拖动' : '按住标题栏拖动窗口'"
       @touchstart.stop="down"
       @touchmove.stop.prevent="move"
       @touchend.stop="up"
       @touchcancel.stop="up"
     >
-      <text class="fw-grip">⣿</text>
-      <text class="fw-title">{{ title }}</text>
-      <text class="fw-sub" v-if="sub">{{ sub }}</text>
-      <view class="fw-actions">
+      <text class="boundless-fw-grip">⣿</text>
+      <text class="boundless-fw-title">{{ title }}</text>
+      <text class="boundless-fw-sub" v-if="sub">{{ sub }}</text>
+      <view class="boundless-fw-actions">
         <!-- 宿主注入的窗口级动作（如实时线路的「站牌」/「走向图」切换），排在 📌 / ✕ 左侧 -->
         <slot name="actions" />
         <view
-          class="fw-pin"
-          :class="{ on: pinned }"
+          class="boundless-fw-pin"
+          :class="{ 'boundless-on': pinned }"
           @click.stop="togglePin"
           :title="pinned ? '取消固定（恢复原拖动）' : '固定位置（锁定拖动）'"
         >📌</view>
-        <view class="fw-close" @click.stop="close" title="关闭">✕</view>
+        <view class="boundless-fw-close" @click.stop="close" title="关闭">✕</view>
       </view>
     </view>
-    <view class="fw-body">
+    <view class="boundless-fw-body">
       <slot />
     </view>
   </view>
@@ -160,7 +160,7 @@ export default {
       // 否则 inline top/left 会被写入（CSS 靠 !important 盖住，但存储会留下脏位置）
       if (typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(max-width: 720px)').matches) return
       // 按在右侧动作键上不算拖动起手，否则一点 ✕ 就顺手把窗推走了
-      if (e.target && e.target.closest && e.target.closest('.fw-actions')) return
+      if (e.target && e.target.closest && e.target.closest('.boundless-fw-actions')) return
       if (e.type === 'mousedown' && Date.now() - (this._lastTouch || 0) < 700) return
       if (e.type === 'touchstart') this._lastTouch = Date.now()
       const rect = this._rootEl && this._rootEl.getBoundingClientRect
@@ -211,7 +211,7 @@ export default {
     bindDrag() {
       if (typeof document === 'undefined') return
       const el = document.getElementById(this.domId)
-      const head = el && el.querySelector('.fw-head')
+      const head = el && el.querySelector('.boundless-fw-head')
       if (!el || !head) return
       this._rootEl = el
       this._headEl = head
@@ -296,12 +296,12 @@ export default {
 
 <style scoped>
 /* 默认贴底（横向由 JS 量完实体写 left），拖动后改用 left/top 绝对定位 */
-.float-win {
+.boundless-float-win {
   position: fixed;
   left: 50%;
-  /* 让开底部快捷栏（--whbis-bar-h 由 LineMap.measureUi 实测写入 documentElement）。
+  /* 让开底部快捷栏（--boundless-whbis-bar-h 由 LineMap.measureUi 实测写入 documentElement）。
      托盘是固定栏，浮窗贴底 32rpx 会被压住 / 盖住底栏按钮；叠加后任何模式都精确避让。 */
-  bottom: calc(32rpx + var(--whbis-bar-h, 0px));
+  bottom: calc(32rpx + var(--boundless-whbis-bar-h, 0px));
   max-width: calc(100vw - 40rpx);
   z-index: 26;
   display: flex;
@@ -330,7 +330,7 @@ export default {
    45° 细斜纹 + 主题色极低透明度 + 向上渐隐遮罩，不侵入内容、不挡点击。
    ::after 不在警告范围内（警告只针对根节点自身的 transform/filter/backdrop-filter，
    不影响伪元素），不会破坏内部 fixed 弹层的定位基准。 */
-.float-win::after {
+.boundless-float-win::after {
   content: '';
   position: absolute;
   left: 0; right: 0; bottom: 0;
@@ -338,28 +338,28 @@ export default {
   z-index: -1;
   pointer-events: none;
   background: repeating-linear-gradient(45deg,
-    rgba(var(--ac-rgb), 0.05) 0px, rgba(var(--ac-rgb), 0.05) 1px,
+    rgba(var(--boundless-ac-rgb), 0.05) 0px, rgba(var(--boundless-ac-rgb), 0.05) 1px,
     transparent 1px, transparent 9px);
   mask-image: linear-gradient(to top, rgba(0,0,0,1), rgba(0,0,0,0));
   -webkit-mask-image: linear-gradient(to top, rgba(0,0,0,1), rgba(0,0,0,0));
   border-radius: 0 0 36rpx 36rpx;
 }
-.float-win.ready {
+.boundless-float-win.boundless-ready {
   opacity: 1;
 }
 /* 拖动中：提升阴影，视觉上“拿起来了” */
-.float-win.dragging {
+.boundless-float-win.boundless-dragging {
   box-shadow: 0 32rpx 84rpx rgba(0, 0, 0, 0.62), 0 0 0 2rpx rgba(103, 232, 249, 0.35);
 }
 /* 已固定：标题栏不可拖，描边变紫提示“锁定中”（与车辆详情窗同一语言） */
-.float-win.pinned {
-  border-color: rgba(var(--ac-rgb), 0.55);
+.boundless-float-win.boundless-pinned {
+  border-color: rgba(var(--boundless-ac-rgb), 0.55);
 }
-.float-win.pinned .fw-head {
+.boundless-float-win.boundless-pinned .boundless-fw-head {
   cursor: default;
 }
 /* 标题栏就是拖动手柄：按住任意空白处即可移动窗口 */
-.fw-head {
+.boundless-fw-head {
   flex-shrink: 0;
   position: relative;
   display: flex;
@@ -372,7 +372,7 @@ export default {
   user-select: none;
 }
 /* 分隔线两端渐隐，比整条实线更轻，减少窗头噪音 */
-.fw-head::after {
+.boundless-fw-head::after {
   content: '';
   position: absolute;
   left: 0;
@@ -381,20 +381,20 @@ export default {
   height: 2rpx;
   background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.14) 16%, rgba(255, 255, 255, 0.14) 84%, transparent);
 }
-.fw-grip {
+.boundless-fw-grip {
   font-size: 24rpx;
   line-height: 1;
   letter-spacing: -2rpx;
   color: rgba(255, 255, 255, 0.22);
 }
-.fw-title {
+.boundless-fw-title {
   font-size: 31rpx;
   font-weight: 800;
   letter-spacing: 0.6rpx;
   color: #fff;
   white-space: nowrap;
 }
-.fw-sub {
+.boundless-fw-sub {
   flex: 1;
   min-width: 0;
   text-align: right;
@@ -406,15 +406,15 @@ export default {
   text-overflow: ellipsis;
 }
 /* 动作键靠右成组（sub 为空时也能顶到最右） */
-.fw-actions {
+.boundless-fw-actions {
   margin-left: auto;
   flex: 0 0 auto;
   display: flex;
   align-items: center;
   gap: 12rpx;
 }
-.fw-pin,
-.fw-close {
+.boundless-fw-pin,
+.boundless-fw-close {
   height: 72rpx;
   line-height: 72rpx;
   padding: 0 18rpx;
@@ -428,23 +428,23 @@ export default {
   cursor: pointer;
   transition: background 0.18s ease, color 0.18s ease, transform 0.12s ease;
 }
-.fw-pin:hover,
-.fw-close:hover {
+.boundless-fw-pin:hover,
+.boundless-fw-close:hover {
   background: rgba(255, 255, 255, 0.16);
   color: #fff;
 }
-.fw-pin:active,
-.fw-close:active {
+.boundless-fw-pin:active,
+.boundless-fw-close:active {
   transform: scale(0.92);
 }
-.fw-pin.on {
-  color: var(--ac-text);
-  background: rgba(var(--ac-rgb), 0.3);
-  border-color: rgba(var(--ac-rgb), 0.65);
+.boundless-fw-pin.boundless-on {
+  color: var(--boundless-ac-text);
+  background: rgba(var(--boundless-ac-rgb), 0.3);
+  border-color: rgba(var(--boundless-ac-rgb), 0.65);
 }
 /* 内容区自己滚：标题行常驻，窗口高度由根节点的 max-height 卡住。
    滚动条与 .bus-list / .plan-body 同族细轨，避免各悬浮窗出现原生白条 */
-.fw-body {
+.boundless-fw-body {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
@@ -455,7 +455,7 @@ export default {
 }
 
 /* —— 与车辆详情窗（.bus-sheet）统一：顶部强调色发光条 / 大号白色标题 / 圆形图标按钮 —— */
-.float-win::before {
+.boundless-float-win::before {
   content: '';
   position: absolute;
   top: 0;
@@ -464,12 +464,12 @@ export default {
   height: 4rpx;
   border-radius: 0 0 12rpx 12rpx;
   pointer-events: none;
-  background: linear-gradient(90deg, rgba(var(--ac-rgb), 0.1), rgba(var(--ac-rgb), 0.9) 30%, rgba(var(--ac-rgb), 0.9) 70%, rgba(var(--ac-rgb), 0.1));
-  box-shadow: 0 0 12rpx rgba(var(--ac-rgb), 0.4);
+  background: linear-gradient(90deg, rgba(var(--boundless-ac-rgb), 0.1), rgba(var(--boundless-ac-rgb), 0.9) 30%, rgba(var(--boundless-ac-rgb), 0.9) 70%, rgba(var(--boundless-ac-rgb), 0.1));
+  box-shadow: 0 0 12rpx rgba(var(--boundless-ac-rgb), 0.4);
 }
-.fw-title { font-size: 34rpx; text-shadow: 0 2rpx 6rpx rgba(0, 0, 0, 0.3); }
-.fw-pin,
-.fw-close { width: 72rpx; height: 72rpx; padding: 0; border-radius: 50%; font-size: 28rpx; }
+.boundless-fw-title { font-size: 34rpx; text-shadow: 0 2rpx 6rpx rgba(0, 0, 0, 0.3); }
+.boundless-fw-pin,
+.boundless-fw-close { width: 72rpx; height: 72rpx; padding: 0; border-radius: 50%; font-size: 28rpx; }
 
 /* ── 手机端（≤720px）：浮窗改造成 APP 化的底部抽屉 / 整页 ──
    PC 完全保持原有浮窗口径；这里全部靠 !important 盖住 winStyle 的 inline 定位，
@@ -477,17 +477,17 @@ export default {
 /* #ifdef H5 */
 @media (max-width: 720px) {
   /* 默认：底部抽屉。贴着底部标签栏上沿展开，顶部留控制卡的空间 */
-  .float-win {
+  .boundless-float-win {
     left: 0 !important;
     right: 0 !important;
     top: auto !important;
-    /* --whbis-bar-h 已由 LineMap.measureUi 实测为「标签栏 + 地图工具条」总预留，
+    /* --boundless-whbis-bar-h 已由 LineMap.measureUi 实测为「标签栏 + 地图工具条」总预留，
        这里直接用它：抽屉一开仍看得见并点得到「刷新 / 视野 / 实时车辆」，功能不被挡住 */
-    bottom: calc(var(--whbis-bar-h, 0px)) !important;
+    bottom: calc(var(--boundless-whbis-bar-h, 0px)) !important;
     width: 100vw !important;
     max-width: none !important;
     height: auto !important;
-    max-height: calc(100dvh - var(--whbis-bar-h, 0px) - 220rpx) !important;
+    max-height: calc(100dvh - var(--boundless-whbis-bar-h, 0px) - 220rpx) !important;
     z-index: 30;
     border-radius: 34rpx 34rpx 0 0;
     border-left: none;
@@ -495,17 +495,17 @@ export default {
     border-bottom: none;
     box-shadow: 0 -18rpx 60rpx rgba(0, 0, 0, 0.6), inset 0 1rpx 0 rgba(255, 255, 255, 0.2);
   }
-  .float-win::after { border-radius: 0 0 0 0; }
+  .boundless-float-win::after { border-radius: 0 0 0 0; }
   /* 抽屉不需要拖动把柄与固定键（位置固定），只留标题和关闭 */
-  .fw-grip, .fw-pin { display: none; }
-  .fw-head {
+  .boundless-fw-grip, .boundless-fw-pin { display: none; }
+  .boundless-fw-head {
     position: relative;
     justify-content: flex-start;
     padding: 36rpx 28rpx 18rpx;
     cursor: default;
   }
   /* 抽屉把柄：统一 APP _bottom sheet_ 语言，告诉用户这是一层可收起的面板 */
-  .float-win:not(.fw-page) .fw-head::before {
+  .boundless-float-win:not(.boundless-fw-page) .boundless-fw-head::before {
     content: '';
     position: absolute;
     top: 12rpx;
@@ -517,12 +517,12 @@ export default {
     background: rgba(255, 255, 255, 0.28);
   }
   /* 窄屏标题与动作键已经很挤，副标题只会把「走向图」挤成半个字 */
-  .fw-sub { display: none; }
-  .fw-title { font-size: 32rpx; }
-  .fw-body { padding: 12rpx 20rpx 20rpx; }
+  .boundless-fw-sub { display: none; }
+  .boundless-fw-title { font-size: 32rpx; }
+  .boundless-fw-body { padding: 12rpx 20rpx 20rpx; }
 
   /* 整页态：线路库 / 收藏 / 账号。顶部让出状态栏，底部让出标签栏 */
-  .float-win.fw-page {
+  .boundless-float-win.boundless-fw-page {
     top: 0 !important;
     bottom: 0 !important;
     height: 100dvh !important;
@@ -532,15 +532,15 @@ export default {
     border: none;
     box-shadow: none;
   }
-  .fw-page::after { display: none; }
-  .fw-page::before { left: 0; right: 0; border-radius: 0; }
-  .fw-page .fw-head {
+  .boundless-fw-page::after { display: none; }
+  .boundless-fw-page::before { left: 0; right: 0; border-radius: 0; }
+  .boundless-fw-page .boundless-fw-head {
     padding: calc(20rpx + var(--status-bar-height, 0px)) 28rpx 22rpx;
     background: rgba(11, 16, 32, 0.96);
   }
-  .fw-page .fw-title { font-size: 38rpx; }
-  .fw-page .fw-body {
-    padding: 0 0 calc(24rpx + var(--whbis-tab-h, 0px) + env(safe-area-inset-bottom, 0px));
+  .boundless-fw-page .boundless-fw-title { font-size: 38rpx; }
+  .boundless-fw-page .boundless-fw-body {
+    padding: 0 0 calc(24rpx + var(--boundless-whbis-tab-h, 0px) + env(safe-area-inset-bottom, 0px));
   }
 }
 /* #endif */
@@ -548,9 +548,9 @@ export default {
 
 /* ==== MOBILE-FONT-BOOST-20261211 ==== */
 @media (max-width: 720px) {
-  .fw-grip { font-size: 33rpx !important; }
-  .fw-sub { font-size: 30rpx !important; }
-  .fw-pin, .fw-close { font-size: 33rpx !important; }
+  .boundless-fw-grip { font-size: 33rpx !important; }
+  .boundless-fw-sub { font-size: 30rpx !important; }
+  .boundless-fw-pin, .boundless-fw-close { font-size: 33rpx !important; }
 }
 /* ==== /MOBILE-FONT-BOOST-20261211 ==== */
 </style>

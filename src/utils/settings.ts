@@ -228,7 +228,7 @@ function getAccent() {
   return normHex(readRaw(ACCENT_KEY, DEFAULT_ACCENT)) || DEFAULT_ACCENT;
 // getAccent 函数体结束
 }
-// 应用强调色到 document.documentElement CSS 变量（--ac/--ac-hi/--ac-deep/...）
+// 应用强调色到 document.documentElement CSS 变量（--boundless-ac/--boundless-ac-hi/--boundless-ac-deep/...）
 function applyAccent(hex) {
   // 非浏览器环境可能没有 document
   try {
@@ -237,19 +237,19 @@ function applyAccent(hex) {
     // 根元素内联样式
     const st = document.documentElement.style;
     // 主色变量
-    st.setProperty("--ac", sc.ac);
+    st.setProperty("--boundless-ac", sc.ac);
     // 高亮变量
-    st.setProperty("--ac-hi", sc.hi);
+    st.setProperty("--boundless-ac-hi", sc.hi);
     // 深色变量
-    st.setProperty("--ac-deep", sc.deep);
+    st.setProperty("--boundless-ac-deep", sc.deep);
     // 浅字色变量
-    st.setProperty("--ac-text", sc.text);
+    st.setProperty("--boundless-ac-text", sc.text);
     // 辅助色变量
-    st.setProperty("--ac-2", sc.ac2);
+    st.setProperty("--boundless-ac-2", sc.ac2);
     // 主色 rgb 变量
-    st.setProperty("--ac-rgb", sc.rgb);
+    st.setProperty("--boundless-ac-rgb", sc.rgb);
     // 辅助色 2 rgb 变量
-    st.setProperty("--ac2-rgb", sc.rgb2);
+    st.setProperty("--boundless-ac2-rgb", sc.rgb2);
   // 忽略非浏览器环境的异常
   } catch (e) {
   // catch 函数体结束
@@ -640,7 +640,7 @@ function cssKey(url) {
   return "f" + h.toString(36);
 // cssKey 函数体结束
 }
-// 应用字体：注入 CSS + 设置 --app-font 变量
+// 应用字体：注入 CSS + 设置 --boundless-app-font 变量
 function applyFont(key) {
   // 非浏览器环境可能没有 document
   try {
@@ -649,7 +649,7 @@ function applyFont(key) {
     // 注入该档位所需的字体 CSS
     opt.css.forEach(injectCss);
     // 写入全局字体变量
-    document.documentElement.style.setProperty("--app-font", getFontFamily(key));
+    document.documentElement.style.setProperty("--boundless-app-font", getFontFamily(key));
   // 异常分支
   } catch (e) {
   // 忽略异常

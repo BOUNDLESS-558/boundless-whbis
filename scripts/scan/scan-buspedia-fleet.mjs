@@ -270,6 +270,8 @@ async function main() {
             stat.segmentLines += b.no.length
             // 展开自编号
             for (const full of expandNo(b.no)) {
+              // 跳过展开期产生的 undefined / 空串脏值，避免写入 byNum 后被前端误补全
+              if (!full || String(full).includes('undefined')) continue
               // 结构化字段
               const p = parseFull(full)
               // 完整编号表的键：非集团加公司前缀，避免纯数字编号跨公司互撞

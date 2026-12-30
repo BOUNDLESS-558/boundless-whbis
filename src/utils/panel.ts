@@ -160,7 +160,7 @@ function bindFloatDrag(handle, panel, onDrag) {
     // 忽略以免写脏位置、破坏全页样式（与 FloatWin 的移动端策略一致）
     if (typeof window !== "undefined" && window.matchMedia && window.matchMedia("(max-width: 720px)").matches) return;
     // 面板内的按钮 / 输入区不参与拖动
-    if (e.target && e.target.closest && e.target.closest(".fd-nodrag"))
+    if (e.target && e.target.closest && e.target.closest(".boundless-fd-nodrag"))
       // 交给元素自身处理
       return;
     // 按下点视口坐标
@@ -318,7 +318,7 @@ function makeGrip(edge) {
   // 创建 grip 容器
   const g = document.createElement("div");
   // 基础类 + 方位类，便于 CSS 定制
-  g.className = "rs-grip rs-" + edge;
+  g.className = "boundless-rs-grip boundless-rs-" + edge;
   // 内联样式句柄
   const s = g.style;
   // 绝对定位，贴合面板边缘

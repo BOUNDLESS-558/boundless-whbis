@@ -1,14 +1,14 @@
 {
 	"pages": [
 		{
-			"path": "pages/login/login",
+			"path": "pages/login",
 			"style": {
 				"navigationBarTitleText": "账号登录",
 				"navigationStyle": "custom"
 			}
 		},
 		{
-			"path": "pages/map/map",
+			"path": "pages/map",
 			"style": {
 				"navigationBarTitleText": "武汉公交信息实时查询",
 				"navigationStyle": "custom"

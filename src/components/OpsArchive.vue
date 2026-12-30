@@ -1,7 +1,7 @@
 <template>
   <!-- 月度归档：读 src/static/vehicle-ops/archive 下的静态 JSON，回看任意自然月的
        逐车超速 / 最早上线 / 最后下线 / 调配记录，不依赖数据库 31 天保留窗口。 -->
-  <view class="oa-body">
+  <view class="boundless-oa-body">
     <!-- ① 顶部控制条：整行一个圆角玻璃壳，内部两行——
          上行：「归档月份」不再是孤悬的文字，而是作为第一枚静态标签芯片
                混入月份胶囊流（同圆角、同细边、同底色），与月份胶囊、导出按钮
@@ -9,112 +9,112 @@
                无归档月份时，胶囊流为空，只留标签芯片 + 置灰的导出，不额外写提示
          下行：当前选中月的摘要（起止日期 / 配车数 / 记录数），一眼看清这月有多少数据，
                不用像以前那样悬停在胶囊上看 title 才猜得到 -->
-    <view class="oa-bar">
-      <view class="oa-bar-row1">
-        <view class="oa-label-chip">📅 归档月份</view>
-        <scroll-view class="oa-months" scroll-x>
-          <view class="oa-months-inner">
+    <view class="boundless-oa-bar">
+      <view class="boundless-oa-bar-row1">
+        <view class="boundless-oa-label-chip">📅 归档月份</view>
+        <scroll-view class="boundless-oa-months" scroll-x>
+          <view class="boundless-oa-months-inner">
             <view
               v-for="m in months"
               :key="m.month"
-              class="oa-month"
-              :class="{ on: m.month === month }"
+              class="boundless-oa-month"
+              :class="{ 'boundless-on': m.month === month }"
               :title="`${m.from} ~ ${m.to} · ${m.vehicles} 车 / ${m.records} 条记录`"
               @click="loadMonth(m.month)"
             >
-              <text class="oa-m-no">{{ m.month }}</text>
-              <text class="oa-m-n">{{ m.vehicles }}</text>
+              <text class="boundless-oa-m-no">{{ m.month }}</text>
+              <text class="boundless-oa-m-n">{{ m.vehicles }}</text>
             </view>
           </view>
         </scroll-view>
         <CopyPill label="导出" :disabled="!rows.length" @copy="onCopy" />
       </view>
-      <text class="oa-bar-row2" v-if="monthInfo">{{ monthInfo.text }}</text>
+      <text class="boundless-oa-bar-row2" v-if="monthInfo">{{ monthInfo.text }}</text>
     </view>
 
-    <view class="oa-stat" v-if="archive">
-      <text class="oa-stat-item">🚌 <b>{{ archive.summary.vehicles }}</b> 辆</text>
-      <text class="oa-stat-item">📆 <b>{{ archive.summary.days }}</b> 天</text>
-      <text class="oa-stat-item hot">⚡ <b>{{ archive.summary.speedEvents }}</b> 次超速</text>
-      <text class="oa-stat-item">⇄ <b>{{ transferCount }}</b> 次调配</text>
-      <text class="oa-gen">生成于 {{ shortTime(archive.generatedAt) }}</text>
+    <view class="boundless-oa-stat" v-if="archive">
+      <text class="boundless-oa-stat-item">🚌 <b>{{ archive.summary.vehicles }}</b> 辆</text>
+      <text class="boundless-oa-stat-item">📆 <b>{{ archive.summary.days }}</b> 天</text>
+      <text class="boundless-oa-stat-item boundless-hot">⚡ <b>{{ archive.summary.speedEvents }}</b> 次超速</text>
+      <text class="boundless-oa-stat-item">⇄ <b>{{ transferCount }}</b> 次调配</text>
+      <text class="boundless-oa-gen">生成于 {{ shortTime(archive.generatedAt) }}</text>
     </view>
 
     <!-- 大线路配车多：默认给一组快捷筛选，先收敛到线路 / 异常车，再翻列表 -->
-    <view class="oa-filters" v-if="archive">
+    <view class="boundless-oa-filters" v-if="archive">
       <input
-        class="oa-search"
+        class="boundless-oa-search"
         v-model="keyword"
         type="text"
         placeholder="筛选自编号 / 线路号 / 公司"
-        placeholder-class="oa-ph"
+        placeholder-class="boundless-oa-ph"
         confirm-type="search"
       />
-      <view class="oa-chips">
-        <view class="oa-chip" :class="{ on: !lineFilter }" @click="lineFilter = ''">全部线路</view>
+      <view class="boundless-oa-chips">
+        <view class="boundless-oa-chip" :class="{ 'boundless-on': !lineFilter }" @click="lineFilter = ''">全部线路</view>
         <view
           v-for="l in lineOpts"
           :key="l.no"
-          class="oa-chip"
-          :class="{ on: lineFilter === l.no }"
+          class="boundless-oa-chip"
+          :class="{ 'boundless-on': lineFilter === l.no }"
           :title="`${l.no} 路 · ${l.count} 辆配车`"
           @click="lineFilter = l.no"
         >{{ l.no }} <small>{{ l.count }}</small></view>
       </view>
-      <view class="oa-quick">
-        <view class="oa-q" :class="{ on: onlySpeed }" @click="onlySpeed = !onlySpeed">⚡ 仅超速车</view>
-        <view class="oa-q" :class="{ on: onlyTransfer }" @click="onlyTransfer = !onlyTransfer">⇄ 仅调配车</view>
-        <view class="oa-q" @click="resetFilters">↺ 重置</view>
+      <view class="boundless-oa-quick">
+        <view class="boundless-oa-q" :class="{ 'boundless-on': onlySpeed }" @click="onlySpeed = !onlySpeed">⚡ 仅超速车</view>
+        <view class="boundless-oa-q" :class="{ 'boundless-on': onlyTransfer }" @click="onlyTransfer = !onlyTransfer">⇄ 仅调配车</view>
+        <view class="boundless-oa-q" @click="resetFilters">↺ 重置</view>
       </view>
     </view>
 
     <!-- 表头与数据行逐列对应；窄屏整表横向滚动，避免把 8 列硬塞进手机 -->
-    <scroll-view class="oa-table" scroll-x v-if="rows.length">
-      <view class="oa-head">
-        <text class="oa-cell date">日期</text>
-        <text class="oa-cell line">线路</text>
-        <text class="oa-cell org">自编号</text>
-        <text class="oa-cell speed">超速</text>
-        <text class="oa-cell max">最高车速</text>
-        <text class="oa-cell time">最早上线</text>
-        <text class="oa-cell time">最后下线</text>
-        <text class="oa-cell move">调配记录</text>
+    <scroll-view class="boundless-oa-table" scroll-x v-if="rows.length">
+      <view class="boundless-oa-head">
+        <text class="boundless-oa-cell boundless-date">日期</text>
+        <text class="boundless-oa-cell boundless-line">线路</text>
+        <text class="boundless-oa-cell boundless-org">自编号</text>
+        <text class="boundless-oa-cell boundless-speed">超速</text>
+        <text class="boundless-oa-cell boundless-max">最高车速</text>
+        <text class="boundless-oa-cell boundless-time">最早上线</text>
+        <text class="boundless-oa-cell boundless-time">最后下线</text>
+        <text class="boundless-oa-cell boundless-move">调配记录</text>
       </view>
-      <view class="oa-row" v-for="r in rows" :key="r.key">
-        <text class="oa-cell date">{{ r.day.date }}</text>
-        <text class="oa-cell line">{{ r.day.lineNo || r.vehicle.lineNo || '—' }}</text>
-        <text class="oa-cell org" :title="`${r.vehicle.company || ''} · ${busModel(r.vehicle.orgId) || '车型未知'}`">{{ fmtNo(r.vehicle.orgId) }}</text>
-        <text class="oa-cell speed" :class="{ hot: r.day.speedCount > 0 }">{{ r.day.speedCount }}</text>
-        <text class="oa-cell max" :style="{ color: speedColor(r.day.maxSpeed) }">{{ r.day.maxSpeed }}</text>
-        <text class="oa-cell time">{{ r.day.onlineAt || '—' }}</text>
-        <text class="oa-cell time">{{ r.day.offlineAt || '—' }}</text>
-        <view class="oa-cell move">
+      <view class="boundless-oa-row" v-for="r in rows" :key="r.key">
+        <text class="boundless-oa-cell boundless-date">{{ r.day.date }}</text>
+        <text class="boundless-oa-cell boundless-line">{{ r.day.lineNo || r.vehicle.lineNo || '—' }}</text>
+        <text class="boundless-oa-cell boundless-org" :title="`${r.vehicle.company || ''} · ${busModel(r.vehicle.orgId) || '车型未知'}`">{{ fmtNo(r.vehicle.orgId) }}</text>
+        <text class="boundless-oa-cell boundless-speed" :class="{ 'boundless-hot': r.day.speedCount > 0 }">{{ r.day.speedCount }}</text>
+        <text class="boundless-oa-cell boundless-max" :style="{ color: speedColor(r.day.maxSpeed) }">{{ r.day.maxSpeed }}</text>
+        <text class="boundless-oa-cell boundless-time">{{ r.day.onlineAt || '—' }}</text>
+        <text class="boundless-oa-cell boundless-time">{{ r.day.offlineAt || '—' }}</text>
+        <view class="boundless-oa-cell boundless-move">
           <text v-if="!r.day.transfers || !r.day.transfers.length">—</text>
-          <text v-else v-for="(t, i) in r.day.transfers" :key="i" class="oa-transfer" :title="t.at || '时间未知'">从 {{ t.from || '—' }} 车队调至 {{ t.to || '—' }} 车队</text>
+          <text v-else v-for="(t, i) in r.day.transfers" :key="i" class="boundless-oa-transfer" :title="t.at || '时间未知'">从 {{ t.from || '—' }} 车队调至 {{ t.to || '—' }} 车队</text>
         </view>
       </view>
-      <view class="oa-foot">共 {{ rows.length }} 条 · 超速 {{ totalSpeed }} 次 · 调配 {{ shownTransfers }} 次</view>
+      <view class="boundless-oa-foot">共 {{ rows.length }} 条 · 超速 {{ totalSpeed }} 次 · 调配 {{ shownTransfers }} 次</view>
     </scroll-view>
 
-    <view class="oa-empty" v-else-if="!loading">
+    <view class="boundless-oa-empty" v-else-if="!loading">
       <block v-if="months.length">
-        <view class="oa-empty-badge"><text class="oa-empty-ico">🔍</text></view>
-        <text class="oa-empty-title">没有匹配的归档记录</text>
-        <text class="oa-empty-txt">当前筛选条件下暂无数据，试试更换线路或清掉快捷筛选</text>
+        <view class="boundless-oa-empty-badge"><text class="boundless-oa-empty-ico">🔍</text></view>
+        <text class="boundless-oa-empty-title">没有匹配的归档记录</text>
+        <text class="boundless-oa-empty-txt">当前筛选条件下暂无数据，试试更换线路或清掉快捷筛选</text>
       </block>
       <block v-else>
-        <view class="oa-empty-badge"><text class="oa-empty-ico">🗂</text></view>
-        <text class="oa-empty-title">还没有月度归档</text>
-        <text class="oa-empty-txt">归档会在每月月末自动生成，用于回看历史月份的营运记录</text>
-        <view class="oa-empty-tip">
-          <text class="oa-empty-tip-ico">💡</text>
+        <view class="boundless-oa-empty-badge"><text class="boundless-oa-empty-ico">🗂</text></view>
+        <text class="boundless-oa-empty-title">还没有月度归档</text>
+        <text class="boundless-oa-empty-txt">归档会在每月月末自动生成，用于回看历史月份的营运记录</text>
+        <view class="boundless-oa-empty-tip">
+          <text class="boundless-oa-empty-tip-ico">💡</text>
           <text>需要立即生成？可到仓库的 Settings → Actions 手动触发归档任务</text>
         </view>
       </block>
     </view>
-    <view class="oa-empty" v-else>
-      <view class="oa-empty-badge"><text class="oa-empty-ico">⏳</text></view>
-      <text class="oa-empty-title">正在读取归档数据…</text>
+    <view class="boundless-oa-empty" v-else>
+      <view class="boundless-oa-empty-badge"><text class="boundless-oa-empty-ico">⏳</text></view>
+      <text class="boundless-oa-empty-title">正在读取归档数据…</text>
     </view>
   </view>
 </template>
@@ -301,117 +301,117 @@ export default {
 </script>
 
 <style scoped>
-.oa-body { display: flex; flex-direction: column; gap: 18rpx; min-width: 0; }
+.boundless-oa-body { display: flex; flex-direction: column; gap: 18rpx; min-width: 0; }
 /* 顶部控制条：整行一个圆角玻璃壳，内部两行——上行放月份选择器 + 导出，下行放选中月摘要；
    窄屏时两行各自换行，导出按钮居中 */
-.oa-bar { padding: 12rpx 20rpx; border-radius: 20rpx; background: rgba(255,255,255,.045); border: 2rpx solid rgba(255,255,255,.08); }
-.oa-bar-row1 { display: flex; align-items: center; gap: 14rpx; flex-wrap: wrap; }
+.boundless-oa-bar { padding: 12rpx 20rpx; border-radius: 20rpx; background: rgba(255,255,255,.045); border: 2rpx solid rgba(255,255,255,.08); }
+.boundless-oa-bar-row1 { display: flex; align-items: center; gap: 14rpx; flex-wrap: wrap; }
 /* 「归档月份」做成一枚静态标签芯片，混进月份胶囊流里，而不是孤悬在胶囊外面的文字；
    与月份胶囊同圆角、同细边、同底色，只是不可点、无 hover */
-.oa-label-chip { flex-shrink: 0; display: inline-flex; align-items: center; gap: 4rpx;
+.boundless-oa-label-chip { flex-shrink: 0; display: inline-flex; align-items: center; gap: 4rpx;
   padding: 8rpx 20rpx; border-radius: 999rpx; font-size: 22rpx; font-weight: 700;
   color: rgba(255,255,255,.5); background: rgba(255,255,255,.04); border: 2rpx solid rgba(255,255,255,.08); }
-.oa-bar-row1 > .oa-months { flex: 1 1 260rpx; min-width: 0; }
+.boundless-oa-bar-row1 > .boundless-oa-months { flex: 1 1 260rpx; min-width: 0; }
 /* 选中月摘要行：起止日期 + 配车数 + 记录数，常驻可见，替代原来悬停才看的 title */
-.oa-bar-row2 { display: block; font-size: 19rpx; color: rgba(255,255,255,.4); white-space: nowrap; margin-top: 6rpx; }
-.oa-months-inner { display: inline-flex; gap: 8rpx; min-width: 100%; }
-.oa-month { flex-shrink: 0; display: inline-flex; align-items: center; gap: 6rpx; padding: 8rpx 20rpx; border-radius: 999rpx;
+.boundless-oa-bar-row2 { display: block; font-size: 19rpx; color: rgba(255,255,255,.4); white-space: nowrap; margin-top: 6rpx; }
+.boundless-oa-months-inner { display: inline-flex; gap: 8rpx; min-width: 100%; }
+.boundless-oa-month { flex-shrink: 0; display: inline-flex; align-items: center; gap: 6rpx; padding: 8rpx 20rpx; border-radius: 999rpx;
   font-size: 22rpx; font-weight: 700; color: rgba(255,255,255,.7); background: rgba(255,255,255,.06); border: 2rpx solid rgba(255,255,255,.1);
   cursor: pointer; transition: background .18s, border-color .18s, box-shadow .18s, color .18s; }
-.oa-month:hover { background: rgba(var(--ac-rgb), .12); border-color: rgba(var(--ac-rgb), .35); }
-.oa-month.on { color: #fff; background: linear-gradient(135deg, var(--ac), var(--ac-2)); box-shadow: 0 6rpx 18rpx rgba(99,102,241,.35); border-color: transparent; }
+.boundless-oa-month:hover { background: rgba(var(--ac-rgb), .12); border-color: rgba(var(--ac-rgb), .35); }
+.boundless-oa-month.boundless-on { color: #fff; background: linear-gradient(135deg, var(--ac), var(--ac-2)); box-shadow: 0 6rpx 18rpx rgba(99,102,241,.35); border-color: transparent; }
 /* 月份号 + 配车数徽章：徽章用半透明色块，与胶囊同色系，一眼看出哪月车多 */
-.oa-m-no { flex-shrink: 0; }
-.oa-m-n { font-size: 16rpx; font-weight: 600; padding: 2rpx 8rpx; border-radius: 999rpx; background: rgba(255,255,255,.08); color: rgba(255,255,255,.5); }
-.oa-month.on .oa-m-n { background: rgba(255,255,255,.12); color: rgba(255,255,255,.7); }
+.boundless-oa-m-no { flex-shrink: 0; }
+.boundless-oa-m-n { font-size: 16rpx; font-weight: 600; padding: 2rpx 8rpx; border-radius: 999rpx; background: rgba(255,255,255,.08); color: rgba(255,255,255,.5); }
+.boundless-oa-month.boundless-on .boundless-oa-m-n { background: rgba(255,255,255,.12); color: rgba(255,255,255,.7); }
 /* 统计条：与顶部控制条同一玻璃壳语汇（圆角 + 细边 + 浅色底），
    去掉原先上下两条横线，改用内边距把统计项包成一张卡 */
-.oa-stat { display: flex; align-items: center; gap: 20rpx; flex-wrap: wrap; padding: 14rpx 24rpx;
+.boundless-oa-stat { display: flex; align-items: center; gap: 20rpx; flex-wrap: wrap; padding: 14rpx 24rpx;
   border-radius: 20rpx; background: rgba(255,255,255,.045); border: 2rpx solid rgba(255,255,255,.08); }
-.oa-stat-item { font-size: 22rpx; color: rgba(255,255,255,.6); }
-.oa-stat-item b { font-size: 28rpx; color: #fff; font-variant-numeric: tabular-nums; }
-.oa-stat-item.hot b { color: #fbbf24; }
-.oa-gen { margin-left: auto; font-size: 19rpx; color: rgba(255,255,255,.36); }
+.boundless-oa-stat-item { font-size: 22rpx; color: rgba(255,255,255,.6); }
+.boundless-oa-stat-item b { font-size: 28rpx; color: #fff; font-variant-numeric: tabular-nums; }
+.boundless-oa-stat-item.boundless-hot b { color: #fbbf24; }
+.boundless-oa-gen { margin-left: auto; font-size: 19rpx; color: rgba(255,255,255,.36); }
 /* 筛选区：整块包进圆角玻璃壳，三行（搜索 / 线路胶囊 / 快捷档）像一张工作台卡片，
    不再让搜索框与胶囊各自孤零零漂着；行内标签对齐，窄屏换行 */
-.oa-filters { display: flex; flex-direction: column; gap: 12rpx; padding: 16rpx 20rpx;
+.boundless-oa-filters { display: flex; flex-direction: column; gap: 12rpx; padding: 16rpx 20rpx;
   border-radius: 24rpx; background: rgba(255,255,255,.04); border: 2rpx solid rgba(255,255,255,.06); }
-.oa-search { width: 100%; box-sizing: border-box; padding: 14rpx 28rpx; border-radius: 999rpx; font-size: 24rpx;
+.boundless-oa-search { width: 100%; box-sizing: border-box; padding: 14rpx 28rpx; border-radius: 999rpx; font-size: 24rpx;
   color: #fff; background: rgba(255,255,255,.045); border: 2rpx solid rgba(255,255,255,.08); outline: none;
   transition: background .18s, border-color .18s, box-shadow .18s; }
-.oa-search:focus { background: rgba(255,255,255,.07); border-color: rgba(var(--ac-rgb), .5); box-shadow: 0 0 0 4rpx rgba(var(--ac-rgb), .14); }
-.oa-ph { color: rgba(255,255,255,.34); }
-.oa-chips { display: flex; gap: 10rpx; flex-wrap: wrap; }
-.oa-chip { padding: 8rpx 20rpx; border-radius: 999rpx; font-size: 21rpx; color: rgba(255,255,255,.66);
+.boundless-oa-search:focus { background: rgba(255,255,255,.07); border-color: rgba(var(--ac-rgb), .5); box-shadow: 0 0 0 4rpx rgba(var(--ac-rgb), .14); }
+.boundless-oa-ph { color: rgba(255,255,255,.34); }
+.boundless-oa-chips { display: flex; gap: 10rpx; flex-wrap: wrap; }
+.boundless-oa-chip { padding: 8rpx 20rpx; border-radius: 999rpx; font-size: 21rpx; color: rgba(255,255,255,.66);
   background: rgba(255,255,255,.05); border: 2rpx solid rgba(255,255,255,.1); cursor: pointer;
   transition: background .18s, border-color .18s, color .18s; }
-.oa-chip small { opacity: .6; font-size: 18rpx; }
-.oa-chip:hover { background: rgba(var(--ac-rgb), .12); border-color: rgba(var(--ac-rgb), .35); }
-.oa-chip.on { color: #fff; background: rgba(99,102,241,.3); border-color: rgba(129,140,248,.7); }
-.oa-quick { display: flex; gap: 12rpx; flex-wrap: wrap; }
-.oa-q { padding: 10rpx 24rpx; border-radius: 999rpx; font-size: 22rpx; cursor: pointer;
+.boundless-oa-chip small { opacity: .6; font-size: 18rpx; }
+.boundless-oa-chip:hover { background: rgba(var(--ac-rgb), .12); border-color: rgba(var(--ac-rgb), .35); }
+.boundless-oa-chip.boundless-on { color: #fff; background: rgba(99,102,241,.3); border-color: rgba(129,140,248,.7); }
+.boundless-oa-quick { display: flex; gap: 12rpx; flex-wrap: wrap; }
+.boundless-oa-q { padding: 10rpx 24rpx; border-radius: 999rpx; font-size: 22rpx; cursor: pointer;
   color: rgba(255,255,255,.7); background: rgba(255,255,255,.05); border: 2rpx solid rgba(255,255,255,.12);
   transition: background .18s, border-color .18s, color .18s; }
-.oa-q:hover { background: rgba(var(--ac-rgb), .12); border-color: rgba(var(--ac-rgb), .35); }
-.oa-q.on { color: #fff; background: linear-gradient(135deg, var(--ac), var(--ac-2)); border-color: transparent; }
+.boundless-oa-q:hover { background: rgba(var(--ac-rgb), .12); border-color: rgba(var(--ac-rgb), .35); }
+.boundless-oa-q.boundless-on { color: #fff; background: linear-gradient(135deg, var(--ac), var(--ac-2)); border-color: transparent; }
 /* 表格区：表头与数据行逐列对应；窄屏整表横向滚动，避免把 8 列硬塞进手机 */
-.oa-table { width: 100%; max-height: 46vh; overflow-y: auto; border-radius: 20rpx;
+.boundless-oa-table { width: 100%; max-height: 46vh; overflow-y: auto; border-radius: 20rpx;
   background: rgba(255,255,255,.03); border: 2rpx solid rgba(255,255,255,.06); }
-.oa-head, .oa-row { display: inline-flex; align-items: stretch; min-width: 100%; }
-.oa-head { position: sticky; top: 0; z-index: 2; background: rgba(11,16,32,.96); }
-.oa-cell { box-sizing: border-box; padding: 12rpx 10rpx; font-size: 21rpx; color: rgba(255,255,255,.8);
+.boundless-oa-head, .boundless-oa-row { display: inline-flex; align-items: stretch; min-width: 100%; }
+.boundless-oa-head { position: sticky; top: 0; z-index: 2; background: rgba(11,16,32,.96); }
+.boundless-oa-cell { box-sizing: border-box; padding: 12rpx 10rpx; font-size: 21rpx; color: rgba(255,255,255,.8);
   border-bottom: 1rpx solid rgba(255,255,255,.06); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.oa-head .oa-cell { font-weight: 800; color: rgba(255,255,255,.5); }
-.oa-cell.date { width: 150rpx; }
-.oa-cell.line { width: 110rpx; }
-.oa-cell.org { width: 170rpx; }
-.oa-cell.speed { width: 90rpx; text-align: right; }
-.oa-cell.speed.hot { color: #fbbf24; font-weight: 800; }
-.oa-cell.max { width: 120rpx; text-align: right; font-weight: 700; }
-.oa-cell.time { width: 190rpx; }
-.oa-cell.move { width: 260rpx; display: flex; flex-direction: column; gap: 4rpx; white-space: normal; }
-.oa-transfer { font-size: 20rpx; line-height: 1.5; color: #c4b5fd; font-weight: 600; }
-.oa-foot { padding: 14rpx 10rpx; font-size: 20rpx; color: rgba(255,255,255,.4); }
-.oa-empty { display: flex; flex-direction: column; align-items: center; gap: 14rpx; padding: 60rpx 20rpx; }
-.oa-empty-badge {
+.boundless-oa-head .boundless-oa-cell { font-weight: 800; color: rgba(255,255,255,.5); }
+.boundless-oa-cell.boundless-date { width: 150rpx; }
+.boundless-oa-cell.boundless-line { width: 110rpx; }
+.boundless-oa-cell.boundless-org { width: 170rpx; }
+.boundless-oa-cell.boundless-speed { width: 90rpx; text-align: right; }
+.boundless-oa-cell.boundless-speed.boundless-hot { color: #fbbf24; font-weight: 800; }
+.boundless-oa-cell.boundless-max { width: 120rpx; text-align: right; font-weight: 700; }
+.boundless-oa-cell.boundless-time { width: 190rpx; }
+.boundless-oa-cell.boundless-move { width: 260rpx; display: flex; flex-direction: column; gap: 4rpx; white-space: normal; }
+.boundless-oa-transfer { font-size: 20rpx; line-height: 1.5; color: #c4b5fd; font-weight: 600; }
+.boundless-oa-foot { padding: 14rpx 10rpx; font-size: 20rpx; color: rgba(255,255,255,.4); }
+.boundless-oa-empty { display: flex; flex-direction: column; align-items: center; gap: 14rpx; padding: 60rpx 20rpx; }
+.boundless-oa-empty-badge {
   display: flex; align-items: center; justify-content: center;
   width: 112rpx; height: 112rpx; border-radius: 50%; margin-bottom: 6rpx;
   background: rgba(var(--ac-rgb), 0.12); border: 2rpx solid rgba(var(--ac-rgb), 0.28);
 }
-.oa-empty-ico { font-size: 52rpx; line-height: 1; }
-.oa-empty-title { font-size: 28rpx; font-weight: 700; color: rgba(255,255,255,.82); }
-.oa-empty-txt { font-size: 24rpx; color: rgba(255,255,255,.5); text-align: center; line-height: 1.6; max-width: 560rpx; }
-.oa-empty-tip {
+.boundless-oa-empty-ico { font-size: 52rpx; line-height: 1; }
+.boundless-oa-empty-title { font-size: 28rpx; font-weight: 700; color: rgba(255,255,255,.82); }
+.boundless-oa-empty-txt { font-size: 24rpx; color: rgba(255,255,255,.5); text-align: center; line-height: 1.6; max-width: 560rpx; }
+.boundless-oa-empty-tip {
   display: flex; align-items: flex-start; gap: 10rpx; margin-top: 10rpx;
   padding: 14rpx 20rpx; border-radius: 18rpx;
   background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08);
   font-size: 21rpx; color: rgba(255,255,255,.46); line-height: 1.5; text-align: left;
 }
-.oa-empty-tip-ico { flex: 0 0 auto; font-size: 24rpx; }
+.boundless-oa-empty-tip-ico { flex: 0 0 auto; font-size: 24rpx; }
 @media (max-width: 720px) {
-  .oa-gen { margin-left: 0; width: 100%; }
-  .oa-cell.date { width: 140rpx; }
-  .oa-cell.time { width: 170rpx; }
+  .boundless-oa-gen { margin-left: 0; width: 100%; }
+  .boundless-oa-cell.boundless-date { width: 140rpx; }
+  .boundless-oa-cell.boundless-time { width: 170rpx; }
 }
 
 
 /* ==== MOBILE-FONT-BOOST-20261211 ==== */
 @media (max-width: 720px) {
-  .oa-label-chip { font-size: 31rpx !important; }
-  .oa-month { font-size: 32rpx !important; }
-  .oa-stat-item { font-size: 31rpx !important; }
-  .oa-stat-item b { font-size: 38rpx !important; }
-  .oa-gen { font-size: 28rpx !important; }
-  .oa-search { font-size: 33rpx !important; }
-  .oa-chip { font-size: 30rpx !important; }
-  .oa-chip small { font-size: 27rpx !important; }
-  .oa-q { font-size: 31rpx !important; }
-  .oa-cell { font-size: 30rpx !important; }
-  .oa-transfer { font-size: 29rpx !important; }
-  .oa-foot { font-size: 29rpx !important; }
-  .oa-empty-txt { font-size: 33rpx !important; }
-  .oa-empty-title { font-size: 36rpx !important; }
-  .oa-empty-tip { font-size: 30rpx !important; }
+  .boundless-oa-label-chip { font-size: 31rpx !important; }
+  .boundless-oa-month { font-size: 32rpx !important; }
+  .boundless-oa-stat-item { font-size: 31rpx !important; }
+  .boundless-oa-stat-item b { font-size: 38rpx !important; }
+  .boundless-oa-gen { font-size: 28rpx !important; }
+  .boundless-oa-search { font-size: 33rpx !important; }
+  .boundless-oa-chip { font-size: 30rpx !important; }
+  .boundless-oa-chip small { font-size: 27rpx !important; }
+  .boundless-oa-q { font-size: 31rpx !important; }
+  .boundless-oa-cell { font-size: 30rpx !important; }
+  .boundless-oa-transfer { font-size: 29rpx !important; }
+  .boundless-oa-foot { font-size: 29rpx !important; }
+  .boundless-oa-empty-txt { font-size: 33rpx !important; }
+  .boundless-oa-empty-title { font-size: 36rpx !important; }
+  .boundless-oa-empty-tip { font-size: 30rpx !important; }
 }
 /* ==== /MOBILE-FONT-BOOST-20261211 ==== */
 </style>

@@ -1,52 +1,52 @@
 <template>
-  <view class="mod mod-main" :class="{ 'is-plain': plain }">
+  <view class="boundless-mod boundless-mod-main" :class="{ 'boundless-is-plain': plain }">
     <!-- 品牌行：只放标识与标题，操作键全部下沉到下面的搜索行；紧凑态（已选线路）／并入地图控制卡时整行收起 -->
-    <view class="mod-row brand-row" v-if="!compact && !plain">
-      <image class="brand-logo" :src="logoUrl" mode="aspectFit" />
-      <view class="brand-text">
-        <view class="brand-title">武汉公交信息实时查询</view>
-        <view class="brand-sub">在线营运线路 · 站点 · 实时车辆</view>
+    <view class="boundless-mod-row boundless-brand-row" v-if="!compact && !plain">
+      <image class="boundless-brand-logo" :src="logoUrl" mode="aspectFit" />
+      <view class="boundless-brand-text">
+        <view class="boundless-brand-title">武汉公交信息实时查询</view>
+        <view class="boundless-brand-sub">在线营运线路 · 站点 · 实时车辆</view>
       </view>
-      <text class="brand-count">线路库 {{ lineCount }}</text>
+      <text class="boundless-brand-count">线路库 {{ lineCount }}</text>
     </view>
 
-    <view class="mod-div" v-if="!compact && !plain"></view>
+    <view class="boundless-mod-div" v-if="!compact && !plain"></view>
 
     <!-- 视图分段行：切换 实时地图 / 实时线路 / 时刻表 / 线路库。
          分段项由宿主页给（views），本组件只管高亮与上抛，不掺业务状态；
          plain（并入地图左上控制卡）时不设自己的卡壳、不显示状态文案 -->
-    <view class="mod-row view-row" v-if="views.length">
-      <view class="seg-groove">
+    <view class="boundless-mod-row boundless-view-row" v-if="views.length">
+      <view class="boundless-seg-groove">
         <view
-          class="seg-tab"
+          class="boundless-seg-tab"
           v-for="v in views"
           :key="v.key"
-          :class="{ on: v.key === activeView }"
+          :class="{ 'boundless-on': v.key === activeView }"
           :title="v.hint || v.label"
           @click="$emit('view-change', v.key)"
         >{{ plain ? (v.short || v.label) : v.label }}</view>
       </view>
-      <text class="vr-meta" v-if="meta && !plain">{{ meta }}</text>
+      <text class="boundless-vr-meta" v-if="meta && !plain">{{ meta }}</text>
       <!-- 账号胶囊：点开账号窗（内含注销入口）；未登录/会话失效时点击引导重新登录 -->
-      <view class="vr-acct" :title="account ? '登录账号：' + account + '，点按查看/注销' : '未登录，点击去登录'" @click="$emit('account')">
-        <image v-if="avatar" class="vr-acct-avatar" :src="avatar" mode="aspectFill" />
-        <text v-else class="vr-acct-ico">👤</text>
-        <text class="vr-acct-t">{{ account || '未登录' }}</text>
+      <view class="boundless-vr-acct" :title="account ? '登录账号：' + account + '，点按查看/注销' : '未登录，点击去登录'" @click="$emit('account')">
+        <image v-if="avatar" class="boundless-vr-acct-avatar" :src="avatar" mode="aspectFill" />
+        <text v-else class="boundless-vr-acct-ico">👤</text>
+        <text class="boundless-vr-acct-t">{{ account || '未登录' }}</text>
       </view>
     </view>
 
-    <view class="mod-div" v-if="views.length && !plain"></view>
+    <view class="boundless-mod-div" v-if="views.length && !plain"></view>
 
     <!-- 搜索行：凹槽输入 + 查询；联想面板浮在这一行下沿 -->
-    <view class="mod-row search-row">
-      <view class="search-groove">
-        <text class="search-icon">🔍</text>
+    <view class="boundless-mod-row boundless-search-row">
+      <view class="boundless-search-groove">
+        <text class="boundless-search-icon">🔍</text>
         <input
-          class="search-input"
+          class="boundless-search-input"
           v-model="lineNo"
           type="text"
           :placeholder="searchPlaceholder"
-          placeholder-class="search-ph"
+          placeholder-class="boundless-search-ph"
           confirm-type="search"
           @input="onInput"
           @confirm="doSearch"
@@ -56,50 +56,50 @@
           autocapitalize="off"
           spellcheck="false"
         />
-        <text class="search-clear" v-if="lineNo" @click.stop="lineNo = ''; onInput()" title="清空">✕</text>
-        <view class="search-btn" @click="doSearch">🔍 查询</view>
+        <text class="boundless-search-clear" v-if="lineNo" @click.stop="lineNo = ''; onInput()" title="清空">✕</text>
+        <view class="boundless-search-btn" @click="doSearch">🔍 查询</view>
       </view>
       <!-- 线路库联想：本地匹配输入，点一条直达对应线路（不发试探请求） -->
-      <view class="sug-panel" v-if="suggestOpen && suggestList.length">
-        <view class="sug-head">
-          <text class="sug-head-t">相关线路 {{ suggestTotal }} 条</text>
-          <text class="sug-head-s">线路库 {{ lineCount }} 条 · 本地匹配</text>
+      <view class="boundless-sug-panel" v-if="suggestOpen && suggestList.length">
+        <view class="boundless-sug-head">
+          <text class="boundless-sug-head-t">相关线路 {{ suggestTotal }} 条</text>
+          <text class="boundless-sug-head-s">线路库 {{ lineCount }} 条 · 本地匹配</text>
         </view>
         <!-- 紧凑单行 + 自适应多列：宽面板一行排 2~3 条，结果再多也不必竖着滚 -->
-        <view class="sug-grid">
+        <view class="boundless-sug-grid">
           <view
-            class="sug-item"
+            class="boundless-sug-item"
             v-for="s in suggestList"
             :key="s.code || s.no"
             :title="sugTitle(s)"
             @click="pickSuggest(s)"
           >
-            <image v-if="orgLogo(s)" class="sug-logo" :src="orgLogo(s)" mode="aspectFit" />
-            <text class="sug-no">{{ s.no }}</text>
-            <text class="sug-route">{{ (s.start || '起点未知') + ' → ' + (s.end || '终点未知') }}</text>
+            <image v-if="orgLogo(s)" class="boundless-sug-logo" :src="orgLogo(s)" mode="aspectFit" />
+            <text class="boundless-sug-no">{{ s.no }}</text>
+            <text class="boundless-sug-route">{{ (s.start || '起点未知') + ' → ' + (s.end || '终点未知') }}</text>
             <FavStar :line="s" small />
-            <text class="sug-dot" :class="'sd-' + statusOf(s).key"></text>
+            <text class="boundless-sug-dot" :class="'boundless-sd-' + statusOf(s).key"></text>
           </view>
         </view>
-        <view class="sug-foot" v-if="suggestTotal > suggestList.length">
+        <view class="boundless-sug-foot" v-if="suggestTotal > suggestList.length">
           仅显示前 {{ suggestList.length }} 条 · 继续输入可缩小范围
         </view>
       </view>
-      <view class="sug-panel sug-none" v-else-if="suggestEmpty">
-        <text class="sug-empty">{{ emptyHint }}</text>
+      <view class="boundless-sug-panel boundless-sug-none" v-else-if="suggestEmpty">
+        <text class="boundless-sug-empty">{{ emptyHint }}</text>
       </view>
     </view>
 
-    <view class="mod-div" v-if="!compact && !plain"></view>
+    <view class="boundless-mod-div" v-if="!compact && !plain"></view>
 
     <!-- 快捷行：与地图页“视图工具”同款小胶囊（冷启动时才占位，选线后收起给主视图让高） -->
-    <view class="mod-row quick-row" v-if="!compact && !plain">
-      <text class="quick-label">快捷</text>
-      <view class="quick-tags">
+    <view class="boundless-mod-row boundless-quick-row" v-if="!compact && !plain">
+      <text class="boundless-quick-label">快捷</text>
+      <view class="boundless-quick-tags">
         <view
           v-for="item in quickLines"
           :key="item"
-          class="quick-tag"
+          class="boundless-quick-tag"
           @click="quickSearch(item)"
         >{{ item }}</view>
       </view>
@@ -309,7 +309,7 @@ export default {
 
 <style scoped>
 /* 模块卡：整卡包裹（背景/圆角/描边/阴影），内部只靠 .mod-row + .mod-div 分块 */
-.mod {
+.boundless-mod {
   position: relative;
   box-sizing: border-box;
   border-radius: 32rpx;
@@ -322,7 +322,7 @@ export default {
 
 /* 底部暗花纹理（2026-12-04）：只在非 is-plain 模式画——is-plain 时背景被清空，
    融入外层控制卡（.ctrl，已有自己的纹理），这里重复画会显得突兀 */
-.mod:not(.is-plain)::after {
+.boundless-mod:not(.boundless-is-plain)::after {
   content: '';
   position: absolute;
   left: 0; right: 0; bottom: 0;
@@ -330,24 +330,24 @@ export default {
   z-index: -1;
   pointer-events: none;
   background: repeating-linear-gradient(45deg,
-    rgba(var(--ac-rgb), 0.05) 0px, rgba(var(--ac-rgb), 0.05) 1px,
+    rgba(var(--boundless-ac-rgb), 0.05) 0px, rgba(var(--boundless-ac-rgb), 0.05) 1px,
     transparent 1px, transparent 9px);
   mask-image: linear-gradient(to top, rgba(0,0,0,1), rgba(0,0,0,0));
   -webkit-mask-image: linear-gradient(to top, rgba(0,0,0,1), rgba(0,0,0,0));
   border-radius: 0 0 32rpx 32rpx;
 }
 /* 主控卡必须压在联想遮罩之上，否则面板会被遮罩盖住 */
-.mod-main {
+.boundless-mod-main {
   z-index: 50;
 }
-.mod-row {
+.boundless-mod-row {
   display: flex;
   align-items: center;
   gap: 20rpx;
   padding: 22rpx 26rpx;
   box-sizing: border-box;
 }
-.mod-div {
+.boundless-mod-div {
   height: 2rpx;
   margin: 0 26rpx;
   background: rgba(255, 255, 255, 0.07);
@@ -355,7 +355,7 @@ export default {
 /* ---- 裸形态（并入 LineMap 左上控制卡 .ctrl）----
    卡壳、描边、阴影、毛玻璃都是宿主那张卡的事，这里只交出行（凹槽分段 + 搜索凹槽），
    行高收到与 .ctrl 其余行一致（52rpx），否则一张卡里两种节奏会更像“两张卡叠在一起” */
-.mod-main.is-plain {
+.boundless-mod-main.boundless-is-plain {
   /* 行间距靠 flex gap（.mod 默认是 block，光写 gap 不生效） */
   display: flex;
   flex-direction: column;
@@ -369,41 +369,41 @@ export default {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
-.mod-main.is-plain .mod-row {
+.boundless-mod-main.boundless-is-plain .boundless-mod-row {
   padding: 0;
 }
 /* 首行右侧不再让位（齿轮已移除），裸形态顶栏整行铺满卡片 */
-.mod-main.is-plain .view-row {
+.boundless-mod-main.boundless-is-plain .boundless-view-row {
   padding-right: 0;
 }
 /* 裸形态里胶囊跟随放大（头像 46rpx 需要胶囊 ≥46rpx），仍限制宽度避免撑爆 .ctrl */
-.mod-main.is-plain .vr-acct {
+.boundless-mod-main.boundless-is-plain .boundless-vr-acct {
   height: 52rpx;
   padding: 0 14rpx;
   max-width: 150rpx;
 }
-.mod-main.is-plain .vr-acct-t {
+.boundless-mod-main.boundless-is-plain .boundless-vr-acct-t {
   font-size: 21rpx;
 }
-.mod-main.is-plain .seg-tab {
+.boundless-mod-main.boundless-is-plain .boundless-seg-tab {
   height: 48rpx;
   padding: 0 10rpx;
   font-size: 23rpx;
 }
-.mod-main.is-plain .search-groove {
+.boundless-mod-main.boundless-is-plain .boundless-search-groove {
   height: 52rpx;
   padding: 0 14rpx;
   border-radius: 20rpx;
 }
-.mod-main.is-plain .search-icon {
+.boundless-mod-main.boundless-is-plain .boundless-search-icon {
   font-size: 24rpx;
 }
-.mod-main.is-plain .search-input {
+.boundless-mod-main.boundless-is-plain .boundless-search-input {
   height: 48rpx;
   line-height: 48rpx;
   font-size: 26rpx;
 }
-.mod-main.is-plain .search-btn {
+.boundless-mod-main.boundless-is-plain .boundless-search-btn {
   height: 52rpx;
   line-height: 52rpx;
   padding: 0 22rpx;
@@ -411,16 +411,16 @@ export default {
   font-size: 24rpx;
   border-radius: 20rpx;
 }
-.mod-main.is-plain .sug-panel {
+.boundless-mod-main.boundless-is-plain .boundless-sug-panel {
   /* 贴在搜索行下沿，宽度取整张控制卡（左侧不再内缩），看起来像卡片向下展开一层 */
   left: -12rpx;
   right: -12rpx;
 }
 /* ---- 品牌行 ---- */
-.brand-row {
+.boundless-brand-row {
   padding: 26rpx 26rpx 22rpx;
 }
-.brand-logo {
+.boundless-brand-logo {
   width: 92rpx;
   height: 92rpx;
   flex-shrink: 0;
@@ -431,11 +431,11 @@ export default {
   border: 2rpx solid rgba(255, 255, 255, 0.14);
   box-shadow: 0 12rpx 30rpx rgba(0, 0, 0, 0.32), inset 0 1rpx 0 rgba(255, 255, 255, 0.22);
 }
-.brand-text {
+.boundless-brand-text {
   flex: 1;
   min-width: 0;
 }
-.brand-title {
+.boundless-brand-title {
   font-size: 38rpx;
   font-weight: 800;
   letter-spacing: 1rpx;
@@ -448,7 +448,7 @@ export default {
   background-clip: text;
   color: transparent;
 }
-.brand-sub {
+.boundless-brand-sub {
   margin-top: 8rpx;
   font-size: 22rpx;
   letter-spacing: 1rpx;
@@ -458,7 +458,7 @@ export default {
   text-overflow: ellipsis;
 }
 /* 右上角线路库总数：品牌行的“数据量”标签 */
-.brand-count {
+.boundless-brand-count {
   flex: 0 0 auto;
   align-self: flex-start;
   padding: 6rpx 16rpx;
@@ -472,11 +472,11 @@ export default {
   border: 2rpx solid rgba(255, 255, 255, 0.09);
 }
 /* 视图分段行：凹槽分段 + 右侧状态文案 */
-.view-row {
+.boundless-view-row {
   padding: 16rpx 22rpx;
   gap: 16rpx;
 }
-.seg-groove {
+.boundless-seg-groove {
   flex: 1;
   min-width: 0;
   display: flex;
@@ -488,7 +488,7 @@ export default {
   border: 2rpx solid rgba(255, 255, 255, 0.10);
   border-radius: 22rpx;
 }
-.seg-tab {
+.boundless-seg-tab {
   flex: 1 0 auto;
   min-width: 96rpx;
   display: inline-flex;
@@ -510,31 +510,31 @@ export default {
 @media (max-width: 720px) {
   /* 手机端导航统一交给 APP 底部标签栏：顶部控制卡只留搜索框，
      不再重复一排分段页签和账号胶囊（账号入口已变成「我的」档） */
-  .view-row { display: none; }
-  .mod-main.is-plain .search-row { padding: 10rpx 12rpx; }
-  .seg-groove {
+  .boundless-view-row { display: none; }
+  .boundless-mod-main.boundless-is-plain .boundless-search-row { padding: 10rpx 12rpx; }
+  .boundless-seg-groove {
     overflow-x: auto;
     overflow-y: hidden;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
     flex: 1 1 auto;
   }
-  .seg-groove::-webkit-scrollbar { display: none; }
-  .seg-tab { flex: 0 0 auto; min-width: 100rpx; font-size: 22rpx; padding: 0 12rpx; }
-  .vr-meta { display: none; }
-  .view-row { padding: 12rpx 16rpx; gap: 10rpx; }
+  .boundless-seg-groove::-webkit-scrollbar { display: none; }
+  .boundless-seg-tab { flex: 0 0 auto; min-width: 100rpx; font-size: 22rpx; padding: 0 12rpx; }
+  .boundless-vr-meta { display: none; }
+  .boundless-view-row { padding: 12rpx 16rpx; gap: 10rpx; }
 }
 /* #endif */
-.seg-tab:hover {
+.boundless-seg-tab:hover {
   color: #fff;
   background: rgba(255, 255, 255, 0.10);
 }
-.seg-tab.on {
+.boundless-seg-tab.boundless-on {
   color: #fff;
   font-weight: 700;
-  background: linear-gradient(135deg, var(--ac), var(--ac-2));
+  background: linear-gradient(135deg, var(--boundless-ac), var(--boundless-ac-2));
 }
-.vr-meta {
+.boundless-vr-meta {
   flex: 0 0 auto;
   max-width: 30%;
   font-size: 20rpx;
@@ -545,7 +545,7 @@ export default {
   text-overflow: ellipsis;
 }
 /* 账号胶囊：分段行右侧，可压缩（账号名出省略号），窄屏不撑爆控制卡 */
-.vr-acct {
+.boundless-vr-acct {
   flex: 0 1 auto;
   min-width: 0;
   display: inline-flex;
@@ -560,28 +560,28 @@ export default {
   cursor: pointer;
   transition: background 0.18s, border-color 0.18s, transform 0.15s;
 }
-.vr-acct:hover {
-  background: rgba(var(--ac-rgb), 0.16);
-  border-color: rgba(var(--ac-rgb), 0.45);
+.boundless-vr-acct:hover {
+  background: rgba(var(--boundless-ac-rgb), 0.16);
+  border-color: rgba(var(--boundless-ac-rgb), 0.45);
   transform: scale(1.03);
 }
-.vr-acct-ico {
+.boundless-vr-acct-ico {
   flex: 0 0 auto;
   font-size: 22rpx;
   opacity: 0.75;
 }
 /* 自定义头像：放大到 46rpx，加强调色描边 + 投影，让上传的图在控制卡顶栏成为视觉焦点 */
-.vr-acct-avatar {
+.boundless-vr-acct-avatar {
   flex: 0 0 auto;
   width: 46rpx;
   height: 46rpx;
   border-radius: 50%;
   overflow: hidden;
   background: rgba(255, 255, 255, 0.1);
-  border: 2rpx solid rgba(var(--ac-rgb), 0.55);
-  box-shadow: 0 0 0 3rpx rgba(var(--ac-rgb), 0.14), 0 3rpx 10rpx rgba(0, 0, 0, 0.4);
+  border: 2rpx solid rgba(var(--boundless-ac-rgb), 0.55);
+  box-shadow: 0 0 0 3rpx rgba(var(--boundless-ac-rgb), 0.14), 0 3rpx 10rpx rgba(0, 0, 0, 0.4);
 }
-.vr-acct-t {
+.boundless-vr-acct-t {
   min-width: 0;
   font-size: 21rpx;
   line-height: 1;
@@ -592,13 +592,13 @@ export default {
   text-overflow: ellipsis;
 }
 /* 搜索行：兼做联想面板的定位容器（面板浮在这一行下沿，不撑高布局） */
-.search-row {
+.boundless-search-row {
   position: relative;
   z-index: 42;
   padding: 18rpx 22rpx;
   gap: 12rpx;
 }
-.search-groove {
+.boundless-search-groove {
   flex: 1;
   min-width: 0;
   display: flex;
@@ -612,16 +612,16 @@ export default {
   border-radius: 24rpx;
   transition: background 0.2s, border-color 0.2s;
 }
-.search-groove:focus-within {
+.boundless-search-groove:focus-within {
   background: rgba(255, 255, 255, 0.09);
   border-color: rgba(34, 211, 238, 0.45);
 }
-.search-icon {
+.boundless-search-icon {
   flex: 0 0 auto;
   font-size: 26rpx;
   opacity: 0.7;
 }
-.search-input {
+.boundless-search-input {
   flex: 1;
   min-width: 0;
   height: 68rpx;
@@ -629,10 +629,10 @@ export default {
   font-size: 28rpx;
   color: #fff;
 }
-.search-ph {
+.boundless-search-ph {
   color: rgba(255, 255, 255, 0.35);
 }
-.search-btn {
+.boundless-search-btn {
   flex: 0 0 auto;
   height: 72rpx;
   line-height: 72rpx;
@@ -642,20 +642,20 @@ export default {
   font-weight: 700;
   letter-spacing: 2rpx;
   color: #fff;
-  background: linear-gradient(135deg, var(--ac), var(--ac-2));
+  background: linear-gradient(135deg, var(--boundless-ac), var(--boundless-ac-2));
   box-shadow: 0 10rpx 26rpx rgba(79, 110, 247, 0.42), inset 0 1rpx 0 rgba(255, 255, 255, 0.3);
   cursor: pointer;
   transition: transform 0.15s, box-shadow 0.2s, filter 0.2s;
 }
-.search-btn:hover {
+.boundless-search-btn:hover {
   filter: brightness(1.08);
   box-shadow: 0 14rpx 32rpx rgba(79, 110, 247, 0.5), inset 0 1rpx 0 rgba(255, 255, 255, 0.3);
 }
-.search-btn:active {
+.boundless-search-btn:active {
   transform: scale(0.96);
 }
 /* 联想面板：直接贴满卡片宽度，看上去像卡片向下展开的一层 */
-.sug-panel {
+.boundless-sug-panel {
   position: absolute;
   top: calc(100% + 6rpx);
   left: 0;
@@ -672,18 +672,18 @@ export default {
   max-height: 72vh;
   overflow-y: auto;
 }
-.sug-head {
+.boundless-sug-head {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 12rpx;
   padding: 8rpx 14rpx 12rpx;
 }
-.sug-head-t {
+.boundless-sug-head-t {
   font-size: 21rpx;
   color: rgba(255, 255, 255, 0.58);
 }
-.sug-head-s {
+.boundless-sug-head-s {
   font-size: 19rpx;
   color: rgba(255, 255, 255, 0.32);
 }
@@ -691,13 +691,13 @@ export default {
    列宽下限取 560rpx（≈280px）：要能放下「公司徽标 + 线路号 + 起讫站 + 星标 + 状态点」，
    原来 300rpx 只够线路号和半截起讫站，宽面板还会硬排成 4 列把站名整段裁掉。
    min(100%, …) 兜住极窄容器，避免溢出。 */
-.sug-grid {
+.boundless-sug-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 560rpx), 1fr));
   gap: 10rpx;
   padding: 2rpx 0 4rpx;
 }
-.sug-item {
+.boundless-sug-item {
   display: flex;
   align-items: center;
   gap: 10rpx;
@@ -711,20 +711,20 @@ export default {
   cursor: pointer;
   transition: background 0.16s, border-color 0.16s, transform 0.12s;
 }
-.sug-item:hover {
+.boundless-sug-item:hover {
   background: rgba(34, 211, 238, 0.14);
   border-color: rgba(34, 211, 238, 0.45);
 }
-.sug-item:active {
+.boundless-sug-item:active {
   transform: scale(0.97);
 }
-.sug-logo {
+.boundless-sug-logo {
   flex: 0 0 auto;
   width: 28rpx;
   height: 28rpx;
   border-radius: 14rpx;
 }
-.sug-no {
+.boundless-sug-no {
   flex: 0 0 auto;
   font-size: 23rpx;
   font-weight: 800;
@@ -732,7 +732,7 @@ export default {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.sug-route {
+.boundless-sug-route {
   flex: 1;
   min-width: 0;
   font-size: 23rpx;
@@ -742,25 +742,25 @@ export default {
   text-overflow: ellipsis;
 }
 /* 运行状态色点：营运中（翠绿）/ 已收班（琥珀）/ 已停运（石板灰） */
-.sug-dot {
+.boundless-sug-dot {
   flex: 0 0 auto;
   width: 12rpx;
   height: 12rpx;
   border-radius: 50%;
 }
-.sd-live { background: #34d399; box-shadow: 0 0 8rpx rgba(52, 211, 153, 0.55); }
-.sd-ended { background: #fbbf24; }
-.sd-off { background: #94a3b8; }
+.boundless-sd-live { background: #34d399; box-shadow: 0 0 8rpx rgba(52, 211, 153, 0.55); }
+.boundless-sd-ended { background: #fbbf24; }
+.boundless-sd-off { background: #94a3b8; }
 /* 超出上限时的收窄提示 */
-.sug-foot {
+.boundless-sug-foot {
   padding: 8rpx 14rpx 4rpx;
   font-size: 19rpx;
   color: rgba(255, 255, 255, 0.34);
 }
-.sug-none {
+.boundless-sug-none {
   padding: 0;
 }
-.sug-empty {
+.boundless-sug-empty {
   display: block;
   padding: 22rpx 18rpx;
   font-size: 21rpx;
@@ -768,24 +768,24 @@ export default {
   color: rgba(255, 255, 255, 0.5);
 }
 /* 快捷行 */
-.quick-row {
+.boundless-quick-row {
   padding: 16rpx 22rpx 20rpx;
   gap: 16rpx;
 }
-.quick-label {
+.boundless-quick-label {
   flex: 0 0 auto;
   font-size: 22rpx;
   letter-spacing: 1rpx;
   color: rgba(255, 255, 255, 0.38);
 }
-.quick-tags {
+.boundless-quick-tags {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-wrap: wrap;
   gap: 12rpx;
 }
-.quick-tag {
+.boundless-quick-tag {
   height: 56rpx;
   line-height: 56rpx;
   padding: 0 22rpx;
@@ -798,16 +798,16 @@ export default {
   border: 2rpx solid rgba(255, 255, 255, 0.10);
   transition: background 0.18s, border-color 0.18s, color 0.18s, transform 0.15s;
 }
-.quick-tag:hover {
+.boundless-quick-tag:hover {
   color: #fff;
   background: rgba(34, 211, 238, 0.16);
   border-color: rgba(34, 211, 238, 0.45);
 }
-.quick-tag:active {
+.boundless-quick-tag:active {
   transform: scale(0.95);
 }
 /* 运行状态徽标：营运中（翠绿）/ 已收班（琥珀）/ 已停运（石板灰），避开上下行方向色 */
-.st-badge {
+.boundless-st-badge {
   flex: 0 0 auto;
   align-self: center;
   display: inline-flex;
@@ -822,81 +822,81 @@ export default {
   font-weight: 700;
   border: 2rpx solid transparent;
 }
-.st-live {
+.boundless-st-live {
   color: #34d399;
   background: rgba(16, 185, 129, 0.16);
   border-color: rgba(52, 211, 153, 0.42);
 }
-.st-ended {
+.boundless-st-ended {
   color: #fbbf24;
   background: rgba(245, 158, 11, 0.14);
   border-color: rgba(251, 191, 36, 0.38);
 }
-.st-off {
+.boundless-st-off {
   color: #94a3b8;
   background: rgba(100, 116, 139, 0.16);
   border-color: rgba(148, 163, 184, 0.34);
 }
 
 /* 统一面板风格：玻璃底 + 顶部强调色发光条 + 胶囊搜索框 / 分段 */
-.mod:not(.is-plain) { background: linear-gradient(180deg, rgba(255,255,255,0.065) 0, rgba(255,255,255,0.016) 68rpx, transparent 156rpx), rgba(11, 16, 32, 0.88); border: 2rpx solid rgba(255, 255, 255, 0.16); box-shadow: 0 24rpx 64rpx rgba(0, 0, 0, 0.5), inset 0 1rpx 0 rgba(255, 255, 255, 0.18); border-radius: 36rpx; }
-.mod:not(.is-plain)::before { content: ''; position: absolute; top: 0; left: 24rpx; right: 24rpx; height: 4rpx; border-radius: 0 0 12rpx 12rpx; pointer-events: none; z-index: 1; background: linear-gradient(90deg, rgba(var(--ac-rgb), 0.1), rgba(var(--ac-rgb), 0.9) 30%, rgba(var(--ac-rgb), 0.9) 70%, rgba(var(--ac-rgb), 0.1)); box-shadow: 0 0 12rpx rgba(var(--ac-rgb), 0.4); }
-.search-groove, .seg-groove { border-radius: 999rpx; }
-.seg-tab, .search-btn { border-radius: 999rpx; }
-.search-groove { transition: border-color 0.18s, background 0.18s, box-shadow 0.18s; }
-.search-groove:focus-within { border-color: rgba(var(--ac-rgb), 0.6); box-shadow: 0 0 0 4rpx rgba(var(--ac-rgb), 0.16); }
-.seg-tab.on { box-shadow: 0 6rpx 16rpx rgba(var(--ac-rgb), 0.35), inset 0 1rpx 0 rgba(255, 255, 255, 0.25); }
+.boundless-mod:not(.boundless-is-plain) { background: linear-gradient(180deg, rgba(255,255,255,0.065) 0, rgba(255,255,255,0.016) 68rpx, transparent 156rpx), rgba(11, 16, 32, 0.88); border: 2rpx solid rgba(255, 255, 255, 0.16); box-shadow: 0 24rpx 64rpx rgba(0, 0, 0, 0.5), inset 0 1rpx 0 rgba(255, 255, 255, 0.18); border-radius: 36rpx; }
+.boundless-mod:not(.boundless-is-plain)::before { content: ''; position: absolute; top: 0; left: 24rpx; right: 24rpx; height: 4rpx; border-radius: 0 0 12rpx 12rpx; pointer-events: none; z-index: 1; background: linear-gradient(90deg, rgba(var(--boundless-ac-rgb), 0.1), rgba(var(--boundless-ac-rgb), 0.9) 30%, rgba(var(--boundless-ac-rgb), 0.9) 70%, rgba(var(--boundless-ac-rgb), 0.1)); box-shadow: 0 0 12rpx rgba(var(--boundless-ac-rgb), 0.4); }
+.boundless-search-groove, .boundless-seg-groove { border-radius: 999rpx; }
+.boundless-seg-tab, .boundless-search-btn { border-radius: 999rpx; }
+.boundless-search-groove { transition: border-color 0.18s, background 0.18s, box-shadow 0.18s; }
+.boundless-search-groove:focus-within { border-color: rgba(var(--boundless-ac-rgb), 0.6); box-shadow: 0 0 0 4rpx rgba(var(--boundless-ac-rgb), 0.16); }
+.boundless-seg-tab.boundless-on { box-shadow: 0 6rpx 16rpx rgba(var(--boundless-ac-rgb), 0.35), inset 0 1rpx 0 rgba(255, 255, 255, 0.25); }
 
 /* —— 顶部控制卡重设计（2026-11-27）：单卡两行 · 分段页签 + 账号头像同一条轨道 · 查询键嵌入搜索胶囊 —— */
-.seg-groove { background: rgba(255, 255, 255, 0.045); border: 1rpx solid rgba(255, 255, 255, 0.08); padding: 5rpx; gap: 4rpx; }
-.seg-tab { color: rgba(255, 255, 255, 0.58); font-weight: 600; transition: color 0.18s, background 0.18s, box-shadow 0.18s; }
-.seg-tab:hover { color: #fff; background: rgba(255, 255, 255, 0.07); }
-.seg-tab.on { color: #fff; font-weight: 800; letter-spacing: 1rpx; background: linear-gradient(135deg, var(--ac), var(--ac-2)); box-shadow: 0 6rpx 18rpx rgba(var(--ac-rgb), 0.4), inset 0 1rpx 0 rgba(255, 255, 255, 0.3); }
-.vr-acct { background: rgba(255, 255, 255, 0.045); border: 1rpx solid rgba(255, 255, 255, 0.08); gap: 10rpx; padding: 0 18rpx 0 6rpx; }
-.vr-acct-ico { width: 42rpx; height: 42rpx; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: rgba(var(--ac-rgb), 0.22); opacity: 1; font-size: 22rpx; }
-.vr-acct-avatar { width: 42rpx; height: 42rpx; }
-.vr-acct-t { font-weight: 700; color: #eef1ff; }
-.search-groove { padding: 0 6rpx 0 22rpx; background: rgba(255, 255, 255, 0.045); border: 1rpx solid rgba(255, 255, 255, 0.08); }
-.search-icon { opacity: 0.55; }
-.search-input { font-weight: 700; letter-spacing: 0.5rpx; }
-.search-clear { flex: 0 0 auto; width: 40rpx; height: 40rpx; line-height: 40rpx; text-align: center; border-radius: 50%; font-size: 20rpx; color: rgba(255, 255, 255, 0.5); background: rgba(255, 255, 255, 0.08); cursor: pointer; }
-.search-clear:hover { color: #fff; background: rgba(255, 255, 255, 0.16); }
-.search-groove .search-btn { height: calc(100% - 12rpx); line-height: normal; display: inline-flex; align-items: center; padding: 0 30rpx; box-shadow: 0 4rpx 14rpx rgba(var(--ac-rgb), 0.4), inset 0 1rpx 0 rgba(255, 255, 255, 0.3); cursor: pointer; }
-.search-groove .search-btn:hover { box-shadow: 0 6rpx 20rpx rgba(var(--ac-rgb), 0.5), inset 0 1rpx 0 rgba(255, 255, 255, 0.3); }
-.mod-main.is-plain { gap: 12rpx; }
-.mod-main.is-plain .vr-acct { height: 58rpx; }
-.mod-main.is-plain .seg-tab { height: 48rpx; }
-.mod-main.is-plain .search-groove { height: 64rpx; padding: 0 6rpx 0 20rpx; border-radius: 999rpx; }
-.mod-main.is-plain .search-input { height: 60rpx; line-height: 60rpx; }
-.mod-main.is-plain .search-btn { height: 52rpx; line-height: normal; padding: 0 26rpx; border-radius: 999rpx; letter-spacing: 1rpx; }
+.boundless-seg-groove { background: rgba(255, 255, 255, 0.045); border: 1rpx solid rgba(255, 255, 255, 0.08); padding: 5rpx; gap: 4rpx; }
+.boundless-seg-tab { color: rgba(255, 255, 255, 0.58); font-weight: 600; transition: color 0.18s, background 0.18s, box-shadow 0.18s; }
+.boundless-seg-tab:hover { color: #fff; background: rgba(255, 255, 255, 0.07); }
+.boundless-seg-tab.boundless-on { color: #fff; font-weight: 800; letter-spacing: 1rpx; background: linear-gradient(135deg, var(--boundless-ac), var(--boundless-ac-2)); box-shadow: 0 6rpx 18rpx rgba(var(--boundless-ac-rgb), 0.4), inset 0 1rpx 0 rgba(255, 255, 255, 0.3); }
+.boundless-vr-acct { background: rgba(255, 255, 255, 0.045); border: 1rpx solid rgba(255, 255, 255, 0.08); gap: 10rpx; padding: 0 18rpx 0 6rpx; }
+.boundless-vr-acct-ico { width: 42rpx; height: 42rpx; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: rgba(var(--boundless-ac-rgb), 0.22); opacity: 1; font-size: 22rpx; }
+.boundless-vr-acct-avatar { width: 42rpx; height: 42rpx; }
+.boundless-vr-acct-t { font-weight: 700; color: #eef1ff; }
+.boundless-search-groove { padding: 0 6rpx 0 22rpx; background: rgba(255, 255, 255, 0.045); border: 1rpx solid rgba(255, 255, 255, 0.08); }
+.boundless-search-icon { opacity: 0.55; }
+.boundless-search-input { font-weight: 700; letter-spacing: 0.5rpx; }
+.boundless-search-clear { flex: 0 0 auto; width: 40rpx; height: 40rpx; line-height: 40rpx; text-align: center; border-radius: 50%; font-size: 20rpx; color: rgba(255, 255, 255, 0.5); background: rgba(255, 255, 255, 0.08); cursor: pointer; }
+.boundless-search-clear:hover { color: #fff; background: rgba(255, 255, 255, 0.16); }
+.boundless-search-groove .boundless-search-btn { height: calc(100% - 12rpx); line-height: normal; display: inline-flex; align-items: center; padding: 0 30rpx; box-shadow: 0 4rpx 14rpx rgba(var(--boundless-ac-rgb), 0.4), inset 0 1rpx 0 rgba(255, 255, 255, 0.3); cursor: pointer; }
+.boundless-search-groove .boundless-search-btn:hover { box-shadow: 0 6rpx 20rpx rgba(var(--boundless-ac-rgb), 0.5), inset 0 1rpx 0 rgba(255, 255, 255, 0.3); }
+.boundless-mod-main.boundless-is-plain { gap: 12rpx; }
+.boundless-mod-main.boundless-is-plain .boundless-vr-acct { height: 58rpx; }
+.boundless-mod-main.boundless-is-plain .boundless-seg-tab { height: 48rpx; }
+.boundless-mod-main.boundless-is-plain .boundless-search-groove { height: 64rpx; padding: 0 6rpx 0 20rpx; border-radius: 999rpx; }
+.boundless-mod-main.boundless-is-plain .boundless-search-input { height: 60rpx; line-height: 60rpx; }
+.boundless-mod-main.boundless-is-plain .boundless-search-btn { height: 52rpx; line-height: normal; padding: 0 26rpx; border-radius: 999rpx; letter-spacing: 1rpx; }
 
 
 /* ==== MOBILE-FONT-BOOST-20261211 ==== */
 @media (max-width: 720px) {
-  .mod-main.is-plain .vr-acct-t { font-size: 30rpx !important; }
-  .mod-main.is-plain .seg-tab { font-size: 32rpx !important; }
-  .mod-main.is-plain .search-icon { font-size: 33rpx !important; }
-  .mod-main.is-plain .search-input { font-size: 35rpx !important; }
-  .mod-main.is-plain .search-btn { font-size: 33rpx !important; }
-  .brand-sub { font-size: 31rpx !important; }
-  .brand-count { font-size: 28rpx !important; }
-  .seg-tab { font-size: 31rpx !important; }
-  .vr-meta { font-size: 29rpx !important; }
-  .vr-acct-ico { font-size: 31rpx !important; }
-  .vr-acct-t { font-size: 30rpx !important; }
-  .search-icon { font-size: 35rpx !important; }
-  .search-input { font-size: 38rpx !important; }
-  .search-btn { font-size: 35rpx !important; }
-  .sug-head-t { font-size: 30rpx !important; }
-  .sug-head-s { font-size: 28rpx !important; }
-  .sug-no { font-size: 32rpx !important; }
-  .sug-route { font-size: 32rpx !important; }
-  .sug-foot { font-size: 28rpx !important; }
-  .sug-empty { font-size: 30rpx !important; }
-  .quick-label { font-size: 31rpx !important; }
-  .quick-tag { font-size: 33rpx !important; }
-  .st-badge { font-size: 28rpx !important; }
-  .search-clear { font-size: 29rpx !important; }
+  .boundless-mod-main.boundless-is-plain .boundless-vr-acct-t { font-size: 30rpx !important; }
+  .boundless-mod-main.boundless-is-plain .boundless-seg-tab { font-size: 32rpx !important; }
+  .boundless-mod-main.boundless-is-plain .boundless-search-icon { font-size: 33rpx !important; }
+  .boundless-mod-main.boundless-is-plain .boundless-search-input { font-size: 35rpx !important; }
+  .boundless-mod-main.boundless-is-plain .boundless-search-btn { font-size: 33rpx !important; }
+  .boundless-brand-sub { font-size: 31rpx !important; }
+  .boundless-brand-count { font-size: 28rpx !important; }
+  .boundless-seg-tab { font-size: 31rpx !important; }
+  .boundless-vr-meta { font-size: 29rpx !important; }
+  .boundless-vr-acct-ico { font-size: 31rpx !important; }
+  .boundless-vr-acct-t { font-size: 30rpx !important; }
+  .boundless-search-icon { font-size: 35rpx !important; }
+  .boundless-search-input { font-size: 38rpx !important; }
+  .boundless-search-btn { font-size: 35rpx !important; }
+  .boundless-sug-head-t { font-size: 30rpx !important; }
+  .boundless-sug-head-s { font-size: 28rpx !important; }
+  .boundless-sug-no { font-size: 32rpx !important; }
+  .boundless-sug-route { font-size: 32rpx !important; }
+  .boundless-sug-foot { font-size: 28rpx !important; }
+  .boundless-sug-empty { font-size: 30rpx !important; }
+  .boundless-quick-label { font-size: 31rpx !important; }
+  .boundless-quick-tag { font-size: 33rpx !important; }
+  .boundless-st-badge { font-size: 28rpx !important; }
+  .boundless-search-clear { font-size: 29rpx !important; }
 }
 /* ==== /MOBILE-FONT-BOOST-20261211 ==== */
 </style>
