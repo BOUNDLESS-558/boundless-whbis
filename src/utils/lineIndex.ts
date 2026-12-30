@@ -1,6 +1,3 @@
-import { assetUrl } from "./asset";
-import { shardOf } from "./routeClean";
-import { companyKeyOfNo, foreignShardOf } from "./companies";
 // @ts-nocheck — 纯 JS 语义（无类型标注）：Vite 与 CI/Node 20 均可直接 import
 // ─────────────────────────────────────────────────────────────
 // lineIndex.ts — 线路内存索引（全市 lines.json + 外部 foreign-lines.json 合并）
@@ -11,7 +8,9 @@ import DB from "../static/lines/lines.json";
 // 非集团线路库（高德采集的蔡城 / 木兰 / 汉奇）
 import FDB from "../static/lines/foreign-lines.json";
 // 按线路号推断公司归属
-import { companyKeyOfNo } from "./companies";
+import { companyKeyOfNo, foreignShardOf } from "./companies";
+import { assetUrl } from "./asset";
+import { shardOf } from "./routeClean";
 // 采集时的线路总数（静态快照值）
 const LINE_COUNT = DB.count;
 // 采集更新时间（静态快照值）
@@ -474,5 +473,6 @@ export {
   // 关键字联想
   suggestLines
 };
+
 
 
