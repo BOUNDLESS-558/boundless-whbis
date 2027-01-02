@@ -1,7 +1,7 @@
 {
   "city": "420100",
   "cityName": "武汉",
-  "updated": "2027-01-02T05:09:59.763Z",
+  "updated": "2027-01-02T07:19:03.454Z",
   "source": "customized.wuhanbus.com /line 枚举探测",
   "probe": {
     "from": 1,
@@ -11,7 +11,7 @@
     "scanned": 3,
     "hit": 0,
     "append": {
-      "at": "2027-01-02T05:09:59.763Z",
+      "at": "2027-01-02T07:19:03.454Z",
       "from": 1,
       "to": 999,
       "scanned": 0,
