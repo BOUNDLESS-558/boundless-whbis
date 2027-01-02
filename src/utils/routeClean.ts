@@ -264,8 +264,10 @@ function dedupLegacyStops(list, report) {
     if (last && p && p.stopName && last.stopName) {
       // 归一后的站名
       const na = norm(last.stopName), nb = norm(p.stopName);
-      // 完全同名或互相包含都视为同名站
-      const sameName = na && nb && (na === nb || na.includes(nb) || nb.includes(na));
+      // 去掉「站 / 站台 / 公交站 / 站点」这类通用后缀后再比，避免把「黄金口」误判成「黄金口汽配城」
+      const stripGeneric = (s) => String(s || '').replace(/(公交站|站点|站台|站)$/u, '');
+      // 全等，或只差一个通用「站」后缀时才视为同名站（不再用互相包含，避免误删相邻的不同站）
+      const sameName = !!na && !!nb && (na === nb || stripGeneric(na) === stripGeneric(nb));
       // 同名站进一步看距离
       if (sameName) {
         // 两站坐标
