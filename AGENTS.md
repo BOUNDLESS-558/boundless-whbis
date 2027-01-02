@@ -10,6 +10,8 @@
 2. [分支与协作规范](#2-分支与协作规范)
 3. [交付与提交规范](#3-交付与提交规范)
    - [3.2 提交前过时文件检索与清理](#32-提交前过时文件检索与清理)
+   - [3.5 UI 分支同步 CI 采集数据](#35-ui-分支同步-ci-采集数据)
+   - [3.6 CI 数据文件合并冲突处理](#36-ci-数据文件合并冲突处理)
 4. [本地开发与验证](#4-本地开发与验证)
 5. [开发规范](#5-开发规范)
 6. [架构要点](#6-架构要点)
@@ -143,6 +145,79 @@
 **凭据**：token 可用 `git credential fill`（输入 `protocol=https`、`host=github.com`）从系统凭据管理器读取，**绝不打印、绝不写入仓库**。
 **限制**：该方式只适合「提交已在远端、只是分支引用落后」的场景；若本地有新提交，仍需先恢复 git 通道（或改用 blob/tree API 逐文件上传，成本高）。
 **副作用**：更新 `main` 引用等同一次 push，会照常触发 Actions 与 Vercel 部署。
+
+### 3.5 UI 分支同步 CI 采集数据（★ 强制）
+
+> **适用场景**：`origin/main` 有新的 CI 自动采集数据更新（「数据: 自动采集更新 … [skip ci]」），但 `origin/ui` 未同步。由于所有界面改动必须在 `ui` 分支进行（§2.1），CI 数据需先合入 `ui`，再随 `ui` → `BETA` → `main` 传播。
+
+**流程**（按顺序执行）：
+
+1. **拉取远端**：`git fetch origin`。
+2. **检查 `origin/ui` 状态**：
+   - `git log --oneline origin/ui -1` 与本地 `ui` 比对。
+   - 若 `origin/ui` 与本地 `ui` 同 commit → 无需处理 `origin/ui` 冲突，直接进入步骤 3。
+   - 若 `origin/ui` 有新 commit 且涉及 CI 数据文件冲突 → 按 §3.6 处理。
+3. **在 `ui` 分支上合入 `origin/main`**：
+   - `git checkout ui`
+   - `git merge origin/main`
+   - 若为快进（`origin/main` 是当前 `ui` 的后代）→ 无冲突，直接完成。
+   - 若非快进且有 CI 数据文件冲突 → 按 §3.6 处理。
+4. **推送 `ui`**：`git push origin ui`。
+5. **快进 `BETA` 和 `main`**：
+   - `git checkout BETA && git merge --ff-only <ui-commit-sha>`
+   - `git checkout main && git merge --ff-only <ui-commit-sha>`
+   - `<ui-commit-sha>` 为 `ui` 分支当前 HEAD（`git rev-parse ui`）。
+6. **推送 `BETA` 和 `main`**：`git push origin BETA && git push origin main`。
+7. **验证一致性**：`git rev-parse origin/ui origin/BETA origin/main` 三个 sha 必须相同。
+
+**注意**：若 `BETA` 或 `main` 有非 CI 数据的独立提交（不在 `ui` 分支上），不能直接快进，需按 §3.3 标准流程处理。
+
+### 3.6 CI 数据文件合并冲突处理（★ 强制）
+
+> **适用场景**：CI 自动采集流程提交的数据资产与本地改动产生合并冲突，需按文件类型决定取舍策略。
+
+**冲突文件分类与策略**：
+
+| 文件类型 | 路径模式 | 策略 | 理由 |
+|---|---|---|---|
+| CI 采集数据 | `src/static/lines/*/*.json` | `--theirs` | 远端为最新采集版本，本地不应保留过时数据 |
+| CI 采集数据 | `src/static/data/bus-id-dict.json` | `--theirs` | 远端包含最新学习结果 |
+| CI 采集数据 | `src/static/net/network-foreign.json` | `--theirs` | 远端为最新采集版本 |
+| CI 采集数据 | `reports/*.json` | `--theirs` | 远端为最新采集版本 |
+| CI 采集数据 | `scripts/.stops-sig.json` | `--theirs` | 远端为最新站点签名基线 |
+| 代码 / 配置 | `src/**/*.ts`、`src/**/*.vue`、`api/*.ts` | `--ours` | 本地手工修复优先 |
+| 配置 | `package.json`、`vercel.json`、`.gitignore` | `--ours` | 本地配置优先 |
+| 文档 | `README.md`、`AGENTS.md`、`docs/**` | 手动合并 | 以代码为准，README 不能落后 |
+
+**操作命令**：
+
+```bash
+# CI 数据文件取远端最新版本
+git checkout --theirs \
+  src/static/lines/*/*.json \
+  src/static/data/bus-id-dict.json \
+  src/static/net/network-foreign.json \
+  reports/*.json \
+  scripts/.stops-sig.json
+
+# 代码 / 配置文件保留本地版本
+git checkout --ours \
+  src/**/*.ts \
+  src/**/*.vue \
+  api/*.ts \
+  package.json \
+  vercel.json \
+  .gitignore
+
+git add -A
+```
+
+**例外处理**：若本地对 CI 数据文件有重要手工修复（如路线清洗 `snapped=false`、站点校正），`--theirs` 会丢弃这些修复。此时应：
+1. 先取远端版本（`git checkout --theirs`）。
+2. 在远端版本上重新应用手工修复。
+3. 确认无误后 `git add`。
+
+**验证**：冲突解决后，确认 `git status` 无未解决冲突，且 CI 数据文件内容与 `origin/main` 一致。
 
 ---
 
@@ -312,6 +387,15 @@ npm run test:ops      # 营运信息写库回归
 - 命名示例：`--ac` → `--boundless-ac`，`--ac-rgb` → `--boundless-ac-rgb`，`--ac-2` → `--boundless-ac-2`，`--app-font` → `--boundless-app-font`，`--app-bg-image` → `--boundless-app-bg-image`，`--m-*` → `--boundless-m-*`，`--sheet-peek` → `--boundless-sheet-peek`，`--whbis-*` → `--boundless-whbis-*`。
 - **例外（不得改名）**：uni-app 运行时注入的内置变量 `--status-bar-height`、`--window-top`，以及 CSS 原生函数 `env(safe-area-inset-*)`。
 - 新增变量时直接写 `--boundless-` 前缀；类名同理沿用 `boundless-` 前缀（与 5.6 的类名隔离约定一致）。
+
+---
+
+### 5.16 文档同步与过时描述清理（★ 强制）
+
+- **任何改动合入前（本地提交前）必须同步更新文档**：`README.md`（功能特性 / 技术栈 / 项目结构 / 更新日志）、`AGENTS.md` 的代码地图与相关规范，必须与当前代码一致。
+- **移除已过时的技术描述与功能描述**：一旦某个模块 / 客户端 / 工具 / 分支 / 功能被删除或合并（例如已移除的原生 Android 客户端、已合并的 utils 模块），必须立刻从 README、AGENTS.md 的正文里删掉对应描述、徽章、架构图节点、目录树行、构建命令与表格行，**不要**只在更新日志里补一句就算完成。
+- 判断标准：文档里出现的路径、命令、模块名、平台说明，都要能在仓库里找到对应实现；找不到的一律删除或改写。
+- 历史更新日志条目可以保留（属于历史记录），但正文（项目简介 / 功能特性 / 技术栈 / 架构 / 快速开始 / 项目结构 / 代码地图）不得保留已不存在的技术或功能。
 
 ---
 

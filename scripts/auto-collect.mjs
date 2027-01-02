@@ -479,8 +479,8 @@ if (hasStagedChanges()) {
     try { git(['rebase', '--abort']) } catch {}
     // 尝试合并远端分支
     try {
-      // 无编辑合并远端分支
-      git(['merge', '--no-edit', `origin/${pushBranch}`])
+      // 无编辑合并远端分支：冲突时以本次刚采集的数据为准（-X ours）
+      git(['merge', '--no-edit', '-X', 'ours', `origin/${pushBranch}`])
       // 打印合并成功
       console.log(`· 已 merge origin/${pushBranch}`)
     // 捕获合并异常
@@ -508,3 +508,4 @@ if (hasStagedChanges()) {
 // 原「构建 H5 + 强推 pages 分支」已移除：GitHub Pages 已关闭、pages 分支已删除。
 // CI 只需把采集数据提交到 main，Vercel 会自动触发构建部署，无需在此重复构建。
 console.log('\n· 部署交由 Vercel：数据已提交到 main，Vercel 会自动构建部署')
+

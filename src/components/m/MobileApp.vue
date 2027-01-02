@@ -1,26 +1,18 @@
 <template>
   <view class="boundless-m-app">
-    <!-- 首页：卡片式入口（无底部 TabBar） -->
-    <view class="boundless-m-tabpage" v-if="!top">
-      <MStart
-        :line="line"
-        @open-search="openScreen('search')"
-        @open-map="openMap"
-        @open-page="openScreen"
-        @open-profile="openScreen('me')"
-        @pick-fav="onPickFav"
-      />
-    </view>
-
-    <!-- 二级页栈：一次只渲染栈顶 -->
-    <view class="boundless-m-tabpage" v-else>
+    <!-- 页面栈：一次只渲染栈顶；栈底固定为地图页（原卡片首页的功能已并入它的功能菜单） -->
+    <view class="boundless-m-tabpage">
       <MHome
-        v-if="top.name === 'map'"
+        v-if="!top || top.name === 'map'"
         :line="line"
+        :is-root="stack.length <= 1"
         @back="closeScreen"
         @pick-line="onPickLine"
         @open-search="openScreen('search')"
         @open-data="openScreen('data')"
+        @open-lib="openScreen('lib')"
+        @open-fav="openScreen('fav')"
+        @open-me="openScreen('me')"
         @pick-city-line="onPickCityLine"
       />
       <MSearch
@@ -39,7 +31,6 @@
 
 <script>
 import '../../styles/mobile.css'
-import MStart from './MStart.vue'
 import MHome from './MHome.vue'
 import MLibrary from './MLibrary.vue'
 import MFavorites from './MFavorites.vue'
@@ -59,12 +50,12 @@ const SCREEN_NAMES = ['map', 'search', 'lib', 'fav', 'data', 'me']
 
 export default {
   name: 'MobileApp',
-  components: { MStart, MHome, MLibrary, MFavorites, MProfile, MSearch, MDataCenter },
+  components: { MHome, MLibrary, MFavorites, MProfile, MSearch, MDataCenter },
   // 页面栈与当前选中线路
   data() {
     return {
-      // 全屏页面栈：空数组 = 首页；栈顶决定当前渲染的页面
-      stack: [],
+      // 全屏页面栈：默认以地图页（MHome）为首页，栈顶决定当前渲染的页面
+      stack: [{ name: 'map' }],
       // 当前线路：{ lineCode, lineNo, lineName, direction, startStop, endStop }
       line: {
         lineCode: '',
@@ -82,10 +73,11 @@ export default {
       return this.stack.length ? this.stack[this.stack.length - 1] : null
     },
   },
-  // 挂载时恢复上次线路（与 PC 端共用记忆）
+  // 挂载时恢复上次线路（与 PC 端共用记忆），无记录时默认停在地图首页
   mounted() {
     this.restoreHomeLine()
     this.restoreStack()
+    if (!this.stack.length) this.stack = [{ name: 'map' }]
   },
   methods: {
     // 从本机存储读取上次线路（脏数据静默丢弃）
@@ -154,8 +146,9 @@ export default {
       this.stack.push({ name })
       this.saveStack()
     },
-    // 关闭栈顶二级页
+    // 关闭栈顶二级页（栈底地图页不出栈）
     closeScreen() {
+      if (this.stack.length <= 1) return
       this.stack.pop()
       this.saveStack()
     },

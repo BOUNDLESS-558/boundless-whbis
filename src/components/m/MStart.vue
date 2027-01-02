@@ -149,14 +149,16 @@ export default {
 </script>
 
 <style scoped>
-/* 首页：极光背景 + 毛玻璃卡片 + 主题色光圈（与 PC 端光晕设计一致） */
+/* 首页（功能菜单页）：柔和深色底 + 低饱和毛玻璃卡片，弱化主题色光圈避免刺眼 */
 .boundless-mstart {
   position: relative;
   flex: 1 1 auto;
   min-height: 0;
   height: 100%;
   overflow: hidden;
-  background: #070b18;
+  background:
+    radial-gradient(120% 55% at 50% -5%, rgba(var(--boundless-ac-rgb, 99, 102, 241), 0.16), transparent 60%),
+    linear-gradient(180deg, #101a2e 0%, #0b1220 48%, #090d18 100%);
   color: #eef1ff;
 }
 .boundless-mstart-bg {
@@ -169,38 +171,43 @@ export default {
 .boundless-orb {
   position: absolute;
   border-radius: 50%;
-  filter: blur(64px);
-  opacity: 0.55;
+  filter: blur(90px);
+  opacity: 0.28;
 }
 .boundless-orb-a {
-  width: 320px;
-  height: 320px;
-  left: -100px;
-  top: -120px;
-  background: radial-gradient(circle, rgba(var(--boundless-ac-rgb, 99, 102, 241), 0.9), transparent 70%);
+  width: 360px;
+  height: 360px;
+  left: -120px;
+  top: -160px;
+  background: radial-gradient(circle, rgba(var(--boundless-ac-rgb, 99, 102, 241), 0.7), transparent 70%);
 }
 .boundless-orb-b {
-  width: 260px;
-  height: 260px;
-  right: -80px;
-  top: 30px;
-  background: radial-gradient(circle, rgba(6, 182, 212, 0.75), transparent 70%);
-}
-.boundless-orb-c {
   width: 300px;
   height: 300px;
-  left: 20%;
-  bottom: -150px;
-  background: radial-gradient(circle, rgba(139, 92, 246, 0.6), transparent 70%);
+  right: -120px;
+  top: 80px;
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.45), transparent 70%);
+}
+.boundless-orb-c {
+  width: 320px;
+  height: 320px;
+  left: 15%;
+  bottom: -160px;
+  background: radial-gradient(circle, rgba(129, 140, 248, 0.4), transparent 70%);
 }
 .boundless-mstart-scroll {
   position: relative;
   z-index: 1;
   height: 100%;
+  display: flex;
+  flex-direction: column;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
-  padding: calc(env(safe-area-inset-top, 0px) + 22px) 18px calc(env(safe-area-inset-bottom, 0px) + 24px);
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  padding: calc(env(safe-area-inset-top, 0px) + 26px) 18px calc(env(safe-area-inset-bottom, 0px) + 32px);
   box-sizing: border-box;
 }
 .boundless-mstart-head {
@@ -208,17 +215,7 @@ export default {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 16px 16px 18px;
-  border-radius: 22px;
-  background: rgba(255, 255, 255, 0.055);
-  border: 1px solid rgba(var(--boundless-ac-rgb, 99, 102, 241), 0.4);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.1),
-    0 0 0 1px rgba(var(--boundless-ac-rgb, 99, 102, 241), 0.24),
-    0 0 24px rgba(var(--boundless-ac-rgb, 99, 102, 241), 0.28),
-    0 12px 32px rgba(0, 0, 0, 0.32);
-  backdrop-filter: blur(18px) saturate(160%);
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  padding: 4px 4px 2px;
 }
 .boundless-mstart-head-main {
   flex: 1;
@@ -226,65 +223,57 @@ export default {
 }
 .boundless-mstart-hello {
   font-size: 26px;
-  font-weight: 800;
-  letter-spacing: 0.4px;
-  line-height: 1.15;
-  background: linear-gradient(120deg, #ffffff 10%, rgba(var(--boundless-ac-rgb, 99, 102, 241), 1) 55%, #67e8f9 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
+  font-weight: 650;
+  letter-spacing: 0.2px;
+  line-height: 1.25;
+  color: #f6f8ff;
 }
 .boundless-mstart-sub {
   margin-top: 6px;
-  font-size: 12px;
-  color: var(--boundless-ac-text, #c7d2fe);
-  opacity: 0.85;
-  letter-spacing: 0.2px;
+  font-size: 13px;
+  color: rgba(200, 210, 235, 0.55);
+  letter-spacing: 0.3px;
 }
 .boundless-mstart-avatar {
   flex: 0 0 auto;
-  width: 46px;
-  height: 46px;
+  width: 48px;
+  height: 48px;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(var(--boundless-ac-rgb, 99, 102, 241), 0.55);
-  box-shadow: 0 0 16px rgba(var(--boundless-ac-rgb, 99, 102, 241), 0.4);
+  background: rgba(var(--boundless-ac-rgb, 99, 102, 241), 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.1);
 }
 .boundless-mstart-avatar-img {
   width: 100%;
   height: 100%;
 }
 .boundless-mstart-avatar-txt {
-  font-size: 17px;
-  font-weight: 800;
-  color: var(--boundless-ac-text, #c7d2fe);
+  font-size: 16px;
+  font-weight: 700;
+  color: rgba(238, 241, 255, 0.85);
 }
 .boundless-mstart-search {
-  margin-top: 16px;
+  margin-top: 18px;
   height: 52px;
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 0 18px;
-  border-radius: 18px;
-  font-size: 15px;
-  color: rgba(232, 236, 255, 0.62);
-  background: rgba(255, 255, 255, 0.07);
-  border: 1px solid rgba(var(--boundless-ac-rgb, 99, 102, 241), 0.42);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.12),
-    0 0 0 1px rgba(var(--boundless-ac-rgb, 99, 102, 241), 0.24),
-    0 0 22px rgba(var(--boundless-ac-rgb, 99, 102, 241), 0.26),
-    0 10px 28px rgba(0, 0, 0, 0.3);
-  backdrop-filter: blur(20px) saturate(170%);
-  -webkit-backdrop-filter: blur(20px) saturate(170%);
+  padding: 0 20px;
+  border-radius: 999px;
+  font-size: 14px;
+  color: rgba(190, 202, 228, 0.6);
+  background: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(16px) saturate(130%);
+  -webkit-backdrop-filter: blur(16px) saturate(130%);
+  transition: background 0.15s ease;
 }
 .boundless-mstart-search:active {
-  background: rgba(255, 255, 255, 0.11);
+  background: rgba(255, 255, 255, 0.09);
 }
 .boundless-mstart-search-t {
   flex: 1;
@@ -295,21 +284,28 @@ export default {
 }
 .boundless-mstart-recent {
   position: relative;
-  margin-top: 16px;
-  padding: 16px 16px 14px;
-  border-radius: 22px;
+  margin-top: 18px;
+  padding: 18px 18px 16px;
+  border-radius: 24px;
   background:
-    linear-gradient(135deg, rgba(var(--boundless-ac-rgb, 99, 102, 241), 0.34), rgba(6, 182, 212, 0.2)),
-    rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(var(--boundless-ac-rgb, 99, 102, 241), 0.5);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.16),
-    0 0 0 1px rgba(var(--boundless-ac-rgb, 99, 102, 241), 0.3),
-    0 0 30px rgba(var(--boundless-ac-rgb, 99, 102, 241), 0.36),
-    0 16px 36px rgba(0, 0, 0, 0.34);
-  backdrop-filter: blur(20px) saturate(170%);
-  -webkit-backdrop-filter: blur(20px) saturate(170%);
+    linear-gradient(140deg, rgba(var(--boundless-ac-rgb, 99, 102, 241), 0.28), rgba(var(--boundless-ac-rgb, 99, 102, 241), 0.05) 65%),
+    rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.28);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
   overflow: hidden;
+  transition: transform 0.15s ease;
+}
+.boundless-mstart-recent::before {
+  content: '';
+  position: absolute;
+  left: 22px;
+  right: 22px;
+  top: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.32), transparent);
+  pointer-events: none;
 }
 .boundless-mstart-recent::after {
   content: '';
@@ -319,7 +315,7 @@ export default {
   width: 160px;
   height: 160px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(var(--boundless-ac-rgb, 99, 102, 241), 0.3), transparent 70%);
+  background: radial-gradient(circle, rgba(var(--boundless-ac-rgb, 99, 102, 241), 0.14), transparent 70%);
   pointer-events: none;
 }
 .boundless-mstart-recent:active {
@@ -342,35 +338,34 @@ export default {
 .boundless-mstart-recent-route {
   position: relative;
   margin-top: 10px;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
-  color: var(--boundless-ac-text, #c7d2fe);
+  color: rgba(238, 241, 255, 0.9);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .boundless-mstart-recent-cta {
   position: relative;
-  margin-top: 12px;
+  margin-top: 14px;
   display: inline-flex;
   align-items: center;
   height: 32px;
   padding: 0 16px;
   border-radius: 999px;
   font-size: 12px;
-  font-weight: 700;
-  color: #06121f;
-  background: linear-gradient(135deg, #a5f3fc, #22d3ee);
-  box-shadow: 0 8px 18px rgba(34, 211, 238, 0.32);
+  font-weight: 600;
+  color: #0b1020;
+  background: rgba(255, 255, 255, 0.92);
 }
 .boundless-mstart-sec-title {
-  margin: 22px 4px 10px;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 1.2px;
-  text-transform: uppercase;
-  color: var(--boundless-ac-text, #c7d2fe);
-  opacity: 0.85;
+  margin: 24px 4px 10px;
+  padding-left: 9px;
+  border-left: 3px solid rgba(var(--boundless-ac-rgb, 99, 102, 241), 0.7);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  color: rgba(200, 210, 235, 0.6);
 }
 .boundless-mstart-favs {
   display: flex;
@@ -385,102 +380,119 @@ export default {
 }
 .boundless-mstart-fav {
   flex: 0 0 auto;
-  width: 156px;
-  padding: 12px 14px;
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(var(--boundless-ac-rgb, 99, 102, 241), 0.42);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.1),
-    0 0 0 1px rgba(var(--boundless-ac-rgb, 99, 102, 241), 0.28),
-    0 0 20px rgba(var(--boundless-ac-rgb, 99, 102, 241), 0.3),
-    0 8px 22px rgba(0, 0, 0, 0.26);
-  backdrop-filter: blur(16px) saturate(160%);
-  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  width: 160px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(14px) saturate(130%);
+  -webkit-backdrop-filter: blur(14px) saturate(130%);
+  transition: background 0.15s ease;
 }
 .boundless-mstart-fav:active {
-  background: rgba(255, 255, 255, 0.11);
+  background: rgba(255, 255, 255, 0.09);
 }
 .boundless-mstart-fav-no {
   display: block;
-  font-size: 18px;
-  font-weight: 800;
-  color: var(--boundless-ac-text, #c7d2fe);
+  font-size: 17px;
+  font-weight: 700;
+  color: #f1f4ff;
 }
 .boundless-mstart-fav-route {
   display: block;
   margin-top: 4px;
   font-size: 11px;
-  color: rgba(232, 236, 255, 0.5);
+  color: rgba(226, 232, 255, 0.48);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .boundless-mstart-grid {
+  flex: 1 1 auto;
   display: grid;
   grid-template-columns: 1fr 1fr;
+  grid-auto-rows: 1fr;
   gap: 12px;
+  min-height: 232px;
 }
 .boundless-mstart-tile {
   position: relative;
-  padding: 16px 14px 15px;
-  border-radius: 20px;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(var(--boundless-ac-rgb, 99, 102, 241), 0.42);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.1),
-    0 0 0 1px rgba(var(--boundless-ac-rgb, 99, 102, 241), 0.28),
-    0 0 22px rgba(var(--boundless-ac-rgb, 99, 102, 241), 0.32),
-    0 10px 26px rgba(0, 0, 0, 0.3);
-  backdrop-filter: blur(18px) saturate(160%);
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 112px;
+  padding: 16px;
+  border-radius: 22px;
+  background:
+    linear-gradient(160deg, rgba(var(--boundless-ac-rgb, 99, 102, 241), 0.16), rgba(255, 255, 255, 0.015) 62%),
+    rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  backdrop-filter: blur(16px) saturate(130%);
+  -webkit-backdrop-filter: blur(16px) saturate(130%);
   overflow: hidden;
-  transition: transform 0.16s ease, background 0.16s ease;
+  transition: transform 0.16s ease, background 0.16s ease, border-color 0.16s ease;
 }
-.boundless-mstart-tile:active {
-  transform: scale(0.97);
-  background: rgba(255, 255, 255, 0.1);
+.boundless-mstart-tile::before {
+  content: '';
+  position: absolute;
+  right: -34px;
+  top: -46px;
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(var(--boundless-ac-rgb, 99, 102, 241), 0.22), transparent 70%);
+  pointer-events: none;
 }
-.boundless-mstart-tile-ico {
-  width: 46px;
-  height: 46px;
+.boundless-mstart-tile::after {
+  content: '›';
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 15px;
-  color: var(--boundless-ac-text, #c7d2fe);
-  background: rgba(var(--boundless-ac-rgb, 99, 102, 241), 0.2);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.22),
-    0 0 14px rgba(var(--boundless-ac-rgb, 99, 102, 241), 0.34),
-    0 6px 16px rgba(0, 0, 0, 0.28);
+  font-size: 14px;
+  line-height: 1;
+  color: rgba(255, 255, 255, 0.5);
+  background: rgba(255, 255, 255, 0.08);
+  pointer-events: none;
 }
-.boundless-ico-a {
-  background: rgba(var(--boundless-ac-rgb, 99, 102, 241), 0.22);
-  color: var(--boundless-ac-text, #c7d2fe);
+.boundless-mstart-tile:active {
+  transform: scale(0.98);
+  background: rgba(255, 255, 255, 0.08);
 }
-.boundless-ico-b {
-  background: rgba(var(--boundless-ac-rgb, 99, 102, 241), 0.2);
+.boundless-mstart-tile-ico {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14px;
   color: var(--boundless-ac-text, #c7d2fe);
+  background: linear-gradient(160deg, rgba(var(--boundless-ac-rgb, 99, 102, 241), 0.3), rgba(var(--boundless-ac-rgb, 99, 102, 241), 0.08));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
 }
-.boundless-ico-c {
-  background: rgba(var(--boundless-ac-rgb, 99, 102, 241), 0.2);
-  color: var(--boundless-ac-text, #c7d2fe);
-}
+.boundless-ico-a,
+.boundless-ico-b,
+.boundless-ico-c,
 .boundless-ico-d {
-  background: rgba(var(--boundless-ac-rgb, 99, 102, 241), 0.2);
   color: var(--boundless-ac-text, #c7d2fe);
 }
 .boundless-mstart-tile-name {
   margin-top: 12px;
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--boundless-ac-text, #c7d2fe);
+  font-size: 16px;
+  font-weight: 650;
+  color: #edf1ff;
+  letter-spacing: 0.2px;
 }
 .boundless-mstart-tile-sub {
-  margin-top: 3px;
+  margin-top: 4px;
+  padding-right: 26px;
   font-size: 12px;
-  color: rgba(232, 236, 255, 0.45);
+  color: rgba(226, 232, 255, 0.5);
 }
 </style>
 

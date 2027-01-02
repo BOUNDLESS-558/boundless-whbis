@@ -25,7 +25,10 @@
 
     <!-- 顶部悬浮：返回 + 搜索入口 + 模式切换 -->
     <view class="boundless-mh-top">
-      <view class="boundless-mh-back" data-tip="返回上一页" @click="$emit('back')">
+      <view class="boundless-mh-back" v-if="isRoot" data-tip="功能菜单" @click="openMenu">
+        <MIcon name="list" :size="22" />
+      </view>
+      <view class="boundless-mh-back" v-else data-tip="返回上一页" @click="$emit('back')">
         <MIcon name="back" :size="22" />
       </view>
       <view class="boundless-mh-search" data-tip="搜索线路号" @click="$emit('open-search')">
@@ -38,16 +41,25 @@
       </view>
     </view>
 
-    <!-- 右侧悬浮工具列（44px 触控）：底图开关全市 / 线路共用，其余仅线路模式 -->
+    <!-- 左上角开关：底图 / 标签（从右侧工具列挪出，避免和底部抽屉抢位置） -->
+    <view class="boundless-mh-chips">
+      <view class="boundless-mh-chip" :class="{ 'boundless-on': baseMap }" data-tip="底图开关" @click="toggleBaseMap">
+        <MIcon name="map" :size="16" />
+        <text class="boundless-mh-chip-t">底图</text>
+      </view>
+      <view class="boundless-mh-chip" :class="{ 'boundless-on': showLabels }" data-tip="显示站名与车标签" @click="showLabels = !showLabels">
+        <text class="boundless-mh-chip-t">名</text>
+        <text class="boundless-mh-chip-t">标签</text>
+      </view>
+    </view>
+
+    <!-- 右侧悬浮工具列（44px 触控）：缩放 / 全览 / 全屏，仅线路模式；刷新已并入底部抽屉头 -->
     <view class="boundless-mh-tools">
-      <view class="boundless-mh-tool" :class="{ 'boundless-on': baseMap }" data-tip="底图开关" @click="toggleBaseMap"><MIcon name="map" :size="20" /></view>
-      <view class="boundless-mh-tool" :class="{ 'boundless-on': showLabels }" data-tip="显示站名与车标签" @click="showLabels = !showLabels"><text class="boundless-mh-tool-txt">名</text></view>
       <template v-if="!cityOn">
         <view class="boundless-mh-tool" data-tip="放大" @click="mapZoom(0.6)"><MIcon name="plus" :size="20" /></view>
         <view class="boundless-mh-tool" data-tip="缩小" @click="mapZoom(-0.6)"><MIcon name="minus" :size="20" /></view>
         <view class="boundless-mh-tool" data-tip="全览线路" @click="mapReset"><MIcon name="fit" :size="20" /></view>
         <view class="boundless-mh-tool" :class="{ 'boundless-on': isFullscreen }" data-tip="全屏 / 退出全屏" @click="toggleFullscreen"><text class="boundless-mh-tool-txt">{{ isFullscreen ? '退' : '全' }}</text></view>
-        <view class="boundless-mh-tool" :class="{ 'boundless-spin': loading }" data-tip="立即刷新实时车辆" @click="refreshNow"><MIcon name="refresh" :size="20" /></view>
       </template>
     </view>
 
@@ -155,6 +167,47 @@
         <view class="boundless-m-btn boundless-mh-city-btn" :class="{ 'boundless-is-disabled': cityBusy }" @click="refreshCity">
           <MIcon name="refresh" :size="18" />
           <text>{{ cityScanning ? (cityProgress ? '扫描 ' + cityProgress + '%' : '扫描中…') : (cityBusy ? '加载中…' : '刷新快照') }}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 功能菜单：聚合原卡片首页的常用线路与功能入口 -->
+    <view class="boundless-mh-menu-mask" v-if="menuOpen" @click="menuOpen = false"></view>
+    <view class="boundless-mh-menu" v-if="menuOpen">
+      <view class="boundless-mh-menu-grab"></view>
+      <view class="boundless-mh-menu-head">
+        <text class="boundless-mh-menu-title">功能</text>
+        <view class="boundless-mh-menu-close" @click="menuOpen = false"><MIcon name="close" :size="18" /></view>
+      </view>
+      <block v-if="favs.length">
+        <view class="boundless-mh-menu-sec">常用线路</view>
+        <view class="boundless-mh-menu-favs">
+          <view class="boundless-mh-menu-fav" v-for="f in favs" :key="f.no" @click="pickFav(f)">
+            <text class="boundless-mh-menu-fav-no">{{ f.no }}</text>
+            <text class="boundless-mh-menu-fav-route">{{ (f.start || '起点未知') + ' → ' + (f.end || '终点未知') }}</text>
+          </view>
+        </view>
+      </block>
+      <view class="boundless-mh-menu-grid">
+        <view class="boundless-mh-menu-item" @click="openPage('lib')">
+          <view class="boundless-mh-menu-ico"><MIcon name="list" :size="20" /></view>
+          <text class="boundless-mh-menu-name">线路库</text>
+          <text class="boundless-mh-menu-sub">全量线路检索</text>
+        </view>
+        <view class="boundless-mh-menu-item" @click="openPage('fav')">
+          <view class="boundless-mh-menu-ico"><MIcon name="star" :size="20" /></view>
+          <text class="boundless-mh-menu-name">收藏夹</text>
+          <text class="boundless-mh-menu-sub">最多 10 条</text>
+        </view>
+        <view class="boundless-mh-menu-item" @click="openPage('data')">
+          <view class="boundless-mh-menu-ico"><MIcon name="city" :size="20" /></view>
+          <text class="boundless-mh-menu-name">数据中心</text>
+          <text class="boundless-mh-menu-sub">车速榜 · 营运明细</text>
+        </view>
+        <view class="boundless-mh-menu-item" @click="openPage('me')">
+          <view class="boundless-mh-menu-ico"><MIcon name="settings" :size="20" /></view>
+          <text class="boundless-mh-menu-name">我的</text>
+          <text class="boundless-mh-menu-sub">账号 · 偏好设置</text>
         </view>
       </view>
     </view>
@@ -299,9 +352,10 @@ import { isLoopLine, findLine } from '../../utils/lineIndex.ts'
 import { getRefreshSec, onRefreshSecChange } from '../../utils/settings.ts'
 import { formatBusNo, getBusModel, getBrand } from '../../utils/busNumber.ts'
 import { distance } from '../../utils/geo.ts'
-import { loadServerSnapshot, loadLastSnapshot, saveSnapshot, sweepCity, refreshOrgIds, SPEED_BANDS, speedBandOf } from '../../utils/cityBus.ts'
+import { loadServerSnapshot, loadLastSnapshot, saveSnapshot, sweepCity, refreshOrgIds, snapshotAge, SPEED_BANDS, speedBandOf } from '../../utils/cityBus.ts'
 import { copyTable } from '../../utils/clipboard.ts'
 import { buildLineCode } from '../../config.js'
+import { getFavorites, onFavoritesChange, toPick } from '../../utils/favorites.ts'
 
 export default {
   name: 'MHome',
@@ -312,8 +366,10 @@ export default {
       type: Object,
       default: () => ({ lineCode: '', lineNo: '', lineName: '', direction: 0 }),
     },
+    // 是否栈底首页：是则左上角显示功能菜单按钮，而不是返回键
+    isRoot: { type: Boolean, default: true },
   },
-  emits: ['pick-line', 'open-search', 'open-data', 'pick-city-line', 'back'],
+  emits: ['pick-line', 'open-search', 'open-data', 'pick-city-line', 'back', 'open-lib', 'open-fav', 'open-me'],
   // 数据状态：站点 / 走向 / 车辆 / 时刻表 / 全市快照 / 抽屉与详情
   data() {
     return {
@@ -359,6 +415,10 @@ export default {
       // 线路抽屉是否整体隐藏（滑出屏幕，只留底部复原胶囊）
       sheetHidden: false,
       refreshSec: 0,
+      // 功能菜单是否展开（聚合原卡片首页的常用线路与功能入口）
+      menuOpen: false,
+      // 常用线路（收藏夹）
+      favs: [],
     }
   },
   computed: {
@@ -570,13 +630,34 @@ export default {
       this.loadPlan()
     }
     this.restartTimer()
+    try { this.favs = getFavorites() } catch (e) { this.favs = [] }
+    this._offFavs = onFavoritesChange((list) => { this.favs = list || [] })
   },
   // 卸载：退订刷新设置并清理定时器
   beforeUnmount() {
     if (this._offRefresh) { this._offRefresh(); this._offRefresh = null }
+    if (this._offFavs) { this._offFavs(); this._offFavs = null }
     this.stopTimer()
   },
   methods: {
+    // 打开功能菜单并刷新常用线路
+    openMenu() {
+      try { this.favs = getFavorites() } catch (e) { this.favs = [] }
+      this.menuOpen = true
+    },
+    // 功能菜单入口：按名称把页面切换请求上抛给 MobileApp
+    openPage(name) {
+      this.menuOpen = false
+      if (name === 'lib') this.$emit('open-lib')
+      else if (name === 'fav') this.$emit('open-fav')
+      else if (name === 'data') this.$emit('open-data')
+      else if (name === 'me') this.$emit('open-me')
+    },
+    // 功能菜单里的常用线路：转成选线对象后上抛
+    pickFav(f) {
+      this.menuOpen = false
+      try { this.$emit('pick-line', toPick(f)) } catch (e) { /* 收藏项脏数据忽略 */ }
+    },
     // 底图开关（本机记忆）
     toggleBaseMap() {
       this.baseMap = !this.baseMap
@@ -819,18 +900,24 @@ export default {
       this.loadCity()
       this.loadNet()
     },
-    // 加载全市快照：先展示本地缓存，再拉服务端最新（8s 超时兜底，避免 cityBusy 卡住导致无法扫描）
+    // 加载全市快照：优先服务器快照；但如果本机刚重扫过（source='local'）且还在新鲜期内，直接用本地数据，避免反复重扫 / 覆盖
     async loadCity() {
       this.cityBusy = true
       try {
         const last = loadLastSnapshot()
         if (last && last.buses) this.applyCity(last)
+        // 本地重扫结果优先（30 分钟内有效）：直接展示，不再请求服务端、也不自动重扫
+        if (last && last.source === 'local' && snapshotAge(last) < 30 * 60 * 1000) {
+          return
+        }
         try {
           const snap = await Promise.race([
             loadServerSnapshot(),
             new Promise((resolve) => setTimeout(() => resolve(null), 8000)),
           ])
           if (snap) {
+            // 服务端快照（下次进入仍会优先本地重扫结果，除非超过新鲜期）
+            if (snap.source !== 'local') snap.source = 'server'
             saveSnapshot(snap)
             this.applyCity(snap)
           }
@@ -887,6 +974,9 @@ export default {
           try { snap = await loadServerSnapshot() } catch (e) { snap = null }
         }
         if (snap) {
+          // 本机重扫结果打上 local 标记，后续进入全市模式优先使用它
+          snap.source = 'local'
+          snap.at = snap.at || Date.now()
           saveSnapshot(snap)
           this.applyCity(snap)
           uni.showToast({ title: `快照已更新：${snap.count || snap.buses.length} 辆`, icon: 'none' })
@@ -1045,10 +1135,43 @@ export default {
   background: linear-gradient(135deg, rgba(var(--boundless-ac-rgb, 99, 102, 241), 0.95), rgba(6, 182, 212, 0.9));
   border-color: transparent;
 }
+.boundless-mh-chips {
+  position: absolute;
+  left: 12px;
+  top: calc(env(safe-area-inset-top, 0px) + 60px);
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.boundless-mh-chip {
+  height: 34px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: rgba(238, 241, 255, 0.86);
+  background: rgba(11, 16, 32, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+}
+.boundless-mh-chip.boundless-on {
+  color: #06121f;
+  background: linear-gradient(135deg, #67e8f9, #22d3ee);
+  border-color: transparent;
+}
+.boundless-mh-chip-t {
+  line-height: 1;
+}
 .boundless-mh-tools {
   position: absolute;
   right: 12px;
-  bottom: 176px;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 172px);
   z-index: 12;
   display: flex;
   flex-direction: column;
@@ -1691,6 +1814,133 @@ export default {
   color: #06121f;
   background: linear-gradient(135deg, #67e8f9, #22d3ee);
   border-color: transparent;
+}
+/* 功能菜单（聚合原首页的常用线路与功能入口） */
+.boundless-mh-menu-mask {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  background: rgba(4, 8, 18, 0.55);
+}
+.boundless-mh-menu {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 21;
+  padding: 8px 16px calc(env(safe-area-inset-bottom, 0px) + 18px);
+  border-radius: 24px 24px 0 0;
+  background: rgba(12, 18, 36, 0.97);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 -12px 32px rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+}
+.boundless-mh-menu-grab {
+  width: 36px;
+  height: 4px;
+  margin: 2px auto 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+}
+.boundless-mh-menu-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.boundless-mh-menu-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #eef1ff;
+}
+.boundless-mh-menu-close {
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  color: rgba(232, 236, 255, 0.7);
+  background: rgba(255, 255, 255, 0.06);
+}
+.boundless-mh-menu-sec {
+  margin: 10px 2px 8px;
+  font-size: 12px;
+  color: rgba(200, 210, 235, 0.55);
+}
+.boundless-mh-menu-favs {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.boundless-mh-menu-favs::-webkit-scrollbar {
+  display: none;
+}
+.boundless-mh-menu-fav {
+  flex: 1 0 156px;
+  min-width: 156px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+.boundless-mh-menu-fav-no {
+  display: block;
+  font-size: 16px;
+  font-weight: 700;
+  color: #f1f4ff;
+}
+.boundless-mh-menu-fav-route {
+  display: block;
+  margin-top: 4px;
+  font-size: 11px;
+  color: rgba(226, 232, 255, 0.48);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.boundless-mh-menu-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 12px;
+}
+.boundless-mh-menu-item {
+  display: flex;
+  flex-direction: column;
+  padding: 14px;
+  border-radius: 18px;
+  background: linear-gradient(160deg, rgba(var(--boundless-ac-rgb, 99, 102, 241), 0.16), rgba(255, 255, 255, 0.015) 62%), rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+.boundless-mh-menu-item:active {
+  transform: scale(0.98);
+  background: rgba(255, 255, 255, 0.08);
+}
+.boundless-mh-menu-ico {
+  width: 38px;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  color: var(--boundless-ac-text, #c7d2fe);
+  background: linear-gradient(160deg, rgba(var(--boundless-ac-rgb, 99, 102, 241), 0.3), rgba(var(--boundless-ac-rgb, 99, 102, 241), 0.08));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+.boundless-mh-menu-name {
+  margin-top: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #edf1ff;
+}
+.boundless-mh-menu-sub {
+  font-size: 11px;
+  color: rgba(226, 232, 255, 0.48);
 }
 </style>
 

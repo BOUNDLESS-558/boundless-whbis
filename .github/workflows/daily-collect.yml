@@ -62,10 +62,19 @@ jobs:
       SKIP_DEPLOY: ${{ inputs.skip_deploy == true && '1' || '' }}
       OVERWRITE: ${{ inputs.overwrite == true && '1' || '' }}
     steps:
-      - name: 检出（全量历史，避免浅克隆导致 push 报 shallow update not allowed）
+      - name: 检出 main（全量历史，避免浅克隆导致 push 报 shallow update not allowed）
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          ref: main
+
+      # 采集数据写到独立分支 data（不带任何源码改动），采集完成后再合并进 main 触发 Vercel 部署
+      - name: 准备 data 分支
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B data origin/main
+          git push origin data --force
 
       # 免 Key Cookie：优先读仓库 scripts/amap-cookie.json 的 cookie 字段（用户各自的账号），
       # 留空/文件缺失则沿用上面 env 里的 Secrets.AMAP_WEB_COOKIE（向后兼容）。
@@ -91,5 +100,15 @@ jobs:
       - name: 安装依赖
         run: npm install
 
-      - name: 自动采集 → 提交数据 → 发布站点
+      - name: 自动采集 → 提交数据到 data 分支
+        env:
+          GITHUB_REF_NAME: data
         run: node scripts/auto-collect.mjs
+
+      # 数据回落 main：冲突时以 data 分支（本轮最新采集）为准
+      - name: 合并 data → main
+        run: |
+          git fetch origin
+          git checkout -B main origin/main
+          git merge --no-edit -X theirs -m "chore: 合并采集数据到 main [skip ci]" origin/data
+          git push origin main

@@ -103,6 +103,11 @@
                 <text class="boundless-mlp-strip-name">{{ s.stopName }}</text>
                 <text class="boundless-mlp-strip-tag" v-if="i === 0">起</text>
                 <text class="boundless-mlp-strip-tag boundless-last" v-else-if="i === stops.length - 1">终</text>
+                <view class="boundless-mlp-strip-buses" v-if="busesByStop[i] && busesByStop[i].length">
+                  <text class="boundless-mlp-sb" v-for="(b, bi) in busesByStop[i]" :key="(b.busId || 'sb') + bi">
+                    {{ fmtNo(b.orgId) }}
+                  </text>
+                </view>
               </view>
             </view>
           </scroll-view>
@@ -127,6 +132,12 @@
               </view>
               <view class="boundless-mlp-stop-tags" v-if="s.transferInfos && s.transferInfos.length">
                 <text class="boundless-mlp-metro" v-for="t in s.transferInfos" :key="t.subwayLineNo">M {{ t.subwayLineNo }}号线</text>
+              </view>
+              <!-- 该站到站/在途车辆（同站多车时换行，超过 4 行内部滚动，最多支持 10 辆以上） -->
+              <view class="boundless-mlp-stop-buses" v-if="busesByStop[i] && busesByStop[i].length">
+                <text class="boundless-mlp-sb" v-for="(b, bi) in busesByStop[i]" :key="(b.busId || 'sb') + bi">
+                  {{ fmtNo(b.orgId) }} · {{ b.gpsSpeed != null ? b.gpsSpeed : '—' }}km/h
+                </text>
               </view>
             </view>
             <MIcon name="chevron" :size="16" />
@@ -202,6 +213,7 @@ import { copyTable, renderRoutePng } from '../../utils/clipboard.ts'
 import { companyKeyOfNo, orgInfo } from '../../utils/companies.ts'
 import { foreignLineOf, findLine } from '../../utils/lineIndex.ts'
 import { assetUrl } from '../../utils/asset.ts'
+import { distance } from '../../utils/geo.ts'
 
 export default {
   name: 'MLinePanel',
@@ -345,6 +357,29 @@ export default {
         end: this.endName,
         companyKey: companyKeyOfNo(no),
       }
+    },
+    // 每站挂载的车辆：按经纬度就近匹配到站序（同站多车全部列出）
+    busesByStop() {
+      const arr = this.stops || []
+      const out = arr.map(() => [])
+      if (!arr.length) return out
+      this.buses.forEach((b) => {
+        const lat = Number(b.lat != null ? b.lat : b.latitude)
+        const lng = Number(b.lng != null ? b.lng : b.longitude)
+        if (!isFinite(lat) || !isFinite(lng)) return
+        let best = -1
+        let bestD = Infinity
+        for (let i = 0; i < arr.length; i++) {
+          const s = arr[i]
+          const sla = Number(s.latitude != null ? s.latitude : s.lat)
+          const sln = Number(s.longitude != null ? s.longitude : s.lng)
+          if (!isFinite(sla) || !isFinite(sln)) continue
+          const d = distance(lat, lng, sla, sln)
+          if (d < bestD) { bestD = d; best = i }
+        }
+        if (best >= 0) out[best].push(b)
+      })
+      return out
     },
     // 在线车辆标识集合（busId / 自编号 / 格式化自编号），用于标记时刻表里的「已上线」
     onlineKeys() {
@@ -1020,80 +1055,41 @@ export default {
   color: #fcd34d;
   background: rgba(251, 191, 36, 0.16);
 }
-.boundless-mlp-copy-row {
+/* 站点上的车辆标签：换行铺开，最多显示 4 行（约 10 辆以上）后内部滚动 */
+.boundless-mlp-stop-buses {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 4px 0 8px;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 5px;
+  max-height: 76px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
 }
-.boundless-mlp-copy-t {
-  font-size: 12px;
-  color: rgba(232, 236, 255, 0.5);
-}
-.boundless-mlp-strip {
-  width: 100%;
+.boundless-mlp-sb {
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  line-height: 16px;
+  color: #a5f3fc;
+  background: rgba(34, 211, 238, 0.14);
+  border: 1px solid rgba(34, 211, 238, 0.28);
   white-space: nowrap;
-  padding: 4px 0 12px;
+  font-variant-numeric: tabular-nums;
 }
-.boundless-mlp-strip-row {
-  display: inline-flex;
-  align-items: center;
-  padding-right: 12px;
+.boundless-mlp-strip-buses {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 3px;
+  margin-top: 3px;
+  max-height: 66px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
 }
 .boundless-mlp-strip-stop {
-  position: relative;
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  width: 86px;
-  padding: 0 4px;
-  white-space: normal;
-}
-.boundless-mlp-strip-stop::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 5px;
-  height: 2px;
-  background: rgba(148, 163, 255, 0.3);
-}
-.boundless-mlp-strip-dot {
-  position: relative;
-  z-index: 1;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: #0b1020;
-  border: 2px solid #cbd5e1;
-}
-.boundless-mlp-strip-dot.boundless-term {
-  width: 14px;
-  height: 14px;
-  background: #22d3ee;
-  border-color: #ffffff;
-}
-.boundless-mlp-strip-name {
-  font-size: 11px;
-  line-height: 1.3;
-  text-align: center;
-  color: #eef1ff;
-}
-.boundless-mlp-strip-tag {
-  position: absolute;
-  top: -2px;
-  right: 6px;
-  padding: 0 3px;
-  border-radius: 4px;
-  font-size: 9px;
-  line-height: 14px;
-  color: #052e16;
-  background: #22c55e;
-}
-.boundless-mlp-strip-tag.boundless-last {
-  color: #422006;
-  background: #f59e0b;
+  flex: 0 0 auto;
+  width: 84px;
+  align-self: flex-start;
 }
 </style>
-
