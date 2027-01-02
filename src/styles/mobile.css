@@ -592,10 +592,3 @@
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
   pointer-events: none;
 }
-/* 右侧悬浮工具列：提示往左弹，避免出屏 */
-.boundless-mh-tools [data-tip]:hover::after {
-  left: auto;
-  right: calc(100% + 8px);
-  top: 50%;
-  transform: translateY(-50%);
-}

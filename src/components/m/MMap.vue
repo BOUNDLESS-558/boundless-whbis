@@ -647,9 +647,9 @@ export default {
             ctx.restore()
           }
           this.hitBuses.push({ sx: p.x, sy: p.y, bus: { ...b, dir: b.dir != null ? b.dir : d } })
-          // 车标签：自编号 · 速度
+          // 车标签：上下行方向 · 自编号 · 速度
           if (!sel && (!this.showLabels || !busLabelsOn)) continue
-          const label = this.busLabel(b)
+          const label = this.busLabel(b, d)
           if (!label) continue
           const tw = this.measureLabel(ctx, label, 11)
           let lx = Math.max(4, Math.min(w - tw - 4, p.x - tw / 2))
@@ -703,12 +703,14 @@ export default {
       if (b.orgId && s.orgId) return b.orgId === s.orgId
       return Number(b.lat) === Number(s.lat) && Number(b.lng) === Number(s.lng)
     },
-    // 车标签文案：自编号 · 速度
-    busLabel(b) {
+    // 车标签文案：上下行方向 · 自编号 · 速度（与 PC 端标签口径一致）
+    busLabel(b, d) {
       const no = formatBusNo(b.orgId) || b.orgId || b.busNo || ''
       const sp = Number(b.gpsSpeed != null ? b.gpsSpeed : b.speed)
       const spTxt = isFinite(sp) ? Math.round(sp) + 'km/h' : ''
-      return [no, spTxt].filter(Boolean).join(' · ')
+      const dir = b.dir != null ? Number(b.dir) : Number(d)
+      const dirTxt = this.isLoop ? '环形' : (dir === 1 ? '下行' : '上行')
+      return [dirTxt, no, spTxt].filter(Boolean).join(' · ')
     },
     // 统一字体
     setFont(ctx, size) {
@@ -903,13 +905,14 @@ export default {
         this.drawLabel(ctx, label, lx, Math.max(12, p.y - 24), '#ffffff', 'rgba(7,11,24,0.78)')
       }
     },
-    // 全市车辆标签：线路号 · 自编号 · 速度
+    // 全市车辆标签：线路号 · 上下行方向 · 自编号 · 速度
     cityBusLabel(b) {
       const no = b.no || b.lineName || ''
       const id = formatBusNo(b.orgId) || b.orgId || ''
       const sp = Number(b.speed != null ? b.speed : b.gpsSpeed)
       const spTxt = isFinite(sp) ? Math.round(sp) + 'km/h' : ''
-      return [no ? no + '路' : '', id, spTxt].filter(Boolean).join(' · ')
+      const dirTxt = Number(b.dir) === 1 ? '下行' : '上行'
+      return [no ? no + '路' : '', dirTxt, id, spTxt].filter(Boolean).join(' · ')
     },
   },
 }

@@ -23,44 +23,15 @@
       @city-tap="onCityBusTap"
     />
 
-    <!-- 顶部悬浮：返回 + 搜索入口 + 模式切换 -->
+    <!-- 顶部悬浮：仅搜索入口（栈底首页不显示菜单按钮，功能菜单已并入底部抽屉） -->
     <view class="boundless-mh-top">
-      <view class="boundless-mh-back" v-if="isRoot" data-tip="功能菜单" @click="openMenu">
-        <MIcon name="list" :size="22" />
-      </view>
-      <view class="boundless-mh-back" v-else data-tip="返回上一页" @click="$emit('back')">
+      <view class="boundless-mh-back" v-if="!isRoot" data-tip="返回上一页" @click="$emit('back')">
         <MIcon name="back" :size="22" />
       </view>
       <view class="boundless-mh-search" data-tip="搜索线路号" @click="$emit('open-search')">
         <MIcon name="search" :size="18" />
         <text class="boundless-mh-search-txt">{{ searchHint }}</text>
       </view>
-      <view class="boundless-mh-mode" :class="{ 'boundless-on': cityOn }" data-tip="切换线路 / 全市视图" @click="toggleMode">
-        <MIcon :name="cityOn ? 'map' : 'city'" :size="18" />
-        <text>{{ cityOn ? '线路' : '全市' }}</text>
-      </view>
-    </view>
-
-    <!-- 左上角开关：底图 / 标签（从右侧工具列挪出，避免和底部抽屉抢位置） -->
-    <view class="boundless-mh-chips">
-      <view class="boundless-mh-chip" :class="{ 'boundless-on': baseMap }" data-tip="底图开关" @click="toggleBaseMap">
-        <MIcon name="map" :size="16" />
-        <text class="boundless-mh-chip-t">底图</text>
-      </view>
-      <view class="boundless-mh-chip" :class="{ 'boundless-on': showLabels }" data-tip="显示站名与车标签" @click="showLabels = !showLabels">
-        <text class="boundless-mh-chip-t">名</text>
-        <text class="boundless-mh-chip-t">标签</text>
-      </view>
-    </view>
-
-    <!-- 右侧悬浮工具列（44px 触控）：缩放 / 全览 / 全屏，仅线路模式；刷新已并入底部抽屉头 -->
-    <view class="boundless-mh-tools">
-      <template v-if="!cityOn">
-        <view class="boundless-mh-tool" data-tip="放大" @click="mapZoom(0.6)"><MIcon name="plus" :size="20" /></view>
-        <view class="boundless-mh-tool" data-tip="缩小" @click="mapZoom(-0.6)"><MIcon name="minus" :size="20" /></view>
-        <view class="boundless-mh-tool" data-tip="全览线路" @click="mapReset"><MIcon name="fit" :size="20" /></view>
-        <view class="boundless-mh-tool" :class="{ 'boundless-on': isFullscreen }" data-tip="全屏 / 退出全屏" @click="toggleFullscreen"><text class="boundless-mh-tool-txt">{{ isFullscreen ? '退' : '全' }}</text></view>
-      </template>
     </view>
 
     <!-- 未选线路时的引导卡（线路模式） -->
@@ -71,6 +42,8 @@
         <view class="boundless-mh-hint-sub">搜索线路号，查看站点、实时车辆与走向</view>
       </view>
       <view class="boundless-m-btn boundless-m-btn--primary boundless-m-btn--sm" @click="$emit('open-search')">搜索</view>
+      <view class="boundless-mh-hint-city" data-tip="切换到全市视图" @click="toggleMode"><MIcon name="city" :size="18" /></view>
+      <view class="boundless-mh-hint-city" data-tip="功能菜单" @click="openMenu"><MIcon name="list" :size="18" /></view>
     </view>
 
     <!-- 线路信息抽屉 -->
@@ -78,7 +51,7 @@
       v-if="hasLine && !cityOn"
       :expanded="sheetExpanded"
       :hidden="sheetHidden"
-      :peek="156"
+      :peek="188"
       :expanded-top="64"
       @update:expanded="onSheetExpanded"
       @update:hidden="onSheetHidden"
@@ -97,13 +70,17 @@
         :plans="plans"
         :plan-loading="planLoading"
         :plan-unsupported="planUnsupported"
+        :show-labels="showLabels"
         @set-dir="setDir"
         @refresh="refreshNow"
+        @toggle-labels="showLabels = !showLabels"
+        @open-menu="openMenu"
         @pick-bus="onPickBus"
         @pick-stop="onPickStop"
         @export="exportBuses"
         @toggle="sheetExpanded = !sheetExpanded"
         @hide="sheetHidden = true"
+        @open-city="toggleMode"
       />
     </MSheet>
 
@@ -160,6 +137,9 @@
       </view>
       <view class="boundless-mh-city-meta">{{ cityStamp }}</view>
       <view class="boundless-mh-city-btns">
+        <!-- 图层与视图开关：底图 / 回到线路模式 -->
+        <view class="boundless-mh-city-ico" :class="{ 'boundless-on': baseMap }" data-tip="底图开关" @click="toggleBaseMap"><MIcon name="map" :size="18" /></view>
+        <view class="boundless-mh-city-ico" data-tip="切换到线路视图" @click="toggleMode"><MIcon name="bus" :size="18" /></view>
         <view class="boundless-m-btn boundless-m-btn--primary boundless-mh-city-btn" @click="$emit('open-data')">
           <MIcon name="list" :size="18" />
           <text>数据中心</text>
@@ -741,9 +721,10 @@ export default {
         if (no === this.line.lineNo) this.planLoading = false
       }
     },
-    // 刷新按钮：实时车辆 + 时刻表
+    // 刷新按钮：线路走向 + 营运车辆（抽屉列表与地图车辆同源）+ 待发车辆（计划发车时刻）
     refreshNow() {
       if (!this.hasLine) return
+      this.loadStops()
       this.loadLive()
       this.loadPlan()
     },
@@ -843,11 +824,18 @@ export default {
       this.selectedBus = null
       this.selectedStop = null
     },
-    // 定位选中车辆到地图中心
+    // 定位选中车辆到地图中心，并顺手关闭车辆详情、线路抽屉与功能菜单等其余浮层
     focusSelectedBus() {
       const b = this.selectedBus
-      if (!b || !this.$refs.map) return
-      this.$refs.map.focus(b.lat != null ? b.lat : b.latitude, b.lng != null ? b.lng : b.longitude)
+      if (!b) return
+      // 地图画布就位时先居中到该车坐标
+      if (this.$refs.map) this.$refs.map.focus(b.lat != null ? b.lat : b.latitude, b.lng != null ? b.lng : b.longitude)
+      // 关闭车辆 / 站点详情与功能菜单
+      this.closeDetail()
+      this.menuOpen = false
+      // 收起并滑出线路抽屉，只保留底部复原胶囊，露出完整地图
+      this.sheetExpanded = false
+      this.sheetHidden = true
     },
     // 全市车辆详情：打开它所属的线路
     openSelectedLine() {
@@ -1113,98 +1101,6 @@ export default {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.boundless-mh-mode {
-  flex: 0 0 auto;
-  height: 44px;
-  padding: 0 12px;
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  border-radius: 14px;
-  font-size: 13px;
-  font-weight: 700;
-  color: #eef1ff;
-  background: rgba(11, 16, 32, 0.9);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
-}
-.boundless-mh-mode.boundless-on {
-  color: #fff;
-  background: linear-gradient(135deg, rgba(var(--boundless-ac-rgb, 99, 102, 241), 0.95), rgba(6, 182, 212, 0.9));
-  border-color: transparent;
-}
-.boundless-mh-chips {
-  position: absolute;
-  left: 12px;
-  top: calc(env(safe-area-inset-top, 0px) + 60px);
-  z-index: 12;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.boundless-mh-chip {
-  height: 34px;
-  padding: 0 12px;
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  border-radius: 12px;
-  font-size: 12px;
-  font-weight: 600;
-  color: rgba(238, 241, 255, 0.86);
-  background: rgba(11, 16, 32, 0.9);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
-}
-.boundless-mh-chip.boundless-on {
-  color: #06121f;
-  background: linear-gradient(135deg, #67e8f9, #22d3ee);
-  border-color: transparent;
-}
-.boundless-mh-chip-t {
-  line-height: 1;
-}
-.boundless-mh-tools {
-  position: absolute;
-  right: 12px;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 172px);
-  z-index: 12;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.boundless-mh-tool {
-  width: 44px;
-  height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 14px;
-  color: #eef1ff;
-  background: rgba(11, 16, 32, 0.9);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
-}
-.boundless-mh-tool:active {
-  transform: scale(0.95);
-}
-.boundless-mh-tool.boundless-on {
-  color: #06121f;
-  background: linear-gradient(135deg, #67e8f9, #22d3ee);
-  border-color: transparent;
-}
-.boundless-mh-tool.boundless-spin {
-  animation: mh-spin 0.9s linear infinite;
-}
-@keyframes mh-spin {
-  to { transform: rotate(360deg); }
-}
 .boundless-mh-hint {
   position: absolute;
   left: 12px;
@@ -1289,6 +1185,37 @@ export default {
 .boundless-mh-city-btns {
   display: flex;
   gap: 8px;
+}
+/* 全市卡片里的图层 / 视图小方按钮：与顶部工具条同款深色玻璃底 */
+.boundless-mh-city-ico {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  color: #eef1ff;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+.boundless-mh-city-ico.boundless-on {
+  color: #06121f;
+  background: linear-gradient(135deg, #67e8f9, #22d3ee);
+  border-color: transparent;
+}
+/* 引导卡里的全市入口：同款小方按钮 */
+.boundless-mh-hint-city {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  color: #eef1ff;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
 }
 .boundless-mh-city-btn {
   flex: 1;
@@ -1769,11 +1696,22 @@ export default {
   padding: 8px 14px 8px 10px;
   border-radius: 999px;
   background: rgba(14, 20, 38, 0.94);
-  border: 1px solid rgba(var(--boundless-ac-rgb, 99, 102, 241), 0.45);
-  box-shadow: 0 0 0 1px rgba(var(--boundless-ac-rgb, 99, 102, 241), 0.25), 0 0 22px rgba(var(--boundless-ac-rgb, 99, 102, 241), 0.3), 0 12px 32px rgba(0, 0, 0, 0.45);
+  border: 1.5px solid rgba(255, 59, 48, 0.8);
+  box-shadow: 0 0 0 1px rgba(255, 59, 48, 0.45), 0 0 22px rgba(255, 59, 48, 0.7), 0 12px 32px rgba(0, 0, 0, 0.45);
   backdrop-filter: blur(18px) saturate(160%);
   -webkit-backdrop-filter: blur(18px) saturate(160%);
   color: #eef1ff;
+  animation: mh-reopen-rgb 4.8s linear infinite;
+}
+/* 复原胶囊的 RGB 呼吸灯：边框与光晕在红→橙→黄→绿→青→蓝→紫之间循环，并同步做明暗呼吸 */
+@keyframes mh-reopen-rgb {
+  0%   { border-color: rgba(255, 59, 48, 0.85);  box-shadow: 0 0 0 1px rgba(255, 59, 48, 0.45),  0 0 18px rgba(255, 59, 48, 0.6),  0 12px 32px rgba(0, 0, 0, 0.45); }
+  17%  { border-color: rgba(255, 149, 0, 0.85);  box-shadow: 0 0 0 1px rgba(255, 149, 0, 0.45),  0 0 28px rgba(255, 149, 0, 0.8),  0 12px 32px rgba(0, 0, 0, 0.45); }
+  33%  { border-color: rgba(255, 214, 10, 0.85); box-shadow: 0 0 0 1px rgba(255, 214, 10, 0.45), 0 0 18px rgba(255, 214, 10, 0.6), 0 12px 32px rgba(0, 0, 0, 0.45); }
+  50%  { border-color: rgba(48, 209, 88, 0.85);  box-shadow: 0 0 0 1px rgba(48, 209, 88, 0.45),  0 0 28px rgba(48, 209, 88, 0.8),  0 12px 32px rgba(0, 0, 0, 0.45); }
+  67%  { border-color: rgba(10, 132, 255, 0.85); box-shadow: 0 0 0 1px rgba(10, 132, 255, 0.45), 0 0 18px rgba(10, 132, 255, 0.6), 0 12px 32px rgba(0, 0, 0, 0.45); }
+  83%  { border-color: rgba(191, 90, 242, 0.85); box-shadow: 0 0 0 1px rgba(191, 90, 242, 0.45), 0 0 28px rgba(191, 90, 242, 0.8), 0 12px 32px rgba(0, 0, 0, 0.45); }
+  100% { border-color: rgba(255, 59, 48, 0.85);  box-shadow: 0 0 0 1px rgba(255, 59, 48, 0.45),  0 0 18px rgba(255, 59, 48, 0.6),  0 12px 32px rgba(0, 0, 0, 0.45); }
 }
 .boundless-mh-reopen-txt {
   font-size: 12px;
@@ -1781,10 +1719,6 @@ export default {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-.boundless-mh-tool-txt {
-  font-size: 14px;
-  font-weight: 700;
 }
 /* 全市模式图层开关 */
 .boundless-mh-city-opts {

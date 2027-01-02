@@ -3,7 +3,16 @@
     <!-- 线路头：徽标 + 起讫站 + 首末班，折叠态也常驻；运营公司徽标跟在路线徽标下方 -->
     <view class="boundless-mlp-head">
       <view class="boundless-mlp-head-side">
-        <text class="boundless-m-badge" :class="badgeCls">{{ lineNoText }}</text>
+        <!-- 线路徽标兼作方向切换：点击在上下行之间切换（环形线只显示「环形」不可切） -->
+        <view
+          class="boundless-m-badge boundless-mlp-badge"
+          :class="badgeCls"
+          :data-tip="isLoop ? '环形线路' : '点击切换上下行'"
+          @click.stop="onDirTap"
+        >
+          <text>{{ lineNoText }}</text>
+          <text class="boundless-mlp-badge-dir">{{ isLoop ? '环形' : (direction === 1 ? '下行' : '上行') }}</text>
+        </view>
       </view>
       <view class="boundless-mlp-head-main">
         <view class="boundless-mlp-route" @click.stop="copyLineInfo">
@@ -16,43 +25,31 @@
             <text class="boundless-org-name">{{ o.short }}</text>
           </view>
         </view>
-        <view class="boundless-mlp-meta" v-if="!expanded">
+        <view class="boundless-mlp-meta">
           <text v-if="base.earlyHour">首班 {{ base.earlyHour }}</text>
           <text v-if="base.lastHour" class="boundless-mlp-sep">·</text>
           <text v-if="base.lastHour">末班 {{ base.lastHour }}</text>
           <text v-if="base.price" class="boundless-mlp-sep">·</text>
           <text v-if="base.price">票价 ¥{{ base.price }}</text>
+          <text class="boundless-mlp-sep">·</text>
+          <text>{{ stops.length }} 站 · {{ onlineCount }} 辆在线</text>
         </view>
       </view>
-      <view class="boundless-mlp-fav">
-        <FavStar :line="favLine" small />
+      <!-- 工具分组：菜单 / 标签 / 全市 / 刷新 / 收藏 / 展开收起，与公司徽标同一行靠右 -->
+      <view class="boundless-mlp-tools">
+        <view class="boundless-mlp-toolgrp">
+          <view class="boundless-mlp-qbtn" data-tip="功能菜单" @click.stop="$emit('open-menu')"><MIcon name="list" :size="16" /></view>
+          <view class="boundless-mlp-qbtn" :class="{ 'boundless-on': showLabels }" data-tip="显示 / 隐藏站名与车标签" @click.stop="$emit('toggle-labels')"><MIcon :name="showLabels ? 'eye' : 'eye-off'" :size="16" /></view>
+          <view class="boundless-mlp-qbtn" data-tip="切换到全市视图" @click.stop="$emit('open-city')"><MIcon name="city" :size="16" /></view>
+          <view class="boundless-mlp-qbtn" :class="{ 'boundless-spin': loading || planLoading }" data-tip="刷新营运车辆与待发车辆" @click.stop="$emit('refresh')"><MIcon name="refresh" :size="16" /></view>
+          <view class="boundless-mlp-qbtn boundless-mlp-qbtn--fav"><FavStar :line="favLine" small /></view>
+          <view class="boundless-mlp-qbtn boundless-mlp-toggle" :class="{ 'boundless-open': expanded }" data-tip="展开详情 / 收起隐藏" @click.stop="onToggle"><MIcon name="chevron" :size="16" /></view>
+        </view>
       </view>
-      <view class="boundless-mlp-toggle" :class="{ 'boundless-open': expanded }" data-tip="展开详情 / 收起隐藏" @click.stop="onToggle">
-        <MIcon name="chevron" :size="18" />
-      </view>
-      <view class="boundless-mlp-refresh" :class="{ 'boundless-spin': loading }" data-tip="立即刷新实时车辆" @click.stop="$emit('refresh')">
-        <MIcon name="refresh" :size="19" />
-      </view>
-    </view>
-
-    <!-- 收起态：方向切换 + 站数 / 在线数 + 展开入口 -->
-    <view class="boundless-mlp-brief" v-if="!expanded">
-      <view class="boundless-m-seg boundless-mlp-seg" v-if="!isLoop">
-        <view class="boundless-m-seg-item boundless-mlp-seg-up" :class="{ 'boundless-is-on': direction === 0 }" @click.stop="$emit('set-dir', 0)">上行</view>
-        <view class="boundless-m-seg-item boundless-mlp-seg-down" :class="{ 'boundless-is-on': direction === 1 }" @click.stop="$emit('set-dir', 1)">下行</view>
-      </view>
-      <view class="boundless-mlp-brief-loop" v-else>环形</view>
-      <view class="boundless-mlp-brief-meta">{{ stops.length }} 站 · {{ onlineCount }} 辆在线</view>
     </view>
 
     <!-- 展开态：三档内容 -->
     <block v-if="expanded">
-      <view class="boundless-mlp-dirrow" v-if="!isLoop">
-        <view class="boundless-m-seg boundless-mlp-seg">
-          <view class="boundless-m-seg-item boundless-mlp-seg-up" :class="{ 'boundless-is-on': direction === 0 }" @click="$emit('set-dir', 0)">上行</view>
-          <view class="boundless-m-seg-item boundless-mlp-seg-down" :class="{ 'boundless-is-on': direction === 1 }" @click="$emit('set-dir', 1)">下行</view>
-        </view>
-      </view>
       <!-- 指标行：首末班 / 票价 / 站数 / 在线（点站数复制站点明细、点在线复制车辆明细） -->
       <view class="boundless-mlp-ops">
         <view class="boundless-mlp-ops-i">
@@ -233,8 +230,9 @@ export default {
     plans: { type: Array, default: () => [] },
     planLoading: { type: Boolean, default: false },
     planUnsupported: { type: Boolean, default: false },
+    showLabels: { type: Boolean, default: true },
   },
-  emits: ['set-dir', 'refresh', 'pick-bus', 'pick-stop', 'export', 'toggle', 'hide'],
+  emits: ['set-dir', 'refresh', 'pick-bus', 'pick-stop', 'export', 'toggle', 'hide', 'open-city', 'toggle-labels', 'open-menu'],
   // 当前子标签与车辆编号映射版本
   data() {
     return {
@@ -409,6 +407,11 @@ export default {
     onToggle() {
       if (this.expanded) this.$emit('hide')
       else this.$emit('toggle')
+    },
+    // 点击线路徽标切换方向（上行 ↔ 下行；环形线不切换）
+    onDirTap() {
+      if (this.isLoop) return
+      this.$emit('set-dir', this.direction === 1 ? 0 : 1)
     },
     // 班次综合状态（与 PC LinePlan.planStatus 同口径）：
     // departed = 已在线（含提前发出）/ pending = 未在线且未到点 / '' = 已过点且未在线
@@ -600,6 +603,10 @@ export default {
 .boundless-mlp {
   flex: 1 1 auto;
   min-height: 0;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   padding: 0 14px 0;
@@ -658,68 +665,55 @@ export default {
 .boundless-mlp-sep {
   margin: 0 4px;
 }
-.boundless-mlp-refresh {
-  flex: 0 0 auto;
-  width: 44px;
-  height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 12px;
-  color: #eef1ff;
-  background: rgba(255, 255, 255, 0.06);
-}
-.boundless-mlp-refresh.boundless-spin {
-  animation: mlp-spin 0.9s linear infinite;
-}
 @keyframes mlp-spin {
   to { transform: rotate(360deg); }
 }
-.boundless-mlp-brief {
-  display: flex;
+/* 线路徽标兼作方向切换：线路号 + 方向文字，同色系胶囊 */
+.boundless-mlp-badge {
+  display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 6px;
+  cursor: pointer;
 }
-.boundless-mlp-seg {
-  flex: 0 0 auto;
-  width: 148px;
-}
-.boundless-mlp-seg-up.boundless-is-on {
-  background: linear-gradient(135deg, #67e8f9, #22d3ee);
-  color: #06121f;
-}
-.boundless-mlp-seg-down.boundless-is-on {
-  background: linear-gradient(135deg, #fda4af, #fb7185);
-  color: #2a0613;
-}
-.boundless-mlp-brief-loop {
-  font-size: 13px;
+.boundless-mlp-badge-dir {
+  font-size: 11px;
   font-weight: 700;
-  color: #c4b5fd;
+  opacity: 0.82;
 }
-.boundless-mlp-brief-meta {
-  flex: 1;
-  min-width: 0;
-  font-size: 12px;
-  color: rgba(232, 236, 255, 0.55);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.boundless-mlp-dirrow {
+.boundless-mlp-tools {
+  flex: 0 0 auto;
+  margin-left: auto;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding-bottom: 10px;
+  gap: 8px;
 }
-.boundless-mlp-dirrow .boundless-mlp-seg {
-  flex: 0 0 148px;
+.boundless-mlp-toolgrp {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.08);
 }
-.boundless-mlp-dirrow-count {
-  flex: 1;
-  text-align: right;
-  font-size: 12px;
-  color: rgba(232, 236, 255, 0.5);
+.boundless-mlp-qbtn {
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  color: #eef1ff;
+  background: transparent;
+}
+.boundless-mlp-qbtn.boundless-on {
+  color: #06121f;
+  background: linear-gradient(135deg, #67e8f9, #22d3ee);
+}
+.boundless-mlp-qbtn.boundless-spin .boundless-mi {
+  animation: mlp-spin 0.9s linear infinite;
 }
 .boundless-mlp-tabs {
   flex: 0 0 auto;
@@ -730,12 +724,12 @@ export default {
 }
 .boundless-mlp-tab {
   flex: 1;
-  height: 38px;
+  height: 32px;
   display: flex;
   align-items: center;
   justify-content: center;
   border-radius: 10px;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
   color: rgba(232, 236, 255, 0.6);
   background: rgba(255, 255, 255, 0.04);
@@ -961,31 +955,28 @@ export default {
   background: rgba(99, 102, 241, 0.18);
   border: 1px solid rgba(99, 102, 241, 0.32);
 }
-.boundless-mlp-fav {
-  flex: 0 0 auto;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 44px;
-}
-/* 展开 / 收起切换：收起态箭头朝上，展开态箭头朝下 */
-.boundless-mlp-toggle {
-  flex: 0 0 auto;
-  width: 44px;
-  height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 12px;
+/* 工具组里的收藏星标：撑满小方按钮并居中 */
+.boundless-mlp-qbtn--fav {
   color: #eef1ff;
-  background: rgba(255, 255, 255, 0.06);
+}
+.boundless-mlp-qbtn--fav .boundless-fav-star {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  background: transparent;
+}
+/* 展开 / 收起切换：只转内层箭头（收起朝上、展开朝下），按钮本体与提示不动 */
+.boundless-mlp-toggle .boundless-mi {
   transform: rotate(-90deg);
-  transition: transform 0.2s ease, background 0.2s ease;
+  transition: transform 0.2s ease;
 }
 .boundless-mlp-toggle.boundless-open {
-  transform: rotate(90deg);
   background: rgba(var(--boundless-ac-rgb, 99, 102, 241), 0.22);
+}
+.boundless-mlp-toggle.boundless-open .boundless-mi {
+  transform: rotate(90deg);
 }
 /* 指标行：首末班 / 票价 / 站数 / 在线 */
 .boundless-mlp-ops {
@@ -1025,9 +1016,13 @@ export default {
   padding: 2px 0 8px;
 }
 .boundless-mlp-sort-i {
-  padding: 4px 10px;
-  border-radius: 999px;
+  height: 28px;
+  padding: 0 10px;
+  display: flex;
+  align-items: center;
+  border-radius: 10px;
   font-size: 12px;
+  font-weight: 600;
   color: rgba(232, 236, 255, 0.6);
   background: rgba(255, 255, 255, 0.05);
 }
