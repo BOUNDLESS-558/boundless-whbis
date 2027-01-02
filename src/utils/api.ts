@@ -119,8 +119,8 @@ function postOnce(base, path, body) {
       timeout: 15e3,
       // HTTP 层成功回调（仍可能是业务失败）
       success: (res) => {
-        // 429 限流或 5xx 服务端故障视为传输层问题，可换基址
-        if (res.statusCode === 429 || res.statusCode >= 500) {
+        // 4xx / 5xx（含 429 限流与 5xx 服务端故障）一律视为传输层问题，可换基址
+        if (res.statusCode >= 400) {
           // 构造带状态码的错误
           const err = new Error("\u4EE3\u7406\u7EBF\u8DEF\u4E0D\u53EF\u7528\uFF08HTTP " + res.statusCode + "\uFF09");
           // 标记为传输层错误以触发降级
@@ -130,6 +130,15 @@ function postOnce(base, path, body) {
         }
         // 取响应体
         const payload = res.data;
+        // 响应体不是对象（如代理返回 HTML 错误页）：同样按传输层问题降级，别把错误页当业务失败
+        if (!payload || typeof payload !== "object") {
+          // 构造响应异常错误
+          const err = new Error("代理线路响应异常");
+          // 标记为传输层错误以触发降级
+          err.transport = true;
+          // 直接 reject
+          return reject(err);
+        }
         // 判据：success===true 且 msg.code==='20000'
         if (payload && payload.success === true && payload.msg && payload.msg.code === "20000") {
           // 只把 data 交给业务层

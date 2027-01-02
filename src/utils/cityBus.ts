@@ -849,8 +849,6 @@ async function loadServerSnapshot() {
   }
   // 解析响应体
   const snap = await res.json();
-  // 输出调试信息（空标记/车辆数/时间戳）
-  console.log("[cityBus] 快照响应:", { empty: snap.empty, count: snap.count, buses: (snap.buses || []).length, at: snap.at, serverUpdatedAt: snap.serverUpdatedAt });
   // 空快照或无车辆视为暂无数据
   if (!snap || snap.empty || !Array.isArray(snap.buses) || !snap.buses.length) return null;
   // 返回服务端快照

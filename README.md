@@ -394,6 +394,8 @@ boundless-whbis/
 > 按日期倒序。更早、更细的逐条历史见 `git log`。
 
 ### 2027-01-02
+- **请求降级兜底加固**：`src/utils/api.ts` 的 `postOnce()` 把 4xx（原只认 429/5xx）与「响应体不是对象」（代理返回 HTML 错误页）一并按传输层错误处理，确保三段基址降级链在异常响应下仍能切换下一基址。
+- **渲染期未声明属性清理**：`LineMap.vue` 的车辆所在站点缓存由实例上的 `_nearStopCache` 改为模块级 `WeakMap`（`NEAR_STOP_CACHE`），消除 Vue「Property "_nearStopCache" was accessed during render but is not defined on instance」告警；`src/utils/cityBus.ts` 移除遗留的调试 `console.log`。
 - **实时线路浮窗崩溃修复**：`LineStops.vue` 的 `data()` 里把未定义的 `_stripCleanup` 写成速记属性（`_stripCleanup,`），挂载时抛 `ReferenceError` 导致实时线路浮窗整块渲染失败，改为 `_stripCleanup: null`。
 - **底栏「线路面板」按钮合并**：原来的「实时线路」与「实时车辆」两个开关合并为一个「实时线路」按钮（`LineMap.toggleLinePanels()`），点一次同时开合实时线路浮窗与右侧栏（实时车辆 + 发车时刻），再点一次全关，保留两端原有功能。
 - **站点序列清洗误合并修复**：`src/utils/routeClean.ts` 的旧版同名站合并规则原用「站名互相包含」判同名，会把相邻的不同站（如「百威路黄金口」与「百威路黄金口汽配城」）误合并，现改为「归一后全等，或去掉通用后缀（公交站 / 站点 / 站台 / 站）后全等」；`scripts/test/test-route-clean.mjs` 的大回头段断言增加 ≤5 段容差（合并重复同站会显露被重复点挡住的掉头），`npm run test:routeclean` 恢复通过。

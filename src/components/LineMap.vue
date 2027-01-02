@@ -875,6 +875,8 @@ import { copyTable } from "../utils/clipboard.ts"
 import { orgInfo, COMPANIES, companyKeyOfNo, companyOf } from "../utils/companies.ts"
 import FavStar from './FavStar.vue'
 import CopyPill from './CopyPill.vue'
+// 车辆所在站点缓存：按组件实例隔离（模块级 WeakMap，避免在渲染期往实例上挂未声明属性）
+const NEAR_STOP_CACHE = new WeakMap()
 
 // —— 方向配色（全站统一）：上行 = 青蓝，下行 = 玫红 ——
 // 色相相隔约 150°，在浅色高德底图与深色自绘画布上都清晰；不依赖红绿对比，色盲用户也能分辨。
@@ -5247,7 +5249,15 @@ export default {
     // 车辆所在站点（带坐标缓存：同一渲染帧内模板多处调用不重复做路线投影）
     nearStop(b) {
       const key = `${this.lineNo || ''}|${b && b.dir}|${b && b.lat}|${b && b.lng}|${((this.stopsByDir && this.stopsByDir[b && b.dir]) || []).length}`
-      const cache = this._nearStopCache || (this._nearStopCache = new Map())
+      // 取当前实例的缓存表（模块级 WeakMap，不在渲染期往实例挂属性）
+      let cache = NEAR_STOP_CACHE.get(this)
+      // 首次访问时建表并登记
+      if (!cache) {
+        // 新建缓存表
+        cache = new Map()
+        // 与实例绑定
+        NEAR_STOP_CACHE.set(this, cache)
+      }
       if (cache.has(key)) return cache.get(key)
       const s = this.computeNearStop(b)
       if (cache.size > 800) cache.clear()
