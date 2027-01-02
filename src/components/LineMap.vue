@@ -437,13 +437,10 @@
       <view class="boundless-bb-group boundless-bb-g-line" v-if="!cityOn && lineNo">
         <text class="boundless-bb-cap">🚏 线路面板</text>
         <view class="boundless-bb-rows">
-          <view class="boundless-bb-item boundless-bb-stops" :class="{ 'boundless-on': stopsOpen }" @click="$emit('view-change', 'stops')" title="实时线路视图：站点序列 · 在线车辆 · 营运信息（窗头可切完整/竖版布局）">
+          <!-- 单一开关：一次同时开合「实时线路浮窗」（站点序列 · 在线车辆 · 营运信息）与右侧栏（实时车辆 + 发车时刻） -->
+          <view class="boundless-bb-item boundless-bb-stops" :class="{ 'boundless-on': stopsOpen || busPanelsOpen }" @click="toggleLinePanels" title="打开 / 关闭实时线路浮窗与实时车辆、发车时刻面板">
             <text class="boundless-bb-ico">🚏</text>
             <text class="boundless-bb-label">实时线路</text>
-          </view>
-          <view class="boundless-bb-item boundless-bb-bus" :class="{ 'boundless-on': busPanelsOpen }" @click="toggleBusPanels" title="打开 / 关闭实时车辆与发车时刻面板">
-            <text class="boundless-bb-ico">🚌</text>
-            <text class="boundless-bb-label">实时车辆</text>
           </view>
         </view>
       </view>
@@ -1282,7 +1279,7 @@ export default {
       // 右侧面板折叠状态
       panelCollapsed: false,
       // 实时车辆 + 发车时刻面板是否展开：PC 端首次选线路自动展开，移动端默认收起，
-      // 底部栏「实时车辆」按钮显式开合（2026-11-30）
+      // 底部栏「实时线路」按钮与实时线路浮窗同开同合（2027-01-02 合并）
       busPanelsOpen: false,
       // 是否已按屏幕宽度初始化过 busPanelsOpen——只在第一次真正拿到线路时判断一次，
       // 之后换线路不重判，避免覆盖用户手动开关过的选择（见 applyHostLine/initBusPanelsOpen）
@@ -2104,10 +2101,16 @@ export default {
       const brand = getBrand(model)
       return '🚌 ' + brand + ' | ' + model
     },
-    // 实时车辆 + 发车时刻面板显式开合（底部栏「实时车辆」按钮），默认收起不占地图空间（2026-11-30）
-    toggleBusPanels() {
-      this.busPanelsOpen = !this.busPanelsOpen
-      if (this.busPanelsOpen) this.$nextTick(() => this.measureUi())
+    // 底栏「实时线路」按钮：同时开合实时线路浮窗（站点序列）与右侧栏（实时车辆 + 发车时刻）
+    toggleLinePanels() {
+      // 两个面板任一已开即视为展开态，再点一次统一收起
+      const want = !(this.stopsOpen || this.busPanelsOpen)
+      // 右侧栏由本组件直接管理
+      this.busPanelsOpen = want
+      // 展开后重新测量 UI（侧栏宽度参与画布布局）
+      if (want) this.$nextTick(() => this.measureUi())
+      // 浮窗归宿主管理：状态不一致时才发事件切换，避免重复开合
+      if (this.stopsOpen !== want) this.$emit('view-change', 'stops')
     },
     // 按当前视口宽度决定首次展开态：PC（>=720）自动展开，移动端默认收起。
     // 只应在「第一次真正拿到线路」时调一次（见 initFromProps / applyHostLine 的调用处），

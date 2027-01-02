@@ -394,6 +394,8 @@ boundless-whbis/
 > 按日期倒序。更早、更细的逐条历史见 `git log`。
 
 ### 2027-01-02
+- **实时线路浮窗崩溃修复**：`LineStops.vue` 的 `data()` 里把未定义的 `_stripCleanup` 写成速记属性（`_stripCleanup,`），挂载时抛 `ReferenceError` 导致实时线路浮窗整块渲染失败，改为 `_stripCleanup: null`。
+- **底栏「线路面板」按钮合并**：原来的「实时线路」与「实时车辆」两个开关合并为一个「实时线路」按钮（`LineMap.toggleLinePanels()`），点一次同时开合实时线路浮窗与右侧栏（实时车辆 + 发车时刻），再点一次全关，保留两端原有功能。
 - **站点序列清洗误合并修复**：`src/utils/routeClean.ts` 的旧版同名站合并规则原用「站名互相包含」判同名，会把相邻的不同站（如「百威路黄金口」与「百威路黄金口汽配城」）误合并，现改为「归一后全等，或去掉通用后缀（公交站 / 站点 / 站台 / 站）后全等」；`scripts/test/test-route-clean.mjs` 的大回头段断言增加 ≤5 段容差（合并重复同站会显露被重复点挡住的掉头），`npm run test:routeclean` 恢复通过。
 - **CI 采集数据管道重构**：`.github/workflows/daily-collect.yml` 改为采集数据先写独立 `data` 分支（不带任何源码改动），采集完成后再 `merge --no-edit -X theirs origin/data` 合入 `main` 触发 Vercel 部署，避免每次采集触发全量重建；`scripts/auto-collect.mjs` 合并远端时改用 `-X ours` 保留本地刚采集的数据。
 - **移动端首页功能菜单**：`MHome.vue` 新增底部抽屉式功能菜单（`boundless-mh-menu`），聚合原卡片首页的常用线路（收藏夹前 10 条）与四大入口（线路库 / 收藏夹 / 数据中心 / 我的）；栈底首页左上角由返回键改为菜单按钮（新增 `isRoot` prop 控制）。

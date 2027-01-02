@@ -342,7 +342,7 @@ export default {
       busTipData: null,
       _busTipPos: null,
       _timer: null,
-      _stripCleanup,
+      _stripCleanup: null,
     }
   },
   computed: {
